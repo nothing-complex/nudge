@@ -6,18 +6,24 @@ Panel Beater gives the Tangent Element set a grading layout for DaVinci Resolve 
 
 **Beta.** Tested with DaVinci Resolve Studio 21.0.4.5 and a Tk, Mf, Kb and Bt set. Arbitrary OFX parameters are outside the supported controls. See [compatibility and test results](docs/COMPATIBILITY.md) for details.
 
-- **Kb** puts common grading controls on Primary A and the rest on Primary B. Hold A while moving a control for finer changes.
-- **Mf** puts Master Offset on the ring and keeps transport and node shortcuts nearby. The optional ball mapping adjusts RGB Offset.
-- **Bt** opens tools in one press. Last Tool returns to the last tool you used after a stop on a Primary page.
-- **Tk** keeps Lift, Gamma and Gain on the native wheels. Supported controls show actual values for four seconds after movement.
-
 ## Start on Windows
 
-1. Install [Python 3.12 or newer](https://www.python.org/downloads/windows/) and unpack the **Windows x64 ZIP** from [Releases](https://github.com/nothing-complex/panel-beater/releases).
-2. In Resolve, choose **Preferences → System → Control Panels → Tangent Devices Element**. Restart Resolve if you changed the setting. Exit Tangent Hub and connect your panels.
-3. Run **Run-Panel-Beater.cmd** and bring your Resolve project to the foreground. Open **Color → Primaries** and use Color Wheels or Color Bars for live numeric feedback.
+1. Install [Python 3.12 or newer](https://www.python.org/downloads/windows/). Download the file ending in **`-win-x64.zip`** from [Releases](https://github.com/nothing-complex/panel-beater/releases) and extract it.
+2. Plug in your Element panels by USB. In Resolve, go to **Preferences → System → Control Panels** and select **Tangent Devices Element**. If you changed the setting, save it and close Resolve so it takes effect when you reopen it.
+3. Exit **Tangent Hub** from the Windows system tray so Panel Beater can connect to the panels. Double-click **Run-Panel-Beater.cmd** in the extracted folder and keep its window open while you grade.
+4. Open Resolve and load a project. If Resolve is already open, switch back to its project window.
 
-The ZIP includes the feedback helper and its .NET runtime. [Setup and command options](docs/SETUP.md) cover the source build, the optional Mf ball, and switching back to the factory layout.
+**You can start Panel Beater before or after Resolve.** Panel Beater waits for Resolve to connect and the controls activate when your project window is in front. If the console still says **Waiting for Resolve** after your project is open, restart Resolve with Panel Beater running.
+
+## Try the panels
+
+On Resolve’s **Color** page, open **Primaries → Color Wheels**. Turn the top-left knob on the **Kb**. Contrast should change in Resolve, and the panel should show the value for about four seconds before returning to the label. **Color Bars** also supports live values.
+
+- **Kb knobs** give you two pages of grading controls. Tap **A** or **B** to switch pages. Hold **A** while turning a knob for finer adjustment.
+- **Tk wheels** control Lift, Gamma and Gain. The **Mf ring** controls Master Offset on Primary A, Primary B and Log. The Mf also has Undo, Redo and playback shortcuts. [Optional Mf ball setup for RGB Offset](docs/SETUP.md#launch-options)
+- **Bt buttons** open tools like Curves, Windows and Gallery. **Last Tool** takes you back to the tool you were using after a quick adjustment on a Primary page.
+
+To return to the factory layout, press **Ctrl+C** in the Panel Beater window and reopen Tangent Hub. [Troubleshooting](docs/TROUBLESHOOTING.md)
 
 | Guide | What it covers |
 | --- | --- |

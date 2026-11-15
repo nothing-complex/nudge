@@ -9,10 +9,12 @@
 ## Connect to Resolve
 
 1. Connect the panels by USB.
-2. Open **Preferences → System → Control Panels** in Resolve and set the panel type to **Tangent Devices Element**. Restart Resolve if you changed it.
+2. Open **Preferences → System → Control Panels** in Resolve and set the panel type to **Tangent Devices Element**. If you changed it, save the setting and close Resolve so it takes effect when you reopen it.
 3. Exit Tangent Hub from the Windows notification area. It uses the same panels and localhost connection as Panel Beater.
 4. Unpack the Windows x64 ZIP to a folder and run **Run-Panel-Beater.cmd**. Keep the console open.
-5. Open a project and bring its main Resolve window to the foreground. On the Color page, open **Primaries → Color Wheels** or **Color Bars** to see live values. Panel Beater asks for Primary A when it first starts controlling the project.
+5. Open Resolve and load a project. If Resolve is already open, switch back to its project window. If the console still says **Waiting for Resolve** after your project is open, restart Resolve with Panel Beater running.
+
+You can start Panel Beater before or after Resolve. Panel Beater waits for Resolve to connect and activates when the project window is in front. On the Color page, open **Primaries → Color Wheels** or **Color Bars** to see live values. Panel Beater asks for Primary A when it first starts controlling the project.
 
 ## Run from source
 
