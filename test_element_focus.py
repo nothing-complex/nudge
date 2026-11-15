@@ -1,0 +1,155 @@
+from queue import Empty
+from threading import Event
+from types import SimpleNamespace
+import unittest
+from unittest.mock import patch
+
+from element_focus import ProjectWindow, ResolveProjectWindow
+import element_resolve
+
+
+class ResolveWindowTests(unittest.TestCase):
+    def test_only_accepts_project_windows_from_the_first_verified_resolve_process(self):
+        window = object.__new__(ResolveProjectWindow)
+        caption = "DaVinci Resolve Studio - Cut 1"
+        image = r"D:\Apps\Blackmagic Design\DaVinci Resolve\Resolve.exe"
+        process_id = 3
+        owner = 10
+
+        def read_caption(_, buffer, __):
+            buffer.value = caption
+            return len(caption)
+
+        def read_pid(_, pointer):
+            pointer._obj.value = process_id
+            return 5
+
+        def read_image(_, __, buffer, length):
+            buffer.value = image
+            length._obj.value = len(image)
+            return True
+
+        window.foreground = lambda: 10
+        window.ancestor = lambda *_: owner
+        window.window_process = read_pid
+        window.title_length = lambda _: len(caption)
+        window.window_title = read_caption
+        window.open_process = lambda *_: 7
+        window.process_image = read_image
+        window.close_handle = lambda _: True
+        window.process_id = None
+
+        owner = 11
+        self.assertIsNone(window())
+        owner = 10
+        caption = "DaVinci Resolve Studio - Project Manager"
+        self.assertIsNone(window())
+        caption = "DaVinci Resolve Studio - Cut 1"
+        image = r"C:\Other\Resolve.exe"
+        self.assertIsNone(window())
+        image = r"D:\Apps\Blackmagic Design\DaVinci Resolve\Resolve.exe"
+        self.assertEqual(window(), ProjectWindow(10, process_id, caption))
+        caption = "DaVinci Resolve Studio - Cut 2"
+        self.assertEqual(window(), ProjectWindow(10, process_id, caption))
+        process_id = 4
+        self.assertIsNone(window())
+
+
+class FocusSessionTests(unittest.TestCase):
+    def run_session(self, steps, *, follow=False, masks=None):
+        current = iter(steps)
+        now = 0.0
+        observation = report = None
+        seen = []
+        trace = []
+
+        def stopping():
+            nonlocal now, observation, report
+            step = next(current, None)
+            if step is None:
+                return True
+            now, observation, report = step
+            return False
+
+        def next_input(*, timeout):
+            if report is None:
+                raise Empty
+            timestamp, buttons = report
+            return timestamp, "kb", {"buttons": buttons, "deltas": [1]}
+
+        class Host:
+            ready = True
+
+            def __init__(self, *args, **kwargs):
+                self.rows = {"old": True}
+
+            def poll(self):
+                return True
+
+        class Layout:
+            def __init__(self, host, *args, **kwargs):
+                self.active = False
+                self.host = host
+                self.buttons = {}
+
+            def set_active(self, active, when):
+                self.active = active
+
+            def advance(self, when):
+                pass
+
+            def reset_project(self):
+                trace.append(("reset", self.active, not self.host.rows))
+
+            def input(self, name, payload, when, fresh=True):
+                seen.append((when, self.active, fresh, self.buttons.get(name)))
+                self.buttons[name] = payload["buttons"]
+
+        workers = SimpleNamespace(panel_names=("kb",), stop=Event(), sessions=lambda: {"kb": 0.0},
+                                  input=SimpleNamespace(get=next_input), report_is_current=lambda *_: True,
+                                  drain=lambda: None)
+        screens = SimpleNamespace(buttons=masks or {}, display=lambda *_: None, connected=lambda _: None,
+                                  focused=lambda _: None, advance=lambda _: None, report=lambda *_: None)
+        title = "DaVinci Resolve Studio - Current"
+        with (patch.object(element_resolve, "NativeTangent", Host),
+              patch.object(element_resolve, "ElementLayout", Layout),
+              patch.object(element_resolve, "foreground_title", lambda: observation),
+              patch.object(element_resolve, "ResolveProjectWindow", lambda: lambda: observation),
+              patch.object(element_resolve, "log", lambda text: trace.append(text)),
+              patch.object(element_resolve.time, "monotonic", lambda: now)):
+            element_resolve.serve(None, workers, screens, None, title, 0.5, False, False, stopping,
+                                  follow_project=follow)
+        return seen, trace
+
+    def test_exact_title_drops_motion_captured_before_activation_and_preserves_held_mask(self):
+        project = "DaVinci Resolve Studio - Current"
+        seen, _ = self.run_session([
+            (1.0, None, None),
+            (1.2, project, (1.1, 0)),
+            (1.3, project, (1.3, 0)),
+            (1.4, None, None),
+            (1.7, project, (1.5, 0)),
+            (1.8, project, (1.8, 0)),
+            (4.0, project, (1.9, 0)),
+        ], masks={"kb": 1})
+        self.assertEqual(seen, [(1.2, True, False, 1), (1.3, True, True, 0),
+                                (1.7, True, False, 0), (1.8, True, True, 0), (4.0, True, False, 0)])
+
+    def test_follow_project_waits_for_fresh_focus_and_rebinds_only_for_a_different_project(self):
+        first = ProjectWindow(12, 1, "DaVinci Resolve Studio - Cut 1")
+        second = ProjectWindow(12, 1, "DaVinci Resolve Studio - Cut 2")
+        seen, trace = self.run_session([
+            (1.0, first, None),
+            (1.1, first, (1.1, 0)),
+            (1.3, first, (1.2, 0)),
+            (1.4, None, None),
+            (1.5, first, None),
+            (1.8, first, (1.8, 0)),
+            (2.0, second, (2.0, 0)),
+            (2.3, second, (2.2, 0)),
+            (2.4, second, (2.4, 0)),
+        ], follow=True)
+        self.assertEqual(seen, [(1.1, False, True, None), (1.3, True, False, 0), (1.8, True, True, 0),
+                                (2.0, False, True, 0), (2.3, True, False, 0), (2.4, True, True, 0)])
+        self.assertEqual(trace, [f"Following Resolve project: {first.title}", ("reset", False, True),
+                                 f"Following Resolve project: {second.title}"])

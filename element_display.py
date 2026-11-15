@@ -1,0 +1,277 @@
+"""Open Tangent Element panels and write OLED rows over Windows USB HID."""
+
+import argparse
+from collections.abc import Mapping
+from contextlib import ExitStack
+import ctypes as ct
+from ctypes import wintypes as wt
+import sys
+import time
+
+from element_hid import (
+    ELEMENT_GEOMETRY, INPUT_BYTES, INVALID_HANDLE, OUTPUT_BYTES, PANELS, WindowsHid, bind, decode_element,
+)
+
+
+MF_PID = ELEMENT_GEOMETRY["mf"].pid
+DISPLAY_COUNT = ELEMENT_GEOMETRY["mf"].displays
+ROWS_PER_DISPLAY = ELEMENT_GEOMETRY["mf"].rows
+COLUMNS_PER_ROW = ELEMENT_GEOMETRY["mf"].columns
+WRITE_TIMEOUT = 0.3
+MIN_WRITE_INTERVAL = 0.075
+ERROR_NO_MORE_FILES = 18
+ERROR_ALREADY_EXISTS = 183
+
+
+def claim_panel_display(name):
+    kernel = ct.WinDLL("kernel32", use_last_error=True)
+    create = bind(kernel, "CreateMutexW", wt.HANDLE, ct.c_void_p, wt.BOOL, wt.LPCWSTR)
+    close = bind(kernel, "CloseHandle", wt.BOOL, wt.HANDLE)
+    panel_name = name.capitalize()
+    mutex = create(None, False, f"Local\\TangentElement{panel_name}Display")
+    error = ct.get_last_error()
+    if not mutex:
+        raise ct.WinError(error)
+    if error == ERROR_ALREADY_EXISTS:
+        close(mutex)
+        raise OSError(f"Another standalone process owns the Element-{panel_name} OLED")
+    return lambda: close(mutex)
+
+
+def claim_mf_display():
+    return claim_panel_display("mf")
+
+
+class ProcessEntry(ct.Structure):
+    _fields_ = [
+        ("size", wt.DWORD), ("usage", wt.DWORD), ("pid", wt.DWORD), ("heap_id", ct.c_size_t),
+        ("module_id", wt.DWORD), ("thread_count", wt.DWORD), ("parent_pid", wt.DWORD),
+        ("priority", wt.LONG), ("flags", wt.DWORD), ("image", wt.WCHAR * 260),
+    ]
+
+
+def tangent_hub_running():
+    kernel = ct.WinDLL("kernel32", use_last_error=True)
+    process_pointer = ct.POINTER(ProcessEntry)
+    snapshot = bind(kernel, "CreateToolhelp32Snapshot", wt.HANDLE, wt.DWORD, wt.DWORD)
+    first = bind(kernel, "Process32FirstW", wt.BOOL, wt.HANDLE, process_pointer)
+    next_entry = bind(kernel, "Process32NextW", wt.BOOL, wt.HANDLE, process_pointer)
+    close = bind(kernel, "CloseHandle", wt.BOOL, wt.HANDLE)
+
+    # TH32CS_SNAPPROCESS
+    processes = snapshot(2, 0)
+    if processes == INVALID_HANDLE:
+        raise ct.WinError(ct.get_last_error())
+    try:
+        entry = ProcessEntry(size=ct.sizeof(ProcessEntry))
+        found = first(processes, ct.byref(entry))
+        while found:
+            if entry.image.casefold() == "tangenthub.exe":
+                return True
+            found = next_entry(processes, ct.byref(entry))
+        error = ct.get_last_error()
+        if error != ERROR_NO_MORE_FILES:
+            raise ct.WinError(error)
+        return False
+    finally:
+        close(processes)
+
+
+def element_row_report(panel, display, row, payload):
+    """Encode a native OLED row without changing its glyph bytes."""
+    geometry = ELEMENT_GEOMETRY[panel]
+    if not (0 <= display < geometry.displays and 0 <= row < geometry.rows):
+        raise ValueError(f"Element-{panel.capitalize()} display or row is out of range")
+    if not isinstance(payload, bytes) or len(payload) != geometry.columns:
+        raise ValueError(f"Element-{panel.capitalize()} row must contain exactly {geometry.columns} bytes")
+    # Hub 0x140029410 builds this command. The USB path at 0x140035D1D prefixes report ID zero.
+    return (bytes((0, 0x01, display, row, 0, len(payload))) + payload).ljust(OUTPUT_BYTES, b"\0")
+
+
+def element_line_report(panel, display, row, text):
+    """Build the USB output report for a complete, space-padded ASCII line."""
+    columns = ELEMENT_GEOMETRY[panel].columns
+    if len(text) > columns or any(not 32 <= ord(character) <= 126 for character in text):
+        raise ValueError(f"Element-{panel.capitalize()} text must contain at most {columns} printable ASCII characters")
+    return element_row_report(panel, display, row, text.ljust(columns).encode("ascii"))
+
+
+def mf_line_report(display, row, text):
+    return element_line_report("mf", display, row, text)
+
+
+def element_paths(hid, names):
+    matches = {name: [] for name in names}
+    for pid, path, _ in hid.devices():
+        name = PANELS.get(pid)
+        if name in matches:
+            matches[name].append(path)
+    for name, paths in matches.items():
+        if len(paths) != 1:
+            raise OSError(f"Expected one Element-{name.capitalize()} HID interface; found {len(paths)}")
+    return {name: paths[0] for name, paths in matches.items()}
+
+
+class ElementPanel:
+    """One panel session with independent overlapped reads and writes.
+
+    The caller manages one reader and one writer per panel and stops both before closing.
+    """
+
+    def __init__(self, name, hid=None, path=None):
+        self.name = name
+        self.geometry = ELEMENT_GEOMETRY[name]
+        self.hid = hid
+        self.path = path
+        self.handle = None
+        self.release_display = None
+        self.last_rows = {}
+        self.next_write = 0.0
+
+    def __enter__(self):
+        name = f"Element-{self.name.capitalize()}"
+        if self.handle is not None:
+            raise OSError(f"The {name} OLED session is already open")
+        if sys.platform != "win32":
+            raise OSError(f"The {name} OLED adapter requires Windows HID")
+        if tangent_hub_running():
+            raise OSError(f"Close Tangent Hub before opening the {name} OLED writer")
+        release_display = claim_mf_display() if self.name == "mf" else claim_panel_display(self.name)
+        handle = None
+        try:
+            if self.hid is None:
+                self.hid = WindowsHid()
+            path = self.path if self.path is not None else element_paths(self.hid, (self.name,))[self.name]
+            handle = self.hid.open_display(path)
+            caps = self.hid.capabilities(handle)
+            if (caps.input_bytes, caps.output_bytes) != (INPUT_BYTES, OUTPUT_BYTES):
+                raise OSError(f"Unexpected {name} HID report size")
+            if tangent_hub_running():
+                raise OSError(f"Tangent Hub started while the {name} writer was opening")
+        except BaseException:
+            if handle is not None:
+                self.hid.close(handle)
+            release_display()
+            raise
+        self.handle = handle
+        self.release_display = release_display
+        self.last_rows.clear()
+        self.next_write = 0.0
+        return self
+
+    def __exit__(self, exc_type, exc_value, traceback):
+        self.close()
+
+    def close(self):
+        if self.handle is not None:
+            handle, self.handle = self.handle, None
+            release_display, self.release_display = self.release_display, None
+            try:
+                self.hid.close(handle)
+            finally:
+                release_display()
+
+    def write_line(self, display, row, text):
+        return self._write_report(display, row, element_line_report(self.name, display, row, text))
+
+    def write_row(self, display, row, payload):
+        return self._write_report(display, row, element_row_report(self.name, display, row, payload))
+
+    def _write_report(self, display, row, report):
+        if self.handle is None:
+            raise OSError(f"Open Element-{self.name.capitalize()} before writing a line")
+        key = (display, row)
+        if self.last_rows.get(key) == report:
+            return False
+        delay = self.next_write - time.monotonic()
+        if delay > 0:
+            time.sleep(delay)
+        if tangent_hub_running():
+            raise OSError(f"Tangent Hub is running. End the Element-{self.name.capitalize()} OLED session")
+        self.hid.write_report(self.handle, report, time.monotonic() + WRITE_TIMEOUT)
+        self.last_rows[key] = report
+        self.next_write = time.monotonic() + MIN_WRITE_INTERVAL
+        return True
+
+    def read_input(self, timeout=0.1):
+        if self.handle is None:
+            raise OSError(f"Open Element-{self.name.capitalize()} before reading input")
+        if not 0 < timeout <= 1:
+            raise ValueError("Element read timeout must be greater than zero and at most one second")
+        report = self.hid.read_report(self.handle, INPUT_BYTES, time.monotonic() + timeout)
+        return None if report is None else decode_element(self.name, report)
+
+
+class MfDisplay(ElementPanel):
+    def __init__(self):
+        super().__init__("mf")
+
+
+class ElementDevices(Mapping):
+    """Open exactly one of each requested Element panel or close the whole attempt."""
+
+    def __init__(self, panel_names=tuple(ELEMENT_GEOMETRY)):
+        self.panel_names = tuple(panel_names)
+        if (not self.panel_names or len(set(self.panel_names)) != len(self.panel_names)
+                or any(name not in ELEMENT_GEOMETRY for name in self.panel_names)):
+            raise ValueError("Choose distinct Element panel names from tk, mf, kb, and bt")
+        self.panels = {}
+        self.sessions = None
+
+    def __getitem__(self, name):
+        return self.panels[name]
+
+    def __iter__(self):
+        return iter(self.panels)
+
+    def __len__(self):
+        return len(self.panels)
+
+    def __enter__(self):
+        if self.sessions is not None:
+            raise OSError("The Element panel sessions are already open")
+        if sys.platform != "win32":
+            raise OSError("The Element panels require Windows HID")
+        if tangent_hub_running():
+            raise OSError("Close Tangent Hub before opening the Element panels")
+        hid = WindowsHid()
+        paths = element_paths(hid, self.panel_names)
+        with ExitStack() as sessions:
+            self.panels = {name: sessions.enter_context(ElementPanel(name, hid, path)) for name, path in paths.items()}
+            self.sessions = sessions.pop_all()
+        return self
+
+    def __exit__(self, exc_type, exc_value, traceback):
+        self.close()
+
+    def close(self):
+        if self.sessions is not None:
+            sessions, self.sessions = self.sessions, None
+            self.panels.clear()
+            sessions.close()
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("text", help="Printable ASCII text, at most 32 characters")
+    parser.add_argument("--panel", choices=ELEMENT_GEOMETRY, default="mf")
+    parser.add_argument("--display", type=int, choices=range(DISPLAY_COUNT), default=0)
+    parser.add_argument("--row", type=int, choices=range(ROWS_PER_DISPLAY), default=0)
+    parser.add_argument("--write", action="store_true", help="Send the report to the selected panel")
+    args = parser.parse_args(argv)
+    try:
+        report = element_line_report(args.panel, args.display, args.row, args.text)
+        if args.write:
+            with ElementPanel(args.panel) as display:
+                display.write_line(args.display, args.row, args.text)
+        else:
+            print(report.hex(" "))
+    except (OSError, ValueError) as error:
+        parser.exit(1, f"{error}\n")
+    except KeyboardInterrupt:
+        return 130
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

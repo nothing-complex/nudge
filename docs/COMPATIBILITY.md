@@ -1,0 +1,16 @@
+# Compatibility and verification
+
+**Tested configuration.** DaVinci Resolve Studio 21.0.4.5 on Windows with Element Tk, Mf, Kb and Bt panels, each reporting USB revision `0120`.
+
+| Area | Verification |
+| --- | --- |
+| Panel connection and OLEDs | All four physical modules connected. Resolve returned native display data. A live sweep checked 16 menu views and 83 populated label rows. |
+| Navigation | Injected button reports in live Resolve exercised A/B page changes, Log, node navigation and the Bt Last Tool route. |
+| Grading and feedback | The live test read 26 supported values in both Primaries Color Wheels and Color Bars. Physical Kb and Tk movement produced live OLED readouts in Color Wheels. |
+| Mf Offset | Live tests verified the ring’s Master Offset and restore path on Primary B. A physical Mf ball test changed RGB Offset and updated the display. |
+| Project and USB recovery | The bridge connected to the foreground project in follow mode. Tests simulate switching projects and unplugging and replugging individual modules. |
+| OLED animations | Tests cover the square’s path and timing, the two gaps, settings persistence and restoring the latest labels on wake. |
+
+Live switching between two projects, physical USB replug, and a full press and turn sweep of every physical button and knob are open checks. Other Windows versions, Resolve builds, the non-Studio edition, macOS, Linux and other Tangent hardware have no published compatibility test results here.
+
+Panel Beater controls tools available through the Element profile and reads values exposed by the visible Primaries view. Arbitrary OFX parameters and other view-specific standalone readouts are unsupported. Resolve sets the minimum visible Gallery Wipe increment. Last Tool recalls a tool’s main page within the current project session.

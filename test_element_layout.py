@@ -1,0 +1,688 @@
+from decimal import Decimal
+import unittest
+
+from element_layout import BT_A, BT_AB, BT_B, BT_LAST_TOOL, KB_A, KB_B, ElementLayout, line, plain
+from element_workflow import MENU_B
+
+
+class Host:
+    def __init__(self):
+        self.events = []
+
+    def button(self, panel, index, pressed):
+        self.events.append(("button", panel, index, pressed))
+        return True
+
+    def move_encoder(self, panel, index, delta):
+        self.events.append(("move", panel, index, delta))
+        return True
+
+
+class ElementLayoutTests(unittest.TestCase):
+    def setUp(self):
+        self.host = Host()
+        self.rows = {}
+        self.layout = ElementLayout(self.host, self.display)
+
+    def display(self, panel, display, row, value):
+        self.rows[panel, display, row] = value
+
+    def primary(self):
+        self.layout.set_active(True, 0)
+        self.layout.advance(0)
+        self.layout.on_display("bt", 0, 0, line("Master Menu A"))
+        self.layout.advance(0.1)
+        self.layout.on_display("kb", 0, 0, line("Primary"))
+        self.layout.on_display("kb", 0, 2, line("Contrast Pivot Lum Mix"))
+        self.layout.on_display("kb", 0, 3, line("Saturation Hue Master Offset"))
+        self.layout.on_display("bt", 0, 0, line("Primary"))
+        self.layout.advance(0.2)
+        self.assertTrue(self.layout.grade)
+        self.host.events.clear()
+
+    def report(self, panel, buttons, deltas=(), now=1, fresh=True):
+        self.layout.input(panel, {"buttons": buttons, "deltas": deltas}, now, fresh)
+
+    def test_grade_starts_with_native_primary_and_waits_for_feedback(self):
+        self.layout.set_active(True, 0)
+        self.layout.advance(0)
+        self.report("mf", 0, (0, 0, 9), 0.05)
+        self.layout.on_display("bt", 0, 0, line("Master Menu A"))
+        self.layout.advance(0.1)
+        self.layout.advance(0.2)
+        self.report("mf", 0, (0, 0, 9), 0.2)
+        self.assertFalse(self.layout.grade)
+        self.assertEqual(self.host.events, [
+            ("button", "bt", 12, True), ("button", "bt", 12, False),
+            ("button", "bt", 1, True), ("button", "bt", 1, False),
+        ])
+
+    def test_frequent_knobs_and_offset_send_exact_native_controls(self):
+        self.primary()
+        self.assertIn("Contrast", plain(self.rows["kb", 0, 1]))
+        self.report("kb", 1, (3, -2, 0))
+        self.report("kb", 0)
+        self.report("mf", 0, (0, 0, -3))
+        self.report("tk", 0, (0, 0, -5))
+        self.assertEqual(self.host.events[:5], [
+            ("button", "kb", 3, True), ("move", "kb", 3, 3),
+            ("move", "kb", 4, -2), ("button", "kb", 3, False),
+            ("move", "kb", 8, -1.5),
+        ])
+        self.assertEqual(self.host.events[5], ("move", "tk", 2, -5))
+
+    def test_numeric_knob_labels_expire_independently_from_the_last_turn(self):
+        self.primary()
+        key = "kb", 0, 1
+        original = self.rows[key]
+        amounts = {"contrast": Decimal("1.031"), "pivot": Decimal("0.445")}
+        self.report("kb", 0, (3, 2), now=1)
+        self.layout.readouts.update(amounts, 1.04)
+        self.assertEqual(self.rows[key], original)
+        self.assertEqual(self.layout.readouts.pending(1.09), ["contrast", "pivot"])
+        self.layout.readouts.update(amounts, 1.09)
+        self.assertIn("1.031", plain(self.rows[key]))
+        self.assertIn("0.445", plain(self.rows[key]))
+        self.assertEqual(self.rows[key][22:], original[22:])
+        self.report("kb", 0, (3,), now=3)
+        self.layout.readouts.update({"contrast": Decimal("1.047")}, 3.09)
+        self.assertFalse(self.layout.readouts.pending(3.2))
+        self.layout.readouts.update({"contrast": Decimal("1.500")}, 3.5)
+        self.layout.advance(5)
+        self.assertIn("1.047", plain(self.rows[key]))
+        self.assertEqual(self.rows[key][11:], original[11:])
+        self.layout.advance(7)
+        self.assertEqual(self.rows[key], original)
+
+    def test_rgb_trackball_and_offset_show_confirmed_channels_then_restore(self):
+        self.primary()
+        self.layout.on_display("tk", 0, 2, line("         DaVinci Resolve"))
+        self.report("tk", 0, (5, 3), now=1)
+        self.report("mf", 0, (0, 0, 5), now=1)
+        self.report("kb", 0, (0, 0, 0, 0, 0, 5), now=1)
+        values = {f"{group}_{channel}": Decimal(value) for group, amounts in
+                  (("lift", ("0.02", "-0.03", "0.01")), ("offset", ("25.00", "25.15", "25.20")))
+                  for channel, value in zip("rgb", amounts)}
+        self.layout.readouts.update(values, 1.1)
+        self.assertIn("G -0.03", plain(self.rows["tk", 0, 3]))
+        self.assertIn("Gamma", plain(self.rows["tk", 0, 1]))
+        self.assertIn(b"25.00 25.15 25.20", self.rows["mf", 1, 4])
+        self.assertIn("G 25.15", plain(self.rows["kb", 0, 0]))
+        self.assertIn("RGB", plain(self.rows["kb", 0, 2]))
+        self.layout.advance(5)
+        self.assertIn(b"DaVinci Resolve", self.rows["tk", 0, 2])
+        self.assertIn(b"Ring: Offset", self.rows["mf", 1, 4])
+        self.assertEqual(plain(self.rows["kb", 0, 0]).strip(), "Primary A")
+
+    def test_new_bank_invalidates_retained_and_inflight_values(self):
+        self.primary()
+        self.report("kb", 0, (3,), now=1)
+        self.layout.readouts.update({"contrast": Decimal("1.020")}, 1.1)
+        epoch = self.layout.feedback_epoch
+        self.primary_adjustments()
+        self.layout.advance(1.3)
+        self.assertGreater(self.layout.feedback_epoch, epoch)
+        self.assertFalse(self.layout.readouts.pending(1.4))
+        self.assertFalse(self.layout.readouts.visible("kb", 1))
+        self.report("kb", 0, (0, 3), now=1.5)
+        self.layout.readouts.update({"color_boost": Decimal("2.00")}, 1.6)
+        self.assertIn("2.00", plain(self.rows["kb", 0, 1]))
+        self.assertIn("Highlights", plain(self.rows["kb", 0, 1]))
+        self.layout.set_active(False, 1.7)
+        self.assertFalse(self.layout.readouts.visible("kb", 1))
+
+    def test_focus_and_expiry_release_held_buttons_without_replay(self):
+        self.primary()
+        self.report("tk", 1)
+        self.report("mf", 0, (0, 0, 5), fresh=False)
+        self.layout.set_active(False, 1.2)
+        self.report("tk", 1)
+        self.layout.set_active(True, 1.3)
+        self.report("tk", 1)
+        self.assertEqual(self.host.events, [("button", "tk", 0, True), ("button", "tk", 0, False)])
+
+    def test_mf_ring_reset_and_fine_use_the_native_offset_destination(self):
+        self.primary()
+        self.report("kb", 1 << 12)
+        self.report("mf", 1 << 20, (0, 0, 4))
+        self.report("mf", 0)
+        self.report("kb", 0)
+        self.assertEqual(self.host.events, [
+            ("button", "kb", 8, True), ("button", "kb", 8, False), ("move", "kb", 8, 0.2),
+        ])
+
+    def primary_adjustments(self):
+        self.layout.on_display("kb", 0, 0, line("Primary Adj"))
+        self.layout.on_display("bt", 0, 0, line("Primary Adj"))
+        self.layout.on_display("bt", 0, 3, line("                       Primary >"))
+
+    def offset_mode(self):
+        self.layout.on_display("kb", 0, 0, line("Primary"))
+        self.layout.on_display("kb", 0, 3, line("Saturation    Hue  Master Offset"))
+        self.layout.on_display("bt", 0, 0, line("Primary"))
+        self.layout.on_display("bt", 0, 4, line("Primary Adj >".rjust(32)))
+
+    def test_mf_ring_uses_log_offset_and_never_jogs_in_unsupported_tools(self):
+        self.primary()
+        self.layout.on_display("kb", 0, 0, line("Log"))
+        self.layout.on_display("kb", 0, 2, line("Master Offset"))
+        self.layout.advance(0.4)
+        self.assertTrue(self.layout.offset_available)
+        self.report("mf", 0, (0, 0, 7))
+        self.report("mf", 1 << 20)
+        self.layout.on_display("kb", 0, 0, line("Curves"))
+        self.layout.advance(1.1)
+        self.assertFalse(self.layout.offset_available)
+        self.report("mf", 0, (0, 0, 9), now=1.2)
+        self.assertEqual(self.host.events, [
+            ("move", "kb", 3, 3.5), ("button", "kb", 3, True), ("button", "kb", 3, False),
+        ])
+
+    def test_mf_ball_is_opt_in_and_uses_only_confirmed_rgb_controls(self):
+        self.primary()
+        self.layout.on_display("kb", 0, 4, line("R Offset   G Offset   B Offset"))
+        self.report("mf", 0, (20, -10, 0))
+        self.assertEqual(self.host.events, [])
+        self.layout.mf_color_offset = True
+        self.report("mf", 0, (20, -10, 0), now=1.1)
+        moves = self.host.events.copy()
+        self.assertEqual([event[:3] for event in moves], [("move", "kb", index) for index in (9, 10, 11)])
+        red, green, blue = (event[3] for event in moves)
+        self.assertGreater(red, 0)
+        self.assertGreater(blue, 0)
+        self.assertAlmostEqual(red + green + blue, 0)
+        self.layout.advance(1.2)
+        self.layout.readouts.update(dict(offset_r=Decimal("25.10"), offset_g=Decimal("24.80"),
+                                         offset_b=Decimal("25.10")), 1.2)
+        self.assertIn(b"25.10 24.80 25.10", self.rows["mf", 1, 4])
+        self.layout.on_display("kb", 0, 4, line("R Offset G Offset"))
+        self.report("mf", 0, (20, -10, 0), now=1.3)
+        self.assertEqual(self.host.events, moves)
+
+    def test_mf_ball_routes_through_primary_b_without_moving_the_master_ring(self):
+        self.layout.mf_color_offset = True
+        self.primary()
+        self.primary_adjustments()
+        self.layout.advance(0.4)
+        self.report("mf", 0, (16, 0, 0), now=1.0)
+        self.assertEqual(self.host.events, [("button", "bt", 8, True), ("button", "bt", 8, False)])
+        self.offset_mode()
+        self.layout.on_display("kb", 0, 4, line("R Offset  G Offset  B Offset"))
+        self.layout.advance(1.1)
+        self.assertEqual([event[:3] for event in self.host.events[2:]], [("move", "kb", 10), ("move", "kb", 11)])
+        self.layout.advance(1.5)
+        self.assertEqual(self.host.events[-2:], [("button", "bt", 11, True), ("button", "bt", 11, False)])
+
+    def test_kb_usb_loss_releases_buttons_and_waits_for_new_offset_labels(self):
+        self.primary()
+        self.report("kb", 1, now=1)
+        self.layout.module_connection_changed("kb", False, 1.1)
+        self.assertEqual(self.host.events, [("button", "kb", 3, True), ("button", "kb", 3, False)])
+        self.report("mf", 0, (0, 0, 8), now=1.2)
+        self.report("tk", 0, (0, 0, 8), now=1.2)
+        self.assertEqual(self.host.events[2:], [("move", "tk", 2, 8)])
+        self.layout.module_connection_changed("kb", True, 1.3)
+        self.report("mf", 0, (0, 0, 8), now=1.4)
+        self.assertEqual(len(self.host.events), 3)
+        self.offset_mode()
+        self.report("mf", 0, (0, 0, 8), now=1.5)
+        self.assertEqual(self.host.events[-1], ("move", "kb", 8, 4.0))
+
+    def test_interrupted_offset_hop_recovers_only_after_both_modules_return(self):
+        self.primary()
+        self.primary_adjustments()
+        self.layout.advance(0.4)
+        self.report("mf", 0, (0, 0, 8), now=1.0)
+        self.layout.module_connection_changed("bt", False, 1.1)
+        self.layout.module_connection_changed("kb", False, 1.2)
+        self.layout.module_connection_changed("bt", True, 1.3)
+        self.layout.advance(1.4)
+        self.assertEqual(self.host.events, [("button", "bt", 8, True), ("button", "bt", 8, False)])
+        self.layout.module_connection_changed("kb", True, 1.5)
+        self.layout.advance(1.5)
+        self.assertEqual(self.host.events[-2:], [("button", "bt", 12, True), ("button", "bt", 12, False)])
+        self.assertFalse(any(event[0] == "move" for event in self.host.events))
+
+    def test_finer_defaults_are_specific_to_the_native_knob_bank(self):
+        self.primary()
+        self.layout.on_display("kb", 0, 0, line("PowerWindow"))
+        self.layout.advance(0.3)
+        self.layout.move("kb", 3, 9, 1.0)
+        self.layout.move("kb", 0, 9, 1.0)
+        self.layout.on_display("kb", 0, 0, line("HSL Qualifier"))
+        self.layout.move("kb", 1, 9, 1.0)
+        self.layout.move("kb", 0, 9, 1.0)
+        self.layout.on_display("kb", 0, 0, line("Log"))
+        self.layout.move("kb", 11, 9, 1.0)
+        self.assertEqual(self.host.events, [
+            ("move", "kb", 3, 4.5), ("move", "kb", 0, 9.0),
+            ("move", "kb", 1, 4.5), ("move", "kb", 0, 9.0), ("move", "kb", 11, 9.0),
+        ])
+
+    def test_wipe_collects_small_turns_and_discards_remainders_on_bank_change(self):
+        self.primary()
+        self.layout.on_display("kb", 0, 0, line("Gallery/Wipe Position"))
+        self.layout.advance(0.3)
+        for _ in range(19):
+            self.layout.move("kb", 11, 1, 1.0)
+        self.assertEqual(self.host.events, [])
+        self.layout.move("kb", 11, 1, 1.0)
+        self.assertEqual(self.host.events, [("move", "kb", 11, 8.0)])
+        self.layout.move("kb", 11, 19, 1.05)
+        self.layout.on_display("kb", 0, 0, line("Log"))
+        self.layout.on_display("kb", 0, 0, line("Gallery/Wipe Position"))
+        self.layout.move("kb", 11, 1, 1.06)
+        self.assertEqual(len(self.host.events), 1)
+
+    def test_wipe_paces_a_fast_report_and_reverses_without_replaying_it(self):
+        self.primary()
+        self.layout.on_display("kb", 0, 0, line("Gallery/Wipe Position"))
+        self.layout.advance(0.3)
+        self.layout.move("kb", 11, 60, 1.0)
+        self.layout.advance(1.01)
+        self.assertEqual(self.host.events, [("move", "kb", 11, 8.0)])
+        self.layout.move("kb", 11, -21, 1.02)
+        self.layout.advance(1.03)
+        self.layout.advance(1.11)
+        self.assertEqual(self.host.events, [("move", "kb", 11, 8.0), ("move", "kb", 11, -8.0)])
+
+    def test_wipe_discards_a_stalled_burst(self):
+        self.primary()
+        self.layout.on_display("kb", 0, 0, line("Gallery/Wipe Position"))
+        self.layout.advance(0.3)
+        self.layout.move("kb", 11, 60, 1.0)
+        self.layout.advance(2.0)
+        self.layout.move("kb", 11, 1, 2.1)
+        self.assertEqual(self.host.events, [("move", "kb", 11, 8.0)])
+
+    def test_stock_layout_preserves_original_wipe_speed(self):
+        self.layout = ElementLayout(self.host, self.display, stock=True)
+        self.layout.set_active(True, 0)
+        self.layout.on_display("kb", 0, 0, line("Gallery/Wipe Position"))
+        self.layout.move("kb", 11, 7, 1.0)
+        self.assertEqual(self.host.events, [("move", "kb", 11, 7)])
+
+    def test_mf_ring_borrows_and_restores_primary_without_relabeling_kb(self):
+        self.primary()
+        self.primary_adjustments()
+        self.layout.advance(0.4)
+        header = self.rows["kb", 0, 0]
+        self.assertTrue(self.layout.offset_available)
+        self.report("mf", 0, (0, 0, 6), now=1)
+        self.report("mf", 0, (0, 0, -2), now=1.1)
+        self.layout.advance(1.15)
+        self.assertEqual(self.host.events, [("button", "bt", 8, True), ("button", "bt", 8, False)])
+
+        self.offset_mode()
+        self.layout.advance(1.2)
+        self.assertEqual(self.rows["kb", 0, 0], header)
+        self.assertEqual(self.host.events[-2:], [("move", "kb", 8, 3), ("move", "kb", 8, -1)])
+        self.layout.advance(1.6)
+        self.assertEqual(self.host.events[-2:], [("button", "bt", 11, True), ("button", "bt", 11, False)])
+        self.primary_adjustments()
+        self.layout.advance(1.7)
+        self.report("kb", 0, (2,), now=1.8)
+        self.assertEqual(self.host.events[-1], ("move", "kb", 0, 2))
+
+    def test_temporary_primary_drops_pending_movement_on_focus_loss(self):
+        self.primary()
+        self.primary_adjustments()
+        self.layout.advance(0.4)
+        self.report("mf", 0, (0, 0, 10))
+        self.layout.set_active(False, 1.1)
+        self.offset_mode()
+        self.layout.set_active(True, 1.2)
+        self.layout.advance(1.2)
+        self.assertEqual(self.host.events, [
+            ("button", "bt", 8, True), ("button", "bt", 8, False),
+            ("button", "bt", 11, True), ("button", "bt", 11, False),
+        ])
+
+    def test_tools_have_direct_shortcuts_and_b_toggles_native_keys(self):
+        self.layout.toggle_screensaver = lambda _: self.fail("A single tap toggled the screensaver")
+        self.primary()
+        self.report("bt", 1 << 2, now=1)
+        self.layout.advance(1)
+        self.layout.on_display("bt", 0, 0, line("Master Menu B"))
+        self.layout.advance(1.1)
+        self.report("bt", 0, now=1.2)
+        self.report("bt", 1 << 13, now=1.3)
+        self.report("bt", 1, now=1.4)
+        self.report("bt", 0, now=1.5)
+        self.assertEqual(self.host.events, [
+            ("button", "bt", 13, True), ("button", "bt", 13, False),
+            ("button", "bt", 2, True), ("button", "bt", 2, False),
+            ("button", "bt", 0, True), ("button", "bt", 0, False),
+        ])
+        self.assertIn(b"B Tools", self.rows["bt", 0, 0])
+
+    def test_last_tool_returns_from_both_primary_pages(self):
+        self.primary()
+        self.assertEqual(plain(self.rows["bt", 0, 2][22:]).strip(), "Last Tool")
+        self.report("bt", 1 << BT_LAST_TOOL, now=0.5)
+        self.report("bt", 0, now=0.6)
+        self.assertEqual(self.host.events, [])
+
+        self.report("bt", 1 << 2, now=1)
+        self.report("bt", 0, now=1.02)
+        self.layout.advance(1.03)
+        self.layout.on_display("bt", 0, 0, line("Master Menu B"))
+        self.layout.advance(1.2)
+        self.layout.on_display("kb", 0, 0, line("PowerWindow"))
+        self.layout.on_display("bt", 0, 0, line("PowerWindow"))
+        self.layout.advance(1.4)
+
+        for now, kb_button, title, native_key in (
+            (2, KB_A, "Primary", 1),
+            (3, KB_B, "Primary Adj", 7),
+        ):
+            with self.subTest(title=title):
+                self.host.events.clear()
+                self.report("kb", 1 << kb_button, now=now)
+                self.report("kb", 0, now=now + 0.05)
+                self.layout.advance(now + 0.05)
+                self.layout.on_display("bt", 0, 0, line("Master Menu A"))
+                self.layout.advance(now + 0.2)
+                self.layout.on_display("kb", 0, 0, line(title))
+                self.layout.on_display("bt", 0, 0, line(title))
+                self.layout.advance(now + 0.4)
+                self.assertEqual(self.host.events[-2:],
+                                 [("button", "bt", native_key, True),
+                                  ("button", "bt", native_key, False)])
+
+                self.host.events.clear()
+                self.report("bt", 1 << BT_LAST_TOOL, now=now + 0.5)
+                self.report("bt", 0, now=now + 0.55)
+                self.layout.advance(now + 0.55)
+                self.layout.advance(now + 0.65)
+                self.assertEqual(self.host.events,
+                                 [("button", "bt", 13, True), ("button", "bt", 13, False)])
+                self.layout.on_display("bt", 0, 0, line("Master Menu B"))
+                self.layout.advance(now + 0.7)
+                self.assertEqual(self.host.events[-2:],
+                                 [("button", "bt", 2, True), ("button", "bt", 2, False)])
+                self.layout.on_display("kb", 0, 0, line("PowerWindow"))
+                self.layout.on_display("bt", 0, 0, line("PowerWindow"))
+                self.layout.advance(now + 0.9)
+
+    def test_last_tool_keeps_confirmed_node_when_new_tool_title_is_uncorroborated(self):
+        self.primary()
+        self.layout.on_display("kb", 0, 0, line(""))
+        self.layout.on_display("bt", 0, 0, line("Node"))
+        self.layout.advance(0.5)
+
+        self.layout.on_display("bt", 0, 0, line("Curves"))
+        self.layout.advance(0.6)
+        self.primary_adjustments()
+        self.layout.advance(0.7)
+        self.report("bt", 1 << BT_LAST_TOOL, now=1)
+        self.report("bt", 0, now=1.05)
+        self.layout.advance(1.05)
+        self.layout.on_display("bt", 0, 0, line("Master Menu A"))
+        self.layout.advance(1.2)
+        self.assertEqual(self.host.events, [
+            ("button", "bt", 12, True), ("button", "bt", 12, False),
+            ("button", "bt", 6, True), ("button", "bt", 6, False),
+        ])
+
+    def test_last_tool_slot_keeps_native_action_in_bt_keys_and_stock_layout(self):
+        self.primary()
+        self.report("bt", 1 << BT_B, now=0.5)
+        self.report("bt", 0, now=0.6)
+        for stock in (False, True):
+            with self.subTest(stock=stock):
+                self.layout.stock = stock
+                if stock:
+                    self.layout.tool_keys = False
+                self.host.events.clear()
+                self.report("bt", 1 << BT_LAST_TOOL, now=1)
+                self.report("bt", 0, now=1.1)
+                self.assertEqual(self.host.events, [
+                    ("button", "bt", BT_LAST_TOOL, True),
+                    ("button", "bt", BT_LAST_TOOL, False),
+                ])
+
+    def test_bt_keys_boxes_native_labels_without_shifting_empty_slots(self):
+        self.layout.toggle_screensaver = lambda *_: self.fail("A B tap toggled the screensaver")
+        self.primary()
+        native_rows = (
+            line("            Primary"),
+            line(" Base Mem  Auto Color Switch TL"),
+            line("Base Mem All           A/C Mode"),
+            line("Base Mem Reset        Cursor On"),
+            line("            Log >  Primary Adj >"),
+        )
+        for row, native in enumerate(native_rows):
+            self.layout.on_display("bt", 0, row, native)
+        shortcut_rows = [self.rows["bt", 0, row] for row in range(5)]
+
+        self.report("bt", 1 << BT_B, now=1)
+        self.report("bt", 0, now=1.1)
+        self.assertIn(b"B Tools", self.rows["bt", 0, 0])
+        expected = (
+            ("Base Mem", "Auto Color", "Switch TL"),
+            ("Base All", "", "A/C Mode"),
+            ("Base Reset", "", "Cursor On"),
+            ("", "Log >", "Prim B >"),
+        )
+        for row, labels in enumerate(expected, 1):
+            with self.subTest(row=row):
+                formatted = self.rows["bt", 0, row]
+                self.assertEqual(len(formatted), 32)
+                self.assertEqual(formatted[10:11] + formatted[21:22], b"  ")
+                for start, label in zip((0, 11, 22), labels):
+                    cell = formatted[start:start + 10]
+                    self.assertEqual(plain(cell).strip(), label)
+                    if label:
+                        self.assertTrue(all(byte & 0x80 for byte in cell))
+                    else:
+                        self.assertEqual(cell, b" " * 10)
+                self.assertEqual(self.layout.rows["bt", 0, row], native_rows[row])
+
+        self.report("bt", 1 << BT_B, now=2)
+        self.report("bt", 0, now=2.1)
+        self.assertEqual([self.rows["bt", 0, row] for row in range(5)], shortcut_rows)
+        self.assertEqual(self.host.events, [])
+
+    def test_bt_chord_toggles_once_and_restores_the_live_header(self):
+        toggled = []
+
+        def toggle_screensaver(now):
+            toggled.append(now)
+            return "Screensaver off" if len(toggled) == 1 else "Screensaver on"
+
+        self.layout.toggle_screensaver = toggle_screensaver
+        self.primary()
+        self.report("bt", 1 << BT_B, now=1)
+        self.report("bt", BT_AB, now=1.25)
+        self.layout.advance(3.24)
+        self.assertEqual(toggled, [])
+        self.layout.advance(3.25)
+        self.assertEqual(toggled, [3.25])
+        self.assertIn(b"Screensaver off", self.rows["bt", 0, 0])
+        self.report("bt", 1 << BT_A, now=4)
+        self.report("bt", BT_AB, now=4.5)
+        self.layout.advance(7)
+        self.assertEqual(toggled, [3.25])
+        self.assertIn(b"A Prim A", self.rows["bt", 0, 0])
+        self.assertEqual(self.host.events, [])
+        self.report("bt", 0, now=7.1)
+        self.report("bt", BT_AB, now=8)
+        self.layout.advance(10)
+        self.assertEqual(toggled, [3.25, 10])
+        self.assertIn(b"Screensaver on", self.rows["bt", 0, 0])
+
+    def test_bt_chord_cancels_on_early_release_stale_input_or_focus_loss(self):
+        self.layout.toggle_screensaver = lambda _: self.fail("An interrupted chord toggled the screensaver")
+        self.primary()
+        self.report("bt", BT_AB, now=1)
+        self.report("bt", 1 << BT_B, now=2)
+        self.report("bt", 0, now=2.1)
+        self.layout.advance(3)
+        self.assertFalse(self.layout.tool_keys)
+        self.report("bt", BT_AB, now=4)
+        self.report("bt", BT_AB, now=4.5, fresh=False)
+        self.layout.advance(6)
+        self.report("bt", 0, now=7)
+        self.report("bt", BT_AB, now=8)
+        self.layout.set_active(False, 9)
+        self.layout.set_active(True, 11)
+        self.report("bt", BT_AB, now=11.1)
+        self.layout.advance(14)
+        self.assertEqual(self.host.events, [])
+
+    def test_mf_shortcut_changes_native_menu_only_when_needed(self):
+        self.primary()
+        self.layout.on_display("mf", 0, 0, line("Menu A"))
+        self.assertIn("Grab Still", plain(self.rows["mf", 0, 1]))
+        self.report("mf", 1 << 3, now=1)
+        self.layout.advance(1)
+        self.layout.advance(1.1)
+        self.assertEqual(self.host.events, [
+            ("button", "mf", 18, True), ("button", "mf", 18, False),
+        ])
+        self.layout.on_display("mf", 0, 0, line("Menu B"))
+        self.layout.advance(1.2)
+        self.assertEqual(self.host.events[-2:], [
+            ("button", "mf", 9, True), ("button", "mf", 9, False),
+        ])
+        self.report("mf", 0, now=1.3)
+        self.report("mf", 1 << 4, now=1.3)
+        self.layout.advance(1.3)
+        self.assertEqual(self.host.events[-2:], [
+            ("button", "mf", 10, True), ("button", "mf", 10, False),
+        ])
+
+    def test_cancel_mf_shortcut_if_native_menu_does_not_change(self):
+        self.primary()
+        self.layout.on_display("mf", 0, 0, line("Menu A"))
+        self.report("mf", 1 << 3, now=1)
+        self.layout.advance(1)
+        self.layout.advance(2.6)
+        self.layout.on_display("mf", 0, 0, line("Menu B"))
+        self.layout.advance(2.7)
+        self.assertEqual(self.host.events, [
+            ("button", "mf", 18, True), ("button", "mf", 18, False),
+        ])
+
+    def test_custom_display_labels_use_three_equal_boxes(self):
+        self.primary()
+        for panel in ("kb", "bt", "mf"):
+            with self.subTest(panel=panel):
+                for row in range(1, 5):
+                    payload = self.rows[panel, 0, row]
+                    self.assertEqual(len(payload), 32)
+                    separators = (10, 21)
+                    self.assertEqual([payload[index] for index in separators], [32, 32])
+                    self.assertTrue(all(glyph & 0x80 for index, glyph in enumerate(payload)
+                                        if index not in separators))
+                self.assertTrue(all(glyph < 0x80 for glyph in self.rows[panel, 0, 0]))
+        labels = plain(self.rows["kb", 0, 1])
+        self.assertEqual([labels[start:start + 10].strip() for start in (0, 11, 22)],
+                         ["Contrast", "Pivot", "Saturation"])
+
+    def test_kb_buttons_select_primary_pages_after_both_native_titles_agree(self):
+        self.primary()
+        self.report("bt", 1 << BT_B, now=0.5)
+        self.report("bt", 0, now=0.6)
+        for now, kb_button, title, label, native_key, knob_index in (
+            (1, KB_B, "Primary Adj", "Primary B", 7, 0),
+            (2, KB_A, "Primary", "Primary A", 1, 3),
+        ):
+            with self.subTest(title=title):
+                self.host.events.clear()
+                self.report("kb", 1 << kb_button, now=now)
+                self.report("kb", 0, now=now + 0.05)
+                self.layout.advance(now + 0.05)
+                self.layout.advance(now + 0.2)
+                self.assertEqual(self.host.events, [
+                    ("button", "bt", 12, True), ("button", "bt", 12, False),
+                ])
+
+                self.layout.on_display("bt", 0, 0, line("Master Menu A"))
+                self.layout.advance(now + 0.25)
+                self.assertEqual(self.host.events[-2:], [
+                    ("button", "bt", native_key, True), ("button", "bt", native_key, False),
+                ])
+                self.layout.on_display("kb", 0, 0, line(title))
+                if title == "Primary":
+                    self.layout.on_display("kb", 0, 2, line(" Contrast    Pivot     Lum Mix"))
+                    self.layout.on_display("kb", 0, 3, line("Saturation    Hue  Master Offset"))
+                self.layout.advance(now + 0.4)
+                self.report("kb", 0, (2,), now=now + 0.45)
+                self.assertEqual(len(self.host.events), 4)
+                self.assertIn(b"Switching", self.rows["kb", 0, 0])
+
+                self.layout.on_display("bt", 0, 0, line(title))
+                self.layout.advance(now + 0.5)
+                self.report("kb", 0, (2,), now=now + 0.55)
+                self.assertEqual(self.host.events[4:], [("move", "kb", knob_index, 2)])
+                self.assertIn(b"B Tools", self.rows["bt", 0, 0])
+                self.assertEqual(plain(self.rows["kb", 0, 0]).strip(), label)
+                self.report("kb", 1 << kb_button, now=now + 0.6)
+                self.report("kb", 0, now=now + 0.65)
+                self.layout.advance(now + 0.7)
+                self.assertEqual(len(self.host.events), 5)
+
+    def test_kb_a_is_fine_with_motion_and_returns_to_primary_a_on_a_tap(self):
+        self.primary()
+        self.report("kb", 1 << KB_A, now=1)
+        self.report("kb", 1 << KB_A, (5,), now=1.04)
+        self.report("kb", 0, now=1.1)
+        self.report("kb", 1 << KB_A, now=2)
+        self.report("mf", 0, (0, 0, 8), now=2.04)
+        self.report("kb", 0, now=2.1)
+        self.layout.advance(2.2)
+        self.assertEqual(self.host.events, [("move", "kb", 3, 0.5), ("move", "kb", 8, 0.4)])
+
+        self.primary_adjustments()
+        self.layout.advance(2.8)
+        self.report("kb", 1 << KB_A, now=3)
+        self.report("kb", 0, now=3.1)
+        self.assertIn(b"Switching to Primary A", self.rows["kb", 0, 0])
+        self.layout.advance(3.1)
+        self.layout.on_display("bt", 0, 0, line("Master Menu A"))
+        self.layout.advance(3.2)
+        self.assertEqual(self.host.events[-2:], [("button", "bt", 1, True), ("button", "bt", 1, False)])
+
+    def test_unconfirmed_kb_page_recovers_grade_without_exiting_bt_keys(self):
+        self.primary()
+        self.report("bt", 1 << BT_B, now=0.5)
+        self.report("bt", 0, now=0.6)
+        self.report("kb", 1 << KB_B, now=1)
+        self.layout.advance(1)
+        self.layout.on_display("bt", 0, 0, line("Master Menu A"))
+        self.layout.advance(1.2)
+        self.layout.on_display("kb", 0, 0, line("Primary Adj"))
+        self.layout.advance(3)
+        self.report("kb", 0, (2,), now=3.01)
+        self.assertEqual(self.layout.tool.label, "Primary A")
+        self.assertTrue(self.layout.tool_keys)
+        self.assertTrue(self.layout.is_transitioning(3.01))
+        self.assertFalse(any(event[0] == "move" for event in self.host.events))
+
+    def test_native_kb_and_mf_b_boxes_keep_offset_heading_in_keys_and_paused(self):
+        self.primary()
+        self.layout.on_display("kb", 0, 0, line("Log"))
+        self.layout.on_display("bt", 0, 0, line("Log"))
+        self.layout.on_display("kb", 0, 2, line("Master Offset"))
+        self.layout.advance(0.4)
+        self.report("bt", 1 << BT_B, now=0.5)
+        self.report("mf", 1 << MENU_B, now=0.6)
+        self.layout.on_display("mf", 0, 0, line("Menu B"))
+        self.layout.on_display("mf", 0, 1, line("Add Serial  Add Par.  Add Layer"))
+        self.layout.on_display("mf", 1, 0, line("Resolve host title"))
+        self.layout.on_display("mf", 1, 2, line("Resolve host body"))
+        self.layout.advance(0.7)
+
+        offset = self.rows["kb", 0, 2][:10]
+        node = self.rows["mf", 0, 1][:10]
+        for label, box in (("Offset", offset), ("Add Serial", node)):
+            self.assertEqual(plain(box).strip(), label)
+            self.assertTrue(all(glyph & 0x80 for glyph in box))
+        self.assertIn(b"Master Offset", self.rows["mf", 1, 0])
+        self.assertFalse(plain(self.rows["mf", 1, 2]).strip())
+        self.assertIn(b"Ring: Offset", self.rows["mf", 1, 4])
+        self.layout.set_active(False, 0.8)
+        self.assertIn(b"Master Offset", self.rows["mf", 1, 0])
+        self.assertIn(b"Paused: focus Resolve", self.rows["mf", 1, 4])

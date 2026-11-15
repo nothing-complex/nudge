@@ -1,0 +1,9 @@
+**/bin/
+**/obj/
+**/__pycache__/
+.build/
+dist/
+*.log
+*.user
+.vs/
+element-resolve.stop
