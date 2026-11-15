@@ -27,4 +27,10 @@ The ZIP includes the feedback helper and its .NET runtime. [Setup and command op
 | [Compatibility](docs/COMPATIBILITY.md) | Tested hardware, Resolve versions and outstanding checks |
 | [Development](docs/DEVELOPMENT.md) | Code layout, builds, tests and the portable package |
 
+## Panel controls
+
+[![Panel Beater controls showing the Bt tools, Kb Primary pages, Mf transport banks, and Tk and Mf wheels](docs/panel-beater-controls.png)](docs/panel-beater-controls.png)
+
+[Download the SVG](docs/panel-beater-controls.svg)
+
 Panel Beater is an independent project. [GPL-3.0-or-later license](LICENSE) · [Changelog](CHANGELOG.md) · [Support Luka on Ko-fi](https://ko-fi.com/lukakauzlaric)

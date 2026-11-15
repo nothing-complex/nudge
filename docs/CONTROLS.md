@@ -1,5 +1,7 @@
 # Controls
 
+[Open the control map](panel-beater-controls.png) for the button and knob positions on all four panels.
+
 The custom OLED layout lines up boxed labels with the three columns of physical controls. An asterisk marks a selected native item. Use the tables from left to right as you face each panel.
 
 ## Tk wheels

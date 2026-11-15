@@ -77,6 +77,7 @@ $sourceFiles = @(
 )
 $sourceFiles += @(Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'docs') -File -Filter '*.md' |
     ForEach-Object { "docs/$($_.Name)" })
+$sourceFiles += @('docs/panel-beater-controls.png', 'docs/panel-beater-controls.svg')
 
 function Copy-ReleaseFiles([string]$destination, [string[]]$files) {
     foreach ($file in $files) {
