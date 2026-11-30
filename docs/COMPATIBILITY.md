@@ -34,4 +34,6 @@ The Capture One integration is part of the Nudge development build. It targets W
 
 Nudge’s development bridge uses the four Tangent Element modules over USB. Generic MIDI controllers and live Tangent input, display feedback and Undo with the Spektrafilm 1.0 release are unverified.
 
-On **Capture One 16.4.6.2414**, Spektrafilm reproduced severe darkening in both the Viewer and native TIFF export with Lens active on an edited Fuji RAW. See the [Spektrafilm for Capture One 1.0 release notes](https://github.com/nothing-complex/spektrafilm-for-capture-one/releases/tag/v1.0.0).
+On **Capture One 16.4.6.2414**, Spektrafilm reproduced severe darkening in both the Viewer and native TIFF export with Lens active on an edited Fuji RAW.
+
+Spektrafilm’s Capture One Windows downloads are paused while optical-data redistribution rights are reviewed. [Public v1.0.0 status notice](https://github.com/nothing-complex/spektrafilm-for-capture-one/releases/tag/v1.0.0)

@@ -48,7 +48,9 @@ Choose the connection mode in **Settings → Capture One** and restart Nudge. St
 
 Stock mode and the staged bridge target Windows x64 Capture One **16.4.6.2414** and **16.9.1.3943**. The bridge’s build, preflight and isolated routing checks used Spektrafilm source `bca8819`. Live Tangent input, OLED feedback and Undo with Spektrafilm 1.0 are still open. [Tested integration scope](docs/COMPATIBILITY.md#capture-one-development)
 
-For film and print looks from RAW files, try **Spektrafilm for Capture One 1.0**. Its Lens and Diffuse controls can be used independently, and it uses Capture One’s native Export. Its Windows panels were tested on **16.9.1.3943** (.NET 10) and **16.4.6.2414** (.NET 8). On 16.4, active Lens caused severe darkening in the Viewer and native TIFF export on an edited Fuji RAW. [Spektrafilm 1.0 release](https://github.com/nothing-complex/spektrafilm-for-capture-one/releases/tag/v1.0.0)
+**Spektrafilm for Capture One 1.0 Windows downloads are paused** while the maintainer reviews redistribution rights for third-party optical measurements and the renderer tables derived from them. [Public v1.0.0 status notice](https://github.com/nothing-complex/spektrafilm-for-capture-one/releases/tag/v1.0.0)
+
+Spektrafilm’s Windows panels were tested on **16.9.1.3943** (.NET 10) and **16.4.6.2414** (.NET 8). On 16.4, active Lens caused severe darkening in the Viewer and native TIFF export on an edited Fuji RAW.
 
 ## Nudge Settings · development build
 
