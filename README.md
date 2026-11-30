@@ -6,6 +6,12 @@
 
 Nudge gives the Tangent Element set a grading layout for DaVinci Resolve on Windows. It reads the panels over USB, sends control input through Resolve’s native Tangent Devices Element profile, and shows Resolve’s labels and values on the panel displays.
 
+> **Help fund Capture One development**
+>
+> I develop with an older version of Capture One, and a monthly subscription is outside the project budget. Donations go toward a current perpetual licence so I can keep testing and updating Nudge on recent Capture One builds.
+>
+> [Contribute on Ko-fi](https://ko-fi.com/lukakauzlaric)
+
 **Beta.** Tested with DaVinci Resolve Studio 21.0.4.5 and a Tk, Mf, Kb and Bt set. Arbitrary OFX parameters are outside the supported controls. See [compatibility and test results](docs/COMPATIBILITY.md) for details.
 
 ## Start on Windows
