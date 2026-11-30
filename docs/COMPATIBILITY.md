@@ -15,6 +15,14 @@ Live switching between two projects, physical USB replug, and a full press and t
 
 Panel Beater controls tools available through the Element profile and reads values exposed by the visible Primaries view. Arbitrary OFX parameters and other view-specific standalone readouts are unsupported. Resolve sets the minimum visible Gallery Wipe increment. Last Tool recalls a tool’s main page within the current project session.
 
+## Resolve Edit development
+
+The development build uses Resolve Studio’s Local scripting setting for Edit. The Windows test reached a live Edit page and read its enabled video tracks. Isolated tests cover clip and timeline markers, jog and navigation, selection changes, locked tracks, fractional reframing and reset. The Mf jog threshold and fast-turn curve were calibrated from physical ring samples. Live acceptance of the full Edit workflow, especially keyframes and Undo during reframing, remains open.
+
+## Settings development
+
+The four Settings pages were rendered in the rebuilt Windows app. An isolated UI check exercised slider drags, toggle state, presets, retaining drafts across pages, reset, apply, and profile import and export. The current development suite passes 148 isolated tests. [Settings screenshots](https://lukakauzlaric.com/nudge/#features)
+
 ## Capture One development
 
 The Capture One integration is part of the Nudge development build. It targets Windows x64 Capture One **16.4.6.2414** and **16.9.1.3943**.

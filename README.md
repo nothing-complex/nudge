@@ -4,7 +4,7 @@
 
 *Your tangent panels, but better.*
 
-Nudge gives the Tangent Element set a grading layout for DaVinci Resolve on Windows. It reads the panels over USB, sends control input through Resolve’s native Tangent Devices Element profile, and shows Resolve’s labels and values on the panel displays.
+Nudge gives the Tangent Element Bt, Mf, Tk and Kb a custom layout on Windows. The panels connect over USB, and their displays show control names and confirmed values where the host provides them.
 
 > **Help fund Capture One development**
 >
@@ -12,49 +12,89 @@ Nudge gives the Tangent Element set a grading layout for DaVinci Resolve on Wind
 >
 > [Contribute on Ko-fi](https://ko-fi.com/lukakauzlaric)
 
-**Beta.** Tested with DaVinci Resolve Studio 21.0.4.5 and a Tk, Mf, Kb and Bt set. Arbitrary OFX parameters are outside the supported controls. See [compatibility and test results](docs/COMPATIBILITY.md) for details.
-
-## Start on Windows
-
-The public Windows download is **Panel Beater v0.1.0-beta**, the Resolve beta described below.
-
-1. Install [Python 3.12 or newer](https://www.python.org/downloads/windows/). Download the file ending in **`-win-x64.zip`** from [Releases](https://github.com/nothing-complex/nudge/releases) and extract it.
-2. Plug in your Element panels by USB. In Resolve, go to **Preferences → System → Control Panels** and select **Tangent Devices Element**. If you changed the setting, save it and close Resolve so it takes effect when you reopen it.
-3. Exit **Tangent Hub** from the Windows system tray so Panel Beater can connect to the panels. Double-click **Run-Panel-Beater.cmd** in the extracted folder and keep its window open while you grade.
-4. Open Resolve and load a project. If Resolve is already open, switch back to its project window.
-
-**You can start Panel Beater before or after Resolve.** Panel Beater waits for Resolve to connect and the controls activate when your project window is in front. If the console still says **Waiting for Resolve** after your project is open, restart Resolve with Panel Beater running.
-
-## Try the panels
-
-On Resolve’s **Color** page, open **Primaries → Color Wheels**. Turn the top-left knob on the **Kb**. Contrast should change in Resolve, and the panel should show the value for about four seconds before returning to the label. **Color Bars** also supports live values.
-
-- **Kb knobs** give you two pages of grading controls. Tap **A** or **B** to switch pages. Hold **A** while turning a knob for finer adjustment.
-- **Tk wheels** control Lift, Gamma and Gain. The **Mf ring** controls Master Offset on Primary A, Primary B and Log. The Mf also has Undo, Redo and playback shortcuts. [Optional Mf ball setup for RGB Offset](docs/SETUP.md#launch-options)
-- **Bt buttons** open tools like Curves, Windows and Gallery. **Last Tool** takes you back to the tool you were using after a quick adjustment on a Primary page.
-
-To return to the factory layout, press **Ctrl+C** in the Panel Beater window and reopen Tangent Hub. [Troubleshooting](docs/TROUBLESHOOTING.md)
-
-| Guide | What it covers |
+| Availability | What’s included |
 | --- | --- |
-| [Setup](docs/SETUP.md) | Portable ZIP, source build, launch options and stopping |
-| [Controls](docs/CONTROLS.md) | Panel layouts, shortcuts, RGB Offset and OLED feedback |
-| [Troubleshooting](docs/TROUBLESHOOTING.md) | Connection, foreground checks and feedback |
-| [Compatibility](docs/COMPATIBILITY.md) | Tested hardware, Resolve versions and outstanding checks |
-| [Development](docs/DEVELOPMENT.md) | Code layout, builds, tests and the portable package |
+| **Public Resolve beta** | The Color page layout. The download and launcher use the original **Panel Beater** name. [Download v0.1.0-beta](https://github.com/nothing-complex/nudge/releases/tag/v0.1.0-beta) |
+| **Nudge development build** | Resolve Edit controls, the Windows tray app and Settings, stock Capture One controls, and a staged Spektrafilm bridge. [Compatibility and test results](docs/COMPATIBILITY.md) |
 
-## Capture One and Spektrafilm
+## DaVinci Resolve
 
-For film and print looks from RAW files, try **Spektrafilm for Capture One 1.0**. Its Lens and Diffuse controls can be used independently, and it uses Capture One’s native Export. [Spektrafilm 1.0 release](https://github.com/nothing-complex/spektrafilm-for-capture-one/releases/tag/v1.0.0)
+### Color
 
-Spektrafilm’s Windows panels were tested on Capture One **16.9.1.3943** (.NET 10) and **16.4.6.2414** (.NET 8). On 16.4, active Lens caused severe darkening in the Viewer and native TIFF export on an edited Fuji RAW.
+- **Kb** gives you Primary A and B. Tap A or B to choose a bank, hold A for fine adjustment, and push a knob to reset its value.
+- **Tk** keeps the Lift, Gamma and Gain wheels and their resets. The **Mf** ring handles Master Offset in Primary A, Primary B and Log. The development build also lets you enable RGB Offset on the Mf ball from the tray or Settings.
+- **Bt** opens Curves, Qualifier, Windows, Sizing, Key, Nodes, Gallery, Log and other tools. **Last Tool** takes you back after a quick adjustment on a Primary page.
+- **Mf** softkeys give you timeline and node navigation, stills, Undo and Redo. Values read from **Primaries Color Wheels** or **Color Bars** briefly replace labels on the OLEDs. Resolve controls which values it exposes and the minimum visible Gallery Wipe step.
 
-Nudge’s public beta covers DaVinci Resolve. Stock Capture One controls and the staged Spektrafilm bridge for Tangent Element are part of Nudge’s development build. [Tested integration scope](docs/COMPATIBILITY.md#capture-one-development)
+### Edit · development build
 
-## Panel controls
+The panels switch layouts when you move between **Edit** and **Color**. Edit uses Resolve Studio’s **Preferences → System → General → External Scripting Using → Local** setting.
 
-[![Panel Beater controls showing the Bt tools, Kb Primary pages, Mf transport banks, and Tk and Mf wheels](docs/panel-beater-controls.png)](docs/panel-beater-controls.png)
+| Panel | Edit controls |
+| --- | --- |
+| **Bt and Mf buttons** | One press adds a coloured marker. The top two rows mark the timeline playhead and the bottom two mark the selected clip. Together they offer 12 colours for each target. |
+| **Mf ring** | A deliberate nudge steps one frame. A longer or faster turn moves farther, and holding Mf A gives a coarse step. The right display shows the last confirmed timecode. |
+| **Tk rings** | Jump between cuts, timeline markers, or the boundaries of the selected clip. Tk A filters cuts by track and Tk B filters markers by colour. |
+| **Kb knobs** | Adjust zoom, position, rotation, opacity and crop for a selected video clip. Hold A for fine control and push to reset. The display shows the selected clip name and locked track status. |
 
-[Download the SVG](docs/panel-beater-controls.svg)
+For clip markers, select a clip that spans the playhead. The clip marker route checks that reported source and timeline durations agree. Live checks for the newer Edit controls are recorded separately from isolated tests. [Compatibility](docs/COMPATIBILITY.md#resolve-edit-development)
+
+## Capture One and Spektrafilm · development build
+
+- **Stock Capture One** uses Capture One’s built-in Tangent connection from the normal launcher. On Bt, select **Exposure**, **3-Way**, **Skin Tone** or **Finishing**. Kb follows that bank. Tk handles 3-Way Color Balance, and Mf handles Exposure, Viewer Zoom or Master Color Balance depending on the bank.
+- **Spektrafilm bridge** adds Skin Tone reference and Uniformity controls, Mf aiming and sampling in the Viewer, Geometry, selected curve points, and the available Spektrafilm sliders. Focus the docked or floating Spektrafilm tool to put its controls on Kb. Kb A and B change pages. Returning to the usual Capture One tools restores the previous bank.
+
+Choose the connection mode in **Settings → Capture One** and restart Nudge. Stock mode requires Capture One’s **Enable Tangent device support** preference. The Spektrafilm mode requires the staged launcher. Nudge follows the foreground editor.
+
+Stock mode and the staged bridge target Windows x64 Capture One **16.4.6.2414** and **16.9.1.3943**. The bridge’s build, preflight and isolated routing checks used Spektrafilm source `bca8819`. Live Tangent input, OLED feedback and Undo with Spektrafilm 1.0 are still open. [Tested integration scope](docs/COMPATIBILITY.md#capture-one-development)
+
+For film and print looks from RAW files, try **Spektrafilm for Capture One 1.0**. Its Lens and Diffuse controls can be used independently, and it uses Capture One’s native Export. Its Windows panels were tested on **16.9.1.3943** (.NET 10) and **16.4.6.2414** (.NET 8). On 16.4, active Lens caused severe darkening in the Viewer and native TIFF export on an edited Fuji RAW. [Spektrafilm 1.0 release](https://github.com/nothing-complex/spektrafilm-for-capture-one/releases/tag/v1.0.0)
+
+## Nudge Settings · development build
+
+Open **Nudge.exe** and choose **Settings** from the Windows notification-area icon. The tray also has quick controls for the screensaver, Mf RGB Offset and Offset speed.
+
+| Page | What you can tune |
+| --- | --- |
+| **Grading** | Separate sensitivity, acceleration, rolloff, starting dead zone and direction for knobs, trackballs, rings and Mf Offset. Includes live response curves, three presets, fine movement, wipe speed and separate Offset ring and ball speeds. |
+| **Edit** | Mf jog and Tk navigation curves, the first step, sweep response, jump spacing, fast step, queued-frame limit and Kb reframe speed. |
+| **Capture One** | Connection mode, separate response curves for knobs, trackballs and rings, and the fine multiplier. Restart Nudge to change the connection mode. |
+| **Displays** | Value hold time, startup animation, idle delay, blanking delay, travel speed and pause between panels. |
+
+Draft changes carry over between pages. Use **Apply changes** to save them, **Reset page** to restore defaults for the current page, or **Import profile** and **Export profile** to move a JSON profile between machines. [Settings screenshots](https://lukakauzlaric.com/nudge/#features)
+
+The startup animation and screensaver move a square across the panel displays. By default, the screensaver starts after two minutes and the displays go dark after 15 minutes. A control movement restores the labels. On Resolve, hold **Bt A and B** for two seconds to toggle both animations.
+
+## Install the public Resolve beta
+
+1. Install [Python 3.12 or newer](https://www.python.org/downloads/windows/). Download the file ending in **`-win-x64.zip`** and extract it. [Panel Beater v0.1.0-beta](https://github.com/nothing-complex/nudge/releases/tag/v0.1.0-beta)
+2. Connect your Element modules over USB. In Resolve, set **Preferences → System → Control Panels → Tangent Devices Element**. Save and restart Resolve if you changed the panel type.
+3. Exit **Tangent Hub** from the Windows tray. Double-click **Run-Panel-Beater.cmd** and keep its window open.
+4. Open Resolve and bring a project to the front. Either app can start first. If the launcher stays on **Waiting for Resolve**, restart Resolve with the launcher running.
+
+On **Color**, open **Primaries → Color Wheels** and turn the top-left Kb knob to check Contrast. To restore Tangent’s factory layout, press **Ctrl+C** in the launcher window and reopen Tangent Hub. [Setup](docs/SETUP.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [Development](docs/DEVELOPMENT.md)
+
+## Control diagrams
+
+### DaVinci Resolve Color
+
+[![Nudge controls for Resolve Color, showing the Bt tools, Kb Primary banks, Mf transport banks, and Tk and Mf wheels](docs/panel-beater-controls.png)](docs/panel-beater-controls.png)
+
+[Resolve SVG](docs/panel-beater-controls.svg) · [Resolve control guide](docs/CONTROLS.md)
+
+### Capture One · development build
+
+[![Nudge’s stock Capture One layout, with Bt and Mf button positions, the Tk Color Balance wheels, and three Kb knob grids](docs/nudge-capture-one-controls.png)](docs/nudge-capture-one-controls.png)
+
+[Stock Capture One SVG](docs/nudge-capture-one-controls.svg)
+
+<details>
+<summary>Spektrafilm bridge layout</summary>
+
+[![Nudge’s staged Spektrafilm bridge layout, showing Capture One and Spektrafilm bank positions and the Skin Tone picker sequence](docs/nudge-spektrafilm-controls.png)](docs/nudge-spektrafilm-controls.png)
+
+[Spektrafilm bridge SVG](docs/nudge-spektrafilm-controls.svg)
+
+</details>
 
 Nudge is an independent project. [GPL-3.0-or-later license](LICENSE) · [Changelog](CHANGELOG.md) · [Support Luka on Ko-fi](https://ko-fi.com/lukakauzlaric)

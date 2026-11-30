@@ -1,0 +1,504 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2000" height="1388" viewBox="0 0 2000 1388" role="img" aria-labelledby="title desc">
+<title id="title">Nudge Capture One control map</title>
+<desc id="desc">Capture One prototype assignments for Bt, Mf, Tk and Kb in desk order, plus four Kb knob grids and the Skin Tone picker sequence. Rows and columns correspond to physical panel positions.</desc>
+<defs>
+          <linearGradient id="metal" x2="0%" y2="100%"><stop stop-color="#293539"/><stop offset="1" stop-color="#161F22"/></linearGradient>
+          <linearGradient id="knob" x2="0%" y2="100%"><stop stop-color="#526166"/><stop offset="1" stop-color="#29363A"/></linearGradient>
+          <radialGradient id="ball" cx="35%" cy="26%" r="75%"><stop stop-color="#FFAAA0"/><stop offset=".36" stop-color="#E37E78"/><stop offset="1" stop-color="#793541"/></radialGradient>
+         </defs>
+<rect x="0" y="0" width="2000" height="1388" rx="0" fill="#F3F2EA" stroke="none" stroke-width="1"/>
+<text x="64" y="53" fill="#315E51" font-family="Segoe UI, Arial, sans-serif" font-size="23" font-weight="680" text-anchor="start" letter-spacing="0">Nudge</text>
+<text x="64" y="112" fill="#182222" font-family="Segoe UI, Arial, sans-serif" font-size="64" font-weight="800" text-anchor="start" letter-spacing="0">Capture One control map</text>
+<text x="1936" y="107" fill="#485B5A" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="520" text-anchor="end" letter-spacing="0">Spektrafilm bridge · Development build</text>
+<line x1="64" y1="135" x2="1936" y2="135" stroke="#CFD3C8" stroke-width="1.5" stroke-linecap="round"/>
+<rect x="64" y="160" width="49" height="35" rx="6" fill="#CBCDFA" stroke="none" stroke-width="1"/>
+<text x="88.5" y="184" fill="#182222" font-family="Consolas, monospace" font-size="20" font-weight="700" text-anchor="middle" letter-spacing="0">Bt</text>
+<text x="125" y="185" fill="#182222" font-family="Segoe UI, Arial, sans-serif" font-size="27" font-weight="640" text-anchor="start" letter-spacing="0">Tools</text>
+<rect x="64" y="213" width="384" height="412" rx="16" fill="#D1D4C9" stroke="none" stroke-width="1"/>
+<rect x="64" y="208" width="384" height="412" rx="16" fill="url(#metal)" stroke="#111A1C" stroke-width="1.6"/>
+<rect x="474" y="160" width="49" height="35" rx="6" fill="#FFD49A" stroke="none" stroke-width="1"/>
+<text x="498.5" y="184" fill="#182222" font-family="Consolas, monospace" font-size="20" font-weight="700" text-anchor="middle" letter-spacing="0">Mf</text>
+<text x="535" y="185" fill="#182222" font-family="Segoe UI, Arial, sans-serif" font-size="27" font-weight="640" text-anchor="start" letter-spacing="0">Trackball and shortcuts</text>
+<rect x="474" y="213" width="500" height="412" rx="16" fill="#D1D4C9" stroke="none" stroke-width="1"/>
+<rect x="474" y="208" width="500" height="412" rx="16" fill="url(#metal)" stroke="#111A1C" stroke-width="1.6"/>
+<rect x="1000" y="160" width="49" height="35" rx="6" fill="#B9E5D1" stroke="none" stroke-width="1"/>
+<text x="1024.5" y="184" fill="#182222" font-family="Consolas, monospace" font-size="20" font-weight="700" text-anchor="middle" letter-spacing="0">Tk</text>
+<text x="1061" y="185" fill="#182222" font-family="Segoe UI, Arial, sans-serif" font-size="27" font-weight="640" text-anchor="start" letter-spacing="0">Color wheels</text>
+<rect x="1000" y="213" width="536" height="412" rx="16" fill="#D1D4C9" stroke="none" stroke-width="1"/>
+<rect x="1000" y="208" width="536" height="412" rx="16" fill="url(#metal)" stroke="#111A1C" stroke-width="1.6"/>
+<rect x="1562" y="160" width="49" height="35" rx="6" fill="#AED5EA" stroke="none" stroke-width="1"/>
+<text x="1586.5" y="184" fill="#182222" font-family="Consolas, monospace" font-size="20" font-weight="700" text-anchor="middle" letter-spacing="0">Kb</text>
+<text x="1623" y="185" fill="#182222" font-family="Segoe UI, Arial, sans-serif" font-size="27" font-weight="640" text-anchor="start" letter-spacing="0">Knobs</text>
+<rect x="1562" y="213" width="374" height="412" rx="16" fill="#D1D4C9" stroke="none" stroke-width="1"/>
+<rect x="1562" y="208" width="374" height="412" rx="16" fill="url(#metal)" stroke="#111A1C" stroke-width="1.6"/>
+<rect x="78" y="222" width="356" height="42" rx="8" fill="#111A1C" stroke="#344549" stroke-width="1"/>
+<text x="92" y="249" fill="#CBCDFA" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="700" text-anchor="start" letter-spacing="0">Capture One</text>
+<rect x="78.0" y="283" width="114.66666666666667" height="61" rx="8" fill="#0B1315" stroke="none" stroke-width="1"/>
+<rect x="78.0" y="280" width="114.66666666666667" height="61" rx="8" fill="#B9E5D1" stroke="#B9E5D1" stroke-width="1"/>
+<text x="135.33333333333334" y="316.77" fill="#182222" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="600" text-anchor="middle" letter-spacing="0">Exposure</text>
+<rect x="198.66666666666669" y="283" width="114.66666666666667" height="61" rx="8" fill="#0B1315" stroke="none" stroke-width="1"/>
+<rect x="198.66666666666669" y="280" width="114.66666666666667" height="61" rx="8" fill="#B9E5D1" stroke="#B9E5D1" stroke-width="1"/>
+<text x="256.0" y="316.77" fill="#182222" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="600" text-anchor="middle" letter-spacing="0">3-Way</text>
+<rect x="319.33333333333337" y="283" width="114.66666666666667" height="61" rx="8" fill="#0B1315" stroke="none" stroke-width="1"/>
+<rect x="319.33333333333337" y="280" width="114.66666666666667" height="61" rx="8" fill="#F4B9A7" stroke="#F4B9A7" stroke-width="1"/>
+<text x="376.6666666666667" y="316.77" fill="#182222" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="600" text-anchor="middle" letter-spacing="0">Skin Tone</text>
+<rect x="78.0" y="350" width="114.66666666666667" height="61" rx="8" fill="#0B1315" stroke="none" stroke-width="1"/>
+<rect x="78.0" y="347" width="114.66666666666667" height="61" rx="8" fill="#CBCDFA" stroke="#CBCDFA" stroke-width="1"/>
+<text x="135.33333333333334" y="383.77" fill="#182222" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="600" text-anchor="middle" letter-spacing="0">Geometry</text>
+<rect x="198.66666666666669" y="347" width="114.66666666666667" height="61" rx="8" fill="#1B2629" stroke="#344246" stroke-width="1"/>
+<line x1="252.0" y1="377.5" x2="260.0" y2="377.5" stroke="#516165" stroke-width="1.5" stroke-linecap="round"/>
+<rect x="319.33333333333337" y="350" width="114.66666666666667" height="61" rx="8" fill="#0B1315" stroke="none" stroke-width="1"/>
+<rect x="319.33333333333337" y="347" width="114.66666666666667" height="61" rx="8" fill="#344246" stroke="#4A5C60" stroke-width="1"/>
+<text x="376.6666666666667" y="383.77" fill="#F5F7EF" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="600" text-anchor="middle" letter-spacing="0">Skin Tab</text>
+<rect x="78.0" y="417" width="114.66666666666667" height="61" rx="8" fill="#0B1315" stroke="none" stroke-width="1"/>
+<rect x="78.0" y="414" width="114.66666666666667" height="61" rx="8" fill="#344246" stroke="#4A5C60" stroke-width="1"/>
+<text x="135.33333333333334" y="450.77" fill="#F5F7EF" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="600" text-anchor="middle" letter-spacing="0">Pick Skin</text>
+<rect x="198.66666666666669" y="417" width="114.66666666666667" height="61" rx="8" fill="#0B1315" stroke="none" stroke-width="1"/>
+<rect x="198.66666666666669" y="414" width="114.66666666666667" height="61" rx="8" fill="#344246" stroke="#4A5C60" stroke-width="1"/>
+<text x="256.0" y="450.0803" fill="#F5F7EF" font-family="Segoe UI, Arial, sans-serif" font-size="16.91" font-weight="600" text-anchor="middle" letter-spacing="0">Show Range</text>
+<rect x="319.33333333333337" y="414" width="114.66666666666667" height="61" rx="8" fill="#1B2629" stroke="#344246" stroke-width="1"/>
+<line x1="372.6666666666667" y1="444.5" x2="380.6666666666667" y2="444.5" stroke="#516165" stroke-width="1.5" stroke-linecap="round"/>
+<rect x="78.0" y="484" width="114.66666666666667" height="61" rx="8" fill="#0B1315" stroke="none" stroke-width="1"/>
+<rect x="78.0" y="481" width="114.66666666666667" height="61" rx="8" fill="#344246" stroke="#4A5C60" stroke-width="1"/>
+<text x="135.33333333333334" y="517.0803" fill="#F5F7EF" font-family="Segoe UI, Arial, sans-serif" font-size="16.91" font-weight="600" text-anchor="middle" letter-spacing="0">Shadow Pick</text>
+<rect x="198.66666666666669" y="481" width="114.66666666666667" height="61" rx="8" fill="#1B2629" stroke="#344246" stroke-width="1"/>
+<line x1="252.0" y1="511.5" x2="260.0" y2="511.5" stroke="#516165" stroke-width="1.5" stroke-linecap="round"/>
+<rect x="319.33333333333337" y="481" width="114.66666666666667" height="61" rx="8" fill="#1B2629" stroke="#344246" stroke-width="1"/>
+<line x1="372.6666666666667" y1="511.5" x2="380.6666666666667" y2="511.5" stroke="#516165" stroke-width="1.5" stroke-linecap="round"/>
+<text x="80" y="588" fill="#B9CAC6" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Press a colored key to choose a bank.</text>
+<text x="64" y="654" fill="#485B5A" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Pick Skin uses the Skin Tone bank.</text>
+<rect x="488" y="222" width="235" height="42" rx="8" fill="#111A1C" stroke="#344549" stroke-width="1"/>
+<text x="502" y="249" fill="#FFD49A" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="700" text-anchor="start" letter-spacing="0">Shortcuts</text>
+<rect x="735" y="222" width="225" height="42" rx="8" fill="#111A1C" stroke="#344549" stroke-width="1"/>
+<text x="749" y="249" fill="#FFD49A" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="700" text-anchor="start" letter-spacing="0">Master / Exposure</text>
+<line x1="728" y1="279" x2="728" y2="593" stroke="#3E5052" stroke-width="1.5" stroke-linecap="round"/>
+<rect x="488.0" y="283" width="74.33333333333333" height="61" rx="8" fill="#0B1315" stroke="none" stroke-width="1"/>
+<rect x="488.0" y="280" width="74.33333333333333" height="61" rx="8" fill="#F4B9A7" stroke="#F4B9A7" stroke-width="1"/>
+<text x="525.1666666666666" y="315.285" fill="#182222" font-family="Segoe UI, Arial, sans-serif" font-size="14.5" font-weight="600" text-anchor="middle" letter-spacing="0">Sample</text>
+<rect x="568.3333333333334" y="283" width="74.33333333333333" height="61" rx="8" fill="#0B1315" stroke="none" stroke-width="1"/>
+<rect x="568.3333333333334" y="280" width="74.33333333333333" height="61" rx="8" fill="#F4B9A7" stroke="#F4B9A7" stroke-width="1"/>
+<text x="605.5" y="314.75865" fill="#182222" font-family="Segoe UI, Arial, sans-serif" font-size="12.905" font-weight="600" text-anchor="middle" letter-spacing="0">Cancel Aim</text>
+<rect x="648.6666666666666" y="280" width="74.33333333333333" height="61" rx="8" fill="#1B2629" stroke="#344246" stroke-width="1"/>
+<line x1="681.8333333333333" y1="310.5" x2="689.8333333333333" y2="310.5" stroke="#516165" stroke-width="1.5" stroke-linecap="round"/>
+<rect x="488.0" y="347" width="74.33333333333333" height="61" rx="8" fill="#1B2629" stroke="#344246" stroke-width="1"/>
+<line x1="521.1666666666666" y1="377.5" x2="529.1666666666666" y2="377.5" stroke="#516165" stroke-width="1.5" stroke-linecap="round"/>
+<rect x="568.3333333333334" y="347" width="74.33333333333333" height="61" rx="8" fill="#1B2629" stroke="#344246" stroke-width="1"/>
+<line x1="601.5" y1="377.5" x2="609.5" y2="377.5" stroke="#516165" stroke-width="1.5" stroke-linecap="round"/>
+<rect x="648.6666666666666" y="347" width="74.33333333333333" height="61" rx="8" fill="#1B2629" stroke="#344246" stroke-width="1"/>
+<line x1="681.8333333333333" y1="377.5" x2="689.8333333333333" y2="377.5" stroke="#516165" stroke-width="1.5" stroke-linecap="round"/>
+<rect x="488.0" y="417" width="74.33333333333333" height="61" rx="8" fill="#0B1315" stroke="none" stroke-width="1"/>
+<rect x="488.0" y="414" width="74.33333333333333" height="61" rx="8" fill="#344246" stroke="#4A5C60" stroke-width="1"/>
+<text x="525.1666666666666" y="449.285" fill="#F5F7EF" font-family="Segoe UI, Arial, sans-serif" font-size="14.5" font-weight="600" text-anchor="middle" letter-spacing="0">Undo</text>
+<rect x="568.3333333333334" y="417" width="74.33333333333333" height="61" rx="8" fill="#0B1315" stroke="none" stroke-width="1"/>
+<rect x="568.3333333333334" y="414" width="74.33333333333333" height="61" rx="8" fill="#344246" stroke="#4A5C60" stroke-width="1"/>
+<text x="605.5" y="449.285" fill="#F5F7EF" font-family="Segoe UI, Arial, sans-serif" font-size="14.5" font-weight="600" text-anchor="middle" letter-spacing="0">Redo</text>
+<rect x="648.6666666666666" y="414" width="74.33333333333333" height="61" rx="8" fill="#1B2629" stroke="#344246" stroke-width="1"/>
+<line x1="681.8333333333333" y1="444.5" x2="689.8333333333333" y2="444.5" stroke="#516165" stroke-width="1.5" stroke-linecap="round"/>
+<rect x="488.0" y="481" width="74.33333333333333" height="61" rx="8" fill="#1B2629" stroke="#344246" stroke-width="1"/>
+<line x1="521.1666666666666" y1="511.5" x2="529.1666666666666" y2="511.5" stroke="#516165" stroke-width="1.5" stroke-linecap="round"/>
+<rect x="568.3333333333334" y="481" width="74.33333333333333" height="61" rx="8" fill="#1B2629" stroke="#344246" stroke-width="1"/>
+<line x1="601.5" y1="511.5" x2="609.5" y2="511.5" stroke="#516165" stroke-width="1.5" stroke-linecap="round"/>
+<rect x="648.6666666666666" y="481" width="74.33333333333333" height="61" rx="8" fill="#1B2629" stroke="#344246" stroke-width="1"/>
+<line x1="681.8333333333333" y1="511.5" x2="689.8333333333333" y2="511.5" stroke="#516165" stroke-width="1.5" stroke-linecap="round"/>
+<text x="489" y="588" fill="#B9CAC6" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="400" text-anchor="start" letter-spacing="0">Coral keys appear while aiming.</text>
+<circle cx="848" cy="391" r="77" fill="#0D1416" stroke="none" stroke-width="1"/>
+<circle cx="848" cy="387" r="77" fill="#354346" stroke="#637477" stroke-width="1.7"/>
+<circle cx="848" cy="387" r="70" fill="none" stroke="#526469" stroke-width="2"/>
+<circle cx="848" cy="387" r="53.9" fill="#141E20" stroke="#3A494A" stroke-width="2"/>
+<circle cx="848" cy="387" r="46.97" fill="url(#ball)" stroke="#91464D" stroke-width="1.5"/>
+<circle cx="834.91" cy="370.83" r="6.93" fill="#FFD3CB" stroke="none" stroke-width="1"/>
+<path d="M791.79 341.57 A72.38 72.38 0 0 1 904.21 341.57" stroke="#FFD49A" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<line x1="848" y1="310" x2="848" y2="317" stroke="#FFD49A" stroke-width="1.7" stroke-linecap="round"/>
+<text x="848" y="492" fill="#FFD49A" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="700" text-anchor="middle" letter-spacing="0">3-Way</text>
+<text x="848" y="519" fill="#F5F7EF" font-family="Segoe UI, Arial, sans-serif" font-size="14.3" font-weight="500" text-anchor="middle" letter-spacing="0">Ball Master Color · Ring Exposure</text>
+<line x1="747" y1="540" x2="949" y2="540" stroke="#455B5C" stroke-width="1.5" stroke-linecap="round"/>
+<text x="848" y="568" fill="#F4B9A7" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="700" text-anchor="middle" letter-spacing="0">Skin Reference</text>
+<text x="848" y="592" fill="#F5F7EF" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="500" text-anchor="middle" letter-spacing="0">Ball Hue/Sat · Ring Lightness</text>
+<text x="474" y="654" fill="#485B5A" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="400" text-anchor="start" letter-spacing="0">The ring also controls Exposure on Exposure and Geometry.</text>
+<rect x="1014" y="222" width="508" height="42" rx="8" fill="#111A1C" stroke="#344549" stroke-width="1"/>
+<text x="1028" y="249" fill="#B9E5D1" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="700" text-anchor="start" letter-spacing="0">Lift  /  Gamma  /  Gain</text>
+<circle cx="1078" cy="302" r="14" fill="#111A1C" stroke="none" stroke-width="1"/>
+<circle cx="1078" cy="300" r="14" fill="#38484A" stroke="#B9E5D1" stroke-width="1.5"/>
+<circle cx="1078" cy="300" r="3.2" fill="#B9E5D1" stroke="none" stroke-width="1"/>
+<circle cx="1116" cy="302" r="14" fill="#111A1C" stroke="none" stroke-width="1"/>
+<circle cx="1116" cy="300" r="14" fill="#38484A" stroke="#B9E5D1" stroke-width="1.5"/>
+<circle cx="1116" cy="300" r="3.1" fill="none" stroke="#B9E5D1" stroke-width="1.4"/>
+<circle cx="1097" cy="407" r="68" fill="#0D1416" stroke="none" stroke-width="1"/>
+<circle cx="1097" cy="403" r="68" fill="#354346" stroke="#637477" stroke-width="1.7"/>
+<circle cx="1097" cy="403" r="61" fill="none" stroke="#526469" stroke-width="2"/>
+<circle cx="1097" cy="403" r="47.599999999999994" fill="#141E20" stroke="#3A494A" stroke-width="2"/>
+<circle cx="1097" cy="403" r="41.48" fill="url(#ball)" stroke="#91464D" stroke-width="1.5"/>
+<circle cx="1085.44" cy="388.72" r="6.12" fill="#FFD3CB" stroke="none" stroke-width="1"/>
+<path d="M1047.36 362.88 A63.919999999999995 63.919999999999995 0 0 1 1146.64 362.88" stroke="#B9E5D1" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<line x1="1097" y1="335" x2="1097" y2="342" stroke="#B9E5D1" stroke-width="1.7" stroke-linecap="round"/>
+<text x="1097" y="506" fill="#F5F7EF" font-family="Segoe UI, Arial, sans-serif" font-size="23" font-weight="700" text-anchor="middle" letter-spacing="0">Shadows</text>
+<text x="1097" y="532" fill="#B9E5D1" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="500" text-anchor="middle" letter-spacing="0">Lift</text>
+<circle cx="1249" cy="302" r="14" fill="#111A1C" stroke="none" stroke-width="1"/>
+<circle cx="1249" cy="300" r="14" fill="#38484A" stroke="#B9E5D1" stroke-width="1.5"/>
+<circle cx="1249" cy="300" r="3.2" fill="#B9E5D1" stroke="none" stroke-width="1"/>
+<circle cx="1287" cy="302" r="14" fill="#111A1C" stroke="none" stroke-width="1"/>
+<circle cx="1287" cy="300" r="14" fill="#38484A" stroke="#B9E5D1" stroke-width="1.5"/>
+<circle cx="1287" cy="300" r="3.1" fill="none" stroke="#B9E5D1" stroke-width="1.4"/>
+<circle cx="1268" cy="407" r="68" fill="#0D1416" stroke="none" stroke-width="1"/>
+<circle cx="1268" cy="403" r="68" fill="#354346" stroke="#637477" stroke-width="1.7"/>
+<circle cx="1268" cy="403" r="61" fill="none" stroke="#526469" stroke-width="2"/>
+<circle cx="1268" cy="403" r="47.599999999999994" fill="#141E20" stroke="#3A494A" stroke-width="2"/>
+<circle cx="1268" cy="403" r="41.48" fill="url(#ball)" stroke="#91464D" stroke-width="1.5"/>
+<circle cx="1256.44" cy="388.72" r="6.12" fill="#FFD3CB" stroke="none" stroke-width="1"/>
+<path d="M1218.36 362.88 A63.919999999999995 63.919999999999995 0 0 1 1317.64 362.88" stroke="#B9E5D1" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<line x1="1268" y1="335" x2="1268" y2="342" stroke="#B9E5D1" stroke-width="1.7" stroke-linecap="round"/>
+<text x="1268" y="506" fill="#F5F7EF" font-family="Segoe UI, Arial, sans-serif" font-size="23" font-weight="700" text-anchor="middle" letter-spacing="0">Midtones</text>
+<text x="1268" y="532" fill="#B9E5D1" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="500" text-anchor="middle" letter-spacing="0">Gamma</text>
+<circle cx="1420" cy="302" r="14" fill="#111A1C" stroke="none" stroke-width="1"/>
+<circle cx="1420" cy="300" r="14" fill="#38484A" stroke="#B9E5D1" stroke-width="1.5"/>
+<circle cx="1420" cy="300" r="3.2" fill="#B9E5D1" stroke="none" stroke-width="1"/>
+<circle cx="1458" cy="302" r="14" fill="#111A1C" stroke="none" stroke-width="1"/>
+<circle cx="1458" cy="300" r="14" fill="#38484A" stroke="#B9E5D1" stroke-width="1.5"/>
+<circle cx="1458" cy="300" r="3.1" fill="none" stroke="#B9E5D1" stroke-width="1.4"/>
+<circle cx="1439" cy="407" r="68" fill="#0D1416" stroke="none" stroke-width="1"/>
+<circle cx="1439" cy="403" r="68" fill="#354346" stroke="#637477" stroke-width="1.7"/>
+<circle cx="1439" cy="403" r="61" fill="none" stroke="#526469" stroke-width="2"/>
+<circle cx="1439" cy="403" r="47.599999999999994" fill="#141E20" stroke="#3A494A" stroke-width="2"/>
+<circle cx="1439" cy="403" r="41.48" fill="url(#ball)" stroke="#91464D" stroke-width="1.5"/>
+<circle cx="1427.44" cy="388.72" r="6.12" fill="#FFD3CB" stroke="none" stroke-width="1"/>
+<path d="M1389.36 362.88 A63.919999999999995 63.919999999999995 0 0 1 1488.64 362.88" stroke="#B9E5D1" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<line x1="1439" y1="335" x2="1439" y2="342" stroke="#B9E5D1" stroke-width="1.7" stroke-linecap="round"/>
+<text x="1439" y="506" fill="#F5F7EF" font-family="Segoe UI, Arial, sans-serif" font-size="23" font-weight="700" text-anchor="middle" letter-spacing="0">Highlights</text>
+<text x="1439" y="532" fill="#B9E5D1" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="500" text-anchor="middle" letter-spacing="0">Gain</text>
+<line x1="1020" y1="549" x2="1516" y2="549" stroke="#425557" stroke-width="1.5" stroke-linecap="round"/>
+<text x="1026" y="582" fill="#F5F7EF" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Ball adjusts color</text>
+<text x="1510" y="582" fill="#F5F7EF" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="400" text-anchor="end" letter-spacing="0">Ring adjusts lightness</text>
+<circle cx="1031" cy="599" r="3" fill="#B9E5D1" stroke="none" stroke-width="1"/>
+<text x="1042" y="605" fill="#B9CAC6" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="400" text-anchor="start" letter-spacing="0">Ball reset</text>
+<circle cx="1435" cy="599" r="3" fill="none" stroke="#B9E5D1" stroke-width="1.3"/>
+<text x="1446" y="605" fill="#B9CAC6" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="400" text-anchor="start" letter-spacing="0">Ring reset</text>
+<text x="1000" y="654" fill="#485B5A" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="400" text-anchor="start" letter-spacing="0">Active in all four Capture One banks.</text>
+<rect x="1576" y="222" width="346" height="42" rx="8" fill="#111A1C" stroke="#344549" stroke-width="1"/>
+<text x="1590" y="249" fill="#AED5EA" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="700" text-anchor="start" letter-spacing="0">Selected bank</text>
+<circle cx="1647" cy="308.5" r="25" fill="#10181A" stroke="none" stroke-width="1"/>
+<circle cx="1647" cy="306" r="25" fill="url(#knob)" stroke="#131C1F" stroke-width="1.4"/>
+<circle cx="1647" cy="306" r="19" fill="none" stroke="#77898B" stroke-width="1.4"/>
+<line x1="1647" y1="286" x2="1647" y2="293" stroke="#B9E5D1" stroke-width="1.7" stroke-linecap="round"/>
+<circle cx="1749" cy="308.5" r="25" fill="#10181A" stroke="none" stroke-width="1"/>
+<circle cx="1749" cy="306" r="25" fill="url(#knob)" stroke="#131C1F" stroke-width="1.4"/>
+<circle cx="1749" cy="306" r="19" fill="none" stroke="#77898B" stroke-width="1.4"/>
+<line x1="1749" y1="286" x2="1749" y2="293" stroke="#B9E5D1" stroke-width="1.7" stroke-linecap="round"/>
+<circle cx="1851" cy="308.5" r="25" fill="#10181A" stroke="none" stroke-width="1"/>
+<circle cx="1851" cy="306" r="25" fill="url(#knob)" stroke="#131C1F" stroke-width="1.4"/>
+<circle cx="1851" cy="306" r="19" fill="none" stroke="#77898B" stroke-width="1.4"/>
+<line x1="1851" y1="286" x2="1851" y2="293" stroke="#B9E5D1" stroke-width="1.7" stroke-linecap="round"/>
+<circle cx="1647" cy="377.5" r="25" fill="#10181A" stroke="none" stroke-width="1"/>
+<circle cx="1647" cy="375" r="25" fill="url(#knob)" stroke="#131C1F" stroke-width="1.4"/>
+<circle cx="1647" cy="375" r="19" fill="none" stroke="#77898B" stroke-width="1.4"/>
+<line x1="1647" y1="355" x2="1647" y2="362" stroke="#B9E5D1" stroke-width="1.7" stroke-linecap="round"/>
+<circle cx="1749" cy="377.5" r="25" fill="#10181A" stroke="none" stroke-width="1"/>
+<circle cx="1749" cy="375" r="25" fill="url(#knob)" stroke="#131C1F" stroke-width="1.4"/>
+<circle cx="1749" cy="375" r="19" fill="none" stroke="#77898B" stroke-width="1.4"/>
+<line x1="1749" y1="355" x2="1749" y2="362" stroke="#B9E5D1" stroke-width="1.7" stroke-linecap="round"/>
+<circle cx="1851" cy="377.5" r="25" fill="#10181A" stroke="none" stroke-width="1"/>
+<circle cx="1851" cy="375" r="25" fill="url(#knob)" stroke="#131C1F" stroke-width="1.4"/>
+<circle cx="1851" cy="375" r="19" fill="none" stroke="#77898B" stroke-width="1.4"/>
+<line x1="1851" y1="355" x2="1851" y2="362" stroke="#B9E5D1" stroke-width="1.7" stroke-linecap="round"/>
+<circle cx="1647" cy="446.5" r="25" fill="#10181A" stroke="none" stroke-width="1"/>
+<circle cx="1647" cy="444" r="25" fill="url(#knob)" stroke="#131C1F" stroke-width="1.4"/>
+<circle cx="1647" cy="444" r="19" fill="none" stroke="#77898B" stroke-width="1.4"/>
+<line x1="1647" y1="424" x2="1647" y2="431" stroke="#B9E5D1" stroke-width="1.7" stroke-linecap="round"/>
+<circle cx="1749" cy="446.5" r="25" fill="#10181A" stroke="none" stroke-width="1"/>
+<circle cx="1749" cy="444" r="25" fill="url(#knob)" stroke="#131C1F" stroke-width="1.4"/>
+<circle cx="1749" cy="444" r="19" fill="none" stroke="#77898B" stroke-width="1.4"/>
+<line x1="1749" y1="424" x2="1749" y2="431" stroke="#B9E5D1" stroke-width="1.7" stroke-linecap="round"/>
+<circle cx="1851" cy="446.5" r="25" fill="#10181A" stroke="none" stroke-width="1"/>
+<circle cx="1851" cy="444" r="25" fill="url(#knob)" stroke="#131C1F" stroke-width="1.4"/>
+<circle cx="1851" cy="444" r="19" fill="none" stroke="#77898B" stroke-width="1.4"/>
+<line x1="1851" y1="424" x2="1851" y2="431" stroke="#B9E5D1" stroke-width="1.7" stroke-linecap="round"/>
+<circle cx="1647" cy="515.5" r="25" fill="#10181A" stroke="none" stroke-width="1"/>
+<circle cx="1647" cy="513" r="25" fill="url(#knob)" stroke="#131C1F" stroke-width="1.4"/>
+<circle cx="1647" cy="513" r="19" fill="none" stroke="#77898B" stroke-width="1.4"/>
+<line x1="1647" y1="493" x2="1647" y2="500" stroke="#B9E5D1" stroke-width="1.7" stroke-linecap="round"/>
+<circle cx="1749" cy="515.5" r="25" fill="#10181A" stroke="none" stroke-width="1"/>
+<circle cx="1749" cy="513" r="25" fill="url(#knob)" stroke="#131C1F" stroke-width="1.4"/>
+<circle cx="1749" cy="513" r="19" fill="none" stroke="#77898B" stroke-width="1.4"/>
+<line x1="1749" y1="493" x2="1749" y2="500" stroke="#B9E5D1" stroke-width="1.7" stroke-linecap="round"/>
+<circle cx="1851" cy="515.5" r="25" fill="#10181A" stroke="none" stroke-width="1"/>
+<circle cx="1851" cy="513" r="25" fill="url(#knob)" stroke="#131C1F" stroke-width="1.4"/>
+<circle cx="1851" cy="513" r="19" fill="none" stroke="#77898B" stroke-width="1.4"/>
+<line x1="1851" y1="493" x2="1851" y2="500" stroke="#B9E5D1" stroke-width="1.7" stroke-linecap="round"/>
+<circle cx="1647" cy="580" r="16" fill="#30464D" stroke="#AED5EA" stroke-width="1.3"/>
+<text x="1647" y="586" fill="#AED5EA" font-family="Consolas, monospace" font-size="16" font-weight="700" text-anchor="middle" letter-spacing="0">A</text>
+<circle cx="1851" cy="580" r="16" fill="#30464D" stroke="#AED5EA" stroke-width="1.3"/>
+<text x="1851" y="586" fill="#AED5EA" font-family="Consolas, monospace" font-size="16" font-weight="700" text-anchor="middle" letter-spacing="0">B</text>
+<text x="1749" y="585" fill="#B9CAC6" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="500" text-anchor="middle" letter-spacing="0">See banks below</text>
+<text x="1562" y="648" fill="#485B5A" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="400" text-anchor="start" letter-spacing="0">Hold A for fine control in Capture One.</text>
+<text x="1562" y="671" fill="#485B5A" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="400" text-anchor="start" letter-spacing="0">Press a knob to reset where available.</text>
+<line x1="64" y1="694" x2="1936" y2="694" stroke="#CFD3C8" stroke-width="1.5" stroke-linecap="round"/>
+<text x="64" y="739" fill="#182222" font-family="Segoe UI, Arial, sans-serif" font-size="36" font-weight="700" text-anchor="start" letter-spacing="0">Kb knob banks</text>
+<text x="1936" y="735" fill="#485B5A" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="450" text-anchor="end" letter-spacing="0">Focus Spektrafilm to switch banks. Kb A and B change pages.</text>
+<rect x="64" y="766" width="450" height="351" rx="16" fill="#D1D4C9" stroke="none" stroke-width="1"/>
+<rect x="64" y="761" width="450" height="351" rx="16" fill="url(#metal)" stroke="#111A1C" stroke-width="1.6"/>
+<rect x="76" y="773" width="426" height="53" rx="8" fill="#111A1C" stroke="none" stroke-width="1"/>
+<text x="88" y="807" fill="#B9E5D1" font-family="Segoe UI, Arial, sans-serif" font-size="24" font-weight="700" text-anchor="start" letter-spacing="0">Exposure</text>
+<text x="490" y="805" fill="#B9CAC6" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="480" text-anchor="end" letter-spacing="0">also on 3-Way</text>
+<rect x="78.0" y="840" width="136.66666666666666" height="59" rx="8" fill="#10181A" stroke="none" stroke-width="1"/>
+<rect x="78.0" y="838" width="136.66666666666666" height="59" rx="8" fill="#313F43" stroke="#4D5D60" stroke-width="1"/>
+<circle cx="146.33333333333331" cy="855" r="6.7" fill="none" stroke="#B9E5D1" stroke-width="1.5"/>
+<line x1="146.33333333333331" y1="848.4" x2="146.33333333333331" y2="853.2" stroke="#B9E5D1" stroke-width="1.4" stroke-linecap="round"/>
+<text x="146.33333333333331" y="882" fill="#F5F7EF" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="550" text-anchor="middle" letter-spacing="0">Exposure</text>
+<rect x="220.66666666666666" y="840" width="136.66666666666666" height="59" rx="8" fill="#10181A" stroke="none" stroke-width="1"/>
+<rect x="220.66666666666666" y="838" width="136.66666666666666" height="59" rx="8" fill="#313F43" stroke="#4D5D60" stroke-width="1"/>
+<circle cx="289.0" cy="855" r="6.7" fill="none" stroke="#B9E5D1" stroke-width="1.5"/>
+<line x1="289.0" y1="848.4" x2="289.0" y2="853.2" stroke="#B9E5D1" stroke-width="1.4" stroke-linecap="round"/>
+<text x="289.0" y="882" fill="#F5F7EF" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="550" text-anchor="middle" letter-spacing="0">Contrast</text>
+<rect x="363.3333333333333" y="840" width="136.66666666666666" height="59" rx="8" fill="#10181A" stroke="none" stroke-width="1"/>
+<rect x="363.3333333333333" y="838" width="136.66666666666666" height="59" rx="8" fill="#313F43" stroke="#4D5D60" stroke-width="1"/>
+<circle cx="431.66666666666663" cy="855" r="6.7" fill="none" stroke="#B9E5D1" stroke-width="1.5"/>
+<line x1="431.66666666666663" y1="848.4" x2="431.66666666666663" y2="853.2" stroke="#B9E5D1" stroke-width="1.4" stroke-linecap="round"/>
+<text x="431.66666666666663" y="882" fill="#F5F7EF" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="550" text-anchor="middle" letter-spacing="0">Brightness</text>
+<rect x="78.0" y="905" width="136.66666666666666" height="59" rx="8" fill="#10181A" stroke="none" stroke-width="1"/>
+<rect x="78.0" y="903" width="136.66666666666666" height="59" rx="8" fill="#313F43" stroke="#4D5D60" stroke-width="1"/>
+<circle cx="146.33333333333331" cy="920" r="6.7" fill="none" stroke="#B9E5D1" stroke-width="1.5"/>
+<line x1="146.33333333333331" y1="913.4" x2="146.33333333333331" y2="918.2" stroke="#B9E5D1" stroke-width="1.4" stroke-linecap="round"/>
+<text x="146.33333333333331" y="947" fill="#F5F7EF" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="550" text-anchor="middle" letter-spacing="0">Temperature</text>
+<rect x="220.66666666666666" y="905" width="136.66666666666666" height="59" rx="8" fill="#10181A" stroke="none" stroke-width="1"/>
+<rect x="220.66666666666666" y="903" width="136.66666666666666" height="59" rx="8" fill="#313F43" stroke="#4D5D60" stroke-width="1"/>
+<circle cx="289.0" cy="920" r="6.7" fill="none" stroke="#B9E5D1" stroke-width="1.5"/>
+<line x1="289.0" y1="913.4" x2="289.0" y2="918.2" stroke="#B9E5D1" stroke-width="1.4" stroke-linecap="round"/>
+<text x="289.0" y="947" fill="#F5F7EF" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="550" text-anchor="middle" letter-spacing="0">Tint</text>
+<rect x="363.3333333333333" y="905" width="136.66666666666666" height="59" rx="8" fill="#10181A" stroke="none" stroke-width="1"/>
+<rect x="363.3333333333333" y="903" width="136.66666666666666" height="59" rx="8" fill="#313F43" stroke="#4D5D60" stroke-width="1"/>
+<circle cx="431.66666666666663" cy="920" r="6.7" fill="none" stroke="#B9E5D1" stroke-width="1.5"/>
+<line x1="431.66666666666663" y1="913.4" x2="431.66666666666663" y2="918.2" stroke="#B9E5D1" stroke-width="1.4" stroke-linecap="round"/>
+<text x="431.66666666666663" y="947" fill="#F5F7EF" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="550" text-anchor="middle" letter-spacing="0">Saturation</text>
+<rect x="78.0" y="970" width="136.66666666666666" height="59" rx="8" fill="#10181A" stroke="none" stroke-width="1"/>
+<rect x="78.0" y="968" width="136.66666666666666" height="59" rx="8" fill="#313F43" stroke="#4D5D60" stroke-width="1"/>
+<circle cx="146.33333333333331" cy="985" r="6.7" fill="none" stroke="#B9E5D1" stroke-width="1.5"/>
+<line x1="146.33333333333331" y1="978.4" x2="146.33333333333331" y2="983.2" stroke="#B9E5D1" stroke-width="1.4" stroke-linecap="round"/>
+<text x="146.33333333333331" y="1012" fill="#F5F7EF" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="550" text-anchor="middle" letter-spacing="0">HDR Highlights</text>
+<rect x="220.66666666666666" y="970" width="136.66666666666666" height="59" rx="8" fill="#10181A" stroke="none" stroke-width="1"/>
+<rect x="220.66666666666666" y="968" width="136.66666666666666" height="59" rx="8" fill="#313F43" stroke="#4D5D60" stroke-width="1"/>
+<circle cx="289.0" cy="985" r="6.7" fill="none" stroke="#B9E5D1" stroke-width="1.5"/>
+<line x1="289.0" y1="978.4" x2="289.0" y2="983.2" stroke="#B9E5D1" stroke-width="1.4" stroke-linecap="round"/>
+<text x="289.0" y="1012" fill="#F5F7EF" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="550" text-anchor="middle" letter-spacing="0">HDR Shadows</text>
+<rect x="363.3333333333333" y="970" width="136.66666666666666" height="59" rx="8" fill="#10181A" stroke="none" stroke-width="1"/>
+<rect x="363.3333333333333" y="968" width="136.66666666666666" height="59" rx="8" fill="#313F43" stroke="#4D5D60" stroke-width="1"/>
+<circle cx="431.66666666666663" cy="985" r="6.7" fill="none" stroke="#B9E5D1" stroke-width="1.5"/>
+<line x1="431.66666666666663" y1="978.4" x2="431.66666666666663" y2="983.2" stroke="#B9E5D1" stroke-width="1.4" stroke-linecap="round"/>
+<text x="431.66666666666663" y="1012" fill="#F5F7EF" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="550" text-anchor="middle" letter-spacing="0">HDR Whites</text>
+<rect x="78.0" y="1035" width="136.66666666666666" height="59" rx="8" fill="#10181A" stroke="none" stroke-width="1"/>
+<rect x="78.0" y="1033" width="136.66666666666666" height="59" rx="8" fill="#313F43" stroke="#4D5D60" stroke-width="1"/>
+<circle cx="146.33333333333331" cy="1050" r="6.7" fill="none" stroke="#B9E5D1" stroke-width="1.5"/>
+<line x1="146.33333333333331" y1="1043.4" x2="146.33333333333331" y2="1048.2" stroke="#B9E5D1" stroke-width="1.4" stroke-linecap="round"/>
+<text x="146.33333333333331" y="1077" fill="#F5F7EF" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="550" text-anchor="middle" letter-spacing="0">Clarity</text>
+<rect x="220.66666666666666" y="1035" width="136.66666666666666" height="59" rx="8" fill="#10181A" stroke="none" stroke-width="1"/>
+<rect x="220.66666666666666" y="1033" width="136.66666666666666" height="59" rx="8" fill="#313F43" stroke="#4D5D60" stroke-width="1"/>
+<circle cx="289.0" cy="1050" r="6.7" fill="none" stroke="#B9E5D1" stroke-width="1.5"/>
+<line x1="289.0" y1="1043.4" x2="289.0" y2="1048.2" stroke="#B9E5D1" stroke-width="1.4" stroke-linecap="round"/>
+<text x="289.0" y="1077" fill="#F5F7EF" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="550" text-anchor="middle" letter-spacing="0">Structure</text>
+<rect x="363.3333333333333" y="1035" width="136.66666666666666" height="59" rx="8" fill="#10181A" stroke="none" stroke-width="1"/>
+<rect x="363.3333333333333" y="1033" width="136.66666666666666" height="59" rx="8" fill="#313F43" stroke="#4D5D60" stroke-width="1"/>
+<circle cx="431.66666666666663" cy="1050" r="6.7" fill="none" stroke="#B9E5D1" stroke-width="1.5"/>
+<line x1="431.66666666666663" y1="1043.4" x2="431.66666666666663" y2="1048.2" stroke="#B9E5D1" stroke-width="1.4" stroke-linecap="round"/>
+<text x="431.66666666666663" y="1077" fill="#F5F7EF" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="550" text-anchor="middle" letter-spacing="0">HDR Blacks</text>
+<rect x="538" y="766" width="450" height="351" rx="16" fill="#D1D4C9" stroke="none" stroke-width="1"/>
+<rect x="538" y="761" width="450" height="351" rx="16" fill="url(#metal)" stroke="#111A1C" stroke-width="1.6"/>
+<rect x="550" y="773" width="426" height="53" rx="8" fill="#111A1C" stroke="none" stroke-width="1"/>
+<text x="562" y="807" fill="#F4B9A7" font-family="Segoe UI, Arial, sans-serif" font-size="24" font-weight="700" text-anchor="start" letter-spacing="0">Skin Tone</text>
+<text x="964" y="805" fill="#B9CAC6" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="480" text-anchor="end" letter-spacing="0">with a sample</text>
+<rect x="552.0" y="840" width="136.66666666666666" height="59" rx="8" fill="#10181A" stroke="none" stroke-width="1"/>
+<rect x="552.0" y="838" width="136.66666666666666" height="59" rx="8" fill="#313F43" stroke="#4D5D60" stroke-width="1"/>
+<circle cx="620.3333333333334" cy="855" r="6.7" fill="none" stroke="#F4B9A7" stroke-width="1.5"/>
+<line x1="620.3333333333334" y1="848.4" x2="620.3333333333334" y2="853.2" stroke="#F4B9A7" stroke-width="1.4" stroke-linecap="round"/>
+<text x="620.3333333333334" y="882" fill="#F5F7EF" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="550" text-anchor="middle" letter-spacing="0">Amount Hue</text>
+<rect x="694.6666666666666" y="840" width="136.66666666666666" height="59" rx="8" fill="#10181A" stroke="none" stroke-width="1"/>
+<rect x="694.6666666666666" y="838" width="136.66666666666666" height="59" rx="8" fill="#313F43" stroke="#4D5D60" stroke-width="1"/>
+<circle cx="763.0" cy="855" r="6.7" fill="none" stroke="#F4B9A7" stroke-width="1.5"/>
+<line x1="763.0" y1="848.4" x2="763.0" y2="853.2" stroke="#F4B9A7" stroke-width="1.4" stroke-linecap="round"/>
+<text x="763.0" y="882" fill="#F5F7EF" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="550" text-anchor="middle" letter-spacing="0">Amount Sat</text>
+<rect x="837.3333333333333" y="840" width="136.66666666666666" height="59" rx="8" fill="#10181A" stroke="none" stroke-width="1"/>
+<rect x="837.3333333333333" y="838" width="136.66666666666666" height="59" rx="8" fill="#313F43" stroke="#4D5D60" stroke-width="1"/>
+<circle cx="905.6666666666666" cy="855" r="6.7" fill="none" stroke="#F4B9A7" stroke-width="1.5"/>
+<line x1="905.6666666666666" y1="848.4" x2="905.6666666666666" y2="853.2" stroke="#F4B9A7" stroke-width="1.4" stroke-linecap="round"/>
+<text x="905.6666666666666" y="882" fill="#F5F7EF" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="550" text-anchor="middle" letter-spacing="0">Amount Light</text>
+<rect x="552.0" y="905" width="136.66666666666666" height="59" rx="8" fill="#10181A" stroke="none" stroke-width="1"/>
+<rect x="552.0" y="903" width="136.66666666666666" height="59" rx="8" fill="#313F43" stroke="#4D5D60" stroke-width="1"/>
+<circle cx="620.3333333333334" cy="920" r="6.7" fill="none" stroke="#F4B9A7" stroke-width="1.5"/>
+<line x1="620.3333333333334" y1="913.4" x2="620.3333333333334" y2="918.2" stroke="#F4B9A7" stroke-width="1.4" stroke-linecap="round"/>
+<text x="620.3333333333334" y="947" fill="#F5F7EF" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="550" text-anchor="middle" letter-spacing="0">Uniform Hue</text>
+<rect x="694.6666666666666" y="905" width="136.66666666666666" height="59" rx="8" fill="#10181A" stroke="none" stroke-width="1"/>
+<rect x="694.6666666666666" y="903" width="136.66666666666666" height="59" rx="8" fill="#313F43" stroke="#4D5D60" stroke-width="1"/>
+<circle cx="763.0" cy="920" r="6.7" fill="none" stroke="#F4B9A7" stroke-width="1.5"/>
+<line x1="763.0" y1="913.4" x2="763.0" y2="918.2" stroke="#F4B9A7" stroke-width="1.4" stroke-linecap="round"/>
+<text x="763.0" y="947" fill="#F5F7EF" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="550" text-anchor="middle" letter-spacing="0">Uniform Sat</text>
+<rect x="837.3333333333333" y="905" width="136.66666666666666" height="59" rx="8" fill="#10181A" stroke="none" stroke-width="1"/>
+<rect x="837.3333333333333" y="903" width="136.66666666666666" height="59" rx="8" fill="#313F43" stroke="#4D5D60" stroke-width="1"/>
+<circle cx="905.6666666666666" cy="920" r="6.7" fill="none" stroke="#F4B9A7" stroke-width="1.5"/>
+<line x1="905.6666666666666" y1="913.4" x2="905.6666666666666" y2="918.2" stroke="#F4B9A7" stroke-width="1.4" stroke-linecap="round"/>
+<text x="905.6666666666666" y="947" fill="#F5F7EF" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="550" text-anchor="middle" letter-spacing="0">Uniform Light</text>
+<rect x="552.0" y="970" width="136.66666666666666" height="59" rx="8" fill="#10181A" stroke="none" stroke-width="1"/>
+<rect x="552.0" y="968" width="136.66666666666666" height="59" rx="8" fill="#313F43" stroke="#4D5D60" stroke-width="1"/>
+<circle cx="620.3333333333334" cy="985" r="6.7" fill="none" stroke="#F4B9A7" stroke-width="1.5"/>
+<line x1="620.3333333333334" y1="978.4" x2="620.3333333333334" y2="983.2" stroke="#F4B9A7" stroke-width="1.4" stroke-linecap="round"/>
+<text x="620.3333333333334" y="1012" fill="#F5F7EF" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="550" text-anchor="middle" letter-spacing="0">Smoothness</text>
+<rect x="694.6666666666666" y="970" width="136.66666666666666" height="59" rx="8" fill="#10181A" stroke="none" stroke-width="1"/>
+<rect x="694.6666666666666" y="968" width="136.66666666666666" height="59" rx="8" fill="#313F43" stroke="#4D5D60" stroke-width="1"/>
+<circle cx="763.0" cy="985" r="6.7" fill="none" stroke="#F4B9A7" stroke-width="1.5"/>
+<line x1="763.0" y1="978.4" x2="763.0" y2="983.2" stroke="#F4B9A7" stroke-width="1.4" stroke-linecap="round"/>
+<text x="763.0" y="1012" fill="#F5F7EF" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="550" text-anchor="middle" letter-spacing="0">Hue Low</text>
+<rect x="837.3333333333333" y="970" width="136.66666666666666" height="59" rx="8" fill="#10181A" stroke="none" stroke-width="1"/>
+<rect x="837.3333333333333" y="968" width="136.66666666666666" height="59" rx="8" fill="#313F43" stroke="#4D5D60" stroke-width="1"/>
+<circle cx="905.6666666666666" cy="985" r="6.7" fill="none" stroke="#F4B9A7" stroke-width="1.5"/>
+<line x1="905.6666666666666" y1="978.4" x2="905.6666666666666" y2="983.2" stroke="#F4B9A7" stroke-width="1.4" stroke-linecap="round"/>
+<text x="905.6666666666666" y="1012" fill="#F5F7EF" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="550" text-anchor="middle" letter-spacing="0">Hue High</text>
+<rect x="552.0" y="1035" width="136.66666666666666" height="59" rx="8" fill="#10181A" stroke="none" stroke-width="1"/>
+<rect x="552.0" y="1033" width="136.66666666666666" height="59" rx="8" fill="#313F43" stroke="#4D5D60" stroke-width="1"/>
+<circle cx="620.3333333333334" cy="1050" r="6.7" fill="none" stroke="#F4B9A7" stroke-width="1.5"/>
+<line x1="620.3333333333334" y1="1043.4" x2="620.3333333333334" y2="1048.2" stroke="#F4B9A7" stroke-width="1.4" stroke-linecap="round"/>
+<text x="620.3333333333334" y="1077" fill="#F5F7EF" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="550" text-anchor="middle" letter-spacing="0">Ref Hue</text>
+<rect x="694.6666666666666" y="1035" width="136.66666666666666" height="59" rx="8" fill="#10181A" stroke="none" stroke-width="1"/>
+<rect x="694.6666666666666" y="1033" width="136.66666666666666" height="59" rx="8" fill="#313F43" stroke="#4D5D60" stroke-width="1"/>
+<circle cx="763.0" cy="1050" r="6.7" fill="none" stroke="#F4B9A7" stroke-width="1.5"/>
+<line x1="763.0" y1="1043.4" x2="763.0" y2="1048.2" stroke="#F4B9A7" stroke-width="1.4" stroke-linecap="round"/>
+<text x="763.0" y="1077" fill="#F5F7EF" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="550" text-anchor="middle" letter-spacing="0">Ref Sat</text>
+<rect x="837.3333333333333" y="1035" width="136.66666666666666" height="59" rx="8" fill="#10181A" stroke="none" stroke-width="1"/>
+<rect x="837.3333333333333" y="1033" width="136.66666666666666" height="59" rx="8" fill="#313F43" stroke="#4D5D60" stroke-width="1"/>
+<circle cx="905.6666666666666" cy="1050" r="6.7" fill="none" stroke="#F4B9A7" stroke-width="1.5"/>
+<line x1="905.6666666666666" y1="1043.4" x2="905.6666666666666" y2="1048.2" stroke="#F4B9A7" stroke-width="1.4" stroke-linecap="round"/>
+<text x="905.6666666666666" y="1077" fill="#F5F7EF" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="550" text-anchor="middle" letter-spacing="0">Ref Light</text>
+<rect x="1012" y="766" width="450" height="351" rx="16" fill="#D1D4C9" stroke="none" stroke-width="1"/>
+<rect x="1012" y="761" width="450" height="351" rx="16" fill="url(#metal)" stroke="#111A1C" stroke-width="1.6"/>
+<rect x="1024" y="773" width="426" height="53" rx="8" fill="#111A1C" stroke="none" stroke-width="1"/>
+<text x="1036" y="807" fill="#CBCDFA" font-family="Segoe UI, Arial, sans-serif" font-size="24" font-weight="700" text-anchor="start" letter-spacing="0">Geometry</text>
+<text x="1438" y="805" fill="#B9CAC6" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="480" text-anchor="end" letter-spacing="0"></text>
+<rect x="1026.0" y="840" width="136.66666666666666" height="59" rx="8" fill="#10181A" stroke="none" stroke-width="1"/>
+<rect x="1026.0" y="838" width="136.66666666666666" height="59" rx="8" fill="#313F43" stroke="#4D5D60" stroke-width="1"/>
+<circle cx="1094.3333333333333" cy="855" r="6.7" fill="none" stroke="#CBCDFA" stroke-width="1.5"/>
+<line x1="1094.3333333333333" y1="848.4" x2="1094.3333333333333" y2="853.2" stroke="#CBCDFA" stroke-width="1.4" stroke-linecap="round"/>
+<text x="1094.3333333333333" y="882" fill="#F5F7EF" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="550" text-anchor="middle" letter-spacing="0">Rotation</text>
+<rect x="1168.6666666666667" y="840" width="136.66666666666666" height="59" rx="8" fill="#10181A" stroke="none" stroke-width="1"/>
+<rect x="1168.6666666666667" y="838" width="136.66666666666666" height="59" rx="8" fill="#313F43" stroke="#4D5D60" stroke-width="1"/>
+<circle cx="1237.0" cy="855" r="6.7" fill="none" stroke="#CBCDFA" stroke-width="1.5"/>
+<line x1="1237.0" y1="848.4" x2="1237.0" y2="853.2" stroke="#CBCDFA" stroke-width="1.4" stroke-linecap="round"/>
+<text x="1237.0" y="882" fill="#F5F7EF" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="550" text-anchor="middle" letter-spacing="0">Keystone V</text>
+<rect x="1311.3333333333333" y="840" width="136.66666666666666" height="59" rx="8" fill="#10181A" stroke="none" stroke-width="1"/>
+<rect x="1311.3333333333333" y="838" width="136.66666666666666" height="59" rx="8" fill="#313F43" stroke="#4D5D60" stroke-width="1"/>
+<circle cx="1379.6666666666665" cy="855" r="6.7" fill="none" stroke="#CBCDFA" stroke-width="1.5"/>
+<line x1="1379.6666666666665" y1="848.4" x2="1379.6666666666665" y2="853.2" stroke="#CBCDFA" stroke-width="1.4" stroke-linecap="round"/>
+<text x="1379.6666666666665" y="882" fill="#F5F7EF" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="550" text-anchor="middle" letter-spacing="0">Keystone H</text>
+<rect x="1026.0" y="905" width="136.66666666666666" height="59" rx="8" fill="#10181A" stroke="none" stroke-width="1"/>
+<rect x="1026.0" y="903" width="136.66666666666666" height="59" rx="8" fill="#313F43" stroke="#4D5D60" stroke-width="1"/>
+<circle cx="1094.3333333333333" cy="920" r="6.7" fill="none" stroke="#CBCDFA" stroke-width="1.5"/>
+<line x1="1094.3333333333333" y1="913.4" x2="1094.3333333333333" y2="918.2" stroke="#CBCDFA" stroke-width="1.4" stroke-linecap="round"/>
+<text x="1094.3333333333333" y="947" fill="#F5F7EF" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="550" text-anchor="middle" letter-spacing="0">Key Amount</text>
+<rect x="1168.6666666666667" y="905" width="136.66666666666666" height="59" rx="8" fill="#10181A" stroke="none" stroke-width="1"/>
+<rect x="1168.6666666666667" y="903" width="136.66666666666666" height="59" rx="8" fill="#313F43" stroke="#4D5D60" stroke-width="1"/>
+<circle cx="1237.0" cy="920" r="6.7" fill="none" stroke="#CBCDFA" stroke-width="1.5"/>
+<line x1="1237.0" y1="913.4" x2="1237.0" y2="918.2" stroke="#CBCDFA" stroke-width="1.4" stroke-linecap="round"/>
+<text x="1237.0" y="947" fill="#F5F7EF" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="550" text-anchor="middle" letter-spacing="0">Key Aspect</text>
+<rect x="1311.3333333333333" y="905" width="136.66666666666666" height="59" rx="8" fill="#10181A" stroke="none" stroke-width="1"/>
+<rect x="1311.3333333333333" y="903" width="136.66666666666666" height="59" rx="8" fill="#313F43" stroke="#4D5D60" stroke-width="1"/>
+<circle cx="1379.6666666666665" cy="920" r="6.7" fill="none" stroke="#CBCDFA" stroke-width="1.5"/>
+<line x1="1379.6666666666665" y1="913.4" x2="1379.6666666666665" y2="918.2" stroke="#CBCDFA" stroke-width="1.4" stroke-linecap="round"/>
+<text x="1379.6666666666665" y="947" fill="#F5F7EF" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="550" text-anchor="middle" letter-spacing="0">Dehaze</text>
+<rect x="1026.0" y="970" width="136.66666666666666" height="59" rx="8" fill="#10181A" stroke="none" stroke-width="1"/>
+<rect x="1026.0" y="968" width="136.66666666666666" height="59" rx="8" fill="#313F43" stroke="#4D5D60" stroke-width="1"/>
+<circle cx="1094.3333333333333" cy="985" r="6.7" fill="none" stroke="#CBCDFA" stroke-width="1.5"/>
+<line x1="1094.3333333333333" y1="978.4" x2="1094.3333333333333" y2="983.2" stroke="#CBCDFA" stroke-width="1.4" stroke-linecap="round"/>
+<text x="1094.3333333333333" y="1012" fill="#F5F7EF" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="550" text-anchor="middle" letter-spacing="0">Curve In</text>
+<rect x="1168.6666666666667" y="970" width="136.66666666666666" height="59" rx="8" fill="#10181A" stroke="none" stroke-width="1"/>
+<rect x="1168.6666666666667" y="968" width="136.66666666666666" height="59" rx="8" fill="#313F43" stroke="#4D5D60" stroke-width="1"/>
+<circle cx="1237.0" cy="985" r="6.7" fill="none" stroke="#CBCDFA" stroke-width="1.5"/>
+<line x1="1237.0" y1="978.4" x2="1237.0" y2="983.2" stroke="#CBCDFA" stroke-width="1.4" stroke-linecap="round"/>
+<text x="1237.0" y="1012" fill="#F5F7EF" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="550" text-anchor="middle" letter-spacing="0">Curve Out</text>
+<rect x="1311.3333333333333" y="968" width="136.66666666666666" height="59" rx="8" fill="#1B2629" stroke="#344246" stroke-width="1"/>
+<circle cx="1379.6666666666665" cy="998" r="5.5" fill="none" stroke="#536569" stroke-width="1.3"/>
+<rect x="1026.0" y="1033" width="136.66666666666666" height="59" rx="8" fill="#1B2629" stroke="#344246" stroke-width="1"/>
+<circle cx="1094.3333333333333" cy="1063" r="5.5" fill="none" stroke="#536569" stroke-width="1.3"/>
+<rect x="1168.6666666666667" y="1033" width="136.66666666666666" height="59" rx="8" fill="#1B2629" stroke="#344246" stroke-width="1"/>
+<circle cx="1237.0" cy="1063" r="5.5" fill="none" stroke="#536569" stroke-width="1.3"/>
+<rect x="1311.3333333333333" y="1033" width="136.66666666666666" height="59" rx="8" fill="#1B2629" stroke="#344246" stroke-width="1"/>
+<circle cx="1379.6666666666665" cy="1063" r="5.5" fill="none" stroke="#536569" stroke-width="1.3"/>
+<rect x="1486" y="766" width="450" height="351" rx="16" fill="#D1D4C9" stroke="none" stroke-width="1"/>
+<rect x="1486" y="761" width="450" height="351" rx="16" fill="url(#metal)" stroke="#111A1C" stroke-width="1.6"/>
+<rect x="1498" y="773" width="426" height="53" rx="8" fill="#111A1C" stroke="none" stroke-width="1"/>
+<text x="1510" y="807" fill="#FFD49A" font-family="Segoe UI, Arial, sans-serif" font-size="24" font-weight="700" text-anchor="start" letter-spacing="0">Spektrafilm</text>
+<text x="1912" y="805" fill="#B9CAC6" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="480" text-anchor="end" letter-spacing="0">page 1</text>
+<rect x="1500.0" y="840" width="136.66666666666666" height="59" rx="8" fill="#10181A" stroke="none" stroke-width="1"/>
+<rect x="1500.0" y="838" width="136.66666666666666" height="59" rx="8" fill="#313F43" stroke="#4D5D60" stroke-width="1"/>
+<circle cx="1568.3333333333333" cy="855" r="6.7" fill="none" stroke="#FFD49A" stroke-width="1.5"/>
+<line x1="1568.3333333333333" y1="848.4" x2="1568.3333333333333" y2="853.2" stroke="#FFD49A" stroke-width="1.4" stroke-linecap="round"/>
+<text x="1568.3333333333333" y="882" fill="#F5F7EF" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="550" text-anchor="middle" letter-spacing="0">Film Exposure</text>
+<rect x="1642.6666666666667" y="840" width="136.66666666666666" height="59" rx="8" fill="#10181A" stroke="none" stroke-width="1"/>
+<rect x="1642.6666666666667" y="838" width="136.66666666666666" height="59" rx="8" fill="#313F43" stroke="#4D5D60" stroke-width="1"/>
+<circle cx="1711.0" cy="855" r="6.7" fill="none" stroke="#FFD49A" stroke-width="1.5"/>
+<line x1="1711.0" y1="848.4" x2="1711.0" y2="853.2" stroke="#FFD49A" stroke-width="1.4" stroke-linecap="round"/>
+<text x="1711.0" y="882" fill="#F5F7EF" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="550" text-anchor="middle" letter-spacing="0">Print Exposure</text>
+<rect x="1785.3333333333333" y="840" width="136.66666666666666" height="59" rx="8" fill="#10181A" stroke="none" stroke-width="1"/>
+<rect x="1785.3333333333333" y="838" width="136.66666666666666" height="59" rx="8" fill="#313F43" stroke="#4D5D60" stroke-width="1"/>
+<circle cx="1853.6666666666665" cy="855" r="6.7" fill="none" stroke="#FFD49A" stroke-width="1.5"/>
+<line x1="1853.6666666666665" y1="848.4" x2="1853.6666666666665" y2="853.2" stroke="#FFD49A" stroke-width="1.4" stroke-linecap="round"/>
+<text x="1853.6666666666665" y="882" fill="#F5F7EF" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="550" text-anchor="middle" letter-spacing="0">Look Strength</text>
+<rect x="1500.0" y="905" width="136.66666666666666" height="59" rx="8" fill="#10181A" stroke="none" stroke-width="1"/>
+<rect x="1500.0" y="903" width="136.66666666666666" height="59" rx="8" fill="#313F43" stroke="#4D5D60" stroke-width="1"/>
+<circle cx="1568.3333333333333" cy="920" r="6.7" fill="none" stroke="#FFD49A" stroke-width="1.5"/>
+<line x1="1568.3333333333333" y1="913.4" x2="1568.3333333333333" y2="918.2" stroke="#FFD49A" stroke-width="1.4" stroke-linecap="round"/>
+<text x="1568.3333333333333" y="947" fill="#F5F7EF" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="550" text-anchor="middle" letter-spacing="0">Film Gamma</text>
+<rect x="1642.6666666666667" y="905" width="136.66666666666666" height="59" rx="8" fill="#10181A" stroke="none" stroke-width="1"/>
+<rect x="1642.6666666666667" y="903" width="136.66666666666666" height="59" rx="8" fill="#313F43" stroke="#4D5D60" stroke-width="1"/>
+<circle cx="1711.0" cy="920" r="6.7" fill="none" stroke="#FFD49A" stroke-width="1.5"/>
+<line x1="1711.0" y1="913.4" x2="1711.0" y2="918.2" stroke="#FFD49A" stroke-width="1.4" stroke-linecap="round"/>
+<text x="1711.0" y="947" fill="#F5F7EF" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="550" text-anchor="middle" letter-spacing="0">Film Push/Pull</text>
+<rect x="1785.3333333333333" y="905" width="136.66666666666666" height="59" rx="8" fill="#10181A" stroke="none" stroke-width="1"/>
+<rect x="1785.3333333333333" y="903" width="136.66666666666666" height="59" rx="8" fill="#313F43" stroke="#4D5D60" stroke-width="1"/>
+<circle cx="1853.6666666666665" cy="920" r="6.7" fill="none" stroke="#FFD49A" stroke-width="1.5"/>
+<line x1="1853.6666666666665" y1="913.4" x2="1853.6666666666665" y2="918.2" stroke="#FFD49A" stroke-width="1.4" stroke-linecap="round"/>
+<text x="1853.6666666666665" y="947" fill="#F5F7EF" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="550" text-anchor="middle" letter-spacing="0">Print Gamma</text>
+<rect x="1500.0" y="970" width="136.66666666666666" height="59" rx="8" fill="#10181A" stroke="none" stroke-width="1"/>
+<rect x="1500.0" y="968" width="136.66666666666666" height="59" rx="8" fill="#313F43" stroke="#4D5D60" stroke-width="1"/>
+<circle cx="1568.3333333333333" cy="985" r="6.7" fill="none" stroke="#FFD49A" stroke-width="1.5"/>
+<line x1="1568.3333333333333" y1="978.4" x2="1568.3333333333333" y2="983.2" stroke="#FFD49A" stroke-width="1.4" stroke-linecap="round"/>
+<text x="1568.3333333333333" y="1012" fill="#F5F7EF" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="550" text-anchor="middle" letter-spacing="0">Cyan Filter</text>
+<rect x="1642.6666666666667" y="970" width="136.66666666666666" height="59" rx="8" fill="#10181A" stroke="none" stroke-width="1"/>
+<rect x="1642.6666666666667" y="968" width="136.66666666666666" height="59" rx="8" fill="#313F43" stroke="#4D5D60" stroke-width="1"/>
+<circle cx="1711.0" cy="985" r="6.7" fill="none" stroke="#FFD49A" stroke-width="1.5"/>
+<line x1="1711.0" y1="978.4" x2="1711.0" y2="983.2" stroke="#FFD49A" stroke-width="1.4" stroke-linecap="round"/>
+<text x="1711.0" y="1012" fill="#F5F7EF" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="550" text-anchor="middle" letter-spacing="0">Magenta Filter</text>
+<rect x="1785.3333333333333" y="970" width="136.66666666666666" height="59" rx="8" fill="#10181A" stroke="none" stroke-width="1"/>
+<rect x="1785.3333333333333" y="968" width="136.66666666666666" height="59" rx="8" fill="#313F43" stroke="#4D5D60" stroke-width="1"/>
+<circle cx="1853.6666666666665" cy="985" r="6.7" fill="none" stroke="#FFD49A" stroke-width="1.5"/>
+<line x1="1853.6666666666665" y1="978.4" x2="1853.6666666666665" y2="983.2" stroke="#FFD49A" stroke-width="1.4" stroke-linecap="round"/>
+<text x="1853.6666666666665" y="1012" fill="#F5F7EF" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="550" text-anchor="middle" letter-spacing="0">Yellow Filter</text>
+<rect x="1500.0" y="1035" width="136.66666666666666" height="59" rx="8" fill="#10181A" stroke="none" stroke-width="1"/>
+<rect x="1500.0" y="1033" width="136.66666666666666" height="59" rx="8" fill="#313F43" stroke="#4D5D60" stroke-width="1"/>
+<circle cx="1568.3333333333333" cy="1050" r="6.7" fill="none" stroke="#FFD49A" stroke-width="1.5"/>
+<line x1="1568.3333333333333" y1="1043.4" x2="1568.3333333333333" y2="1048.2" stroke="#FFD49A" stroke-width="1.4" stroke-linecap="round"/>
+<text x="1568.3333333333333" y="1077" fill="#F5F7EF" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="550" text-anchor="middle" letter-spacing="0">Halation</text>
+<rect x="1642.6666666666667" y="1035" width="136.66666666666666" height="59" rx="8" fill="#10181A" stroke="none" stroke-width="1"/>
+<rect x="1642.6666666666667" y="1033" width="136.66666666666666" height="59" rx="8" fill="#313F43" stroke="#4D5D60" stroke-width="1"/>
+<circle cx="1711.0" cy="1050" r="6.7" fill="none" stroke="#FFD49A" stroke-width="1.5"/>
+<line x1="1711.0" y1="1043.4" x2="1711.0" y2="1048.2" stroke="#FFD49A" stroke-width="1.4" stroke-linecap="round"/>
+<text x="1711.0" y="1077" fill="#F5F7EF" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="550" text-anchor="middle" letter-spacing="0">Scatter</text>
+<rect x="1785.3333333333333" y="1035" width="136.66666666666666" height="59" rx="8" fill="#10181A" stroke="none" stroke-width="1"/>
+<rect x="1785.3333333333333" y="1033" width="136.66666666666666" height="59" rx="8" fill="#313F43" stroke="#4D5D60" stroke-width="1"/>
+<circle cx="1853.6666666666665" cy="1050" r="6.7" fill="none" stroke="#FFD49A" stroke-width="1.5"/>
+<line x1="1853.6666666666665" y1="1043.4" x2="1853.6666666666665" y2="1048.2" stroke="#FFD49A" stroke-width="1.4" stroke-linecap="round"/>
+<text x="1853.6666666666665" y="1077" fill="#F5F7EF" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="550" text-anchor="middle" letter-spacing="0">Grain</text>
+<text x="1012" y="1139" fill="#485B5A" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="400" text-anchor="start" letter-spacing="0">Open Dehaze or select a point on the curve.</text>
+<text x="1486" y="1141" fill="#485B5A" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="400" text-anchor="start" letter-spacing="0">Later pages depend on the active effect.</text>
+<rect x="64" y="1177" width="1872" height="141" rx="13" fill="#E9E3D7" stroke="none" stroke-width="1"/>
+<text x="86" y="1212" fill="#182222" font-family="Segoe UI, Arial, sans-serif" font-size="26" font-weight="700" text-anchor="start" letter-spacing="0">Skin Tone picker</text>
+<text x="86" y="1256" fill="#182222" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="640" text-anchor="start" letter-spacing="0">Open Color Editor</text>
+<text x="86" y="1284" fill="#485B5A" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="400" text-anchor="start" letter-spacing="0">Select one editable image</text>
+<text x="540" y="1256" fill="#182222" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="640" text-anchor="start" letter-spacing="0">Bt Skin Tone</text>
+<text x="540" y="1284" fill="#485B5A" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="400" text-anchor="start" letter-spacing="0">Press Skin Tab, then Pick Skin</text>
+<text x="1010" y="1256" fill="#182222" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="640" text-anchor="start" letter-spacing="0">Roll the Mf ball</text>
+<text x="1010" y="1284" fill="#485B5A" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="400" text-anchor="start" letter-spacing="0">Aim the eyedropper in the Viewer</text>
+<text x="1474" y="1256" fill="#182222" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="640" text-anchor="start" letter-spacing="0">Mf Sample</text>
+<text x="1474" y="1284" fill="#485B5A" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="400" text-anchor="start" letter-spacing="0">Mf switches to Skin Reference</text>
+<line x1="447" y1="1250" x2="501" y2="1250" stroke="#6A6654" stroke-width="1.8" stroke-linecap="round"/>
+<path d="M 494 1244 l 7 6 l -7 6" stroke="#6A6654" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<line x1="909" y1="1250" x2="963" y2="1250" stroke="#6A6654" stroke-width="1.8" stroke-linecap="round"/>
+<path d="M 956 1244 l 7 6 l -7 6" stroke="#6A6654" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<line x1="1370" y1="1250" x2="1424" y2="1250" stroke="#6A6654" stroke-width="1.8" stroke-linecap="round"/>
+<path d="M 1417 1244 l 7 6 l -7 6" stroke="#6A6654" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="64" y="1355" fill="#485B5A" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="400" text-anchor="start" letter-spacing="0">An asterisk on the panel marks a control that is unavailable.</text>
+<text x="1936" y="1355" fill="#485B5A" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="400" text-anchor="end" letter-spacing="0">Returning to regular Capture One restores your last bank.</text>
+</svg>

@@ -1,0 +1,208 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1095" viewBox="0 0 1800 1095" role="img" aria-labelledby="title description">
+<title id="title">Nudge Capture One stock control layout</title>
+<desc id="description">Tangent Element Bt, Mf and Tk controls and the three distinct Kb knob grids for Nudge’s stock Capture One development mode. Top-to-bottom rows match the controls as you face them.</desc>
+<defs><radialGradient id="trackball" cx="34%" cy="26%" r="77%"><stop stop-color="#FFADA2"/><stop offset=".40" stop-color="#D98481"/><stop offset="1" stop-color="#713B4B"/></radialGradient></defs>
+<rect x="0" y="0" width="1800" height="1095" rx="0" fill="#F3F2EA"/>
+<text x="64" y="106" font-family="Segoe UI, Arial, sans-serif" font-size="66" font-weight="800" text-anchor="start" fill="#172328">Nudge · Capture One</text>
+<text x="1736" y="105" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="600" text-anchor="end" fill="#4D6069">Stock mode · Development build</text>
+<rect x="64" y="141" width="1672" height="1" rx="0" fill="#CDD2C7"/>
+<rect x="64" y="156" width="46" height="34" rx="6" fill="#C7DFF4"/>
+<text x="87" y="180" font-family="Consolas, monospace" font-size="20" font-weight="700" text-anchor="middle" fill="#172328">Bt</text>
+<text x="122" y="183" font-family="Segoe UI, Arial, sans-serif" font-size="29" font-weight="600" text-anchor="start" fill="#172328">Banks and tools</text>
+<rect x="573" y="156" width="46" height="34" rx="6" fill="#F5D6A9"/>
+<text x="596" y="180" font-family="Consolas, monospace" font-size="20" font-weight="700" text-anchor="middle" fill="#172328">Mf</text>
+<text x="631" y="183" font-family="Segoe UI, Arial, sans-serif" font-size="29" font-weight="600" text-anchor="start" fill="#172328">Photo controls</text>
+<rect x="1082" y="156" width="46" height="34" rx="6" fill="#B6DFD2"/>
+<text x="1105" y="180" font-family="Consolas, monospace" font-size="20" font-weight="700" text-anchor="middle" fill="#172328">Tk</text>
+<text x="1140" y="183" font-family="Segoe UI, Arial, sans-serif" font-size="29" font-weight="600" text-anchor="start" fill="#172328">Color Balance</text>
+<rect x="64" y="204" width="487" height="378" rx="16" fill="#15212A"/>
+<rect x="573" y="204" width="487" height="378" rx="16" fill="#15212A"/>
+<rect x="1082" y="204" width="654" height="378" rx="16" fill="#15212A"/>
+<rect x="80.0" y="225" width="147.66666666666666" height="44" rx="8" fill="#C7DFF4"/>
+<text x="153.83333333333331" y="254" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="600" text-anchor="middle" fill="#172328">Exposure</text>
+<rect x="233.66666666666666" y="225" width="147.66666666666666" height="44" rx="8" fill="#C7DFF4"/>
+<text x="307.5" y="254" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="600" text-anchor="middle" fill="#172328">3-Way</text>
+<rect x="387.3333333333333" y="225" width="147.66666666666666" height="44" rx="8" fill="#C7DFF4"/>
+<text x="461.16666666666663" y="254" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="600" text-anchor="middle" fill="#172328">Skin Tone</text>
+<rect x="80.0" y="276" width="147.66666666666666" height="44" rx="8" fill="#C7DFF4"/>
+<text x="153.83333333333331" y="305" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="600" text-anchor="middle" fill="#172328">Finishing</text>
+<rect x="233.66666666666666" y="276" width="147.66666666666666" height="44" rx="8" fill="#1B2A34"/>
+<text x="307.5" y="305" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="400" text-anchor="middle" fill="#69808E">–</text>
+<rect x="387.3333333333333" y="276" width="147.66666666666666" height="44" rx="8" fill="#243440" stroke="#40515E" stroke-width="1.2"/>
+<text x="461.16666666666663" y="305" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="400" text-anchor="middle" fill="#F1F4F7">Curve Pick</text>
+<rect x="80.0" y="327" width="147.66666666666666" height="44" rx="8" fill="#243440" stroke="#40515E" stroke-width="1.2"/>
+<text x="153.83333333333331" y="356" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="400" text-anchor="middle" fill="#F1F4F7">Pick Skin</text>
+<rect x="233.66666666666666" y="327" width="147.66666666666666" height="44" rx="8" fill="#243440" stroke="#40515E" stroke-width="1.2"/>
+<text x="307.5" y="356" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="400" text-anchor="middle" fill="#F1F4F7">Luma Pick</text>
+<rect x="387.3333333333333" y="327" width="147.66666666666666" height="44" rx="8" fill="#243440" stroke="#40515E" stroke-width="1.2"/>
+<text x="461.16666666666663" y="356" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="400" text-anchor="middle" fill="#F1F4F7">Luma Range</text>
+<rect x="80.0" y="378" width="147.66666666666666" height="44" rx="8" fill="#243440" stroke="#40515E" stroke-width="1.2"/>
+<text x="153.83333333333331" y="407" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="400" text-anchor="middle" fill="#F1F4F7">Crop</text>
+<rect x="233.66666666666666" y="378" width="147.66666666666666" height="44" rx="8" fill="#243440" stroke="#40515E" stroke-width="1.2"/>
+<text x="307.5" y="407" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="400" text-anchor="middle" fill="#F1F4F7">Keystone</text>
+<rect x="387.3333333333333" y="378" width="147.66666666666666" height="44" rx="8" fill="#1B2A34"/>
+<text x="461.16666666666663" y="407" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="400" text-anchor="middle" fill="#69808E">–</text>
+<rect x="589.0" y="225" width="147.66666666666666" height="44" rx="8" fill="#243440" stroke="#40515E" stroke-width="1.2"/>
+<text x="662.8333333333334" y="254" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="400" text-anchor="middle" fill="#F1F4F7">Prev Photo</text>
+<rect x="742.6666666666666" y="225" width="147.66666666666666" height="44" rx="8" fill="#243440" stroke="#40515E" stroke-width="1.2"/>
+<text x="816.5" y="254" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="400" text-anchor="middle" fill="#F1F4F7">Next Photo</text>
+<rect x="896.3333333333333" y="225" width="147.66666666666666" height="44" rx="8" fill="#1B2A34"/>
+<text x="970.1666666666666" y="254" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="400" text-anchor="middle" fill="#69808E">–</text>
+<rect x="589.0" y="276" width="147.66666666666666" height="44" rx="8" fill="#1B2A34"/>
+<text x="662.8333333333334" y="305" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="400" text-anchor="middle" fill="#69808E">–</text>
+<rect x="742.6666666666666" y="276" width="147.66666666666666" height="44" rx="8" fill="#243440" stroke="#40515E" stroke-width="1.2"/>
+<text x="816.5" y="305" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="400" text-anchor="middle" fill="#F1F4F7">Zoom Fit</text>
+<rect x="896.3333333333333" y="276" width="147.66666666666666" height="44" rx="8" fill="#243440" stroke="#40515E" stroke-width="1.2"/>
+<text x="970.1666666666666" y="305" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="400" text-anchor="middle" fill="#F1F4F7">Compare</text>
+<rect x="589.0" y="327" width="147.66666666666666" height="44" rx="8" fill="#1B2A34"/>
+<text x="662.8333333333334" y="356" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="400" text-anchor="middle" fill="#69808E">–</text>
+<rect x="742.6666666666666" y="327" width="147.66666666666666" height="44" rx="8" fill="#243440" stroke="#40515E" stroke-width="1.2"/>
+<text x="816.5" y="356" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="400" text-anchor="middle" fill="#F1F4F7">Redo</text>
+<rect x="896.3333333333333" y="327" width="147.66666666666666" height="44" rx="8" fill="#1B2A34"/>
+<text x="970.1666666666666" y="356" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="400" text-anchor="middle" fill="#69808E">–</text>
+<rect x="589.0" y="378" width="147.66666666666666" height="44" rx="8" fill="#1B2A34"/>
+<text x="662.8333333333334" y="407" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="400" text-anchor="middle" fill="#69808E">–</text>
+<rect x="742.6666666666666" y="378" width="147.66666666666666" height="44" rx="8" fill="#1B2A34"/>
+<text x="816.5" y="407" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="400" text-anchor="middle" fill="#69808E">–</text>
+<rect x="896.3333333333333" y="378" width="147.66666666666666" height="44" rx="8" fill="#1B2A34"/>
+<text x="970.1666666666666" y="407" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="400" text-anchor="middle" fill="#69808E">–</text>
+<text x="80" y="463" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="400" text-anchor="start" fill="#F1F4F7">Bank keys select the Kb layout below.</text>
+<text x="80" y="509" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="400" text-anchor="start" fill="#B4C4CF">Pick Skin opens the Viewer eyedropper</text>
+<text x="80" y="537" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="400" text-anchor="start" fill="#B4C4CF">from the Skin Tone bank. Click to sample.</text>
+<text x="589" y="461" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="600" text-anchor="start" fill="#F5D6A9">Ring</text>
+<text x="655" y="461" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="400" text-anchor="start" fill="#F1F4F7">Exposure · Viewer Zoom in Skin Tone</text>
+<text x="589" y="497" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="600" text-anchor="start" fill="#F5D6A9">Ball</text>
+<text x="655" y="497" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="400" text-anchor="start" fill="#F1F4F7">Master Color Balance in 3-Way</text>
+<text x="589" y="533" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="600" text-anchor="start" fill="#F5D6A9">Undo</text>
+<text x="655" y="533" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="400" text-anchor="start" fill="#F1F4F7">Use Capture One’s Undo command</text>
+<circle cx="1200" cy="354" r="53" fill="#354A55" stroke="#627984" stroke-width="2"/>
+<circle cx="1200" cy="354" r="38" fill="url(#trackball)" stroke="#B17D83" stroke-width="2"/>
+<circle cx="1184" cy="273" r="8" fill="#B4C4CF"/>
+<circle cx="1216" cy="273" r="8" fill="#15212A" stroke="#B4C4CF" stroke-width="2"/>
+<text x="1200" y="446" font-family="Segoe UI, Arial, sans-serif" font-size="25" font-weight="600" text-anchor="middle" fill="#F1F4F7">Shadows</text>
+<circle cx="1409" cy="354" r="53" fill="#354A55" stroke="#627984" stroke-width="2"/>
+<circle cx="1409" cy="354" r="38" fill="url(#trackball)" stroke="#B17D83" stroke-width="2"/>
+<circle cx="1393" cy="273" r="8" fill="#B4C4CF"/>
+<circle cx="1425" cy="273" r="8" fill="#15212A" stroke="#B4C4CF" stroke-width="2"/>
+<text x="1409" y="446" font-family="Segoe UI, Arial, sans-serif" font-size="25" font-weight="600" text-anchor="middle" fill="#F1F4F7">Midtones</text>
+<circle cx="1618" cy="354" r="53" fill="#354A55" stroke="#627984" stroke-width="2"/>
+<circle cx="1618" cy="354" r="38" fill="url(#trackball)" stroke="#B17D83" stroke-width="2"/>
+<circle cx="1602" cy="273" r="8" fill="#B4C4CF"/>
+<circle cx="1634" cy="273" r="8" fill="#15212A" stroke="#B4C4CF" stroke-width="2"/>
+<text x="1618" y="446" font-family="Segoe UI, Arial, sans-serif" font-size="25" font-weight="600" text-anchor="middle" fill="#F1F4F7">Highlights</text>
+<text x="1102" y="507" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="400" text-anchor="start" fill="#F1F4F7">Ball adjusts color</text>
+<text x="1716" y="507" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="400" text-anchor="end" fill="#F1F4F7">Ring adjusts lightness</text>
+<text x="1102" y="545" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="400" text-anchor="start" fill="#B4C4CF">Paired buttons reset ball color or ring lightness.</text>
+<rect x="64" y="612" width="46" height="34" rx="6" fill="#B6DFD2"/>
+<text x="87" y="636" font-family="Consolas, monospace" font-size="20" font-weight="700" text-anchor="middle" fill="#172328">Kb</text>
+<text x="122" y="639" font-family="Segoe UI, Arial, sans-serif" font-size="29" font-weight="600" text-anchor="start" fill="#172328">Knob banks</text>
+<text x="1736" y="638" font-family="Segoe UI, Arial, sans-serif" font-size="21" font-weight="400" text-anchor="end" fill="#4D6069">Hold A for finer movement · Press a knob to reset a supported value</text>
+<rect x="64" y="661" width="544" height="350" rx="16" fill="#15212A"/>
+<text x="80" y="704" font-family="Segoe UI, Arial, sans-serif" font-size="26" font-weight="650" text-anchor="start" fill="#B6DFD2">Exposure and 3-Way</text>
+<rect x="80.0" y="723" width="166.66666666666666" height="44" rx="8" fill="#243440" stroke="#40515E" stroke-width="1.2"/>
+<circle cx="163.33333333333331" cy="733" r="4.3" fill="#243440" stroke="#B4C4CF" stroke-width="2"/>
+<text x="163.33333333333331" y="758" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="400" text-anchor="middle" fill="#F1F4F7">Exposure</text>
+<rect x="252.66666666666666" y="723" width="166.66666666666666" height="44" rx="8" fill="#243440" stroke="#40515E" stroke-width="1.2"/>
+<circle cx="336.0" cy="733" r="4.3" fill="#243440" stroke="#B4C4CF" stroke-width="2"/>
+<text x="336.0" y="758" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="400" text-anchor="middle" fill="#F1F4F7">Contrast</text>
+<rect x="425.3333333333333" y="723" width="166.66666666666666" height="44" rx="8" fill="#243440" stroke="#40515E" stroke-width="1.2"/>
+<circle cx="508.66666666666663" cy="733" r="4.3" fill="#243440" stroke="#B4C4CF" stroke-width="2"/>
+<text x="508.66666666666663" y="758" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="400" text-anchor="middle" fill="#F1F4F7">Brightness</text>
+<rect x="80.0" y="774" width="166.66666666666666" height="44" rx="8" fill="#243440" stroke="#40515E" stroke-width="1.2"/>
+<circle cx="163.33333333333331" cy="784" r="4.3" fill="#243440" stroke="#B4C4CF" stroke-width="2"/>
+<text x="163.33333333333331" y="809" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="400" text-anchor="middle" fill="#F1F4F7">Temperature</text>
+<rect x="252.66666666666666" y="774" width="166.66666666666666" height="44" rx="8" fill="#243440" stroke="#40515E" stroke-width="1.2"/>
+<circle cx="336.0" cy="784" r="4.3" fill="#243440" stroke="#B4C4CF" stroke-width="2"/>
+<text x="336.0" y="809" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="400" text-anchor="middle" fill="#F1F4F7">Tint</text>
+<rect x="425.3333333333333" y="774" width="166.66666666666666" height="44" rx="8" fill="#243440" stroke="#40515E" stroke-width="1.2"/>
+<circle cx="508.66666666666663" cy="784" r="4.3" fill="#243440" stroke="#B4C4CF" stroke-width="2"/>
+<text x="508.66666666666663" y="809" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="400" text-anchor="middle" fill="#F1F4F7">Saturation</text>
+<rect x="80.0" y="825" width="166.66666666666666" height="44" rx="8" fill="#243440" stroke="#40515E" stroke-width="1.2"/>
+<circle cx="163.33333333333331" cy="835" r="4.3" fill="#243440" stroke="#B4C4CF" stroke-width="2"/>
+<text x="163.33333333333331" y="860" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="400" text-anchor="middle" fill="#F1F4F7">HDR Highlights</text>
+<rect x="252.66666666666666" y="825" width="166.66666666666666" height="44" rx="8" fill="#243440" stroke="#40515E" stroke-width="1.2"/>
+<circle cx="336.0" cy="835" r="4.3" fill="#243440" stroke="#B4C4CF" stroke-width="2"/>
+<text x="336.0" y="860" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="400" text-anchor="middle" fill="#F1F4F7">HDR Shadows</text>
+<rect x="425.3333333333333" y="825" width="166.66666666666666" height="44" rx="8" fill="#243440" stroke="#40515E" stroke-width="1.2"/>
+<circle cx="508.66666666666663" cy="835" r="4.3" fill="#243440" stroke="#B4C4CF" stroke-width="2"/>
+<text x="508.66666666666663" y="860" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="400" text-anchor="middle" fill="#F1F4F7">HDR Whites</text>
+<rect x="80.0" y="876" width="166.66666666666666" height="44" rx="8" fill="#243440" stroke="#40515E" stroke-width="1.2"/>
+<circle cx="163.33333333333331" cy="886" r="4.3" fill="#243440" stroke="#B4C4CF" stroke-width="2"/>
+<text x="163.33333333333331" y="911" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="400" text-anchor="middle" fill="#F1F4F7">Clarity</text>
+<rect x="252.66666666666666" y="876" width="166.66666666666666" height="44" rx="8" fill="#243440" stroke="#40515E" stroke-width="1.2"/>
+<circle cx="336.0" cy="886" r="4.3" fill="#243440" stroke="#B4C4CF" stroke-width="2"/>
+<text x="336.0" y="911" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="400" text-anchor="middle" fill="#F1F4F7">Structure</text>
+<rect x="425.3333333333333" y="876" width="166.66666666666666" height="44" rx="8" fill="#243440" stroke="#40515E" stroke-width="1.2"/>
+<circle cx="508.66666666666663" cy="886" r="4.3" fill="#243440" stroke="#B4C4CF" stroke-width="2"/>
+<text x="508.66666666666663" y="911" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="400" text-anchor="middle" fill="#F1F4F7">HDR Blacks</text>
+<text x="80" y="984" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="400" text-anchor="start" fill="#B4C4CF">Both banks share these knob assignments.</text>
+<rect x="628" y="661" width="544" height="350" rx="16" fill="#15212A"/>
+<text x="644" y="704" font-family="Segoe UI, Arial, sans-serif" font-size="26" font-weight="650" text-anchor="start" fill="#B6DFD2">Skin Tone</text>
+<rect x="644.0" y="723" width="166.66666666666666" height="44" rx="8" fill="#243440" stroke="#40515E" stroke-width="1.2"/>
+<circle cx="727.3333333333334" cy="733" r="4.3" fill="#243440" stroke="#B4C4CF" stroke-width="2"/>
+<text x="727.3333333333334" y="758" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="400" text-anchor="middle" fill="#F1F4F7">Viewer Zoom</text>
+<rect x="816.6666666666666" y="723" width="166.66666666666666" height="44" rx="8" fill="#243440" stroke="#40515E" stroke-width="1.2"/>
+<circle cx="900.0" cy="733" r="4.3" fill="#243440" stroke="#B4C4CF" stroke-width="2"/>
+<text x="900.0" y="758" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="400" text-anchor="middle" fill="#F1F4F7">Layer Opacity</text>
+<rect x="989.3333333333333" y="723" width="166.66666666666666" height="44" rx="8" fill="#1B2A34"/>
+<text x="1072.6666666666665" y="752" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="400" text-anchor="middle" fill="#69808E">–</text>
+<rect x="644.0" y="774" width="166.66666666666666" height="44" rx="8" fill="#1B2A34"/>
+<text x="727.3333333333334" y="803" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="400" text-anchor="middle" fill="#69808E">–</text>
+<rect x="816.6666666666666" y="774" width="166.66666666666666" height="44" rx="8" fill="#1B2A34"/>
+<text x="900.0" y="803" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="400" text-anchor="middle" fill="#69808E">–</text>
+<rect x="989.3333333333333" y="774" width="166.66666666666666" height="44" rx="8" fill="#1B2A34"/>
+<text x="1072.6666666666665" y="803" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="400" text-anchor="middle" fill="#69808E">–</text>
+<rect x="644.0" y="825" width="166.66666666666666" height="44" rx="8" fill="#1B2A34"/>
+<text x="727.3333333333334" y="854" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="400" text-anchor="middle" fill="#69808E">–</text>
+<rect x="816.6666666666666" y="825" width="166.66666666666666" height="44" rx="8" fill="#1B2A34"/>
+<text x="900.0" y="854" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="400" text-anchor="middle" fill="#69808E">–</text>
+<rect x="989.3333333333333" y="825" width="166.66666666666666" height="44" rx="8" fill="#1B2A34"/>
+<text x="1072.6666666666665" y="854" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="400" text-anchor="middle" fill="#69808E">–</text>
+<rect x="644.0" y="876" width="166.66666666666666" height="44" rx="8" fill="#1B2A34"/>
+<text x="727.3333333333334" y="905" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="400" text-anchor="middle" fill="#69808E">–</text>
+<rect x="816.6666666666666" y="876" width="166.66666666666666" height="44" rx="8" fill="#1B2A34"/>
+<text x="900.0" y="905" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="400" text-anchor="middle" fill="#69808E">–</text>
+<rect x="989.3333333333333" y="876" width="166.66666666666666" height="44" rx="8" fill="#1B2A34"/>
+<text x="1072.6666666666665" y="905" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="400" text-anchor="middle" fill="#69808E">–</text>
+<text x="644" y="984" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="400" text-anchor="start" fill="#B4C4CF">The Mf ring also controls Viewer Zoom.</text>
+<rect x="1192" y="661" width="544" height="350" rx="16" fill="#15212A"/>
+<text x="1208" y="704" font-family="Segoe UI, Arial, sans-serif" font-size="26" font-weight="650" text-anchor="start" fill="#B6DFD2">Finishing</text>
+<rect x="1208.0" y="723" width="166.66666666666666" height="44" rx="8" fill="#243440" stroke="#40515E" stroke-width="1.2"/>
+<circle cx="1291.3333333333333" cy="733" r="4.3" fill="#243440" stroke="#B4C4CF" stroke-width="2"/>
+<text x="1291.3333333333333" y="758" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="400" text-anchor="middle" fill="#F1F4F7">Vignette</text>
+<rect x="1380.6666666666667" y="723" width="166.66666666666666" height="44" rx="8" fill="#243440" stroke="#40515E" stroke-width="1.2"/>
+<circle cx="1464.0" cy="733" r="4.3" fill="#243440" stroke="#B4C4CF" stroke-width="2"/>
+<text x="1464.0" y="758" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="400" text-anchor="middle" fill="#F1F4F7">Sharp Amount</text>
+<rect x="1553.3333333333333" y="723" width="166.66666666666666" height="44" rx="8" fill="#243440" stroke="#40515E" stroke-width="1.2"/>
+<circle cx="1636.6666666666665" cy="733" r="4.3" fill="#243440" stroke="#B4C4CF" stroke-width="2"/>
+<text x="1636.6666666666665" y="758" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="400" text-anchor="middle" fill="#F1F4F7">Sharp Radius</text>
+<rect x="1208.0" y="774" width="166.66666666666666" height="44" rx="8" fill="#243440" stroke="#40515E" stroke-width="1.2"/>
+<circle cx="1291.3333333333333" cy="784" r="4.3" fill="#243440" stroke="#B4C4CF" stroke-width="2"/>
+<text x="1291.3333333333333" y="809" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="400" text-anchor="middle" fill="#F1F4F7">Sharp Threshold</text>
+<rect x="1380.6666666666667" y="774" width="166.66666666666666" height="44" rx="8" fill="#243440" stroke="#40515E" stroke-width="1.2"/>
+<circle cx="1464.0" cy="784" r="4.3" fill="#243440" stroke="#B4C4CF" stroke-width="2"/>
+<text x="1464.0" y="809" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="400" text-anchor="middle" fill="#F1F4F7">Halo</text>
+<rect x="1553.3333333333333" y="774" width="166.66666666666666" height="44" rx="8" fill="#243440" stroke="#40515E" stroke-width="1.2"/>
+<circle cx="1636.6666666666665" cy="784" r="4.3" fill="#243440" stroke="#B4C4CF" stroke-width="2"/>
+<text x="1636.6666666666665" y="809" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="400" text-anchor="middle" fill="#F1F4F7">Layer Opacity</text>
+<rect x="1208.0" y="825" width="166.66666666666666" height="44" rx="8" fill="#243440" stroke="#40515E" stroke-width="1.2"/>
+<circle cx="1291.3333333333333" cy="835" r="4.3" fill="#243440" stroke="#B4C4CF" stroke-width="2"/>
+<text x="1291.3333333333333" y="860" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="400" text-anchor="middle" fill="#F1F4F7">Luma NR</text>
+<rect x="1380.6666666666667" y="825" width="166.66666666666666" height="44" rx="8" fill="#243440" stroke="#40515E" stroke-width="1.2"/>
+<circle cx="1464.0" cy="835" r="4.3" fill="#243440" stroke="#B4C4CF" stroke-width="2"/>
+<text x="1464.0" y="860" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="400" text-anchor="middle" fill="#F1F4F7">NR Detail</text>
+<rect x="1553.3333333333333" y="825" width="166.66666666666666" height="44" rx="8" fill="#243440" stroke="#40515E" stroke-width="1.2"/>
+<circle cx="1636.6666666666665" cy="835" r="4.3" fill="#243440" stroke="#B4C4CF" stroke-width="2"/>
+<text x="1636.6666666666665" y="860" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="400" text-anchor="middle" fill="#F1F4F7">Color NR</text>
+<rect x="1208.0" y="876" width="166.66666666666666" height="44" rx="8" fill="#243440" stroke="#40515E" stroke-width="1.2"/>
+<circle cx="1291.3333333333333" cy="886" r="4.3" fill="#243440" stroke="#B4C4CF" stroke-width="2"/>
+<text x="1291.3333333333333" y="911" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="400" text-anchor="middle" fill="#F1F4F7">Grain Amount</text>
+<rect x="1380.6666666666667" y="876" width="166.66666666666666" height="44" rx="8" fill="#243440" stroke="#40515E" stroke-width="1.2"/>
+<circle cx="1464.0" cy="886" r="4.3" fill="#243440" stroke="#B4C4CF" stroke-width="2"/>
+<text x="1464.0" y="911" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="400" text-anchor="middle" fill="#F1F4F7">Grain Size</text>
+<rect x="1553.3333333333333" y="876" width="166.66666666666666" height="44" rx="8" fill="#243440" stroke="#40515E" stroke-width="1.2"/>
+<circle cx="1636.6666666666665" cy="886" r="4.3" fill="#243440" stroke="#B4C4CF" stroke-width="2"/>
+<text x="1636.6666666666665" y="911" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="400" text-anchor="middle" fill="#F1F4F7">Pixel NR</text>
+<text x="1208" y="984" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="400" text-anchor="start" fill="#B4C4CF">Color Balance remains on the Tk.</text>
+<text x="64" y="1056" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="400" text-anchor="start" fill="#4D6069">Slots follow the physical rows as you face each module. Dashes mark unassigned slots.</text>
+</svg>
