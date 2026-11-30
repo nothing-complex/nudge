@@ -1,14 +1,18 @@
-# Panel Beater
+<img src="docs/nudge-logo.png" width="72" height="72" alt="">
+
+# Nudge
 
 *Your tangent panels, but better.*
 
-Panel Beater gives the Tangent Element set a grading layout for DaVinci Resolve on Windows. It reads the panels over USB, sends control input through Resolve’s native Tangent Devices Element profile, and shows Resolve’s labels and values on the panel displays.
+Nudge gives the Tangent Element set a grading layout for DaVinci Resolve on Windows. It reads the panels over USB, sends control input through Resolve’s native Tangent Devices Element profile, and shows Resolve’s labels and values on the panel displays.
 
 **Beta.** Tested with DaVinci Resolve Studio 21.0.4.5 and a Tk, Mf, Kb and Bt set. Arbitrary OFX parameters are outside the supported controls. See [compatibility and test results](docs/COMPATIBILITY.md) for details.
 
 ## Start on Windows
 
-1. Install [Python 3.12 or newer](https://www.python.org/downloads/windows/). Download the file ending in **`-win-x64.zip`** from [Releases](https://github.com/nothing-complex/panel-beater/releases) and extract it.
+The public Windows download is **Panel Beater v0.1.0-beta**, the Resolve beta described below.
+
+1. Install [Python 3.12 or newer](https://www.python.org/downloads/windows/). Download the file ending in **`-win-x64.zip`** from [Releases](https://github.com/nothing-complex/nudge/releases) and extract it.
 2. Plug in your Element panels by USB. In Resolve, go to **Preferences → System → Control Panels** and select **Tangent Devices Element**. If you changed the setting, save it and close Resolve so it takes effect when you reopen it.
 3. Exit **Tangent Hub** from the Windows system tray so Panel Beater can connect to the panels. Double-click **Run-Panel-Beater.cmd** in the extracted folder and keep its window open while you grade.
 4. Open Resolve and load a project. If Resolve is already open, switch back to its project window.
@@ -39,4 +43,4 @@ To return to the factory layout, press **Ctrl+C** in the Panel Beater window and
 
 [Download the SVG](docs/panel-beater-controls.svg)
 
-Panel Beater is an independent project. [GPL-3.0-or-later license](LICENSE) · [Changelog](CHANGELOG.md) · [Support Luka on Ko-fi](https://ko-fi.com/lukakauzlaric)
+Nudge is an independent project. [GPL-3.0-or-later license](LICENSE) · [Changelog](CHANGELOG.md) · [Support Luka on Ko-fi](https://ko-fi.com/lukakauzlaric)
