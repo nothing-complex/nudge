@@ -43,6 +43,14 @@ To return to the factory layout, press **Ctrl+C** in the Panel Beater window and
 | [Compatibility](docs/COMPATIBILITY.md) | Tested hardware, Resolve versions and outstanding checks |
 | [Development](docs/DEVELOPMENT.md) | Code layout, builds, tests and the portable package |
 
+## Capture One and Spektrafilm
+
+For film and print looks from RAW files, try **Spektrafilm for Capture One 1.0**. Its Lens and Diffuse controls can be used independently, and it uses Capture One’s native Export. [Spektrafilm 1.0 release](https://github.com/nothing-complex/spektrafilm-for-capture-one/releases/tag/v1.0.0)
+
+Spektrafilm’s Windows panels were tested on Capture One **16.9.1.3943** (.NET 10) and **16.4.6.2414** (.NET 8). On 16.4, active Lens caused severe darkening in the Viewer and native TIFF export on an edited Fuji RAW.
+
+Nudge’s public beta covers DaVinci Resolve. Stock Capture One controls and the staged Spektrafilm bridge for Tangent Element are part of Nudge’s development build. [Tested integration scope](docs/COMPATIBILITY.md#capture-one-development)
+
 ## Panel controls
 
 [![Panel Beater controls showing the Bt tools, Kb Primary pages, Mf transport banks, and Tk and Mf wheels](docs/panel-beater-controls.png)](docs/panel-beater-controls.png)

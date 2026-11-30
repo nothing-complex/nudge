@@ -14,3 +14,16 @@
 Live switching between two projects, physical USB replug, and a full press and turn sweep of every physical button and knob are open checks. Other Windows versions, Resolve builds, the non-Studio edition, macOS, Linux and other Tangent hardware have no published compatibility test results here.
 
 Panel Beater controls tools available through the Element profile and reads values exposed by the visible Primaries view. Arbitrary OFX parameters and other view-specific standalone readouts are unsupported. Resolve sets the minimum visible Gallery Wipe increment. Last Tool recalls a tool’s main page within the current project session.
+
+## Capture One development
+
+The Capture One integration is part of the Nudge development build. It targets Windows x64 Capture One **16.4.6.2414** and **16.9.1.3943**.
+
+| Route | Verified scope |
+| --- | --- |
+| Stock Capture One | Both installed versions have matching definitions for the 36 mapped adjustments and 11 commands. Local loopback tests covered registration, routing to the foreground process, readback, resets and commands. |
+| Spektrafilm bridge | Nudge compiled separate bridges against Spektrafilm source `bca8819` for 16.4 (.NET 8) and 16.9 (.NET 10). Launcher preflight passed on both. Isolated routing tests covered switching a docked or floating tool, discarding stale replies and restoring the previous Capture One bank. |
+
+Nudge’s development bridge uses the four Tangent Element modules over USB. Generic MIDI controllers and live Tangent input, display feedback and Undo with the Spektrafilm 1.0 release are unverified.
+
+On **Capture One 16.4.6.2414**, Spektrafilm reproduced severe darkening in both the Viewer and native TIFF export with Lens active on an edited Fuji RAW. See the [Spektrafilm for Capture One 1.0 release notes](https://github.com/nothing-complex/spektrafilm-for-capture-one/releases/tag/v1.0.0).
