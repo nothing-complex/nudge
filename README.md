@@ -6,13 +6,42 @@
 
 Nudge gives the Tangent Element Bt, Mf, Tk and Kb a custom layout on Windows. The panels connect over USB, and their displays show control names and confirmed values where the host provides them.
 
-[Download Nudge 1.0 for Windows](https://github.com/nothing-complex/nudge/releases/latest) · [Setup](docs/SETUP.md) · [Controls](docs/CONTROLS.md) · [Settings walkthrough](docs/SETTINGS.md) · [Compatibility](docs/COMPATIBILITY.md)
+[Download Nudge 1.0 for Windows](https://github.com/nothing-complex/nudge/releases/latest) · [Setup](docs/SETUP.md) · [Control maps](#control-diagrams) · [Settings walkthrough](docs/SETTINGS.md) · [Compatibility](docs/COMPATIBILITY.md)
 
 > **Help fund Capture One development**
 >
 > I develop with an older version of Capture One, and a monthly subscription is outside the project budget. Donations go toward a current perpetual licence so I can keep testing and updating Nudge on recent Capture One builds.
 >
 > [Contribute on Ko-fi](https://ko-fi.com/lukakauzlaric)
+
+## Control diagrams
+
+### DaVinci Resolve Color
+
+[![Nudge controls for Resolve Color, showing the Bt tools, Kb Primary banks, Mf transport banks, and Tk and Mf wheels](docs/nudge-resolve-color-controls.png)](docs/nudge-resolve-color-controls.png)
+
+[Color SVG](docs/nudge-resolve-color-controls.svg) · [Color control guide](docs/CONTROLS.md#resolve-color)
+
+### DaVinci Resolve Edit
+
+[![Nudge controls for Resolve Edit, showing the Bt and Mf marker grids, Kb clip adjustments, Tk navigation rings and Mf jog ring](docs/nudge-resolve-edit-controls.png)](docs/nudge-resolve-edit-controls.png)
+
+[Edit SVG](docs/nudge-resolve-edit-controls.svg) · [Edit control guide](docs/CONTROLS.md#resolve-edit)
+
+### Stock Capture One
+
+[![Nudge’s stock Capture One layout, with Bt and Mf button positions, the Tk Color Balance wheels, and three Kb knob grids](docs/nudge-capture-one-controls.png)](docs/nudge-capture-one-controls.png)
+
+[Stock Capture One SVG](docs/nudge-capture-one-controls.svg)
+
+<details>
+<summary>Spektrafilm development bridge layout</summary>
+
+[![Nudge’s staged Spektrafilm bridge layout, showing Capture One and Spektrafilm bank positions and the Skin Tone picker sequence](docs/nudge-spektrafilm-controls.png)](docs/nudge-spektrafilm-controls.png)
+
+[Spektrafilm bridge SVG](docs/nudge-spektrafilm-controls.svg)
+
+</details>
 
 ## Install Nudge
 
@@ -71,28 +100,5 @@ Right-click Nudge’s icon near the Windows clock and choose **Settings…**. Th
 | [**Displays**](docs/SETTINGS.md#displays) | Set how long values stay visible, when the idle animation starts or goes dark, and how it travels across the panels. |
 
 Use **Apply changes** to save edits across all four pages. Reset a page to its defaults or use **Export profile…** to back up your setup. [Profiles and resets](docs/SETTINGS.md#save-reset-and-share-profiles)
-
-## Control diagrams
-
-### DaVinci Resolve Color
-
-[![Nudge controls for Resolve Color, showing the Bt tools, Kb Primary banks, Mf transport banks, and Tk and Mf wheels](docs/nudge-resolve-color-controls.png)](docs/nudge-resolve-color-controls.png)
-
-[Resolve SVG](docs/nudge-resolve-color-controls.svg) · [Resolve control guide](docs/CONTROLS.md)
-
-### Stock Capture One
-
-[![Nudge’s stock Capture One layout, with Bt and Mf button positions, the Tk Color Balance wheels, and three Kb knob grids](docs/nudge-capture-one-controls.png)](docs/nudge-capture-one-controls.png)
-
-[Stock Capture One SVG](docs/nudge-capture-one-controls.svg)
-
-<details>
-<summary>Spektrafilm development bridge layout</summary>
-
-[![Nudge’s staged Spektrafilm bridge layout, showing Capture One and Spektrafilm bank positions and the Skin Tone picker sequence](docs/nudge-spektrafilm-controls.png)](docs/nudge-spektrafilm-controls.png)
-
-[Spektrafilm bridge SVG](docs/nudge-spektrafilm-controls.svg)
-
-</details>
 
 Nudge is an independent project. [Troubleshooting](docs/TROUBLESHOOTING.md) · [Development](docs/DEVELOPMENT.md) · [GPL-3.0-or-later license](LICENSE) · [Changelog](CHANGELOG.md) · [Support Luka on Ko-fi](https://ko-fi.com/lukakauzlaric)

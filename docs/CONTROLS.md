@@ -74,6 +74,8 @@ The startup and idle animations move a bright square across the panels. By defau
 
 Nudge changes layouts when the Edit page comes forward. Enable Local scripting in Resolve Studio as described in [Setup](SETUP.md#davinci-resolve).
 
+[Open the Edit control map](nudge-resolve-edit-controls.png) for the physical positions on all four panels.
+
 ### Add timeline and clip markers
 
 The **top two rows** of the Bt and Mf softkeys add timeline markers at the playhead. The **bottom two rows** add clip markers using the same colours. For a clip marker, put the playhead over the clip and select that clip. Confirm the result on Bt or Mf. If there is already a marker on that frame for the same target, the existing marker stays in place. Retime or source timing that the app cannot verify can make clip marking unavailable.

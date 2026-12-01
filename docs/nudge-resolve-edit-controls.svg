@@ -1,0 +1,350 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2000" height="1280" viewBox="0 0 2000 1280" role="img" aria-labelledby="title description">
+<title id="title">Nudge controls for DaVinci Resolve Edit</title>
+<desc id="description">A physical position map of the Bt and Mf marker buttons, Kb clip adjustment knobs, three Tk navigation rings and Mf jog ring. The top two marker rows target the timeline and the bottom two target the selected clip.</desc>
+<defs>
+<radialGradient id="ball" cx="33%" cy="25%" r="78%">
+  <stop stop-color="#D28880"/><stop offset=".46" stop-color="#955652"/><stop offset="1" stop-color="#553038"/>
+</radialGradient>
+<style>
+  text { font-family: "Segoe UI", Arial, sans-serif; }
+  .title { font-size: 76px; font-weight: 800; fill: #171F1F; }
+  .host { font-size: 37px; font-weight: 600; fill: #4D5A57; text-anchor: end; }
+  .section { font-size: 35px; font-weight: 650; fill: #171F1F; }
+  .panel-tag, .chip, .oled { font-family: "Cascadia Mono", Consolas, monospace; }
+  .panel-tag, .chip { font-weight: 650; fill: #171F1F; text-anchor: middle; }
+  .panel-tag { font-size: 25px; }
+  .chip { font-size: 20px; }
+  .card-title { font-size: 31px; font-weight: 610; }
+  .label, .center-label { font-size: 29px; font-weight: 520; fill: #F1F5F1; }
+  .small, .center-small { font-size: 25px; fill: #B4C2C1; }
+  .center-label, .center-small { text-anchor: middle; }
+  .hint, .muted-hint { font-size: 26px; fill: #171F1F; }
+  .muted-hint { fill: #4D5A57; }
+  .oled { font-size: 24px; }
+</style>
+</defs>
+<rect x="0" y="0" width="2000" height="1280" rx="0" fill="#F3F2EA"/>
+<text x="68" y="109" class="title">Nudge controls</text>
+<text x="1932" y="103" class="host">Resolve Edit</text>
+<path d="M68 145H1932" stroke="#D0D3C7" stroke-width="2"/>
+<g id="bt-markers">
+<rect x="68" y="169" width="55" height="42" rx="7" fill="#C2C9FC"/>
+<text x="95.5" y="198" class="panel-tag">Bt</text>
+<text x="140" y="200" class="section">Marker buttons</text>
+<rect x="68" y="228" width="600" height="420" rx="16" fill="#D1D3C7"/>
+<rect x="68" y="223" width="600" height="420" rx="16" fill="#151E21"/>
+<g data-scope="timeline">
+<rect x="82" y="239" width="572" height="48" rx="7" fill="#101719"/>
+<text x="100" y="272" class="card-title" fill="#C2C9FC">Timeline markers</text>
+<g data-color="Blue">
+<rect x="86" y="302" width="182.67" height="59" rx="9" fill="#0A1011"/>
+<rect x="86" y="299" width="182.67" height="59" rx="9" fill="#293437" stroke="#495759" stroke-width="1.25"/>
+<circle cx="115" cy="329" r="8" fill="#91B8FF"/>
+<text x="135" y="338" class="label">Blue</text>
+</g>
+<g data-color="Green">
+<rect x="276.67" y="302" width="182.67" height="59" rx="9" fill="#0A1011"/>
+<rect x="276.67" y="299" width="182.67" height="59" rx="9" fill="#293437" stroke="#495759" stroke-width="1.25"/>
+<circle cx="305.67" cy="329" r="8" fill="#8FCA89"/>
+<text x="325.67" y="338" class="label">Green</text>
+</g>
+<g data-color="Red">
+<rect x="467.33" y="302" width="182.67" height="59" rx="9" fill="#0A1011"/>
+<rect x="467.33" y="299" width="182.67" height="59" rx="9" fill="#293437" stroke="#495759" stroke-width="1.25"/>
+<circle cx="496.33" cy="329" r="8" fill="#FF8C86"/>
+<text x="516.33" y="338" class="label">Red</text>
+</g>
+<g data-color="Yellow">
+<rect x="86" y="370" width="182.67" height="59" rx="9" fill="#0A1011"/>
+<rect x="86" y="367" width="182.67" height="59" rx="9" fill="#293437" stroke="#495759" stroke-width="1.25"/>
+<circle cx="115" cy="397" r="8" fill="#F7DB83"/>
+<text x="135" y="406" class="label">Yellow</text>
+</g>
+<g data-color="Cyan">
+<rect x="276.67" y="370" width="182.67" height="59" rx="9" fill="#0A1011"/>
+<rect x="276.67" y="367" width="182.67" height="59" rx="9" fill="#293437" stroke="#495759" stroke-width="1.25"/>
+<circle cx="305.67" cy="397" r="8" fill="#8CDEE7"/>
+<text x="325.67" y="406" class="label">Cyan</text>
+</g>
+<g data-color="Pink">
+<rect x="467.33" y="370" width="182.67" height="59" rx="9" fill="#0A1011"/>
+<rect x="467.33" y="367" width="182.67" height="59" rx="9" fill="#293437" stroke="#495759" stroke-width="1.25"/>
+<circle cx="496.33" cy="397" r="8" fill="#F5AECE"/>
+<text x="516.33" y="406" class="label">Pink</text>
+</g>
+</g>
+<g data-scope="clip">
+<rect x="82" y="439" width="572" height="48" rx="7" fill="#101719"/>
+<text x="100" y="472" class="card-title" fill="#C2C9FC">Clip markers</text>
+<g data-color="Blue">
+<rect x="86" y="502" width="182.67" height="59" rx="9" fill="#0A1011"/>
+<rect x="86" y="499" width="182.67" height="59" rx="9" fill="#293437" stroke="#495759" stroke-width="1.25"/>
+<circle cx="115" cy="529" r="8" fill="#91B8FF"/>
+<text x="135" y="538" class="label">Blue</text>
+</g>
+<g data-color="Green">
+<rect x="276.67" y="502" width="182.67" height="59" rx="9" fill="#0A1011"/>
+<rect x="276.67" y="499" width="182.67" height="59" rx="9" fill="#293437" stroke="#495759" stroke-width="1.25"/>
+<circle cx="305.67" cy="529" r="8" fill="#8FCA89"/>
+<text x="325.67" y="538" class="label">Green</text>
+</g>
+<g data-color="Red">
+<rect x="467.33" y="502" width="182.67" height="59" rx="9" fill="#0A1011"/>
+<rect x="467.33" y="499" width="182.67" height="59" rx="9" fill="#293437" stroke="#495759" stroke-width="1.25"/>
+<circle cx="496.33" cy="529" r="8" fill="#FF8C86"/>
+<text x="516.33" y="538" class="label">Red</text>
+</g>
+<g data-color="Yellow">
+<rect x="86" y="570" width="182.67" height="59" rx="9" fill="#0A1011"/>
+<rect x="86" y="567" width="182.67" height="59" rx="9" fill="#293437" stroke="#495759" stroke-width="1.25"/>
+<circle cx="115" cy="597" r="8" fill="#F7DB83"/>
+<text x="135" y="606" class="label">Yellow</text>
+</g>
+<g data-color="Cyan">
+<rect x="276.67" y="570" width="182.67" height="59" rx="9" fill="#0A1011"/>
+<rect x="276.67" y="567" width="182.67" height="59" rx="9" fill="#293437" stroke="#495759" stroke-width="1.25"/>
+<circle cx="305.67" cy="597" r="8" fill="#8CDEE7"/>
+<text x="325.67" y="606" class="label">Cyan</text>
+</g>
+<g data-color="Pink">
+<rect x="467.33" y="570" width="182.67" height="59" rx="9" fill="#0A1011"/>
+<rect x="467.33" y="567" width="182.67" height="59" rx="9" fill="#293437" stroke="#495759" stroke-width="1.25"/>
+<circle cx="496.33" cy="597" r="8" fill="#F5AECE"/>
+<text x="516.33" y="606" class="label">Pink</text>
+</g>
+</g>
+</g>
+<g id="mf-markers">
+<rect x="700" y="169" width="55" height="42" rx="7" fill="#FFCF90"/>
+<text x="727.5" y="198" class="panel-tag">Mf</text>
+<text x="772" y="200" class="section">Marker buttons</text>
+<rect x="700" y="228" width="600" height="420" rx="16" fill="#D1D3C7"/>
+<rect x="700" y="223" width="600" height="420" rx="16" fill="#151E21"/>
+<g data-scope="timeline">
+<rect x="714" y="239" width="572" height="48" rx="7" fill="#101719"/>
+<text x="732" y="272" class="card-title" fill="#FFCF90">Timeline markers</text>
+<g data-color="Purple">
+<rect x="718" y="302" width="182.67" height="59" rx="9" fill="#0A1011"/>
+<rect x="718" y="299" width="182.67" height="59" rx="9" fill="#293437" stroke="#495759" stroke-width="1.25"/>
+<circle cx="747" cy="329" r="8" fill="#C4A3F1"/>
+<text x="767" y="338" class="label">Purple</text>
+</g>
+<g data-color="Fuchsia">
+<rect x="908.67" y="302" width="182.67" height="59" rx="9" fill="#0A1011"/>
+<rect x="908.67" y="299" width="182.67" height="59" rx="9" fill="#293437" stroke="#495759" stroke-width="1.25"/>
+<circle cx="937.67" cy="329" r="8" fill="#F690DC"/>
+<text x="957.67" y="338" class="label">Fuchsia</text>
+</g>
+<g data-color="Rose">
+<rect x="1099.33" y="302" width="182.67" height="59" rx="9" fill="#0A1011"/>
+<rect x="1099.33" y="299" width="182.67" height="59" rx="9" fill="#293437" stroke="#495759" stroke-width="1.25"/>
+<circle cx="1128.33" cy="329" r="8" fill="#FA9C9C"/>
+<text x="1148.33" y="338" class="label">Rose</text>
+</g>
+<g data-color="Sky">
+<rect x="718" y="370" width="182.67" height="59" rx="9" fill="#0A1011"/>
+<rect x="718" y="367" width="182.67" height="59" rx="9" fill="#293437" stroke="#495759" stroke-width="1.25"/>
+<circle cx="747" cy="397" r="8" fill="#ACD5FF"/>
+<text x="767" y="406" class="label">Sky</text>
+</g>
+<g data-color="Mint">
+<rect x="908.67" y="370" width="182.67" height="59" rx="9" fill="#0A1011"/>
+<rect x="908.67" y="367" width="182.67" height="59" rx="9" fill="#293437" stroke="#495759" stroke-width="1.25"/>
+<circle cx="937.67" cy="397" r="8" fill="#A7DFC4"/>
+<text x="957.67" y="406" class="label">Mint</text>
+</g>
+<g data-color="Sand">
+<rect x="1099.33" y="370" width="182.67" height="59" rx="9" fill="#0A1011"/>
+<rect x="1099.33" y="367" width="182.67" height="59" rx="9" fill="#293437" stroke="#495759" stroke-width="1.25"/>
+<circle cx="1128.33" cy="397" r="8" fill="#E8C697"/>
+<text x="1148.33" y="406" class="label">Sand</text>
+</g>
+</g>
+<g data-scope="clip">
+<rect x="714" y="439" width="572" height="48" rx="7" fill="#101719"/>
+<text x="732" y="472" class="card-title" fill="#FFCF90">Clip markers</text>
+<g data-color="Purple">
+<rect x="718" y="502" width="182.67" height="59" rx="9" fill="#0A1011"/>
+<rect x="718" y="499" width="182.67" height="59" rx="9" fill="#293437" stroke="#495759" stroke-width="1.25"/>
+<circle cx="747" cy="529" r="8" fill="#C4A3F1"/>
+<text x="767" y="538" class="label">Purple</text>
+</g>
+<g data-color="Fuchsia">
+<rect x="908.67" y="502" width="182.67" height="59" rx="9" fill="#0A1011"/>
+<rect x="908.67" y="499" width="182.67" height="59" rx="9" fill="#293437" stroke="#495759" stroke-width="1.25"/>
+<circle cx="937.67" cy="529" r="8" fill="#F690DC"/>
+<text x="957.67" y="538" class="label">Fuchsia</text>
+</g>
+<g data-color="Rose">
+<rect x="1099.33" y="502" width="182.67" height="59" rx="9" fill="#0A1011"/>
+<rect x="1099.33" y="499" width="182.67" height="59" rx="9" fill="#293437" stroke="#495759" stroke-width="1.25"/>
+<circle cx="1128.33" cy="529" r="8" fill="#FA9C9C"/>
+<text x="1148.33" y="538" class="label">Rose</text>
+</g>
+<g data-color="Sky">
+<rect x="718" y="570" width="182.67" height="59" rx="9" fill="#0A1011"/>
+<rect x="718" y="567" width="182.67" height="59" rx="9" fill="#293437" stroke="#495759" stroke-width="1.25"/>
+<circle cx="747" cy="597" r="8" fill="#ACD5FF"/>
+<text x="767" y="606" class="label">Sky</text>
+</g>
+<g data-color="Mint">
+<rect x="908.67" y="570" width="182.67" height="59" rx="9" fill="#0A1011"/>
+<rect x="908.67" y="567" width="182.67" height="59" rx="9" fill="#293437" stroke="#495759" stroke-width="1.25"/>
+<circle cx="937.67" cy="597" r="8" fill="#A7DFC4"/>
+<text x="957.67" y="606" class="label">Mint</text>
+</g>
+<g data-color="Sand">
+<rect x="1099.33" y="570" width="182.67" height="59" rx="9" fill="#0A1011"/>
+<rect x="1099.33" y="567" width="182.67" height="59" rx="9" fill="#293437" stroke="#495759" stroke-width="1.25"/>
+<circle cx="1128.33" cy="597" r="8" fill="#E8C697"/>
+<text x="1148.33" y="606" class="label">Sand</text>
+</g>
+</g>
+</g>
+<g id="kb-reframe">
+<rect x="1332" y="169" width="55" height="42" rx="7" fill="#B3E3CE"/>
+<text x="1359.5" y="198" class="panel-tag">Kb</text>
+<text x="1404" y="200" class="section">Clip adjustments</text>
+<rect x="1332" y="228" width="600" height="420" rx="16" fill="#D1D3C7"/>
+<rect x="1332" y="223" width="600" height="420" rx="16" fill="#151E21"/>
+<rect x="1346" y="239" width="572" height="48" rx="7" fill="#101719"/>
+<text x="1364" y="272" class="card-title" fill="#B3E3CE">Reframe selected clip</text>
+<g data-knob="1">
+<rect x="1350" y="303" width="182.67" height="73" rx="9" fill="#0A1011"/>
+<rect x="1350" y="300" width="182.67" height="73" rx="9" fill="#293437" stroke="#495759" stroke-width="1.25"/>
+<circle cx="1441.33" cy="322" r="11" fill="#37484A" stroke="#B3E3CE" stroke-width="1.8"/>
+<path d="M1441.33 312v7" stroke="#B3E3CE" stroke-width="2" stroke-linecap="round"/>
+<text x="1441.33" y="360" class="center-label">Zoom</text>
+</g>
+<g data-knob="2">
+<rect x="1540.67" y="303" width="182.67" height="73" rx="9" fill="#0A1011"/>
+<rect x="1540.67" y="300" width="182.67" height="73" rx="9" fill="#293437" stroke="#495759" stroke-width="1.25"/>
+<circle cx="1632" cy="322" r="11" fill="#37484A" stroke="#B3E3CE" stroke-width="1.8"/>
+<path d="M1632 312v7" stroke="#B3E3CE" stroke-width="2" stroke-linecap="round"/>
+<text x="1632" y="360" class="center-label">Position X</text>
+</g>
+<g data-knob="3">
+<rect x="1731.33" y="303" width="182.67" height="73" rx="9" fill="#0A1011"/>
+<rect x="1731.33" y="300" width="182.67" height="73" rx="9" fill="#293437" stroke="#495759" stroke-width="1.25"/>
+<circle cx="1822.67" cy="322" r="11" fill="#37484A" stroke="#B3E3CE" stroke-width="1.8"/>
+<path d="M1822.67 312v7" stroke="#B3E3CE" stroke-width="2" stroke-linecap="round"/>
+<text x="1822.67" y="360" class="center-label">Position Y</text>
+</g>
+<g data-knob="4">
+<rect x="1350" y="386" width="182.67" height="73" rx="9" fill="#0A1011"/>
+<rect x="1350" y="383" width="182.67" height="73" rx="9" fill="#293437" stroke="#495759" stroke-width="1.25"/>
+<circle cx="1441.33" cy="405" r="11" fill="#37484A" stroke="#B3E3CE" stroke-width="1.8"/>
+<path d="M1441.33 395v7" stroke="#B3E3CE" stroke-width="2" stroke-linecap="round"/>
+<text x="1441.33" y="443" class="center-label">Rotation</text>
+</g>
+<g data-knob="5">
+<rect x="1540.67" y="386" width="182.67" height="73" rx="9" fill="#0A1011"/>
+<rect x="1540.67" y="383" width="182.67" height="73" rx="9" fill="#293437" stroke="#495759" stroke-width="1.25"/>
+<circle cx="1632" cy="405" r="11" fill="#37484A" stroke="#B3E3CE" stroke-width="1.8"/>
+<path d="M1632 395v7" stroke="#B3E3CE" stroke-width="2" stroke-linecap="round"/>
+<text x="1632" y="443" class="center-label">Opacity</text>
+</g>
+<g data-knob="6">
+
+<rect x="1731.33" y="383" width="182.67" height="73" rx="9" fill="#1C2629" stroke="#314043" stroke-width="1.25"/>
+<circle cx="1822.67" cy="419" r="11" fill="#1C2629" stroke="#475659" stroke-width="1.8"/>
+
+</g>
+<g data-knob="7">
+<rect x="1350" y="469" width="182.67" height="73" rx="9" fill="#0A1011"/>
+<rect x="1350" y="466" width="182.67" height="73" rx="9" fill="#293437" stroke="#495759" stroke-width="1.25"/>
+<circle cx="1441.33" cy="488" r="11" fill="#37484A" stroke="#B3E3CE" stroke-width="1.8"/>
+<path d="M1441.33 478v7" stroke="#B3E3CE" stroke-width="2" stroke-linecap="round"/>
+<text x="1441.33" y="526" class="center-label">Crop Left</text>
+</g>
+<g data-knob="8">
+<rect x="1540.67" y="469" width="182.67" height="73" rx="9" fill="#0A1011"/>
+<rect x="1540.67" y="466" width="182.67" height="73" rx="9" fill="#293437" stroke="#495759" stroke-width="1.25"/>
+<circle cx="1632" cy="488" r="11" fill="#37484A" stroke="#B3E3CE" stroke-width="1.8"/>
+<path d="M1632 478v7" stroke="#B3E3CE" stroke-width="2" stroke-linecap="round"/>
+<text x="1632" y="526" class="center-label">Crop Top</text>
+</g>
+<g data-knob="9">
+<rect x="1731.33" y="469" width="182.67" height="73" rx="9" fill="#0A1011"/>
+<rect x="1731.33" y="466" width="182.67" height="73" rx="9" fill="#293437" stroke="#495759" stroke-width="1.25"/>
+<circle cx="1822.67" cy="488" r="11" fill="#37484A" stroke="#B3E3CE" stroke-width="1.8"/>
+<path d="M1822.67 478v7" stroke="#B3E3CE" stroke-width="2" stroke-linecap="round"/>
+<text x="1822.67" y="526" class="center-label">Crop Right</text>
+</g>
+<g data-knob="10">
+
+<rect x="1350" y="549" width="182.67" height="73" rx="9" fill="#1C2629" stroke="#314043" stroke-width="1.25"/>
+<circle cx="1441.33" cy="585" r="11" fill="#1C2629" stroke="#475659" stroke-width="1.8"/>
+
+</g>
+<g data-knob="11">
+<rect x="1540.67" y="552" width="182.67" height="73" rx="9" fill="#0A1011"/>
+<rect x="1540.67" y="549" width="182.67" height="73" rx="9" fill="#293437" stroke="#495759" stroke-width="1.25"/>
+<circle cx="1632" cy="571" r="11" fill="#37484A" stroke="#B3E3CE" stroke-width="1.8"/>
+<path d="M1632 561v7" stroke="#B3E3CE" stroke-width="2" stroke-linecap="round"/>
+<text x="1632" y="609" class="center-label">Crop Bottom</text>
+</g>
+<g data-knob="12">
+
+<rect x="1731.33" y="549" width="182.67" height="73" rx="9" fill="#1C2629" stroke="#314043" stroke-width="1.25"/>
+<circle cx="1822.67" cy="585" r="11" fill="#1C2629" stroke="#475659" stroke-width="1.8"/>
+
+</g>
+<rect x="1332" y="668" width="37" height="32" rx="6" fill="#B3E3CE"/>
+<text x="1350.5" y="690" class="chip">A</text>
+<text x="1382" y="692" class="hint">Hold for fine control.</text>
+<text x="1641" y="692" class="hint">Push a knob to reset.</text>
+</g>
+<text x="68" y="692" class="hint">Select a clip under the playhead before using the clip marker buttons.</text>
+<path d="M68 728H1932" stroke="#D0D3C7" stroke-width="2"/>
+<g id="navigation-and-jog">
+<rect x="68" y="754" width="55" height="42" rx="7" fill="#B3E3CE"/>
+<text x="95.5" y="783" class="panel-tag">Tk</text>
+<text x="140" y="785" class="section">Timeline navigation</text>
+<rect x="68" y="815" width="1092" height="291" rx="16" fill="#D1D3C7"/>
+<rect x="68" y="810" width="1092" height="291" rx="16" fill="#151E21"/>
+<path d="M432 837V1073M796 837V1073" stroke="#354446" stroke-width="2"/>
+<circle cx="250" cy="889" r="56" fill="#344244"/>
+<circle cx="250" cy="889" r="51" fill="#263438" stroke="#B3E3CE" stroke-width="3"/>
+<circle cx="250" cy="889" r="38" fill="url(#ball)" stroke="#101719" stroke-width="3"/>
+<path d="M250 832v12" stroke="#B3E3CE" stroke-width="3.5" stroke-linecap="round"/>
+<text x="250" y="991" class="center-label">Cuts</text>
+<circle cx="614" cy="889" r="56" fill="#344244"/>
+<circle cx="614" cy="889" r="51" fill="#263438" stroke="#B3E3CE" stroke-width="3"/>
+<circle cx="614" cy="889" r="38" fill="url(#ball)" stroke="#101719" stroke-width="3"/>
+<path d="M614 832v12" stroke="#B3E3CE" stroke-width="3.5" stroke-linecap="round"/>
+<text x="614" y="991" class="center-label">Timeline markers</text>
+<circle cx="978" cy="889" r="56" fill="#344244"/>
+<circle cx="978" cy="889" r="51" fill="#263438" stroke="#B3E3CE" stroke-width="3"/>
+<circle cx="978" cy="889" r="38" fill="url(#ball)" stroke="#101719" stroke-width="3"/>
+<path d="M978 832v12" stroke="#B3E3CE" stroke-width="3.5" stroke-linecap="round"/>
+<text x="978" y="991" class="center-label">Clip ends</text>
+<rect x="137" y="1020" width="37" height="32" rx="6" fill="#B3E3CE"/>
+<text x="155.5" y="1042" class="chip">A</text>
+<text x="189" y="1044" class="small">Cycle video track</text>
+<rect x="490" y="1020" width="37" height="32" rx="6" fill="#B3E3CE"/>
+<text x="508.5" y="1042" class="chip">B</text>
+<text x="542" y="1044" class="small">Cycle marker colour</text>
+<text x="978" y="1044" class="center-small">← Start  /  End →</text>
+<text x="68" y="1146" class="muted-hint">Turn the rings left for previous and right for next.</text>
+<rect x="1192" y="754" width="55" height="42" rx="7" fill="#FFCF90"/>
+<text x="1219.5" y="783" class="panel-tag">Mf</text>
+<text x="1264" y="785" class="section">Playhead jog</text>
+<rect x="1192" y="815" width="740" height="291" rx="16" fill="#D1D3C7"/>
+<rect x="1192" y="810" width="740" height="291" rx="16" fill="#151E21"/>
+<circle cx="1304" cy="946" r="56" fill="#344244"/>
+<circle cx="1304" cy="946" r="51" fill="#263438" stroke="#FFCF90" stroke-width="3"/>
+<circle cx="1304" cy="946" r="38" fill="url(#ball)" stroke="#101719" stroke-width="3"/>
+<path d="M1304 889v12" stroke="#FFCF90" stroke-width="3.5" stroke-linecap="round"/>
+<text x="1398" y="858" class="label">Turn the ring to step through frames.</text>
+<text x="1398" y="904" class="label">Longer or faster turns move farther.</text>
+<rect x="1398" y="935" width="37" height="32" rx="6" fill="#FFCF90"/>
+<text x="1416.5" y="957" class="chip">A</text>
+<text x="1449" y="959" class="label">Hold for coarse jog.</text>
+<rect x="1398" y="991" width="507" height="65" rx="7" fill="#101719"/>
+<text x="1417" y="1032" class="oled" fill="#FFCF90">Last jog: 01:00:12:04</text>
+<text x="1192" y="1146" class="muted-hint">The right display shows the last confirmed jog timecode.</text>
+</g>
+<rect x="68" y="1188" width="1864" height="62" rx="12" fill="#E2E9CD"/>
+<text x="93" y="1228" class="hint">Enable Local external scripting in Resolve Studio to use this layout.</text>
+</svg>
