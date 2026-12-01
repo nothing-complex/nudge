@@ -11,7 +11,7 @@
 
 ## v0.1.0-beta
 
-Initial Panel Beater beta for Windows x64 and DaVinci Resolve.
+First public beta for Windows x64 and DaVinci Resolve.
 
 - Custom layouts for the four Tangent Element modules with boxed OLED labels and native Resolve control input.
 - Primary A and B grading pages, Kb fine adjustment, and direct Bt tools with Last Tool.

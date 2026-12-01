@@ -21,6 +21,6 @@
 
 For a repeatable issue, include your Windows and editor versions, the Element modules you have attached, the tool or action involved, and the expected and observed behavior. `--trace` logs project titles and control values, so review the trace and remove private details before attaching it. [Report an issue](https://github.com/nothing-complex/nudge/issues)
 
-The tray session log is at `%LOCALAPPDATA%\TangentMidi\ElementBridge\panel-beater.log`. The filename carries over from the original build.
+For the tray session log, paste `%LOCALAPPDATA%\TangentMidi\ElementBridge` into File Explorer and open the most recently modified `.log` file.
 
 For normal use, `--follow-project` expects a foreground caption beginning with **DaVinci Resolve Studio -** or **DaVinci Resolve -** and the standard Resolve executable path suffix. For unusual installations or a locked test session, use the exact title option. [Setup and command options](SETUP.md)

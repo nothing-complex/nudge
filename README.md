@@ -76,9 +76,9 @@ Use **Apply changes** to save edits across all four pages. Reset a page to its d
 
 ### DaVinci Resolve Color
 
-[![Nudge controls for Resolve Color, showing the Bt tools, Kb Primary banks, Mf transport banks, and Tk and Mf wheels](docs/panel-beater-controls.png)](docs/panel-beater-controls.png)
+[![Nudge controls for Resolve Color, showing the Bt tools, Kb Primary banks, Mf transport banks, and Tk and Mf wheels](docs/nudge-resolve-color-controls.png)](docs/nudge-resolve-color-controls.png)
 
-[Resolve SVG](docs/panel-beater-controls.svg) · [Resolve control guide](docs/CONTROLS.md)
+[Resolve SVG](docs/nudge-resolve-color-controls.svg) · [Resolve control guide](docs/CONTROLS.md)
 
 ### Stock Capture One
 
