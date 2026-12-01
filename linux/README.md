@@ -4,6 +4,8 @@ This branch is for Tangent Element owners testing DaVinci Resolve Studio on x86-
 
 **Installing on your desktop?** Follow the [RPM installation guide](INSTALL.md). It covers first use, Settings and removal. The source instructions below are for contributors and testers who want to run a checkout.
 
+**First experimental RPM.** On Rocky 8.10 with Python 3.12, we installed, reinstalled and removed the RPM through DNF. The Settings menu entry opened its window, the bridge started waiting for Resolve, and removal preserved the test user's settings. On a clean Nobara 44 userspace using the distribution's signed packages, DNF installed the same RPM with Python 3.14.10. Diagnostics found the KDE library. Both installations passed the Linux routing and Settings tests on a private display (90 tests on Rocky, 89 on Nobara). The Nobara test environment had no hardware or running KDE desktop.
+
 | Desktop | What has been tested |
 | --- | --- |
 | Rocky Linux | Rocky **8.10** user space, Python 3.12 and an isolated X11 display. Project recognition, loss of keyboard focus and rejection of a transient window passed with test windows. Earlier 8.x installations need a compatible Python. |
@@ -75,3 +77,7 @@ To adjust sensitivity, acceleration, fine control or the idle display, stop the 
 **For the first tester report**, include your distro version, desktop/session type, Resolve Studio version, the output of **doctor**, and which of **monitor**, **identify**, **focus**, **Color** and **Edit** worked. A useful report can be as short as “Nobara KDE, Mf input works in both directions, both screens label correctly, focus stays paused.” Project names may appear in focus or trace output. [Report results](https://github.com/nothing-complex/nudge/issues)
 
 [Linux HID report format](https://docs.kernel.org/hid/hidraw.html) · [KWin scripting API](https://develop.kde.org/docs/plasma/kwin/api/) · [Blackmagic’s Rocky Linux codec reference](https://documents.blackmagicdesign.com/SupportNotes/DaVinci_Resolve_21_Supported_Codec_List.pdf)
+
+## Rebuild the RPM
+
+On Rocky 8.10 install `git rpm-build unzip python3.12 python3.12-pip desktop-file-utils` through DNF. From the repository checkout run `bash linux/rpm/build-rpm.sh` as your normal user. It packages the committed files from HEAD, verifies the four upstream Python wheels against pinned hashes, and writes the installer and source RPM to `dist/linux/`. With the build dependencies installed, `rpmbuild --rebuild nudge-element-1.0.0-0.1.experimental.src.rpm` also builds from the release's source RPM offline.

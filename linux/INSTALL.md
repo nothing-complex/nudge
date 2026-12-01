@@ -2,7 +2,7 @@
 
 Nudge lets your Tangent Element **Bt, Mf, Tk and Kb** control the **Color** and **Edit** pages in DaVinci Resolve Studio. This is the first experimental Linux installer for 64-bit Intel and AMD PCs. Start on a computer where Resolve Studio already opens a project. Use **Rocky Linux 8.10 with an X11 desktop**, or **Nobara KDE with a Plasma 6 Wayland desktop**.
 
-**What has been tested?** On Rocky 8.10 under WSL, the real Mf ring reported turns in both directions and both screens displayed labels. The installer has been tested on Rocky. A native Rocky or Nobara session controlling an actual grade or timeline still needs verification. [Detailed test results](README.md)
+**What has been tested?** The RPM installed in Rocky 8.10 and Nobara 44 test environments. On Rocky under WSL, the physical Mf ring reported turns in both directions and both screens displayed labels. A native Rocky or Nobara desktop controlling a grade or timeline still needs verification. [Detailed test results](https://github.com/nothing-complex/nudge/blob/v1.0.0-linux-experimental.1/linux/README.md)
 
 ## 1. Install the RPM
 
@@ -15,6 +15,8 @@ sudo dnf install ~/Downloads/nudge-element-1.0.0-0.1.experimental.x86_64.rpm
 ```
 
 Enter your usual administrator password if asked. Review the package list and confirm the installation. Your computer may download Python and its windowing tools. The RPM includes Nudge, its desktop libraries, two menu entries and a USB permission rule for the four Element models. Resolve Studio is a separate installation.
+
+The experimental RPM is unsigned. The [release page](https://github.com/nothing-complex/nudge/releases/tag/v1.0.0-linux-experimental.1) includes SHA-256 checksums for anyone who wants to verify the download.
 
 ## 2. Check your panels
 
