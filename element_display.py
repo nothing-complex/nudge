@@ -186,12 +186,15 @@ class ElementPanel:
         delay = self.next_write - time.monotonic()
         if delay > 0:
             time.sleep(delay)
-        if tangent_hub_running():
-            raise OSError(f"Tangent Hub is running. End the Element-{self.name.capitalize()} OLED session")
+        self.check_display_owner()
         self.hid.write_report(self.handle, report, time.monotonic() + WRITE_TIMEOUT)
         self.last_rows[key] = report
         self.next_write = time.monotonic() + MIN_WRITE_INTERVAL
         return True
+
+    def check_display_owner(self):
+        if tangent_hub_running():
+            raise OSError(f"Tangent Hub is running. End the Element-{self.name.capitalize()} OLED session")
 
     def read_input(self, timeout=0.1):
         if self.handle is None:

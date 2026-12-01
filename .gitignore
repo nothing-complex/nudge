@@ -6,4 +6,5 @@ dist/
 *.log
 *.user
 .vs/
+.venv/
 element-resolve.stop

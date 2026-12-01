@@ -1,0 +1,71 @@
+# Nudge for Linux · experimental
+
+This branch is for Tangent Element owners testing DaVinci Resolve Studio on x86-64 Linux. It brings the [Color and Edit layouts](../docs/CONTROLS.md) to a native Linux process. Start with **doctor**, which checks your setup without opening a panel or changing a project.
+
+| Desktop | What has been tested |
+| --- | --- |
+| Rocky Linux | Rocky **8.10** user space, Python 3.12 and an isolated X11 display. Project recognition, loss of keyboard focus and rejection of a transient window passed with test windows. Earlier 8.x installations need a compatible Python. |
+| Nobara KDE | The Wayland adapter was exercised on **Fedora 44 with KWin 6.8.3**. A real compositor reported a test window, another window and a modal dialog correctly. A complete Nobara installation with Resolve and panels still needs a tester. |
+| Other desktops | USB diagnostics work independently of the desktop. Live routing currently has adapters for X11 and KDE Plasma 6 on Wayland. |
+
+Both test environments ran on WSL 2. First native hardware confirmations are still needed for USB input, OLED output, Resolve registration, actual grade changes and Edit seeks. Windows 1.0 remains the stable download.
+
+## Get the branch
+
+[Download the experimental source ZIP](https://github.com/nothing-complex/nudge/archive/refs/heads/codex/experimental-linux.zip), extract it, and open a terminal in the folder containing `nudge_linux.py`. If you already use Git:
+
+```sh
+git clone --branch codex/experimental-linux --single-branch https://github.com/nothing-complex/nudge.git
+cd nudge
+```
+
+## Prepare your desktop
+
+**Rocky Linux 8.10, X11.** Install a separate Python 3.12 alongside Rocky's system Python. The virtual environment keeps the X11 library local to this copy. Activate it again when opening a new terminal.
+
+```sh
+sudo dnf install python3.12 python3.12-tkinter
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install python-xlib==0.33 jeepney==0.9.0
+```
+
+**Nobara KDE, Plasma 6 on Wayland.** Use the system Python 3.12 or newer so it can find the distribution's D-Bus library. Tk is used only for the optional Settings window. Launch Resolve with Nobara's usual shortcut so its runtime is loaded. [Nobara’s Resolve setup](https://wiki.nobaraproject.org/en/general-usage/additional-software/davinci-resolve)
+
+```sh
+sudo dnf install python3-dbus-next python3-tkinter
+```
+
+Run the following commands as your desktop user. The Rocky virtual environment and Nobara system interpreter can both use `python3`.
+
+## Check the panels before opening Resolve
+
+1. Connect the Bt, Mf, Tk and Kb. Run `python3 nudge_linux.py doctor`. Look for each panel by name and its USB permissions. An absent panel and a panel with restricted access are reported separately.
+2. If the panels are present but need access, install the supplied rule and reload it. Unplug and reconnect the panels while logged into the local desktop, then repeat **doctor**. The rule applies only to these four USB models.
+
+   ```sh
+   sudo install -m 0644 linux/70-nudge-element.rules /etc/udev/rules.d/70-nudge-element.rules
+   sudo udevadm control --reload-rules
+   ```
+3. Quit Tangent Hub and any other controller that uses the set. Run `python3 nudge_linux.py monitor mf` and turn the jog ring. The third number in `deltas` should change sign when you reverse. This command only reads input and ends after ten seconds.
+4. Run `python3 nudge_linux.py identify mf`. Each Mf screen should show its number for four seconds. The command then clears those two identification rows. Substitute `bt`, `tk` or `kb` to test another module.
+
+## Use it in Resolve Studio
+
+1. In Resolve, set **Preferences → System → Control Panels → Tangent Devices Element** and **Preferences → System → General → External Scripting Using → Local**. Save and restart Resolve if prompted. The Linux experiment requires a confirmed page for both Color and Edit.
+2. Open a disposable project. Run `python3 nudge_linux.py focus`, bring the project to the front, then switch away. The terminal should record the project title followed by **Paused**. If it stays paused, check the desktop and executable paths printed by **doctor**.
+3. Run **`python3 nudge_linux.py run`** and leave that terminal open. Bring Resolve forward. If it was already open and the terminal stays at **Waiting for Resolve**, restart Resolve with Nudge listening so it can reconnect to the local Tangent port.
+4. On **Color**, try a small Tk ring movement and undo the change in Resolve. On **Edit**, try the Mf jog ring, then a timeline marker on Bt. Check that moving a ring with another application in front leaves the project alone. **Ctrl+C** in the terminal releases the set.
+
+To adjust sensitivity, acceleration, fine control or the idle display, stop the running bridge and use **`python3 nudge_linux.py settings`**. Choose **Apply changes**, close Settings and run Nudge again. The Linux preferences live at `~/.config/nudge/settings.json` or under your `XDG_CONFIG_HOME`.
+
+## What to expect
+
+- The branch reuses the four-panel layouts, USB decoding, OLED labels, reconnection handling, Edit jog curve, marker banks, navigation and reframing. A Studio scripting connection and an identifiable foreground project are required. The Windows numeric Color readback helper, Windows tray and Capture One integration are outside this Linux build.
+- Live control uses local port **127.0.0.1:64246**. Nudge checks which process owns the connecting socket, the foreground project window and the Resolve registration. If Linux hides the necessary process information, control stays paused. On KDE, Nudge loads a temporary read-only KWin script for the session and removes it on normal exit.
+- For a custom Resolve installation set `NUDGE_RESOLVE_BIN` to its absolute `bin/resolve` path. If needed, also set `RESOLVE_SCRIPT_API` to its `Developer/Scripting` folder and `RESOLVE_SCRIPT_LIB` to its `libs/Fusion/fusionscript.so`. Run **doctor** to check all three paths.
+- To return to the factory mapping, exit Nudge, start Tangent Hub and reconnect Resolve. To reverse the USB access change, remove only `/etc/udev/rules.d/70-nudge-element.rules`, reload the rules and reconnect the set.
+
+**For the first tester report**, include your distro version, desktop/session type, Resolve Studio version, the output of **doctor**, and which of **monitor**, **identify**, **focus**, **Color** and **Edit** worked. A useful report can be as short as “Nobara KDE, Mf input works in both directions, both screens label correctly, focus stays paused.” Project names may appear in focus or trace output. [Report results](https://github.com/nothing-complex/nudge/issues)
+
+[Linux HID report format](https://docs.kernel.org/hid/hidraw.html) · [KWin scripting API](https://develop.kde.org/docs/plasma/kwin/api/) · [Blackmagic’s Rocky Linux codec reference](https://documents.blackmagicdesign.com/SupportNotes/DaVinci_Resolve_21_Supported_Codec_List.pdf)

@@ -3,6 +3,7 @@
 from dataclasses import asdict, dataclass, fields
 import json
 import os
+import sys
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
@@ -117,6 +118,10 @@ def apply_changes(preferences, changes):
 
 
 def settings_path() -> Path:
+    if sys.platform == "linux":
+        config = Path(os.environ.get("XDG_CONFIG_HOME", ""))
+        base = config if config.is_absolute() else Path.home() / ".config"
+        return base / "nudge" / "settings.json"
     local_app_data = os.environ.get("LOCALAPPDATA")
     base = Path(local_app_data) if local_app_data else Path.home() / "AppData" / "Local"
     return base / "TangentMidi" / "ElementBridge" / "screens.json"

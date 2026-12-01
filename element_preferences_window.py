@@ -47,7 +47,7 @@ def settings_limits(path):
 
 
 class PreferencesWindow:
-    def __init__(self, preferences, submit, app_name, icon, exiting):
+    def __init__(self, preferences, submit, app_name, icon, exiting, *, pages=PAGES):
         self.submit = submit
         self.exiting = exiting
         self.defaults = flat_settings(Preferences())
@@ -92,11 +92,13 @@ class PreferencesWindow:
         brand.pack(fill="x", padx=17, pady=(23, 24))
         try:
             self.brand_mark = tk.PhotoImage(master=root, file=str(Path(icon).with_suffix(".png")))
+            if self.brand_mark.width() > 40:
+                self.brand_mark = self.brand_mark.subsample((self.brand_mark.width() + 39) // 40)
             tk.Label(brand, image=self.brand_mark, bg=RAIL, borderwidth=0).pack(side="left", padx=(0, 6))
         except tk.TclError:
             pass
         self.text(brand, app_name, 17, INK, RAIL, bold=True).pack(side="left")
-        for page in PAGES:
+        for page in pages:
             row = tk.Frame(rail, bg=RAIL)
             row.pack(fill="x", padx=10, pady=3)
             marker = tk.Frame(row, bg=RAIL, width=3)
@@ -150,6 +152,9 @@ class PreferencesWindow:
         self.body.bind("<Configure>", lambda _: self.scroll.configure(scrollregion=self.scroll.bbox("all")))
         self.scroll.bind("<Configure>", lambda event: self.scroll.itemconfigure(self.window, width=event.width))
         root.bind("<MouseWheel>", self.wheel, add="+")
+        if root.tk.call("tk", "windowingsystem") == "x11":
+            root.bind("<Button-4>", self.wheel, add="+")
+            root.bind("<Button-5>", self.wheel, add="+")
 
         self.show_page(self.page)
         self.draft_changed()
@@ -223,7 +228,8 @@ class PreferencesWindow:
 
     def wheel(self, event):
         if str(event.widget).startswith(str(self.scroll)):
-            self.scroll.yview_scroll(-int(event.delta / 120) * 3, "units")
+            steps = {4: -1, 5: 1}.get(event.num)
+            self.scroll.yview_scroll((steps if steps is not None else -int(event.delta / 120)) * 3, "units")
 
     def columns(self):
         band = tk.Frame(self.body, bg=BACKGROUND)

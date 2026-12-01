@@ -77,8 +77,11 @@ class KnobMotion:
 
 @cache
 def scripting_module():
-    install = Path(os.environ.get("PROGRAMDATA", r"C:\ProgramData"))
-    support = install / "Blackmagic Design" / "DaVinci Resolve" / "Support" / "Developer" / "Scripting"
+    if sys.platform == "linux":
+        support = Path("/opt/resolve/Developer/Scripting")
+    else:
+        install = Path(os.environ.get("PROGRAMDATA", r"C:\ProgramData"))
+        support = install / "Blackmagic Design" / "DaVinci Resolve" / "Support" / "Developer" / "Scripting"
     root = Path(os.environ.get("RESOLVE_SCRIPT_API", support))
     name = "DaVinciResolveScript"
     if name in sys.modules:
@@ -102,7 +105,7 @@ def scripting_runtime_available():
     check = subprocess.run(
         [sys.executable, "-B", str(Path(__file__).resolve())], stdin=subprocess.DEVNULL,
         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=4, check=False,
-        creationflags=subprocess.CREATE_NO_WINDOW,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
     )
     return check.returncode == 0
 
@@ -457,6 +460,7 @@ class EditSession:
         self.observed_page = False
         self.next_poll = 0.0
         self.page_query = None
+        self.page_sampled_at = None
         self.marker = None
         self.motion = None
         self.ring_gesture = None
@@ -502,6 +506,7 @@ class EditSession:
             self.title = title
             self.epoch += 1
             self.view = None
+            self.page_sampled_at = None
             self.motion = None
             self.ring_gesture = None
             self.navigation_gestures.clear()
@@ -509,11 +514,12 @@ class EditSession:
             self.filter_steps.clear()
             self.jog_timecode = None
             self.next_poll = now
-        if self.page_query and self.page_query[1].done():
-            epoch, query = self.page_query
+        if self.page_query and self.page_query[-1].done():
+            epoch, started, query = self.page_query
             self.page_query = None
             if epoch == self.epoch:
                 view = query.result()
+                self.page_sampled_at = started if view else None
                 if view != self.view:
                     self.motion = None
                     self.ring_gesture = None
@@ -577,7 +583,7 @@ class EditSession:
         if not self.jog_result and not self.marker and now >= self.next_jog:
             self.submit_jog(now)
         if title and not self.page_query and not self.marker and now >= self.next_poll:
-            self.page_query = self.epoch, self.executor.submit(self.editor.page, title)
+            self.page_query = self.epoch, now, self.executor.submit(self.editor.page, title)
         if not self.reframe_result and not self.marker and not self.jog_result:
             self.submit_reframe(now)
         return message

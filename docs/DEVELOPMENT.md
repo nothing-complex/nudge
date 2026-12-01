@@ -10,6 +10,13 @@ python -B -m unittest discover -p 'test_*.py'
 
 The tests cover OLED rendering, focus, routing, native protocol messages, Edit controls, gesture handling, settings and USB recovery. See [Compatibility](COMPATIBILITY.md) for the distinction between those tests and live hardware verification.
 
+## Test the Linux branch
+
+For the Linux branch, see [Linux setup](../linux/README.md). Run `python3 -B -m unittest discover` from the repository root. The Linux tests cover hidraw framing and timeouts, exclusive access to settings, IPv4 and IPv4-mapped socket ownership, and simulated native panel motion with foreground and page changes. The port’s two desktop checks run separately:
+
+- `python3 -B linux/check_x11.py` starts a private Xvfb server, exercises X11 focus and transient-window checks, then stops the server. It supplies simulated desktop-lock states. To exercise the Settings save/reload test, run the unit suite with `DISPLAY` set to a private X display and `NUDGE_TEST_VIRTUAL_X11=1`.
+- In a private Plasma 6 Wayland session with an unlocked screen, session D-Bus, PyQt6 and dbus-next, run `NUDGE_TEST_VIRTUAL_KWIN=1 python3 -B linux/check_kwin.py`. This opens a test project window, another window and a modal dialog in the compositor. It exercises the real KWin adapter. The test process stands in for Resolve.
+
 ## Package the Windows release
 
 Install [NSIS](https://nsis.sourceforge.io/Download), CMake 3.21+ and Visual Studio 2022 with the Desktop development with C++ workload and Windows SDK. Pass the root folder of NSIS, which contains `makensis.exe` and `COPYING`.

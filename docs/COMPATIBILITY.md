@@ -1,5 +1,7 @@
 # Compatibility and verification
 
+The [experimental Linux branch guide](../linux/README.md) records Rocky X11 and Fedora/KDE Wayland tests. Physical Element and live Resolve results below were obtained on Windows.
+
 **Tested configuration.** DaVinci Resolve Studio 21.0.4.5 on Windows with Element Tk, Mf, Kb and Bt panels, each reporting USB revision `0120`.
 
 | Area | Verification |

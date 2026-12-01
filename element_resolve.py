@@ -27,6 +27,7 @@ from tangent_native import NativeTangent, open_listener
 INPUT_LIFETIME = 2.0
 READBACK_INTERVAL = 0.18
 PROJECT_SETTLE = 0.2
+LINUX_PAGE_LIFETIME = 0.75
 DEFAULT_READER = (Path(__file__).resolve().parent / "offset_feedback" / "bin" / "Release"
                   / "net10.0-windows" / "ResolveOffsetFeedback.exe")
 
@@ -49,7 +50,7 @@ def read_control_values(reader, title, fields):
 
 def serve(connection, workers, screens, reader, title, offset_speed, stock, trace, stopping,
           toggle_screensaver=None, *, follow_project=False, mf_color_offset=False, edit_markers=False,
-          update_preferences=None, tray=None, capture_one=None, announced=False):
+          update_preferences=None, tray=None, capture_one=None, announced=False, linux_windows=None):
     def on_display(*args):
         layout.on_display(*args)
         if trace:
@@ -65,7 +66,9 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
         if name not in module_sessions:
             layout.module_connection_changed(name, False, time.monotonic())
     ready = False
-    resolve_project = ResolveProjectWindow() if follow_project else None
+    resolve_project = None
+    if follow_project:
+        resolve_project = linux_windows[0] if linux_windows else ResolveProjectWindow()
     focus_since = 0.0
     project_since = 0.0
     observed_project = active_project = None
@@ -122,9 +125,12 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
                 edit.apply_preferences(preferences)
         if edit is not None:
             result = edit.update(readback_title if active else None, now)
-            if active and layout.page != edit.page:
+            page = edit.page
+            if linux_windows and (edit.page_sampled_at is None or now - edit.page_sampled_at > LINUX_PAGE_LIFETIME):
+                page = "paused"
+            if active and layout.page != page:
                 host.rows.clear()
-                layout.set_page(edit.page, now)
+                layout.set_page(page, now)
                 if layout.page == "edit":
                     log("Edit panel layout ready.")
             if result and layout.page == "edit":
@@ -156,7 +162,7 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
           ThreadPoolExecutor(max_workers=1) as edit_worker):
         edit = None
         if edit_markers and not stock:
-            edit_window = ResolveProjectWindow()
+            edit_window = linux_windows[1] if linux_windows else ResolveProjectWindow()
 
             def focused_edit_window(expected_title):
                 project = edit_window()
@@ -186,13 +192,14 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
                         sample = sampler.submit(read_control_values, reader, readback_title, fields)
                         next_readback = now + READBACK_INTERVAL
                 try:
-                    timestamp, name, report = workers.input.get(timeout=0.01)
+                    timestamp, name, report = workers.input.get(timeout=0.05 if linux_windows else 0.01)
                 except Empty:
                     continue
                 if not host.poll():
                     break
                 now = time.monotonic()
                 update_session(now)
+                now = time.monotonic()
                 if not workers.report_is_current(timestamp, name, module_sessions):
                     continue
                 if capture_one is not None and capture_one.focus is not None:
@@ -223,7 +230,7 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
             workers.drain()
 
 
-def run_bridge(args, reader, start_tray=None):
+def run_bridge(args, reader, start_tray=None, *, workers_factory=PanelWorkers, linux_windows=None):
     deadline = None if args.seconds is None else time.monotonic() + args.seconds
     path = settings_path()
     preferences = load_preferences(path)
@@ -234,7 +241,7 @@ def run_bridge(args, reader, start_tray=None):
     )
     capture_mode = "stock" if getattr(args, "capture_one_stock", False) else (
         "bridge" if getattr(args, "capture_one", False) else preferences.capture_mode)
-    if args.stock_layout:
+    if args.stock_layout or linux_windows:
         capture_mode = "off"
     tray = None
 
@@ -262,7 +269,7 @@ def run_bridge(args, reader, start_tray=None):
             capture_worker = resources.enter_context(ThreadPoolExecutor(max_workers=1))
             capture_one = CaptureOneSession(capture_worker, layout=args.capture_one_layout)
             listener.settimeout(0.01)
-        workers = resources.enter_context(PanelWorkers(log=log))
+        workers = resources.enter_context(workers_factory(log=log))
         screens = PanelScreens(workers.display, workers.panel_names,
                                enabled=not args.stock_layout and preferences.screensaver,
                                trace=log if args.trace else None)
@@ -351,12 +358,19 @@ def run_bridge(args, reader, start_tray=None):
                     continue
             with connection:
                 try:
+                    windows = None
+                    if linux_windows:
+                        from element_linux_focus import windows_for_peer
+                        windows = windows_for_peer(connection, linux_windows)
+                        if windows is None:
+                            log("Ignoring connection. Its owner could not be verified as local Resolve.")
+                            continue
                     serve(connection, workers, screens, reader, args.window_title, preferences.offset_speed,
                           args.stock_layout, args.trace, stopping,
                           toggle_screensaver if not args.stock_layout else None,
                           follow_project=args.follow_project, mf_color_offset=preferences.mf_color_offset,
                           edit_markers=True, update_preferences=update_preferences, tray=tray,
-                          capture_one=capture_one, announced=stock_hub is not None)
+                          capture_one=capture_one, announced=stock_hub is not None, linux_windows=windows)
                 except (OSError, ValueError) as error:
                     log(f"Resolve session ended: {error}")
                 finally:

@@ -1,0 +1,124 @@
+"""Linux-specific framing, discovery, ownership and desktop boundaries."""
+import os
+from pathlib import Path
+import socket
+import sys
+import tempfile
+import time
+import unittest
+from unittest.mock import patch
+
+
+@unittest.skipUnless(sys.platform == "linux", "Linux adapters")
+class LinuxTests(unittest.TestCase):
+    @unittest.skipUnless(os.environ.get("NUDGE_TEST_VIRTUAL_X11") == "1", "needs private X display with Tk")
+    def test_settings_window_applies_and_persists_edit_curve(self):
+        from element_preferences_window import PreferencesWindow
+        from element_settings import load_preferences, settings_path
+        from nudge_linux import settings
+        import tkinter
+        captured = []
+        def build(*args, **kwargs):
+            window = PreferencesWindow(*args, **kwargs)
+            captured.append(window)
+            return window
+        def exercise(root):
+            window, = captured
+            self.assertEqual(list(window.nav), ["Grading", "Edit", "Displays"])
+            for page in window.nav:
+                window.show_page(page)
+                root.update_idletasks()
+            window.show_page("Edit")
+            window.set_value("jog.nudge_counts", 37)
+            window.apply()
+            window.close()
+        with (tempfile.TemporaryDirectory() as temp, patch.dict(os.environ, XDG_CONFIG_HOME=temp),
+              patch("element_preferences_window.PreferencesWindow", side_effect=build),
+              patch.object(tkinter.Tk, "mainloop", exercise)):
+            self.assertEqual(settings(), 0)
+            self.assertEqual(load_preferences(settings_path()).jog.nudge_counts, 37)
+
+    def test_settings_cannot_race_running_owner(self):
+        from nudge_linux import settings_owner
+        with tempfile.TemporaryDirectory() as temp, patch.dict(os.environ, XDG_CONFIG_HOME=temp):
+            with settings_owner(), self.assertRaises(OSError), settings_owner():
+                self.fail("Concurrent owner acquired the lock")
+            with settings_owner():
+                pass
+
+    def test_inventory_matches_usb_and_element_models_only(self):
+        from element_linux_hid import interfaces
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            for i, hid in enumerate(("0003:000004D8:0000FA1E", "0005:000004D8:0000FA1F",
+                                     "0003:000004D8:00001234", "bad")):
+                device = root / f"hidraw{i}" / "device"
+                device.mkdir(parents=True)
+                (device / "uevent").write_text("HID_ID=" + hid)
+            self.assertEqual(interfaces(root, root), [("kb", root / "hidraw0")])
+
+    def test_descriptor_sizes_and_rejections(self):
+        from element_linux_hid import report_lengths
+        descriptor = bytes.fromhex("75 08 95 0f 81 02 a4 95 40 91 02 b4")
+        self.assertEqual(report_lengths(descriptor), (15, 64))
+        for invalid in ("85 01", "b4", "a4", "75", "fe 00"):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                report_lengths(bytes.fromhex(invalid))
+
+    def test_real_linux_fd_framing_deadline_and_disconnect(self):
+        from element_hid import decode_element
+        from element_display import element_line_report
+        from element_linux_hid import LinuxHid
+        left, right = socket.socketpair(type=socket.SOCK_SEQPACKET)
+        with left, right:
+            fd = left.fileno()
+            self.assertIsNone(LinuxHid.read_report(fd, 16, time.monotonic()))
+            right.send(bytes.fromhex("01000000ff") + bytes(10))
+            report = LinuxHid.read_report(fd, 16, time.monotonic() + 1)
+            self.assertEqual(decode_element("kb", report)["deltas"][:2], (0, -1))
+            self.assertEqual(decode_element("kb", report)["buttons"], 1)
+            payload = element_line_report("mf", 1, 0, "Test")
+            LinuxHid.write_report(fd, payload, time.monotonic() + 1)
+            self.assertEqual(right.recv(100), payload)
+            right.send(b"short")
+            with self.assertRaises(OSError):
+                LinuxHid.read_report(fd, 16, time.monotonic() + 1)
+            right.shutdown(socket.SHUT_WR)
+            with self.assertRaises(OSError):
+                LinuxHid.read_report(fd, 16, time.monotonic() + 1)
+
+    def test_session_type_never_uses_xwayland_as_desktop_focus(self):
+        from element_linux_focus import desktop_backend
+        self.assertEqual(desktop_backend({"XDG_SESSION_TYPE":"x11", "DISPLAY":":0"}), "x11")
+        env = {"WAYLAND_DISPLAY":"wayland-0", "DISPLAY":":1", "XDG_CURRENT_DESKTOP":"KDE"}
+        self.assertEqual(desktop_backend(env), "kwin")
+        self.assertIsNone(desktop_backend(dict(env, XDG_CURRENT_DESKTOP="GNOME")))
+
+    def test_loopback_owner_must_match_resolve_executable(self):
+        from element_linux_focus import resolve_peer
+        with socket.socket() as listener:
+            listener.bind(("127.0.0.1", 0))
+            listener.listen()
+            clients = [(socket.AF_INET, "127.0.0.1")]
+            if socket.has_ipv6:
+                clients.append((socket.AF_INET6, "::ffff:127.0.0.1"))
+            for family, address in clients:
+                with self.subTest(address=address), socket.socket(family) as client:
+                    client.connect((address, listener.getsockname()[1]))
+                    accepted, _ = listener.accept()
+                    with accepted:
+                        with patch("element_linux_focus.resolve_executable", return_value=Path(sys.executable).resolve()):
+                            self.assertEqual(resolve_peer(accepted), os.getpid())
+                        self.assertIsNone(resolve_peer(accepted))
+
+    def test_rejects_unverified_project_or_caption(self):
+        from element_linux_focus import verified_project
+        executable = Path("/opt/resolve/bin/resolve")
+        with tempfile.TemporaryDirectory() as temp:
+            proc = Path(temp)
+            (proc / "10").mkdir()
+            (proc / "10/exe").symlink_to(executable)
+            title = "DaVinci Resolve Studio - Demo"
+            self.assertEqual(verified_project(9, 10, title, executable, proc).title, title)
+            for pid, candidate in ((15, title), (10, "DaVinci Resolve - Project Manager"), (10, "Preferences")):
+                self.assertIsNone(verified_project(9, pid, candidate, executable, proc))
