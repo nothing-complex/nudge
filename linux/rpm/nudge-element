@@ -1,0 +1,12 @@
+#!/bin/sh
+# Rocky 8 keeps its desktop Python 3.12 alongside an older system Python.
+for python in /usr/bin/python3 /usr/bin/python3.12; do
+    if [ -x "$python" ] && "$python" -IsB -c 'import sys; import tkinter; sys.exit(sys.version_info < (3, 12))' 2>/dev/null; then
+        if [ "$#" -eq 0 ]; then
+            set -- doctor
+        fi
+        exec "$python" -EsB /usr/share/nudge-element/nudge_linux.py "$@"
+    fi
+done
+echo "Nudge needs Python 3.12 or newer with Tk. Reinstall the Nudge RPM to restore its dependencies." >&2
+exit 1

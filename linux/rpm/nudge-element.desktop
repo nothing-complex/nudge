@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Nudge for Resolve (Experimental)
+Comment=Connect Tangent Element panels to the Resolve Color and Edit pages
+Exec=nudge-element run
+Icon=nudge-element
+Terminal=true
+Categories=AudioVideo;Video;

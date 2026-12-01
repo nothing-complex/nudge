@@ -4,7 +4,7 @@
 
 *Your tangent panels, but better.*
 
-**Testing on Linux?** This experimental branch includes a native Resolve bridge, hardware checks and Settings for Rocky Linux X11 and Nobara KDE Wayland testers. Start with the [Linux setup and tested configurations](linux/README.md).
+**Linux experimental download.** Install the RPM for Rocky Linux 8.10 X11 or try it on Nobara KDE Plasma 6 Wayland. [Download the Linux RPM](https://github.com/nothing-complex/nudge/releases/download/v1.0.0-linux-experimental.1/nudge-element-1.0.0-0.1.experimental.x86_64.rpm) · [Installation guide](linux/INSTALL.md) · [Test results](linux/README.md)
 
 Nudge gives the Tangent Element Bt, Mf, Tk and Kb a custom layout on Windows. The panels connect over USB, and their displays show control names and confirmed values where the host provides them.
 

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Nudge Settings
+Comment=Adjust grading, editing and panel display preferences
+Exec=nudge-element settings
+Icon=nudge-element
+Terminal=false
+Categories=Settings;AudioVideo;

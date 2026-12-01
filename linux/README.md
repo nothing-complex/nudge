@@ -2,6 +2,8 @@
 
 This branch is for Tangent Element owners testing DaVinci Resolve Studio on x86-64 Linux. It brings the [Color and Edit layouts](../docs/CONTROLS.md) to a native Linux process. Start with **doctor**, which checks your setup without opening a panel or changing a project.
 
+**Installing on your desktop?** Follow the [RPM installation guide](INSTALL.md). It covers first use, Settings and removal. The source instructions below are for contributors and testers who want to run a checkout.
+
 | Desktop | What has been tested |
 | --- | --- |
 | Rocky Linux | Rocky **8.10** user space, Python 3.12 and an isolated X11 display. Project recognition, loss of keyboard focus and rejection of a transient window passed with test windows. Earlier 8.x installations need a compatible Python. |
@@ -14,7 +16,7 @@ The physical Bt, Tk and Kb, a Linux Resolve panel registration, an actual grade 
 
 **Resolve Studio 21.0.4 build 5 on the same Rocky guest.** The official Linux build installed and opened its welcome window. Nudge found the installed Resolve executable and scripting libraries. CUDA enumerated the RTX 3090, but Resolve reported `No matched GPUs found` and selected no compute device. Its OpenGL renderer was Mesa llvmpipe (software). We did not reach a test timeline. A Rocky or Nobara desktop where Resolve already opens a project is the next end-to-end test. [Microsoft’s WSL graphics notes](https://github.com/microsoft/wslg#opengl-accelerated-rendering-in-wslg)
 
-## Get the branch
+## Run from source
 
 [Download the experimental source ZIP](https://github.com/nothing-complex/nudge/archive/refs/heads/codex/experimental-linux.zip), extract it, and open a terminal in the folder containing `nudge_linux.py`. If you already use Git:
 

@@ -1,0 +1,58 @@
+# Install Nudge for Linux
+
+Nudge lets your Tangent Element **Bt, Mf, Tk and Kb** control the **Color** and **Edit** pages in DaVinci Resolve Studio. This is the first experimental Linux installer for 64-bit Intel and AMD PCs. Start on a computer where Resolve Studio already opens a project. Use **Rocky Linux 8.10 with an X11 desktop**, or **Nobara KDE with a Plasma 6 Wayland desktop**.
+
+**What has been tested?** On Rocky 8.10 under WSL, the real Mf ring reported turns in both directions and both screens displayed labels. The installer has been tested on Rocky. A native Rocky or Nobara session controlling an actual grade or timeline still needs verification. [Detailed test results](README.md)
+
+## 1. Install the RPM
+
+[Download the Linux installer (.x86_64.rpm)](https://github.com/nothing-complex/nudge/releases/download/v1.0.0-linux-experimental.1/nudge-element-1.0.0-0.1.experimental.x86_64.rpm) and save it in **Downloads**. The file ending in `.src.rpm` is for people rebuilding the installer.
+
+Open **Terminal** from your applications menu. If you saved the installer in Downloads, paste this line and press Enter.
+
+```sh
+sudo dnf install ~/Downloads/nudge-element-1.0.0-0.1.experimental.x86_64.rpm
+```
+
+Enter your usual administrator password if asked. Review the package list and confirm the installation. Your computer may download Python and its windowing tools. The RPM includes Nudge, its desktop libraries, two menu entries and a USB permission rule for the four Element models. Resolve Studio is a separate installation.
+
+## 2. Check your panels
+
+1. Plug in the panels. If they were plugged in during installation, unplug and reconnect them. Quit Tangent Hub and any other software controlling the set.
+2. In Terminal, run `nudge-element doctor` **as your usual desktop user**. Look for each panel by name and **read/write allowed**. A missing panel appears as **absent**.
+3. For a quick physical check, run `nudge-element identify mf`. The two Mf screens should show **Display 1 of 2** and **Display 2 of 2** for four seconds. This works before opening Resolve.
+
+## 3. Connect to Resolve Studio
+
+1. Open Resolve Studio. In **Preferences → System → Control Panels**, choose **Tangent Devices Element**. In **System → General**, set **External Scripting Using** to **Local**. Save the settings and close Resolve.
+2. From your applications menu, open **Nudge for Resolve (Experimental)**. It opens a terminal. Leave that terminal open while you work. You can also start it by running `nudge-element run`.
+3. Open Resolve Studio normally and bring a test project to the front. On **Edit**, try the Mf jog ring. On **Color**, try a small turn on a Tk ring. Switching pages selects the corresponding layout. Switch to another application to check that the panels pause.
+4. To stop, click the Nudge terminal and press **Ctrl+C**. You can then restart Tangent Hub if you want the factory layout back.
+
+The Linux build covers Resolve Color and Edit. Numeric Color readouts from the Windows helper, the Windows tray and Capture One are available in the Windows release.
+
+## Adjust the controls
+
+Stop Nudge with **Ctrl+C** in its terminal. Open **Nudge Settings** from your applications menu, or run `nudge-element settings`. Choose **Grading**, **Edit** or **Displays**, make your changes and click **Apply changes**. Close Settings and open **Nudge for Resolve (Experimental)** again.
+
+## If something doesn’t respond
+
+| What you see | What to try |
+| --- | --- |
+| The terminal reports **check USB permissions** | Run `sudo udevadm control --reload-rules`, reconnect the panel and repeat `nudge-element doctor` as your usual user. |
+| The terminal stays at **Waiting for Resolve** | Leave Nudge running. Restart Resolve, open the test project and check the two Resolve preferences in step 3. |
+| A ring works in diagnostics but the project stays paused | Stop Nudge and run `nudge-element focus`. Bring the open Resolve project to the front. Its title should appear. Switch away and look for **Paused**. Run this from an X11 desktop or Plasma 6 Wayland session. |
+| Nudge Settings closes immediately | Stop the running Nudge session, then type `nudge-element settings` in Terminal to see the reason. |
+| Resolve itself cannot open a project | Check Resolve and the graphics driver first. On our WSL test machine, Resolve could not select the GPU. Use a working Linux Resolve desktop for a live test. |
+
+[Report a test result](https://github.com/nothing-complex/nudge/issues) with your Linux version, desktop, Resolve version, panel model and which step worked or failed. Remove project names from any output you share.
+
+## Remove Nudge
+
+Stop Nudge, close Settings and run:
+
+```sh
+sudo dnf remove nudge-element
+```
+
+Confirm the removal, then reconnect your panels. This removes the program, menu entries and packaged USB rule. Your personal settings are kept in `~/.config/nudge` (or under your custom `XDG_CONFIG_HOME`).

@@ -1,0 +1,63 @@
+Name:           nudge-element
+Version:        1.0.0
+Release:        0.1.experimental
+Summary:        Experimental Tangent Element controls for DaVinci Resolve Studio
+License:        GPL-3.0-or-later AND LGPL-2.1-or-later AND MIT
+URL:            https://github.com/nothing-complex/nudge
+Source0:        nudge-element.tar.gz
+Source1:        python_xlib-0.33-py2.py3-none-any.whl
+Source2:        jeepney-0.9.0-py3-none-any.whl
+Source3:        dbus_next-0.2.3-py3-none-any.whl
+Source4:        six-1.17.0-py2.py3-none-any.whl
+ExclusiveArch:  x86_64
+BuildRequires:  unzip, python3.12, desktop-file-utils
+Requires:       (python3.12-tkinter or python3-tkinter >= 3.12)
+Requires:       systemd-udev
+
+# The same Python sources run on each desktop's own interpreter. EL8's
+# default byte compiler uses the older system Python.
+%global __brp_python_bytecompile %{nil}
+%global appdir %{_datadir}/%{name}
+
+%description
+Nudge connects the four Tangent Element modules to the Color and Edit pages in
+DaVinci Resolve Studio. This experimental build targets Rocky Linux X11 and
+Nobara KDE Plasma 6 Wayland on x86-64. Start with nudge-element doctor.
+
+%prep
+%setup -q -n nudge-element
+
+%build
+
+%install
+app=%{buildroot}%{appdir}
+install -d "$app"
+install -m 0644 nudge_linux.py eclipse_probe.py mf_offset.py tangent_native.py \
+    element_display.py element_edit*.py element_focus.py element_hid.py element_idle.py \
+    element_layout.py element_linux_*.py element_motion.py element_preferences_window.py \
+    element_readout.py element_resolve.py element_settings.py element_value_map.py \
+    element_workers.py element_workflow.py "$app/"
+install -Dm0644 docs/nudge-logo.png "$app/docs/nudge-logo.png"
+for wheel in "%{SOURCE1}" "%{SOURCE2}" "%{SOURCE3}" "%{SOURCE4}"; do
+    unzip -q "$wheel" -d "$app"
+done
+install -Dm0755 linux/rpm/nudge-element %{buildroot}%{_bindir}/%{name}
+install -Dm0644 linux/70-nudge-element.rules %{buildroot}%{_prefix}/lib/udev/rules.d/70-nudge-element.rules
+install -Dm0644 docs/nudge-logo.svg %{buildroot}%{_datadir}/icons/hicolor/scalable/apps/nudge-element.svg
+install -d %{buildroot}%{_datadir}/applications
+install -m 0644 linux/rpm/*.desktop %{buildroot}%{_datadir}/applications/
+
+%check
+desktop-file-validate %{buildroot}%{_datadir}/applications/*.desktop
+cd %{buildroot}%{appdir}
+python3.12 -B -c 'import element_resolve, element_linux_hid, element_linux_kwin, Xlib.display, jeepney, dbus_next.aio, six'
+python3.12 -B nudge_linux.py doctor
+
+%files
+%license LICENSE
+%doc THIRD_PARTY_NOTICES.md linux/INSTALL.md
+%{appdir}/
+%{_bindir}/%{name}
+%{_prefix}/lib/udev/rules.d/70-nudge-element.rules
+%{_datadir}/applications/nudge-element*.desktop
+%{_datadir}/icons/hicolor/scalable/apps/nudge-element.svg

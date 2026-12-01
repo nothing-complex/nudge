@@ -6,4 +6,4 @@ The Windows x64 packages include the Microsoft .NET 10.0.15 and Windows Desktop 
 
 The Windows installer uses NSIS 3.13. Its license and component notices are in `licenses/NSIS-COPYING.txt`. [NSIS licensing](https://nsis.sourceforge.io/License)
 
-Install Python 3.12 or later separately. Nudge uses the installed Python standard library and Windows system APIs.
+On Windows, install Python 3.12 or later separately. The Linux RPM uses the distribution’s Python and Tk packages. It includes the pure Python source of python-xlib 0.33 (LGPL-2.1-or-later), six 1.17.0 (MIT), Jeepney 0.9.0 (MIT) and dbus-next 0.2.3 (MIT) privately under `/usr/share/nudge-element`. Each library’s original license is included in its `.dist-info` directory. The source RPM includes the exact upstream wheels. [python-xlib](https://pypi.org/project/python-xlib/0.33/) · [six](https://pypi.org/project/six/1.17.0/) · [Jeepney](https://pypi.org/project/jeepney/0.9.0/) · [dbus-next](https://pypi.org/project/dbus-next/0.2.3/)
