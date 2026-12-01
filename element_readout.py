@@ -24,6 +24,7 @@ class Readouts:
     def __init__(self, paint):
         self.entries = {}
         self.paint = paint
+        self.hold = HOLD
 
     def changed(self, panel, target):
         if panel == "tk":
@@ -35,11 +36,11 @@ class Readouts:
                 self.paint(panel, 0, 0)
 
     def move(self, panel, target, now):
-        if target is None:
+        if target is None or self.hold <= 0:
             return
         key = panel, target.row, target.column
         entry = self.entries.get(key)
-        if entry is None or entry.target != target or now >= entry.last_move + HOLD:
+        if entry is None or entry.target != target or now >= entry.last_move + self.hold:
             self.entries[key] = Readout(target, now, now)
             if entry is not None and entry.values is not None:
                 self.changed(panel, target)
@@ -57,7 +58,7 @@ class Readouts:
         self.remove([key for key in self.entries if panel is None or key[0] == panel])
 
     def expire(self, now):
-        self.remove([key for key, entry in self.entries.items() if now >= entry.last_move + HOLD])
+        self.remove([key for key, entry in self.entries.items() if now >= entry.last_move + self.hold])
 
     def pending(self, now):
         return sorted({field for entry in self.entries.values() if not entry.settled

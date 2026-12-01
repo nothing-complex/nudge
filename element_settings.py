@@ -1,9 +1,119 @@
 """Preferences for the standalone Element bridge."""
 
+from dataclasses import asdict, dataclass, fields
 import json
 import os
 from pathlib import Path
 from tempfile import NamedTemporaryFile
+
+
+DEFAULT_OFFSET_SPEED = 0.5
+APP_NAME = "Nudge"
+CAPTURE_MODES = {"off": "Resolve only", "stock": "Stock Capture One", "bridge": "Spektrafilm bridge"}
+
+
+@dataclass(frozen=True)
+class MotionResponse:
+    sensitivity: float = 1.0
+    acceleration: float = 0.0
+    rolloff: float = 0.0
+    deadzone: int = 0
+    inverted: bool = False
+
+
+@dataclass(frozen=True)
+class JogResponse:
+    nudge_counts: int = 29
+    sweep_counts: int = 10
+    acceleration: float = 1.0
+    rolloff: float = 0.0
+    fast_seconds: float = 0.25
+    max_frames: int = 96
+    inverted: bool = False
+
+
+@dataclass(frozen=True)
+class Preferences:
+    screensaver: bool = True
+    mf_color_offset: bool = False
+    offset_speed: float = DEFAULT_OFFSET_SPEED
+    offset_ball_speed: float = 0.15
+    resolve_fine: float = 0.10
+    wipe_speed: float = 1.0
+    resolve_knobs: MotionResponse = MotionResponse()
+    resolve_balls: MotionResponse = MotionResponse()
+    resolve_rings: MotionResponse = MotionResponse()
+    resolve_offset: MotionResponse = MotionResponse()
+    jog: JogResponse = JogResponse()
+    navigation: JogResponse = JogResponse()
+    navigation_spacing: int = 8
+    reframe_speed: float = 1.0
+    capture_mode: str = "off"
+    capture_fine: float = 0.25
+    capture_knobs: MotionResponse = MotionResponse()
+    capture_balls: MotionResponse = MotionResponse()
+    capture_rings: MotionResponse = MotionResponse()
+    feedback_hold: float = 4.0
+    startup_animation: bool = True
+    idle_minutes: float = 2.0
+    standby_minutes: float = 15.0
+    animation_speed: float = 1.0
+    animation_gap: int = 3
+
+
+NUMBER_LIMITS = {
+    "offset_speed": (0.01, 4), "offset_ball_speed": (0.01, 1),
+    "resolve_fine": (0.05, 1), "wipe_speed": (0.25, 4), "navigation_spacing": (1, 24),
+    "reframe_speed": (0.1, 4), "capture_fine": (0.05, 1), "feedback_hold": (0, 12),
+    "idle_minutes": (0.5, 12), "standby_minutes": (0, 60),
+    "animation_speed": (0.5, 2), "animation_gap": (0, 10),
+}
+MOTION_LIMITS = {"sensitivity": (0.1, 4), "acceleration": (0, 2), "rolloff": (0, 3), "deadzone": (0, 12)}
+JOG_LIMITS = {
+    "nudge_counts": (5, 90), "sweep_counts": (3, 40), "acceleration": (0, 2),
+    "rolloff": (0, 3), "fast_seconds": (0.02, 0.75), "max_frames": (8, 96),
+}
+
+
+def read_settings(data, defaults=None):
+    defaults = defaults or Preferences()
+    if not isinstance(data, dict):
+        return defaults
+    limits = MOTION_LIMITS if isinstance(defaults, MotionResponse) else (
+        JOG_LIMITS if isinstance(defaults, JogResponse) else NUMBER_LIMITS)
+    result = {}
+    for field in fields(defaults):
+        key = field.name
+        fallback = getattr(defaults, key)
+        value = data.get(key, fallback)
+        if isinstance(fallback, (MotionResponse, JogResponse)):
+            result[key] = read_settings(value, fallback)
+        elif type(fallback) is bool:
+            result[key] = value if type(value) is bool else fallback
+        elif key in limits:
+            lo, hi = limits[key]
+            if type(value) in (int, float) and lo <= value <= hi:
+                if type(fallback) is int and int(value) != value:
+                    result[key] = fallback
+                else:
+                    result[key] = type(fallback)(value)
+            else:
+                result[key] = fallback
+        else:
+            result[key] = value if isinstance(value, str) and value in CAPTURE_MODES else fallback
+    return type(defaults)(**result)
+
+
+def apply_changes(preferences, changes):
+    """Merge a sparse draft so other tray changes keep their current values."""
+    data = asdict(preferences)
+    for path, value in changes.items():
+        group, _, key = path.partition(".")
+        if key and isinstance(data.get(group), dict) and key in data[group]:
+            data[group][key] = value
+        elif not key and group in data:
+            data[group] = value
+    return read_settings(data, preferences)
 
 
 def settings_path() -> Path:
@@ -12,24 +122,22 @@ def settings_path() -> Path:
     return base / "TangentMidi" / "ElementBridge" / "screens.json"
 
 
-def load_screensaver(path: Path) -> bool:
+def load_preferences(path: Path) -> Preferences:
     try:
         preferences = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError, RecursionError):
-        return True
-    if isinstance(preferences, dict) and isinstance(preferences.get("screensaver"), bool):
-        return preferences["screensaver"]
-    return True
+        return Preferences()
+    return read_settings(preferences)
 
 
-def save_screensaver(path: Path, enabled: bool) -> None:
+def save_preferences(path: Path, preferences: Preferences) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = None
     try:
         with NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent, suffix=".tmp",
                                 delete=False) as output:
             temporary = Path(output.name)
-            json.dump({"screensaver": enabled}, output)
+            json.dump(asdict(preferences), output)
             output.write("\n")
         temporary.replace(path)
     finally:

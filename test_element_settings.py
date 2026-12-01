@@ -1,26 +1,74 @@
 import json
+from dataclasses import replace
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from element_settings import load_screensaver, save_screensaver
+from element_motion import MotionControls, response_gain
+from element_settings import MotionResponse, Preferences, apply_changes, load_preferences, save_preferences
 
 
 class ElementSettingsTests(unittest.TestCase):
     def test_disabled_setting_survives_reload_and_can_be_reenabled(self):
         with TemporaryDirectory() as directory:
             path = Path(directory) / "settings" / "screens.json"
-            self.assertTrue(load_screensaver(path))
-            save_screensaver(path, False)
-            self.assertFalse(load_screensaver(path))
-            save_screensaver(path, True)
-            self.assertTrue(load_screensaver(path))
+            self.assertTrue(load_preferences(path).screensaver)
+            save_preferences(path, Preferences(screensaver=False))
+            self.assertFalse(load_preferences(path).screensaver)
+            save_preferences(path, Preferences())
+            self.assertTrue(load_preferences(path).screensaver)
             self.assertEqual(list(path.parent.iterdir()), [path])
 
     def test_invalid_setting_falls_back_to_default(self):
         with TemporaryDirectory() as directory:
             path = Path(directory) / "screens.json"
             path.write_text(json.dumps({"screensaver": "false"}), encoding="utf-8")
-            self.assertTrue(load_screensaver(path))
+            self.assertTrue(load_preferences(path).screensaver)
             path.write_bytes(b"\xff")
-            self.assertTrue(load_screensaver(path))
+            self.assertTrue(load_preferences(path).screensaver)
+
+    def test_old_settings_keep_screen_choice_and_new_values_round_trip(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "screens.json"
+            path.write_text('{"screensaver": false}', encoding="utf-8")
+            self.assertEqual(load_preferences(path), Preferences(screensaver=False))
+            configured = Preferences(screensaver=False, mf_color_offset=True, offset_speed=0.25)
+            save_preferences(path, configured)
+            self.assertEqual(load_preferences(path), configured)
+
+    def test_profile_updates_only_changed_settings_and_serializes_nested_values(self):
+        configured = Preferences(screensaver=False)
+        changed = apply_changes(configured, {
+            "resolve_balls.acceleration": 1.5, "resolve_balls.inverted": True, "jog.nudge_counts": 42,
+            "resolve_rings.rolloff": float("nan"), "navigation_spacing": 3.3, "capture_mode": "stock",
+        })
+        self.assertFalse(changed.screensaver)
+        self.assertEqual(changed.resolve_balls, MotionResponse(acceleration=1.5, inverted=True))
+        self.assertEqual(changed.resolve_rings, MotionResponse())
+        self.assertEqual((changed.jog.nudge_counts, changed.navigation_spacing, changed.capture_mode), (42, 8, "stock"))
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "profile.json"
+            save_preferences(path, changed)
+            self.assertEqual(load_preferences(path), changed)
+
+    def test_rolloff_reduces_fast_motion_and_deadzone_is_per_axis_and_gesture(self):
+        response = MotionResponse(acceleration=1, rolloff=1, deadzone=3, inverted=True)
+        linear = replace(response, rolloff=0)
+        self.assertEqual(response_gain(100, response), response_gain(100, linear))
+        self.assertLess(response_gain(1600, response), response_gain(1600, linear))
+        motion = MotionControls("resolve")
+        motion.apply_preferences(Preferences(resolve_balls=response))
+        self.assertEqual(motion.move("tk", 0, 2, 1), 0)
+        self.assertEqual(motion.move("tk", 1, 2, 1.01), 0)
+        self.assertLess(motion.move("tk", 0, 2, 1.02), 0)
+        self.assertEqual(motion.move("tk", 2, 2, 1.02), 2)
+        self.assertEqual(motion.move("tk", 0, 2, 1.3), 0)
+
+    def test_edit_jog_rolloff_preserves_the_nudge(self):
+        from element_edit_controls import JogGesture
+        tuned = apply_changes(Preferences(), {"jog.nudge_counts": 43, "jog.rolloff": 2})
+        slower = JogGesture(1, 1.0, response=tuned.jog)
+        fast = JogGesture(1, 1.0, response=replace(tuned.jog, rolloff=0))
+        self.assertEqual(slower.turn(43, 1.05), 1)
+        self.assertEqual(fast.turn(43, 1.05), 1)
+        self.assertLess(slower.turn(190, 1.2), fast.turn(190, 1.2))

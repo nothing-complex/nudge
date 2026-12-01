@@ -1,4 +1,4 @@
-"""Identify the foreground project of the Resolve process bound to this session."""
+"""Identify the foreground Resolve project or exact Capture One process and window."""
 
 import ctypes as ct
 from ctypes import wintypes as wt
@@ -10,6 +10,9 @@ from element_hid import bind
 
 PROJECT_PREFIXES = ("DaVinci Resolve Studio - ", "DaVinci Resolve - ")
 RESOLVE_IMAGE = ("blackmagic design", "davinci resolve", "resolve.exe")
+CAPTURE_ONE_16_4 = (16, 4, 6, 2414)
+CAPTURE_ONE_16_9 = (16, 9, 1, 3943)
+CAPTURE_ONE_VERSIONS = frozenset((CAPTURE_ONE_16_4, CAPTURE_ONE_16_9))
 GA_ROOTOWNER = 3
 PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
 
@@ -19,6 +22,14 @@ class ProjectWindow:
     handle: int
     process_id: int
     title: str
+
+
+@dataclass(frozen=True)
+class CaptureOneWindow:
+    process_id: int
+    handle: int
+    image: PureWindowsPath
+    version: tuple[int, int, int, int] | None
 
 
 def is_project_caption(title):
@@ -46,16 +57,22 @@ class ResolveProjectWindow:
         self.process_id = None
 
     def is_resolve_process(self, process_id):
+        return self.image_matches(process_id, RESOLVE_IMAGE)
+
+    def image_matches(self, process_id, image_tail):
+        path = self.executable_path(process_id)
+        return path is not None and tuple(part.casefold() for part in path.parts[-len(image_tail):]) == image_tail
+
+    def executable_path(self, process_id):
         process = self.open_process(PROCESS_QUERY_LIMITED_INFORMATION, False, process_id)
         if not process:
-            return False
+            return None
         try:
             length = wt.DWORD(32768)
             image = ct.create_unicode_buffer(length.value)
             if not self.process_image(process, 0, image, ct.byref(length)):
-                return False
-            path = PureWindowsPath(image.value)
-            return tuple(part.casefold() for part in path.parts[-3:]) == RESOLVE_IMAGE
+                return None
+            return PureWindowsPath(image.value)
         finally:
             self.close_handle(process)
 
@@ -84,3 +101,59 @@ class ResolveProjectWindow:
             return None
         self.process_id = pid
         return ProjectWindow(handle, pid, text.value)
+
+
+class CaptureOneForeground(ResolveProjectWindow):
+    """Find the exact process for a project, modal, or floating tool."""
+
+    def __init__(self):
+        super().__init__()
+        version = ct.WinDLL("version")
+        self.version_size = bind(version, "GetFileVersionInfoSizeW", wt.DWORD, wt.LPCWSTR, ct.POINTER(wt.DWORD))
+        self.read_version = bind(version, "GetFileVersionInfoW", wt.BOOL,
+                                 wt.LPCWSTR, wt.DWORD, wt.DWORD, ct.c_void_p)
+        self.version_value = bind(version, "VerQueryValueW", wt.BOOL,
+                                  ct.c_void_p, wt.LPCWSTR, ct.POINTER(ct.c_void_p), ct.POINTER(wt.UINT))
+        self.last_window = None
+        self.capture_one = None
+
+    def file_version(self, path):
+        size = self.version_size(str(path), None)
+        if not 0 < size <= 1024 * 1024:
+            return None
+        data = ct.create_string_buffer(size)
+        if not self.read_version(str(path), 0, size, data):
+            return None
+        info, count = ct.c_void_p(), wt.UINT()
+        if not self.version_value(data, "\\", ct.byref(info), ct.byref(count)) or count.value < 16 or not info:
+            return None
+        signature, _, high, low = ct.cast(info, ct.POINTER(ct.c_uint32 * 4)).contents
+        if signature != 0xFEEF04BD:  # VS_FIXEDFILEINFO
+            return None
+        return high >> 16, high & 0xffff, low >> 16, low & 0xffff
+
+    def identify(self, pid, handle):
+        path = self.executable_path(pid)
+        if path is None or path.name.casefold() != "captureone.exe":
+            return None
+        directory = path.parent.name.casefold()
+        if directory != "capture one" and not (directory.startswith("capture one ")
+                                                  and path.parent.parent.name.casefold() == "capture one"):
+            return None
+        return CaptureOneWindow(pid, handle, path, self.file_version(path))
+
+    def __call__(self):
+        handle = self.foreground()
+        pid = wt.DWORD()
+        if not handle or not self.window_process(handle, ct.byref(pid)) or not pid.value:
+            self.last_window = None
+            self.capture_one = None
+            return None
+        current = (pid.value, handle)
+        if current != self.last_window:
+            self.capture_one = self.identify(pid.value, handle)
+            self.last_window = current
+        return self.capture_one if self.foreground() == handle else None
+
+    def is_primary_window(self, target):
+        return self.ancestor(target.handle, GA_ROOTOWNER) == target.handle

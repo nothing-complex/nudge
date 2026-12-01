@@ -13,26 +13,30 @@
 
 Live switching between two projects, physical USB replug, and a full press and turn sweep of every physical button and knob are open checks. Other Windows versions, Resolve builds, the non-Studio edition, macOS, Linux and other Tangent hardware have no published compatibility test results here.
 
-Panel Beater controls tools available through the Element profile and reads values exposed by the visible Primaries view. Arbitrary OFX parameters and other view-specific standalone readouts are unsupported. Resolve sets the minimum visible Gallery Wipe increment. Last Tool recalls a tool’s main page within the current project session.
+Nudge controls tools available through the Element profile and reads values exposed by the visible Primaries view. Arbitrary OFX parameters and other view-specific standalone readouts are unsupported. Resolve sets the minimum visible Gallery Wipe increment. Last Tool recalls a tool’s main page within the current project session.
 
-## Resolve Edit development
+<a id="resolve-edit-development"></a>
 
-The development build uses Resolve Studio’s Local scripting setting for Edit. The Windows test reached a live Edit page and read its enabled video tracks. Isolated tests cover clip and timeline markers, jog and navigation, selection changes, locked tracks, fractional reframing and reset. The Mf jog threshold and fast-turn curve were calibrated from physical ring samples. Live acceptance of the full Edit workflow, especially keyframes and Undo during reframing, remains open.
+## Resolve Edit
 
-## Settings development
+Edit uses Resolve Studio’s Local scripting setting. The Windows test reached a live Edit page and read its enabled video tracks. Isolated tests cover clip and timeline markers, jog and navigation, selection changes, locked tracks, fractional reframing and reset. The Mf jog threshold and fast-turn curve were calibrated from physical ring samples. Live acceptance of the full Edit workflow, especially keyframes and Undo during reframing, remains open.
 
-The four Settings pages were rendered in the rebuilt Windows app. An isolated UI check exercised slider drags, toggle state, presets, retaining drafts across pages, reset, apply, and profile import and export. The current development suite passes 148 isolated tests. [Settings screenshots](https://lukakauzlaric.com/nudge/#features)
+## Settings
 
-## Capture One development
+The four Settings pages were rendered in the Windows app. An isolated UI check exercised slider drags, toggle state, presets, retaining drafts across pages, reset, apply, and profile import and export. The 1.0 control suite passes 148 isolated tests. [Settings screenshots](https://lukakauzlaric.com/nudge/#features)
 
-The Capture One integration is part of the Nudge development build. It targets Windows x64 Capture One **16.4.6.2414** and **16.9.1.3943**.
+<a id="capture-one-development"></a>
+
+## Capture One
+
+The stock connection in Nudge 1.0 targets Windows x64 Capture One **16.4.6.2414** and **16.9.1.3943**. Full live stock Capture One verification with the four physical Element modules remains open.
 
 | Route | Verified scope |
 | --- | --- |
 | Stock Capture One | Both installed versions have matching definitions for the 36 mapped adjustments and 11 commands. Local loopback tests covered registration, routing to the foreground process, readback, resets and commands. |
-| Spektrafilm bridge | Nudge compiled separate bridges against Spektrafilm source `bca8819` for 16.4 (.NET 8) and 16.9 (.NET 10). Launcher preflight passed on both. Isolated routing tests covered switching a docked or floating tool, discarding stale replies and restoring the previous Capture One bank. |
+| Spektrafilm development bridge | The separate adapter is outside the 1.0 package. Separate bridges compiled against Spektrafilm source `bca8819` for 16.4 (.NET 8) and 16.9 (.NET 10). Launcher preflight passed on both. Isolated routing tests covered switching a docked or floating tool, discarding stale replies and restoring the previous Capture One bank. |
 
-Nudge’s development bridge uses the four Tangent Element modules over USB. Generic MIDI controllers and live Tangent input, display feedback and Undo with the Spektrafilm 1.0 release are unverified.
+Live Tangent input, display feedback and Undo with Spektrafilm 1.0 are unverified. Nudge 1.0 targets the four Tangent Element modules over USB.
 
 On **Capture One 16.4.6.2414**, Spektrafilm reproduced severe darkening in both the Viewer and native TIFF export with Lens active on an edited Fuji RAW.
 

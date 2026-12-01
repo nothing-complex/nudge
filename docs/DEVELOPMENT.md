@@ -1,34 +1,33 @@
 # Development
 
-## Build and test
-
-Install Python 3.12+ and the .NET 9 SDK on Windows. From the repository root:
+Nudge uses the Python standard library, Windows APIs and a small .NET feedback helper. Install Python 3.12+ with Tcl/Tk and the .NET 10 SDK on Windows. From the repository root in PowerShell:
 
 ~~~powershell
 dotnet build offset_feedback/ResolveOffsetFeedback.csproj -c Release
 python -B -m unittest discover -p 'test_*.py'
+.\Run-Nudge.cmd
 ~~~
 
-The Python tests cover display rendering, routing, gesture handling, focus, USB worker recovery and protocol frames. A passing test suite confirms simulated behaviors. Hardware and live Resolve results are listed in [Compatibility](COMPATIBILITY.md).
+The tests cover OLED rendering, focus, routing, native protocol messages, Edit controls, gesture handling, settings and USB recovery. See [Compatibility](COMPATIBILITY.md) for the distinction between those tests and live hardware verification.
 
-Build the portable Windows x64 archive from PowerShell:
+## Package the Windows release
+
+Install [NSIS](https://nsis.sourceforge.io/Download), CMake 3.21+ and Visual Studio 2022 with the Desktop development with C++ workload and Windows SDK. Pass the root folder of NSIS, which contains `makensis.exe` and `COPYING`.
 
 ~~~powershell
-.\Package.ps1 -Version 0.1.0-beta
+.\Package.ps1 -Version 1.0.0 -NsisDirectory 'C:\Tools\NSIS'
 ~~~
 
-The package includes the Python bridge, launcher and self-contained .NET feedback helper. Use the matching tagged source for the release. The source build and portable setup steps are in [Setup](SETUP.md).
+The script builds the Windows x64 launcher and self-contained .NET feedback helper, makes the installer and portable ZIP from one file set, verifies each ZIP entry, and writes hashes for the three release assets. The source archive includes the installer recipe. See [Setup](SETUP.md) for the end-user steps.
 
 ## Code layout
 
-- `element_resolve.py` starts the bridge and tracks the current Resolve connection.
+- `element_resolve.py` starts the bridge and manages foreground ownership. `element_focus.py` identifies the recognized editor and project.
 - `element_hid.py`, `element_display.py` and `element_workers.py` handle USB input, OLED writes and per-module reconnects.
-- `tangent_native.py` exchanges native Element messages with Resolve over the localhost connection.
-- `element_focus.py` limits input to the matching foreground project. Follow mode waits for a stable verified window before rebinding to another project.
-- `element_layout.py` and `element_workflow.py` map controls and organize the displays.
-- `element_value_map.py` and `element_readout.py` choose and schedule numeric overlays. `offset_feedback/` reads visible Primaries values using Windows accessibility.
-- `element_idle.py` draws the animations and restores the grading layout on wake. `element_settings.py` saves the animation preference to `%LOCALAPPDATA%\TangentMidi\ElementBridge\screens.json`.
+- `tangent_native.py` and `tangent_managed.py` carry the native Resolve and stock Capture One traffic, respectively.
+- `element_layout.py` and `element_workflow.py` map the Resolve Color controls. `element_edit.py` and `element_edit_controls.py` handle Edit. `element_capture_one_stock.py` maps stock Capture One.
+- `element_readout.py` and `element_value_map.py` schedule numeric overlays. `offset_feedback/` reads the visible Resolve Primaries values through Windows accessibility.
+- `element_tray.py` and `element_preferences_window.py` implement the tray and Settings. `element_settings.py` saves preferences under `%LOCALAPPDATA%\TangentMidi\ElementBridge\screens.json`.
+- `element_motion.py` handles adjustable control response. `element_idle.py` draws the animations and restores the active layout when the panels wake.
 
-The main bridge uses Resolve’s Tangent Devices Element profile. The standalone `mf_offset.py` and `eclipse_probe.py` entry points came from an earlier Mf-only protocol experiment with the JLCooper Eclipse CX profile. Normal setup uses `element_resolve.py` or the portable launcher.
-
-When changing the layout, verify the native page before forwarding a move to a remapped control. Preserve foreground-project checks, the bound on queued input, and the ability to clear held controls on disconnect. Keep simulated and physical verification results distinct.
+Keep the active host and editor target verified before forwarding a move. Preserve fractional deltas, bounded input queues, and the ability to clear stale moves and held controls on target changes or disconnect.

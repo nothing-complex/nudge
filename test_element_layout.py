@@ -2,6 +2,7 @@ from decimal import Decimal
 import unittest
 
 from element_layout import BT_A, BT_AB, BT_B, BT_LAST_TOOL, KB_A, KB_B, ElementLayout, line, plain
+from element_settings import Preferences
 from element_workflow import MENU_B
 
 
@@ -70,6 +71,16 @@ class ElementLayoutTests(unittest.TestCase):
             ("move", "kb", 8, -1.5),
         ])
         self.assertEqual(self.host.events[5], ("move", "tk", 2, -5))
+
+    def test_tray_preferences_apply_to_the_current_color_layout(self):
+        self.primary()
+        self.layout.on_display("kb", 0, 4, line("R Offset   G Offset   B Offset"))
+        self.layout.apply_preferences(Preferences(mf_color_offset=True, offset_speed=0.25))
+        self.assertIn(b"Ball: Color Offset", self.rows["mf", 1, 2])
+        self.report("mf", 0, (0, 0, 8))
+        self.assertIn(("move", "kb", 8, 2), self.host.events)
+        self.layout.apply_preferences(Preferences())
+        self.assertEqual(self.rows["mf", 1, 2].strip(), b"")
 
     def test_numeric_knob_labels_expire_independently_from_the_last_turn(self):
         self.primary()

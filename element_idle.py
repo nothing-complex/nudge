@@ -8,18 +8,19 @@ DISPLAY_ROUTE = (("bt", 0), ("mf", 0), ("mf", 1), ("tk", 0), ("kb", 0))
 FRAME_INTERVAL = 0.1
 STARTUP_FRAME_INTERVAL = FRAME_INTERVAL
 IDLE_SECONDS = 120.0
+STANDBY_SECONDS = 15 * 60
 SQUARE_STRIDE = 4
 SQUARE = b"\xa0"  # A single inverse space lights one display cell.
 GAP_FRAMES = 3
 WIDE_GAPS = {(("mf", 1), ("tk", 0)), (("tk", 0), ("kb", 0))}
 
 
-def travel_path(surfaces):
+def travel_path(surfaces, gap_frames=GAP_FRAMES):
     path = []
     previous = None
     for surface in surfaces:
         if (previous, surface) in WIDE_GAPS:
-            path.extend([None] * GAP_FRAMES)
+            path.extend([None] * gap_frames)
         name, display = surface
         panel = PANELS[name]
         path.extend((name, display, panel.rows // 2, column)
@@ -31,9 +32,9 @@ def travel_path(surfaces):
 STARTUP_SECONDS = len(travel_path(DISPLAY_ROUTE)) * STARTUP_FRAME_INTERVAL
 
 
-def idle_frame(phase: int, surfaces=DISPLAY_ROUTE, startup=False) -> dict[tuple[str, int, int], bytes]:
+def idle_frame(phase: int, surfaces=DISPLAY_ROUTE, startup=False, gap_frames=GAP_FRAMES) -> dict[tuple[str, int, int], bytes]:
     """Leave all screens dark while the square crosses a wide gap."""
-    path = travel_path(surfaces)
+    path = travel_path(surfaces, gap_frames)
     if not path:
         return {}
 
@@ -65,6 +66,7 @@ class PanelScreens:
             .ljust(PANELS[name].columns, b" ")
             for name, display in self.surfaces for row in range(PANELS[name].rows)
         }
+        self.blank_rows = {key: b" " * len(row) for key, row in self.waiting_rows.items()}
         self.base_rows = self.waiting_rows.copy()
         self.shown_rows = {}
         self.buttons = {}
@@ -73,19 +75,38 @@ class PanelScreens:
         self.last_activity = 0.0
         self.started = 0.0
         self.phase = None
+        self.display_override = None
+        self.startup_animation = True
+        self.idle_seconds = IDLE_SECONDS
+        self.standby_seconds = STANDBY_SECONDS
+        self.animation_speed = 1.0
+        self.gap_frames = GAP_FRAMES
+
+    def introduction_length(self):
+        return len(travel_path(DISPLAY_ROUTE, self.gap_frames)) * STARTUP_FRAME_INTERVAL / self.animation_speed
+
+    def apply_preferences(self, preferences, now):
+        self.startup_animation = preferences.startup_animation
+        self.idle_seconds = preferences.idle_minutes * 60
+        self.standby_seconds = max(self.idle_seconds, preferences.standby_minutes * 60) if preferences.standby_minutes else float("inf")
+        if (self.animation_speed, self.gap_frames) != (preferences.animation_speed, preferences.animation_gap):
+            self.animation_speed, self.gap_frames = preferences.animation_speed, preferences.animation_gap
+            self.started, self.phase = now, None
+        if not self.startup_animation:
+            self.intro_until = now
 
     def waiting(self, now, play_intro=False):
         self.base_rows = self.waiting_rows.copy()
         self.last_activity = now
-        self.intro_until = now + STARTUP_SECONDS if play_intro else now
+        self.intro_until = now + self.introduction_length() if play_intro and self.startup_animation else now
         self.advance(now)
-        if self.mode is None:
+        if self.mode is None and self.display_override is None:
             self.draw(self.base_rows)
 
     def connected(self, now):
         self.last_activity = now
-        if now >= self.intro_until:
-            self.intro_until = now + STARTUP_SECONDS
+        if self.startup_animation and now >= self.intro_until:
+            self.intro_until = now + self.introduction_length()
 
     def focused(self, now):
         self.last_activity = now
@@ -110,7 +131,7 @@ class PanelScreens:
     def display(self, name, display, row, payload):
         key = name, display, row
         self.base_rows[key] = payload
-        if self.mode is None:
+        if self.mode is None and self.display_override is None:
             self.write(key, payload)
 
     def write(self, key, payload):
@@ -122,25 +143,41 @@ class PanelScreens:
         for key, payload in rows.items():
             self.write(key, payload)
 
+    def override(self, rows, now):
+        if rows is None:
+            if self.display_override is not None:
+                self.display_override = None
+                self.focused(now)
+                self.draw(self.base_rows)
+            return
+        self.display_override = rows
+        for key, blank in self.blank_rows.items():
+            self.write(key, rows.get(key, blank))
+
     def advance(self, now):
+        if self.display_override is not None:
+            return
         mode = None
+        inactivity = now - self.last_activity
         if self.enabled:
             if now < self.intro_until:
                 mode = "startup"
-            elif now - self.last_activity >= IDLE_SECONDS and not any(self.buttons.values()):
-                mode = "idle"
+            elif inactivity >= self.idle_seconds and not any(self.buttons.values()):
+                mode = "standby" if inactivity >= self.standby_seconds else "idle"
         if mode != self.mode:
             self.mode = mode
             self.started = now
             self.phase = None
             if self.trace:
-                self.trace(f"PANEL DISPLAYS {mode + ' pattern' if mode else 'normal'}")
+                self.trace(f"PANEL DISPLAYS {mode or 'normal'}")
             if mode is None:
                 self.draw(self.base_rows)
-        if mode is not None:
+            elif mode == "standby":
+                self.draw(self.blank_rows)
+        if mode in ("startup", "idle"):
             startup = mode == "startup"
-            interval = STARTUP_FRAME_INTERVAL if startup else FRAME_INTERVAL
+            interval = (STARTUP_FRAME_INTERVAL if startup else FRAME_INTERVAL) / self.animation_speed
             phase = int((now - self.started) / interval)
             if phase != self.phase:
                 self.phase = phase
-                self.draw(idle_frame(phase, self.surfaces, startup=startup))
+                self.draw(idle_frame(phase, self.surfaces, startup=startup, gap_frames=self.gap_frames))

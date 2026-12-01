@@ -1,10 +1,11 @@
+from pathlib import PureWindowsPath
 from queue import Empty
 from threading import Event
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from element_focus import ProjectWindow, ResolveProjectWindow
+from element_focus import CaptureOneForeground, CaptureOneWindow, ProjectWindow, ResolveProjectWindow
 import element_resolve
 
 
@@ -55,6 +56,35 @@ class ResolveWindowTests(unittest.TestCase):
         self.assertIsNone(window())
 
 
+class CaptureOneWindowTests(unittest.TestCase):
+    def test_separates_same_executable_name_by_process_path_version_and_window(self):
+        window = object.__new__(CaptureOneForeground)
+        legacy = PureWindowsPath(r"C:\Program Files\Capture One\Capture One\CaptureOne.exe")
+        trial = legacy.parent.parent / "Capture One 16.9" / legacy.name
+        unrelated = PureWindowsPath(r"C:\Other\CaptureOne.exe")
+        images = {3: legacy, 4: trial, 5: unrelated}
+        versions = {legacy: (16, 4, 6, 2414), trial: (16, 9, 1, 3943)}
+        selected = (3, 10)
+
+        def read_pid(_, pointer):
+            pointer._obj.value = selected[0]
+            return 5
+
+        window.foreground = lambda: selected[1]
+        window.window_process = read_pid
+        window.executable_path = images.get
+        window.file_version = versions.get
+        window.last_window = None
+
+        self.assertEqual(window(), CaptureOneWindow(3, 10, legacy, versions[legacy]))
+        selected = (4, 20)
+        self.assertEqual(window(), CaptureOneWindow(4, 20, trial, versions[trial]))
+        selected = (4, 21)
+        self.assertEqual(window(), CaptureOneWindow(4, 21, trial, versions[trial]))
+        selected = (5, 30)
+        self.assertIsNone(window())
+
+
 class FocusSessionTests(unittest.TestCase):
     def run_session(self, steps, *, follow=False, masks=None):
         current = iter(steps)
@@ -101,7 +131,7 @@ class FocusSessionTests(unittest.TestCase):
             def reset_project(self):
                 trace.append(("reset", self.active, not self.host.rows))
 
-            def input(self, name, payload, when, fresh=True):
+            def input(self, name, payload, when, fresh=True, *, captured_at=None):
                 seen.append((when, self.active, fresh, self.buttons.get(name)))
                 self.buttons[name] = payload["buttons"]
 

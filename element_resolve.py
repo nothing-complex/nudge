@@ -1,9 +1,12 @@
-"""Panel Beater runs a full Tangent Element set through Resolve's native panel profile."""
+"""Route a Tangent Element set to the foreground Resolve or Capture One editor."""
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import ExitStack, redirect_stderr, redirect_stdout
+from dataclasses import replace
 from decimal import Decimal
 import json
+import os
 from pathlib import Path
 from queue import Empty
 import socket
@@ -11,10 +14,11 @@ import subprocess
 import sys
 import time
 
+from element_edit import JOG_LIFETIME, JUMP_LIFETIME, REFRAME_LIFETIME, EditSession, ResolveEditor
 from element_focus import ResolveProjectWindow
 from element_idle import STARTUP_FRAME_INTERVAL, PanelScreens
 from element_layout import DEFAULT_OFFSET_SPEED, ElementLayout, plain
-from element_settings import load_screensaver, save_screensaver, settings_path
+from element_settings import APP_NAME, apply_changes, load_preferences, save_preferences, settings_path
 from element_workers import PanelWorkers
 from mf_offset import foreground_title, log, parse_speed
 from tangent_native import NativeTangent, open_listener
@@ -24,7 +28,7 @@ INPUT_LIFETIME = 2.0
 READBACK_INTERVAL = 0.18
 PROJECT_SETTLE = 0.2
 DEFAULT_READER = (Path(__file__).resolve().parent / "offset_feedback" / "bin" / "Release"
-                  / "net9.0-windows" / "ResolveOffsetFeedback.exe")
+                  / "net10.0-windows" / "ResolveOffsetFeedback.exe")
 
 
 def read_control_values(reader, title, fields):
@@ -44,7 +48,8 @@ def read_control_values(reader, title, fields):
 
 
 def serve(connection, workers, screens, reader, title, offset_speed, stock, trace, stopping,
-          toggle_screensaver=None, *, follow_project=False, mf_color_offset=False):
+          toggle_screensaver=None, *, follow_project=False, mf_color_offset=False, edit_markers=False,
+          update_preferences=None, tray=None, capture_one=None, announced=False):
     def on_display(*args):
         layout.on_display(*args)
         if trace:
@@ -52,7 +57,7 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
             log(f"OLED {name} {display}/{row}: {plain(payload).rstrip()}")
 
     module_sessions = workers.sessions()
-    host = NativeTangent(connection, connected=module_sessions, on_display=on_display, log=log)
+    host = NativeTangent(connection, connected=module_sessions, on_display=on_display, log=log, announce=not announced)
     layout = ElementLayout(host, screens.display, offset_speed, stock, log,
                            toggle_screensaver=toggle_screensaver, mf_color_offset=mf_color_offset)
     layout.buttons.update({name: mask for name, mask in screens.buttons.items() if name in module_sessions})
@@ -88,8 +93,14 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
         sync_modules(now)
         if host.ready and not ready:
             screens.connected(now)
+            if tray:
+                tray.status = "Resolve connected"
         ready = host.ready
-        if resolve_project is None:
+        captures = capture_one is not None and capture_one.update(now, module_sessions)
+        if captures:
+            active = False
+            observed_project = None
+        elif resolve_project is None:
             active = ready and foreground_title() == title
         else:
             project = resolve_project() if ready else None
@@ -104,18 +115,59 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
                 active_project = project
                 readback_title = project.title
                 log(f"Following Resolve project: {readback_title}")
+        if update_preferences:
+            preferences = update_preferences(now)
+            layout.apply_preferences(preferences)
+            if edit is not None:
+                edit.apply_preferences(preferences)
+        if edit is not None:
+            result = edit.update(readback_title if active else None, now)
+            if active and layout.page != edit.page:
+                host.rows.clear()
+                layout.set_page(edit.page, now)
+                if layout.page == "edit":
+                    log("Edit panel layout ready.")
+            if result and layout.page == "edit":
+                layout.show_marker_status(result, now)
+            if active and layout.page == "edit":
+                layout.show_jog_timecode(edit.jog_timecode)
+                layout.set_reframe_selection(edit.view.clip_id, edit.view.clip_name, edit.view.clip_locked)
+                layout.set_navigation_filters(edit.filters["cuts"], edit.filters["markers"])
+                if edit.reframe_feedback:
+                    index, value, message = edit.reframe_feedback
+                    layout.show_reframe_feedback(index, value, message, now)
         if active and not layout.active:
             focus_since = time.monotonic()
             screens.focused(now)
         layout.set_active(active, now)
         layout.advance(now)
+        if capture_one is not None:
+            screens.override(capture_one.rows(now) if captures else None, now)
+            if tray:
+                tray.status = capture_one.status_title if captures and capture_one.snapshot else (
+                    capture_one.status if captures else "Resolve connected" if ready else "Waiting for Resolve")
         screens.advance(now)
         return active
 
     next_readback = 0.0
     sample = None
     sample_epoch = sample_time = None
-    with ThreadPoolExecutor(max_workers=1) as sampler:
+    with (ThreadPoolExecutor(max_workers=1) as sampler,
+          ThreadPoolExecutor(max_workers=1) as edit_worker):
+        edit = None
+        if edit_markers and not stock:
+            edit_window = ResolveProjectWindow()
+
+            def focused_edit_window(expected_title):
+                project = edit_window()
+                return project is not None and project.title == expected_title
+
+            edit = EditSession(edit_worker, ResolveEditor(focused_edit_window), log)
+            layout.mark_edit = edit.request
+            layout.jog_edit = edit.scrub
+            layout.jump_edit = edit.jump
+            layout.reframe_edit = edit.adjust
+            layout.filter_edit = edit.cycle_filter
         try:
             while not stopping() and not workers.stop.is_set() and host.poll():
                 now = time.monotonic()
@@ -143,13 +195,25 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
                 update_session(now)
                 if not workers.report_is_current(timestamp, name, module_sessions):
                     continue
+                if capture_one is not None and capture_one.focus is not None:
+                    capture_one.input(name, report, timestamp, now)
+                    # Keep only the physical button baseline for Resolve's next foreground session.
+                    layout.buttons[name] = report["buttons"]
+                    continue
                 timely = now - timestamp <= INPUT_LIFETIME
                 fresh = timely and (not layout.active or timestamp >= focus_since)
+                if (edit is not None and layout.page == "edit" and name == "mf"
+                        and len(report["deltas"]) >= 3 and report["deltas"][2]):
+                    fresh = fresh and now - timestamp <= JOG_LIFETIME
+                if edit is not None and layout.page == "edit" and name == "tk":
+                    fresh = fresh and now - timestamp <= JUMP_LIFETIME
+                if edit is not None and layout.page == "edit" and name == "kb":
+                    fresh = fresh and now - timestamp <= REFRAME_LIFETIME
                 screens.report(name, report, now, timely)
                 if trace and (any(report["deltas"]) or report["buttons"] != layout.buttons.get(name, 0)):
                     state = "paused" if not layout.active else "active" if fresh else "stale"
                     log(f"INPUT {name} {report['buttons']:#x} {report['deltas']} {state}")
-                layout.input(name, report, now, fresh)
+                layout.input(name, report, now, fresh, captured_at=timestamp)
         finally:
             if host.ready:
                 try:
@@ -159,81 +223,205 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
             workers.drain()
 
 
+def run_bridge(args, reader, start_tray=None):
+    deadline = None if args.seconds is None else time.monotonic() + args.seconds
+    path = settings_path()
+    preferences = load_preferences(path)
+    preferences = replace(
+        preferences,
+        mf_color_offset=preferences.mf_color_offset if args.mf_color_offset is None else args.mf_color_offset,
+        offset_speed=preferences.offset_speed if args.offset_speed is None else float(args.offset_speed),
+    )
+    capture_mode = "stock" if getattr(args, "capture_one_stock", False) else (
+        "bridge" if getattr(args, "capture_one", False) else preferences.capture_mode)
+    if args.stock_layout:
+        capture_mode = "off"
+    tray = None
+
+    def stopping():
+        return ((tray is not None and tray.exiting.is_set())
+                or (deadline is not None and time.monotonic() >= deadline)
+                or (args.stop_file is not None and args.stop_file.exists()))
+
+    with ExitStack() as resources:
+        listener = resources.enter_context(open_listener())
+        if start_tray:
+            tray = resources.enter_context(start_tray(lambda: preferences, stock=args.stock_layout))
+            log(f"{APP_NAME} tray ready.")
+        if not args.stock_layout or tray:
+            listener.settimeout(STARTUP_FRAME_INTERVAL)
+        capture_one = None
+        stock_hub = None
+        if capture_mode == "stock":
+            from element_capture_one_stock import CaptureOneStock
+            from tangent_managed import CaptureOneHub
+            stock_hub = resources.enter_context(CaptureOneHub(listener, log=log))
+            capture_one = CaptureOneStock(stock_hub, layout=args.capture_one_layout)
+        elif capture_mode == "bridge":
+            from element_capture_one import CaptureOneSession
+            capture_worker = resources.enter_context(ThreadPoolExecutor(max_workers=1))
+            capture_one = CaptureOneSession(capture_worker, layout=args.capture_one_layout)
+            listener.settimeout(0.01)
+        workers = resources.enter_context(PanelWorkers(log=log))
+        screens = PanelScreens(workers.display, workers.panel_names,
+                               enabled=not args.stock_layout and preferences.screensaver,
+                               trace=log if args.trace else None)
+        screens.apply_preferences(preferences, time.monotonic())
+        if capture_one is not None:
+            capture_one.apply_preferences(preferences, time.monotonic())
+        preferences_unsaved = False
+
+        def apply_preferences(changes, now):
+            nonlocal preferences, preferences_unsaved
+            updated = apply_changes(preferences, changes)
+            if updated == preferences and not preferences_unsaved:
+                return True
+            screens.apply_preferences(updated, now)
+            if updated.screensaver != preferences.screensaver:
+                screens.set_enabled(updated.screensaver, now)
+            if capture_one is not None:
+                capture_one.apply_preferences(updated, now)
+            preferences = updated
+            try:
+                save_preferences(path, preferences)
+            except OSError as error:
+                preferences_unsaved = True
+                log(f"Could not save settings. {error}")
+                return False
+            preferences_unsaved = False
+            return True
+
+        def toggle_screensaver(now):
+            enabled = not preferences.screensaver
+            message = "Screensaver on" if enabled else "Screensaver off"
+            if not apply_preferences({"screensaver": enabled}, now):
+                message += " (this session)"
+            log(message)
+            return message
+
+        def update_preferences(now):
+            if tray:
+                while True:
+                    try:
+                        name, value = tray.commands.get_nowait()
+                    except Empty:
+                        break
+                    if name == "preferences":
+                        changes, completed = value
+                        saved = apply_preferences(changes, now)
+                        completed(preferences, saved)
+                    else:
+                        apply_preferences({name: value}, now)
+            return preferences
+
+        screens.waiting(time.monotonic(), play_intro=True)
+        log("LISTEN 127.0.0.1:64246. Waiting for Resolve or Capture One." if stock_hub
+            else "LISTEN 127.0.0.1:64246. Waiting for Resolve.")
+        while not stopping() and not workers.stop.is_set():
+            now = time.monotonic()
+            update_preferences(now)
+            sessions = workers.sessions()
+            if capture_one is not None and capture_one.update(now, sessions):
+                for _ in range(workers.input.maxsize):
+                    try:
+                        timestamp, name, report = workers.input.get_nowait()
+                    except Empty:
+                        break
+                    if workers.report_is_current(timestamp, name, sessions):
+                        capture_one.input(name, report, timestamp, now)
+                screens.override(capture_one.rows(now), now)
+                if tray:
+                    tray.status = capture_one.status_title if capture_one.snapshot else capture_one.status
+            else:
+                screens.override(None, now)
+                workers.drain(screens, lifetime=INPUT_LIFETIME)
+                if tray:
+                    tray.status = "Waiting for Resolve or Capture One" if stock_hub else "Waiting for Resolve"
+            screens.advance(now)
+            if stock_hub:
+                connection = stock_hub.take_resolve()
+                if connection is None:
+                    workers.stop.wait(0.01)
+                    continue
+                stock_hub.resolve_active = True
+            else:
+                try:
+                    connection, _ = listener.accept()
+                except socket.timeout:
+                    continue
+            with connection:
+                try:
+                    serve(connection, workers, screens, reader, args.window_title, preferences.offset_speed,
+                          args.stock_layout, args.trace, stopping,
+                          toggle_screensaver if not args.stock_layout else None,
+                          follow_project=args.follow_project, mf_color_offset=preferences.mf_color_offset,
+                          edit_markers=True, update_preferences=update_preferences, tray=tray,
+                          capture_one=capture_one, announced=stock_hub is not None)
+                except (OSError, ValueError) as error:
+                    log(f"Resolve session ended: {error}")
+                finally:
+                    if stock_hub:
+                        stock_hub.resolve_active = False
+            if not stopping():
+                if tray:
+                    tray.status = "Waiting for Resolve"
+                screens.waiting(time.monotonic())
+    return 0
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     project = parser.add_mutually_exclusive_group(required=True)
     project.add_argument("--window-title", help="Exact title of the foreground Resolve project")
     project.add_argument("--follow-project", action="store_true", help="Follow projects in the foreground Resolve window")
     parser.add_argument("--reader", type=Path, help="Override the default Release build of ResolveOffsetFeedback.exe")
-    parser.add_argument("--offset-speed", type=parse_speed, default=DEFAULT_OFFSET_SPEED)
-    parser.add_argument("--mf-color-offset", action="store_true", help="Enable experimental Mf ball color offset")
+    parser.add_argument("--offset-speed", type=parse_speed, help=f"Override saved Offset speed (default {DEFAULT_OFFSET_SPEED:g})")
+    parser.add_argument("--mf-color-offset", action=argparse.BooleanOptionalAction, help="Override saved Mf ball mapping")
     parser.add_argument("--stock-layout", action="store_true", help="Pass through the native controls and OLEDs")
+    capture_mode = parser.add_mutually_exclusive_group()
+    capture_mode.add_argument("--capture-one-stock", action="store_true",
+                              help="Use the Tangent connection in a normal Capture One launch")
+    capture_mode.add_argument("--capture-one", action="store_true",
+                              help="Use the Spektrafilm-hosted Capture One bridge")
+    parser.add_argument("--capture-one-layout", type=Path, help="Override the Capture One Kb banks from JSON")
+    parser.add_argument("--tray", action="store_true", help=f"Show the {APP_NAME} notification-area icon")
     parser.add_argument("--trace", action="store_true", help="Print OLED activity, raw motion and verified values")
     parser.add_argument("--stop-file", type=Path)
     parser.add_argument("--seconds", type=float, help="Exit after this many seconds")
     args = parser.parse_args(argv)
-    if args.mf_color_offset and args.stock_layout:
-        parser.error("--mf-color-offset requires the Panel Beater layout")
+    if not args.capture_one_stock and os.environ.get("PANEL_BEATER_CAPTURE_ONE") == "1":
+        args.capture_one = True
     if sys.platform != "win32":
-        parser.error("Panel Beater requires Windows HID")
+        parser.error(f"{APP_NAME} requires Windows HID")
+    if args.mf_color_offset and args.stock_layout:
+        parser.error(f"--mf-color-offset requires the {APP_NAME} layout")
+    if args.stock_layout and args.capture_one_stock:
+        parser.error(f"--capture-one-stock requires the {APP_NAME} layout")
     if args.seconds is not None and not 0 < args.seconds <= 3600:
         parser.error("--seconds must be greater than zero and at most 3600")
-    reader_path = None if args.stock_layout else args.reader or DEFAULT_READER
-    if reader_path and not reader_path.is_file():
-        parser.error("Build the Offset feedback helper in Release or supply its executable with --reader")
     if args.stop_file and args.stop_file.exists():
         parser.error("Remove the existing stop marker before starting")
-    deadline = None if args.seconds is None else time.monotonic() + args.seconds
-    reader = str(reader_path.resolve()) if reader_path else None
-    preference = settings_path() if not args.stock_layout else None
-
-    def stopping():
-        return ((deadline is not None and time.monotonic() >= deadline)
-                or (args.stop_file is not None and args.stop_file.exists()))
-
+    reader_path = None if args.stock_layout else args.reader or DEFAULT_READER
+    if args.tray:
+        from element_tray import Tray, show_error
+        try:
+            if reader_path and not reader_path.is_file():
+                raise OSError(f"{APP_NAME} could not find its Resolve feedback helper.")
+            path = settings_path().with_name("panel-beater.log")
+            path.parent.mkdir(parents=True, exist_ok=True)
+            with path.open("a", encoding="utf-8") as status, redirect_stdout(status), redirect_stderr(status):
+                return run_bridge(args, str(reader_path.resolve()) if reader_path else None, Tray)
+        except (OSError, ValueError) as error:
+            show_error(error)
+            return 1
+    if reader_path and not reader_path.is_file():
+        parser.error("Build the Offset feedback helper in Release or supply its executable with --reader")
     try:
-        with open_listener() as listener, PanelWorkers(log=log) as workers:
-            if not args.stock_layout:
-                listener.settimeout(STARTUP_FRAME_INTERVAL)
-            screens = PanelScreens(workers.display, workers.panel_names,
-                                   enabled=preference is not None and load_screensaver(preference),
-                                   trace=log if args.trace else None)
-
-            def toggle_screensaver(now):
-                enabled = not screens.enabled
-                screens.set_enabled(enabled, now)
-                message = "Screensaver on" if enabled else "Screensaver off"
-                try:
-                    save_screensaver(preference, enabled)
-                except OSError as error:
-                    log(f"{message} for this session. Could not save the setting. {error}")
-                    return f"{message} (this session)"
-                log(message)
-                return message
-
-            screens.waiting(time.monotonic(), play_intro=True)
-            log("LISTEN 127.0.0.1:64246. Waiting for Resolve.")
-            while not stopping() and not workers.stop.is_set():
-                workers.drain(screens, lifetime=INPUT_LIFETIME)
-                screens.advance(time.monotonic())
-                try:
-                    connection, _ = listener.accept()
-                except socket.timeout:
-                    continue
-                with connection:
-                    try:
-                        serve(connection, workers, screens, reader, args.window_title, float(args.offset_speed),
-                              args.stock_layout, args.trace, stopping,
-                              toggle_screensaver if preference is not None else None,
-                              follow_project=args.follow_project, mf_color_offset=args.mf_color_offset)
-                    except (OSError, ValueError) as error:
-                        log(f"Resolve session ended: {error}")
-                screens.waiting(time.monotonic())
-    except OSError as error:
+        return run_bridge(args, str(reader_path.resolve()) if reader_path else None)
+    except (OSError, ValueError) as error:
         parser.exit(1, f"{error}\n")
     except KeyboardInterrupt:
         return 130
-    return 0
 
 
 if __name__ == "__main__":

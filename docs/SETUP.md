@@ -1,56 +1,59 @@
-# Setup
+# Set up Nudge
 
-## Requirements
+Nudge 1.0 runs on a Windows x64 PC with a Tangent Element Bt, Mf, Tk or Kb connected by USB. The layout was designed for all four modules. See the tested host versions in [Compatibility](COMPATIBILITY.md).
 
-- A Windows x64 PC with DaVinci Resolve and a Tangent Element Tk, Mf, Kb or Bt module. The custom layout was developed against a full four-module set.
-- Python 3.12 or newer for both the portable ZIP and the source build.
-- The .NET 9 SDK if you are compiling from source. The portable ZIP ships with a self-contained feedback helper.
+## Install or use a portable copy
 
-## Connect to Resolve
+1. Install **Python 3.12 or newer** with Tcl/Tk support. Tcl/Tk is selected by default in the standard Python installer. [Python for Windows](https://www.python.org/downloads/windows/)
+2. Download **Nudge-1.0.0-win-x64-setup.exe** and run it. Setup installs Nudge for your Windows account and adds it to Start. For a portable copy, extract **Nudge-1.0.0-win-x64.zip** and open **Nudge.exe** in the extracted folder. [Nudge Windows downloads](https://github.com/nothing-complex/nudge/releases/latest)
+3. If an earlier copy is running, exit it from its tray icon before opening Nudge 1.0. Connect the panels and exit **Tangent Hub** from its tray icon. Open **Nudge** from Start or open the portable **Nudge.exe**.
 
-1. Connect the panels by USB.
-2. Open **Preferences → System → Control Panels** in Resolve and set the panel type to **Tangent Devices Element**. If you changed it, save the setting and close Resolve so it takes effect when you reopen it.
-3. Exit Tangent Hub from the Windows notification area. It uses the same panels and localhost connection as Panel Beater.
-4. Unpack the Windows x64 ZIP to a folder and run **Run-Panel-Beater.cmd**. Keep the console open.
-5. Open Resolve and load a project. If Resolve is already open, switch back to its project window. If the console still says **Waiting for Resolve** after your project is open, restart Resolve with Panel Beater running.
+Nudge runs in the Windows notification area. Check the hidden icons under the arrow near the clock if you do not see its blue icon. Right-click it for status, **Settings**, and **Exit Nudge**. The Windows builds include the feedback helper and its .NET runtime.
 
-You can start Panel Beater before or after Resolve. Panel Beater waits for Resolve to connect and activates when the project window is in front. On the Color page, open **Primaries → Color Wheels** or **Color Bars** to see live values. Panel Beater asks for Primary A when it first starts controlling the project.
+## DaVinci Resolve
 
-## Run from source
+1. In Resolve, set **Preferences → System → Control Panels** to **Tangent Devices Element**. If you changed the setting, save it and restart Resolve.
+2. Open or return to your Resolve project. **Either Resolve or Nudge can start first.** Nudge waits for the connection and activates when a project window comes to the front. If it stays on **Waiting for Resolve**, restart Resolve with Nudge already running.
+3. On **Color**, open **Primaries → Color Wheels** or **Color Bars**. Turn the top-left Kb knob to check Contrast and its OLED value. Use Kb **A** and **B** for the two Primary banks.
+4. To use the **Edit** layout, enable Resolve Studio’s **Preferences → System → General → External Scripting Using → Local**. Nudge switches when you bring the Edit or Color page to the front. [Control positions](CONTROLS.md)
 
-From the repository root in PowerShell:
+## Stock Capture One
+
+1. In Capture One, enable **Edit → Preferences → General → Tangent Integration → Enable Tangent device support**. Restart Capture One if you changed the preference.
+2. In Nudge’s tray menu, open **Settings → Capture One**. Choose **Stock Capture One**, apply the change, then exit and reopen Nudge.
+3. Open Capture One from its usual shortcut and bring the main editor to the front. If Nudge stays on **Waiting for native Tangent**, reopen Capture One with Nudge running. Select a bank with the Bt buttons and use the panel displays to find the available controls. [Capture One control map](nudge-capture-one-controls.png)
+
+Stock support targets Capture One **16.4.6.2414** and **16.9.1.3943**. The Spektrafilm connection in Settings is for use with a separate development adapter. [Capture One verification](COMPATIBILITY.md#capture-one)
+
+## Settings and exit
+
+Open **Settings** from the Nudge tray icon. Use **Apply changes** to save, **Reset page** to restore the current page’s defaults, and **Export profile** or **Import profile** to move settings between machines. Changing Capture One connection mode takes effect when Nudge restarts.
+
+Choose **Exit Nudge** from the tray to release the panels. To use Tangent’s factory layout again, start Tangent Hub and reconnect or restart the editor. To uninstall an installed copy, use **Settings → Apps → Installed apps → Nudge → Uninstall**. Your preferences remain available for the next install.
+
+## Run from source or diagnose a connection
+
+Install the **.NET 10 SDK** and build the feedback helper from the repository root in PowerShell.
 
 ~~~powershell
 dotnet build offset_feedback/ResolveOffsetFeedback.csproj -c Release
-python -B element_resolve.py --follow-project
+.\Run-Nudge.cmd
 ~~~
 
-The Python bridge uses the standard library. The build places the feedback helper at `offset_feedback/bin/Release/net9.0-windows/ResolveOffsetFeedback.exe`.
-
-## Launch options
-
-Add options to `python -B element_resolve.py` or to `Run-Panel-Beater.cmd`. Choose one project selector for an explicit launch.
+`Run-Nudge.cmd` opens the tray app without arguments. With command-line options it runs the bridge in your console. Use **Ctrl+C** to exit that diagnostic session.
 
 | Option | Behavior |
 | --- | --- |
-| `--follow-project` | Follow the verified foreground Resolve project. This is the portable launcher’s default. |
-| `--window-title "DaVinci Resolve Studio - My Project"` | Activate only for the exact foreground window title. Match the spelling and capitalization shown by Resolve. |
-| `--mf-color-offset` | Enable the experimental Mf ball mapping for RGB Offset. Use with a project selector. |
-| `--offset-speed 0.5` | Set the Mf ring sensitivity. The default is `0.5` and the accepted range is `0.01` through `4`. |
-| `--stock-layout` | Use Resolve’s native display and control layout. This mode skips the feedback helper and the custom screensaver. |
-| `--reader PATH` | Use a different copy of `ResolveOffsetFeedback.exe` when running from source. |
+| `--follow-project` | Follow the verified foreground Resolve project. The tray uses this by default. |
+| `--window-title "DaVinci Resolve Studio - My Project"` | Activate only for the exact foreground project title. Use this or `--follow-project`. |
+| `--capture-one-stock` | Select stock Capture One for this launch. |
+| `--mf-color-offset` | Enable the RGB Offset mapping on the Mf ball for this launch. |
+| `--offset-speed 0.5` | Override the Mf Offset ring speed. The accepted range is 0.01 through 4. |
+| `--stock-layout` | Use Resolve’s native display and control layout in the current diagnostic launch. |
 | `--trace` | Print diagnostic details about controls, OLED activity and verified values. |
-| `--stop-file PATH` | Request a shutdown by creating this file after the bridge starts. The file must be absent at startup. |
-| `--seconds N` | Set a run time limit for a test session, up to 3,600 seconds. |
-
-For example, enable the optional Mf ball with the portable launcher:
 
 ~~~powershell
-.\Run-Panel-Beater.cmd --follow-project --mf-color-offset
+.\Run-Nudge.cmd --follow-project --trace
 ~~~
 
-See `python -B element_resolve.py --help` for the full list of command options.
-
-## Stop or return to the factory layout
-
-Press **Ctrl+C** in the Panel Beater console. Start Tangent Hub again and reconnect Resolve. The same Tangent Devices Element preference works with both. If Resolve is still waiting for the former connection, restart Resolve.
+[More troubleshooting](TROUBLESHOOTING.md) · [Build and test](DEVELOPMENT.md)

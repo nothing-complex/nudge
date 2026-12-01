@@ -94,8 +94,42 @@ class ElementIdleTests(unittest.TestCase):
         screens.connected(10)
         screens.advance(10)
         self.assertIsNone(screens.mode)
-        screens.advance(10 + IDLE_SECONDS)
+        screens.advance(10 + 16 * 60)
         self.assertIsNone(screens.mode)
+
+    def test_standby_blanks_all_displays_at_fifteen_minutes_and_wakes_on_movement(self):
+        writes = []
+        screens = PanelScreens(lambda *row: writes.append(row), ("bt", "mf", "tk", "kb"))
+        screens.waiting(10)
+        screens.advance(10 + IDLE_SECONDS)
+        screens.advance(10 + 15 * 60 - 0.01)
+        self.assertEqual(screens.mode, "idle")
+        self.assertIsNotNone(self.square_column(screens.shown_rows))
+
+        writes.clear()
+        cutoff = 10 + 15 * 60
+        screens.advance(cutoff)
+        self.assertEqual(screens.mode, "standby")
+        self.assertTrue(writes)
+        self.assertEqual(desk_rows(screens.shown_rows), (BLANK_ROW * len(DESK_ORDER),) * 5)
+
+        writes.clear()
+        key = "mf", 1, 4
+        newest_row = b"Master Offset".ljust(32)
+        screens.display(*key, newest_row)
+        screens.report("mf", {"buttons": 0, "deltas": (1,)}, cutoff + 1, fresh=False)
+        screens.report("mf", {"buttons": 0, "deltas": (0,)}, cutoff + 1, fresh=True)
+        screens.advance(cutoff + 5)
+        self.assertEqual(writes, [])
+
+        wake = cutoff + 10
+        screens.report("mf", {"buttons": 0, "deltas": (1,)}, wake, fresh=True)
+        self.assertIsNone(screens.mode)
+        self.assertEqual(screens.shown_rows[key], newest_row)
+        screens.advance(wake + IDLE_SECONDS - 0.01)
+        self.assertIsNone(screens.mode)
+        screens.advance(wake + IDLE_SECONDS)
+        self.assertEqual(screens.mode, "idle")
 
     def test_disabling_stops_startup_and_idle_until_reenabled(self):
         screens = PanelScreens(lambda *_: None, ("bt",))

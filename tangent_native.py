@@ -48,6 +48,11 @@ def frame(body):
     return WORD.pack(len(body)) + body
 
 
+def announcement():
+    panel_words = [value for panel in PANELS.values() for value in (panel.kind, panel.panel_id)]
+    return words(0x01, PROTOCOL_REVISION, len(PANELS), *panel_words)
+
+
 class Frames:
     def __init__(self):
         self.buffer = bytearray()
@@ -93,7 +98,7 @@ def open_listener():
         if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
             listener.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
         listener.bind(("127.0.0.1", PORT))
-        listener.listen(1)
+        listener.listen(4)
         listener.settimeout(0.25)
         return listener
     except BaseException:
@@ -101,23 +106,17 @@ def open_listener():
         raise
 
 
-class NativeTangent:
-    """One Resolve connection. Call poll and event methods from the same thread."""
+class TangentConnection:
+    """Framing shared by the managed and unmanaged Tangent connections."""
 
-    def __init__(self, connection, connected=None, on_display=None, log=None):
+    def __init__(self, connection, *, announce=True, timeout=0.5):
         self.connection = connection
-        self.connected = set(PANELS if connected is None else connected)
-        if not self.connected <= PANELS.keys():
-            raise ValueError("Unknown Element module in the connected list")
-        self.on_display = on_display
-        self.log = log
         self.frames = Frames()
-        self.rows = {}
         self.registration = None
         self.alive = True
-        self.connection.settimeout(0.5)
-        panel_words = [value for panel in PANELS.values() for value in (panel.kind, panel.panel_id)]
-        self.send(words(0x01, PROTOCOL_REVISION, len(PANELS), *panel_words))
+        self.connection.settimeout(timeout)
+        if announce:
+            self.send(announcement())
 
     @property
     def ready(self):
@@ -128,7 +127,7 @@ class NativeTangent:
             self.connection.sendall(b"".join(map(frame, bodies)))
 
     def poll(self):
-        """Consume available app traffic. Return false when Resolve disconnects."""
+        """Consume available app traffic. Return false when the peer disconnects."""
         for _ in range(16):
             if not self.alive or not select.select([self.connection], [], [], 0)[0]:
                 break
@@ -136,11 +135,29 @@ class NativeTangent:
             if not data:
                 self.alive = False
                 self.registration = None
-                self.rows.clear()
                 break
             for body in self.frames.feed(data):
                 self.handle(body)
         return self.alive
+
+
+class NativeTangent(TangentConnection):
+    """The unmanaged Resolve connection. Keep socket and HID routing on one thread."""
+
+    def __init__(self, connection, connected=None, on_display=None, log=None, *, announce=True):
+        self.connected = set(PANELS if connected is None else connected)
+        if not self.connected <= PANELS.keys():
+            raise ValueError("Unknown Element module in the connected list")
+        self.on_display = on_display
+        self.log = log
+        self.rows = {}
+        super().__init__(connection, announce=announce)
+
+    def poll(self):
+        if super().poll():
+            return True
+        self.rows.clear()
+        return False
 
     def handle(self, body):
         command = Command(body)

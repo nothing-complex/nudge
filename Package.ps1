@@ -1,14 +1,16 @@
 #Requires -Version 7.0
 [CmdletBinding()]
 param(
-    [ValidatePattern('^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$')]
-    [string]$Version = '0.1.0-beta',
+    [ValidatePattern('^\d+\.\d+\.\d+$')]
+    [string]$Version = '1.0.0',
     [string]$OutDirectory = (Join-Path $PSScriptRoot 'dist'),
+    [Parameter(Mandatory)]
+    [string]$NsisDirectory,
     [switch]$SkipRestore
 )
 
 $ErrorActionPreference = 'Stop'
-$runtimeVersion = '9.0.23'
+$runtimeVersion = '10.0.15'
 $runtimeId = 'win-x64'
 $project = Join-Path $PSScriptRoot 'offset_feedback/ResolveOffsetFeedback.csproj'
 $build = Join-Path $PSScriptRoot ".build/package-$Version"
@@ -20,14 +22,28 @@ $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
 $env:DOTNET_GENERATE_ASPNET_CERTIFICATE = 'false'
 $dotnetArgs = @(
     '--runtime', $runtimeId, '--artifacts-path', $artifacts,
-    "-p:RuntimeFrameworkVersion=$runtimeVersion", '-p:TargetLatestRuntimePatch=false',
-    '-p:TargetPlatformMoniker=Windows%2cVersion=7.0', '-p:TargetPlatformDisplayName=Windows 7.0'
+    "-p:RuntimeFrameworkVersion=$runtimeVersion", '-p:TargetLatestRuntimePatch=false'
 )
 
+$NsisDirectory = (Resolve-Path -LiteralPath $NsisDirectory).Path
+$installerCompiler = Join-Path $NsisDirectory 'makensis.exe'
+$nsisLicense = Join-Path $NsisDirectory 'COPYING'
+if (-not (Test-Path -LiteralPath $installerCompiler -PathType Leaf) -or
+    -not (Test-Path -LiteralPath $nsisLicense -PathType Leaf)) {
+    throw 'Pass the root of an NSIS installation or portable distribution.'
+}
+
+$launcherSource = Join-Path $PSScriptRoot 'launcher'
+$launcherVersion = Select-String -LiteralPath (Join-Path $launcherSource 'CMakeLists.txt') -Pattern '^project\(NudgeLauncher VERSION (\d+\.\d+\.\d+) '
+if ($launcherVersion.Matches[0].Groups[1].Value -ne $Version) {
+    throw 'The package and launcher versions differ.'
+}
+
 $OutDirectory = [IO.Path]::GetFullPath($OutDirectory)
-$binaryName = "Panel-Beater-$Version-$runtimeId"
-$sourceName = "Panel-Beater-$Version-source"
-$outputNames = @("$binaryName.zip", "$sourceName.zip", 'SHA256SUMS.txt')
+$binaryName = "Nudge-$Version-$runtimeId"
+$sourceName = "Nudge-$Version-source"
+$installerName = "$binaryName-setup.exe"
+$outputNames = @("$binaryName.zip", "$sourceName.zip", $installerName, 'SHA256SUMS.txt')
 foreach ($file in $outputNames) {
     if (Test-Path -LiteralPath (Join-Path $OutDirectory $file)) {
         throw "Output already exists: $file. Choose a fresh output directory or release version."
@@ -43,6 +59,13 @@ $binary = Join-Path $stage $binaryName
 $source = Join-Path $stage $sourceName
 $reader = Join-Path $binary 'reader'
 New-Item -ItemType Directory -Path $binary, $source | Out-Null
+$launcherBuild = Join-Path $build 'launcher'
+cmake -S $launcherSource -B $launcherBuild -G 'Visual Studio 17 2022' -A x64
+if ($LASTEXITCODE -ne 0) { throw 'Windows launcher configuration failed.' }
+cmake --build $launcherBuild --config Release
+if ($LASTEXITCODE -ne 0) { throw 'Windows launcher build failed.' }
+Copy-Item -LiteralPath (Join-Path $launcherBuild 'Release/Nudge.exe') -Destination $binary
+
 dotnet publish $project @dotnetArgs --no-restore --self-contained true --configuration Release --output $reader '-p:DebugType=None'
 if ($LASTEXITCODE -ne 0) { throw 'The self-contained readback helper build failed.' }
 
@@ -54,6 +77,7 @@ if ($runtimeFrameworks.Count -ne 2 -or @($runtimeFrameworks | Where-Object Versi
 
 $notices = Join-Path $binary 'licenses/dotnet'
 New-Item -ItemType Directory -Path $notices | Out-Null
+Copy-Item -LiteralPath $nsisLicense -Destination (Join-Path $binary 'licenses/NSIS-COPYING.txt')
 foreach ($framework in $runtimeFrameworks) {
     $packName = "$($framework.name.ToLowerInvariant()).runtime.$runtimeId"
     $packRoot = Join-Path $packages "$packName/$runtimeVersion"
@@ -69,15 +93,17 @@ foreach ($framework in $runtimeFrameworks) {
 }
 
 $sourceFiles = @(
-    'README.md', 'LICENSE', 'CHANGELOG.md', 'THIRD_PARTY_NOTICES.md', 'Run-Panel-Beater.cmd',
-    'eclipse_probe.py', 'element_display.py', 'element_focus.py', 'element_hid.py',
-    'element_idle.py', 'element_layout.py', 'element_readout.py', 'element_resolve.py',
-    'element_settings.py', 'element_value_map.py', 'element_workers.py', 'element_workflow.py',
-    'mf_offset.py', 'tangent_native.py'
+    'README.md', 'LICENSE', 'CHANGELOG.md', 'THIRD_PARTY_NOTICES.md', 'Run-Nudge.cmd', 'Nudge.ico',
+    'eclipse_probe.py', 'element_capture_one.py', 'element_capture_one_stock.py', 'element_display.py',
+    'element_edit.py', 'element_edit_controls.py', 'element_focus.py', 'element_hid.py',
+    'element_idle.py', 'element_layout.py', 'element_motion.py', 'element_preferences_window.py',
+    'element_readout.py', 'element_resolve.py', 'element_settings.py', 'element_tray.py',
+    'element_value_map.py', 'element_workers.py', 'element_workflow.py', 'mf_offset.py',
+    'tangent_managed.py', 'tangent_native.py'
 )
-$sourceFiles += @(Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'docs') -File -Filter '*.md' |
+$sourceFiles += @(Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'docs') -File |
+    Where-Object Extension -In '.md', '.png', '.svg' |
     ForEach-Object { "docs/$($_.Name)" })
-$sourceFiles += @('docs/panel-beater-controls.png', 'docs/panel-beater-controls.svg')
 
 function Copy-ReleaseFiles([string]$destination, [string[]]$files) {
     foreach ($file in $files) {
@@ -93,6 +119,7 @@ function Copy-ReleaseFiles([string]$destination, [string[]]$files) {
 
 Copy-ReleaseFiles $binary $sourceFiles
 $sourceFiles += @('Package.ps1', '.gitignore', '.github/FUNDING.yml',
+    'installer/Nudge.nsi', 'launcher/CMakeLists.txt', 'launcher/Main.cpp', 'launcher/PanelBeater.rc.in',
     'offset_feedback/OffsetReader.cs', 'offset_feedback/Program.cs', 'offset_feedback/ResolveOffsetFeedback.csproj')
 $sourceFiles += @(Get-ChildItem -LiteralPath $PSScriptRoot -File -Filter 'test_*.py' |
     ForEach-Object Name)
@@ -101,7 +128,7 @@ Copy-ReleaseFiles $source $sourceFiles
 $manifest = [ordered]@{
     version = $Version
     platform = $runtimeId
-    requires = 'Python 3.12 or later'
+    requires = 'Python 3.12 or later with Tcl/Tk'
     runtimes = $runtimeFrameworks
     files = @(Get-ChildItem -LiteralPath $binary -File -Recurse | Sort-Object FullName | ForEach-Object {
         [ordered]@{
@@ -141,7 +168,26 @@ function Write-VerifiedArchive([string]$folder) {
 
 Write-VerifiedArchive $binary
 Write-VerifiedArchive $source
-$sums = foreach ($file in @("$binaryName.zip", "$sourceName.zip")) {
+
+$uninstallFile = Join-Path $stage 'uninstall-files.nsh'
+$uninstallCommands = foreach ($file in (Get-ChildItem -LiteralPath $binary -Recurse -File)) {
+    $relative = [IO.Path]::GetRelativePath($binary, $file.FullName)
+    'Delete "$INSTDIR\{0}"' -f $relative
+}
+$uninstallCommands += foreach ($folder in (Get-ChildItem -LiteralPath $binary -Recurse -Directory |
+        Sort-Object { $_.FullName.Length } -Descending)) {
+    $relative = [IO.Path]::GetRelativePath($binary, $folder.FullName)
+    'RMDir "$INSTDIR\{0}"' -f $relative
+}
+$uninstallCommands | Set-Content -LiteralPath $uninstallFile -Encoding utf8
+$installer = Join-Path $stage $installerName
+$script = Join-Path $PSScriptRoot 'installer/Nudge.nsi'
+& $installerCompiler /V2 "/DVersion=$Version" "/DPayload=$binary" "/DOutputFile=$installer" "/DUninstallFiles=$uninstallFile" $script
+if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $installer -PathType Leaf)) {
+    throw 'The Windows installer build failed.'
+}
+
+$sums = foreach ($file in @("$binaryName.zip", "$sourceName.zip", $installerName)) {
     $hash = (Get-FileHash -LiteralPath (Join-Path $stage $file) -Algorithm SHA256).Hash.ToLowerInvariant()
     "$hash  $file"
 }

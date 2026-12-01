@@ -4,9 +4,13 @@ from collections import deque
 from dataclasses import dataclass
 import math
 import re
+from unicodedata import normalize
 
 from tangent_native import PANELS
+from element_edit_controls import REFRAME_KNOBS, TK_NAVIGATION
 from element_readout import Readouts
+from element_motion import MotionControls
+from element_settings import DEFAULT_OFFSET_SPEED, Preferences
 from element_value_map import value_target
 from element_workflow import MF_SOFTKEYS, MENU_A, MENU_B, native_menu, native_menu_row, softkey_pulses
 
@@ -81,14 +85,14 @@ BLANK = b" " * ROW_BYTES
 PULSE_DELAY = 0.09
 MENU_TIMEOUT = 1.5
 OFFSET_IDLE = 0.24
-DEFAULT_OFFSET_SPEED = 0.5
-MF_COLOR_SPEED = 0.15
 BT_A, BT_B = 12, 13
 BT_AB = (1 << BT_A) | (1 << BT_B)
 KB_A, KB_B = 12, 13
+TK_A, TK_B = 0, 7
 KB_A_TAP_SECONDS = 0.35
 SCREENSAVER_HOLD = 2.0
 SCREENSAVER_MESSAGE_TIME = 2.0
+MARKER_MESSAGE_TIME = 3.0
 
 
 def line(text):
@@ -127,19 +131,56 @@ NATIVE_READOUT_ROWS = {
     "Primary Adj": tuple(grid(("Highlights", "Col Boost", "Temp", "Shadows", "Mid Detail", "Tint"))),
 }
 MF_ROWS = tuple(grid([shortcut.label for shortcut in MF_SOFTKEYS]))
+EDIT_MARKER_COLORS = {
+    "bt": ("Blue", "Green", "Red", "Yellow", "Cyan", "Pink"),
+    "mf": ("Purple", "Fuchsia", "Rose", "Sky", "Mint", "Sand"),
+}
+CLIP_COLOR_LABELS = {"Yellow": "Yel", "Purple": "Purp", "Fuchsia": "Fuchs"}
+EDIT_MARKERS = {
+    panel: tuple((scope, color) for scope in ("timeline", "clip") for color in colors)
+    for panel, colors in EDIT_MARKER_COLORS.items()
+}
+EDIT_MARKER_ROWS = {
+    panel: tuple(grid([f"TL {color}" for color in colors]
+                      + [f"Clip {CLIP_COLOR_LABELS.get(color, color)}" for color in colors]))
+    for panel, colors in EDIT_MARKER_COLORS.items()
+}
+REFRAME_ROWS = tuple(grid([knob.label if knob else "" for knob in REFRAME_KNOBS]))
 MASTER_TITLES = {12: "Master Menu A", 13: "Master Menu B"}
 
 
 class ElementLayout:
     def __init__(self, host, emit, offset_speed=DEFAULT_OFFSET_SPEED, stock=False, log=None,
-                 toggle_screensaver=None, mf_color_offset=False):
+                 toggle_screensaver=None, mf_color_offset=False, mark_edit=None, jog_edit=None,
+                 jump_edit=None, reframe_edit=None, filter_edit=None):
         self.host = host
         self.emit = emit
         self.offset_speed = offset_speed
         self.stock = stock
+        self.preferences = Preferences(offset_speed=offset_speed, mf_color_offset=mf_color_offset)
+        self.motion_controls = MotionControls("resolve")
         self.mf_color_offset = mf_color_offset and not stock
         self.log = log
         self.toggle_screensaver = toggle_screensaver
+        self.mark_edit = mark_edit
+        self.jog_edit = jog_edit
+        self.jump_edit = jump_edit
+        self.reframe_edit = reframe_edit
+        self.filter_edit = filter_edit
+        self.edit_fast = False
+        self.edit_cut_track = None
+        self.edit_marker_color = None
+        self.jog_timecode = None
+        self.reframe_selection = None
+        self.reframe_name = ""
+        self.reframe_locked = False
+        self.reframe_fine = False
+        self.reframe_values = {}
+        self.reframe_message = ""
+        self.reframe_message_until = 0.0
+        self.page = "color"
+        self.marker_status = ""
+        self.marker_status_until = 0.0
         self.bt_tap = None
         self.bt_hold_since = None
         self.bt_blocked = False
@@ -171,13 +212,103 @@ class ElementLayout:
         self.fine = False
         self.clear_wipe()
 
+    def set_page(self, page, now):
+        self.set_active(False, now)
+        self.page = page
+        self.marker_status = ""
+        self.reframe_selection = None
+        self.reframe_name = ""
+        self.reframe_locked = False
+        self.reframe_fine = False
+        self.edit_cut_track = None
+        self.edit_marker_color = None
+        self.reframe_values.clear()
+        self.reframe_message = ""
+        self.rows.clear()
+        self.grade_rows.clear()
+        self.mf_bank = None
+        self.offset_hop = None
+        self.selection_interrupted = True
+        for panel, geometry in PANELS.items():
+            for display in range(geometry.displays):
+                for row in range(geometry.rows):
+                    self.paint(panel, display, row)
+
+    def show_marker_status(self, message, now):
+        self.marker_status = message
+        self.marker_status_until = now + MARKER_MESSAGE_TIME
+        self.paint("bt", 0, 0)
+        self.paint("mf", 0, 0)
+
+    def show_jog_timecode(self, timecode):
+        if timecode != self.jog_timecode:
+            self.jog_timecode = timecode
+            self.paint("mf", 1, 1)
+
+    def set_navigation_filters(self, track, color):
+        if (track, color) != (self.edit_cut_track, self.edit_marker_color):
+            self.edit_cut_track, self.edit_marker_color = track, color
+            self.paint("tk", 0, 1)
+
+    def set_reframe_selection(self, clip_id, name="", locked=False):
+        if (clip_id, name, locked) == (self.reframe_selection, self.reframe_name, self.reframe_locked):
+            return
+        clip_changed = clip_id != self.reframe_selection
+        self.reframe_selection, self.reframe_name, self.reframe_locked = clip_id, name, locked
+        self.reframe_message = ""
+        self.paint("kb", 0, 0)
+        if clip_changed:
+            self.reframe_values.clear()
+            for row in range(1, PANELS["kb"].rows):
+                self.paint("kb", 0, row)
+
+    def show_reframe_feedback(self, index, value, message, now):
+        if message:
+            self.reframe_message = message
+            self.reframe_message_until = now + MARKER_MESSAGE_TIME
+        if value is not None and self.preferences.feedback_hold:
+            self.reframe_message = ""
+            self.reframe_values[index] = value, now + self.preferences.feedback_hold
+            self.paint("kb", 0, 1 + index // 3)
+        self.paint("kb", 0, 0)
+
+    def apply_preferences(self, preferences):
+        if self.stock or self.preferences == preferences:
+            return
+        previous, self.preferences = self.preferences, preferences
+        changed_motion = self.motion_controls.apply_preferences(preferences)
+        offset_changed = any(getattr(previous, key) != getattr(preferences, key)
+                             for key in ("mf_color_offset", "offset_speed", "offset_ball_speed", "resolve_fine"))
+        self.mf_color_offset = preferences.mf_color_offset
+        self.offset_speed = preferences.offset_speed
+        if changed_motion or offset_changed:
+            self.cancel_offset_motion()
+            self.paint("mf", 1, 2)
+        if changed_motion or previous.wipe_speed != preferences.wipe_speed:
+            self.clear_wipe()
+        if previous.feedback_hold != preferences.feedback_hold:
+            self.readouts.hold = preferences.feedback_hold
+            self.clear_readouts()
+            self.reframe_values.clear()
+            for row in range(1, PANELS["kb"].rows):
+                self.paint("kb", 0, row)
+
     def set_active(self, active, now):
         if active == self.active:
             return
         self.active = active
         self.reset_bt_gesture(self.buttons.get("bt", 0) & BT_AB)
         self.screensaver_message = None
+        if self.page == "edit":
+            self.edit_fast = False
+            self.reframe_fine = False
+            self.paint("mf", 1, 3)
+            self.paint("kb", 0, 0)
+            if not active:
+                self.show_jog_timecode(None)
+                self.set_reframe_selection(None)
         if not active:
+            self.motion_controls.clear()
             for panel, index in self.paired.values():
                 self.host.button(panel, index, False)
             self.paired.clear()
@@ -238,6 +369,7 @@ class ElementLayout:
                 self.grade = False
                 self.fine = False
                 self.kb_a_tap_at = None
+                self.reframe_fine = False
             if name == "bt":
                 self.reset_bt_gesture(0)
             if name == "mf":
@@ -245,6 +377,9 @@ class ElementLayout:
                 self.mf_switch = None
                 self.mf_bank = None
                 self.cancel_offset_motion()
+                if self.page == "edit":
+                    self.edit_fast = False
+                    self.paint("mf", 1, 3)
             self.clear_readouts()
         if self.stock or name == "tk":
             for display in range(PANELS[name].displays):
@@ -253,7 +388,7 @@ class ElementLayout:
         self.refresh_controls()
 
     def resume_tool_selection(self, now):
-        if not self.active or self.stock or "bt" not in self.connected:
+        if not self.active or self.stock or self.page != "color" or "bt" not in self.connected:
             return
         if self.selection_interrupted and "kb" not in self.connected:
             return
@@ -321,6 +456,20 @@ class ElementLayout:
         if self.screensaver_message and now >= self.screensaver_message_until:
             self.screensaver_message = None
             self.paint("bt", 0, 0)
+        if self.marker_status and now >= self.marker_status_until:
+            self.marker_status = ""
+            self.paint("bt", 0, 0)
+            self.paint("mf", 0, 0)
+        if self.page != "color":
+            if self.page == "edit":
+                for index, (_, until) in tuple(self.reframe_values.items()):
+                    if now >= until:
+                        del self.reframe_values[index]
+                        self.paint("kb", 0, 1 + index // 3)
+                if self.reframe_message and now >= self.reframe_message_until:
+                    self.reframe_message = ""
+                    self.paint("kb", 0, 0)
+            return
         self.readouts.expire(now)
         self.advance_offset(now)
         self.advance_mf(now)
@@ -401,7 +550,11 @@ class ElementLayout:
                 or self.native_offset_index() is not None or self.primary_adjustments()))
 
     def offset_ball(self, x, y, now):
-        speed = MF_COLOR_SPEED * (0.1 if self.fine else 1)
+        x = self.motion_controls.move("mf", 0, x, now, "offset")
+        y = self.motion_controls.move("mf", 1, y, now, "offset")
+        if not (x or y):
+            return
+        speed = self.preferences.offset_ball_speed * (self.preferences.resolve_fine if self.fine else 1)
         # Red is above centre on Resolve's wheel. Blue is to the right and green to the left.
         # The three relative changes sum to zero before Resolve's rounding and clipping.
         sideways = x * math.sqrt(3) / 2
@@ -520,6 +673,9 @@ class ElementLayout:
 
     def on_display(self, panel, display, row, payload):
         key = panel, display, row
+        if self.page != "color":
+            self.paint(*key)
+            return
         bank_changed = key == ("kb", 0, 0) and plain(payload).strip() != self.native_text("kb", 0)
         if bank_changed:
             self.clear_wipe()
@@ -556,6 +712,57 @@ class ElementLayout:
         native = self.rows.get((panel, display, row), BLANK)
         if self.stock:
             return native
+        if self.page != "color":
+            if self.page == "edit" and panel == "tk":
+                if row == 0:
+                    return line("Edit - Navigate".center(ROW_BYTES))
+                if row == 1:
+                    cuts = f"Cuts V{self.edit_cut_track}" if self.edit_cut_track else "Cuts All"
+                    return next(grid((cuts, self.edit_marker_color or "Markers", "Clip Ends")))
+                if row == 3:
+                    return line("Ring left: back / right: next")
+                if row == 4:
+                    return line("A Cut Track / B Marker Color")
+                return BLANK
+            if self.page == "edit" and panel == "kb":
+                if row == 0:
+                    if self.reframe_selection:
+                        name = normalize("NFKD", self.reframe_name).encode("ascii", "ignore").decode("ascii")
+                        title = " ".join(name.split()) or "Edit - Reframe"
+                        if self.reframe_locked:
+                            title = f"Locked: {title}"
+                        elif self.reframe_fine:
+                            title = f"Fine: {title}"
+                    else:
+                        title = "Select one video clip"
+                    title = title[:ROW_BYTES]
+                    return line((self.reframe_message or title).center(ROW_BYTES))
+                labels = REFRAME_ROWS[row - 1]
+                for index, (value, _) in self.reframe_values.items():
+                    if 1 + index // 3 == row:
+                        labels = with_box(labels, index % 3, value)
+                return labels
+            if panel == "mf" and display == 1 and self.page == "edit":
+                if row == 0:
+                    return line("Timeline Jog".center(ROW_BYTES))
+                if row == 1 and self.jog_timecode:
+                    return line(f"Last jog: {self.jog_timecode}")
+                if row == 3:
+                    return line("Ring: ~1/4 sec per tick" if self.edit_fast else "Ring: Variable jog")
+                if row == 4:
+                    return line("Hold A for fast jog")
+                return BLANK
+            if self.page == "edit" and display == 0 and panel in EDIT_MARKER_ROWS:
+                if row:
+                    return EDIT_MARKER_ROWS[panel][row - 1]
+                if panel == "bt" and self.screensaver_message:
+                    return line(self.screensaver_message.center(ROW_BYTES))
+                title = "Edit - Markers" if panel == "bt" else "Edit - More Markers"
+                return line((self.marker_status or title).center(ROW_BYTES))
+            if (panel, display, row) == ("bt", 0, 0):
+                title = "Waiting for Resolve page" if self.page == "paused" else "Switch to Edit or Color"
+                return line(title.center(ROW_BYTES))
+            return BLANK
         if self.offset_hop is not None and panel in ("kb", "bt"):
             native = self.offset_hop.rows.get((panel, display, row), BLANK)
         if panel == "tk":
@@ -675,14 +882,14 @@ class ElementLayout:
     def is_transitioning(self, now):
         return bool(self.pulses) or self.kb_page_target is not None or now < self.next_pulse
 
-    def input(self, panel, report, now, fresh=True):
+    def input(self, panel, report, now, fresh=True, *, captured_at=None):
         current = report["buttons"]
         old = self.buttons.get(panel, 0)
         self.buttons[panel] = current
         if not self.active:
             return
         changes = old ^ current
-        if not self.stock:
+        if not self.stock and self.page == "color":
             kb_a_change = changes & (1 << KB_A) if panel == "kb" else 0
             solo_a = not (changes & ~kb_a_change) and not any(report["deltas"])
             if not solo_a:
@@ -693,6 +900,12 @@ class ElementLayout:
         if panel == "bt" and not self.stock and self.toggle_screensaver is not None:
             self.bt_gesture(old & BT_AB, current & BT_AB, now, fresh)
             changes &= ~BT_AB
+        if panel == "mf" and self.page == "edit" and changes & (1 << MENU_A):
+            self.edit_fast = fresh and bool(current & (1 << MENU_A))
+            self.paint("mf", 1, 3)
+        if panel == "kb" and self.page == "edit" and changes & (1 << KB_A):
+            self.reframe_fine = fresh and bool(current & (1 << KB_A))
+            self.paint("kb", 0, 0)
         for index in range(PANELS[panel].buttons):
             bit = 1 << index
             if changes & bit:
@@ -700,6 +913,23 @@ class ElementLayout:
         if not fresh:
             return
         deltas = report["deltas"]
+        if self.page == "edit":
+            input_time = now if captured_at is None else captured_at
+            if panel == "mf" and self.jog_edit and len(deltas) >= 3 and deltas[2]:
+                self.jog_edit(deltas[2], self.edit_fast, input_time)
+            elif panel == "tk" and self.jump_edit:
+                for index, destination in TK_NAVIGATION.items():
+                    if index < len(deltas) and deltas[index]:
+                        self.jump_edit(destination, deltas[index], input_time)
+            elif panel == "kb" and self.reframe_edit:
+                for index, (knob, delta) in enumerate(zip(REFRAME_KNOBS, deltas)):
+                    if knob and delta:
+                        ticks = delta * self.preferences.reframe_speed
+                        if self.reframe_fine:
+                            ticks *= self.preferences.resolve_fine
+                        self.reframe_input(index, ticks, now)
+        if self.page != "color":
+            return
         if panel == "mf" and not self.stock:
             x, y = (deltas + (0, 0))[:2]
             if self.mf_color_offset and (x or y):
@@ -726,6 +956,11 @@ class ElementLayout:
         self.bt_tap = None
         self.bt_hold_since = None
         self.bt_blocked = bool(buttons)
+
+    def reframe_input(self, index, delta, now):
+        message = self.reframe_edit(index, delta, now)
+        if message:
+            self.show_reframe_feedback(index, None, message, now)
 
     def bt_gesture(self, previous, buttons, now, fresh):
         if not fresh:
@@ -756,6 +991,19 @@ class ElementLayout:
                 self.host.button(*target, False)
             return
         if not fresh:
+            return
+        if self.page != "color":
+            markers = EDIT_MARKERS.get(panel, ())
+            if self.page == "edit" and panel == "tk" and index in (TK_A, TK_B) and self.filter_edit:
+                self.filter_edit("cuts" if index == TK_A else "markers")
+            elif (self.page == "edit" and panel == "kb" and index < len(REFRAME_KNOBS)
+                    and REFRAME_KNOBS[index] and self.reframe_edit):
+                self.reframe_input(index, None, now)
+            elif self.page == "edit" and index < len(markers) and self.mark_edit:
+                scope, color = markers[index]
+                self.show_marker_status(self.mark_edit(scope, color, now), now)
+            elif panel == "mf" and 13 <= index <= 17 and self.host.button(panel, index, True):
+                self.paired[source] = source
             return
         if not self.stock:
             if source == ("bt", BT_A):
@@ -818,7 +1066,9 @@ class ElementLayout:
         physical = index
         if not self.stock:
             if panel == "mf" and index == 2:
-                self.offset_input(now, movement * self.offset_speed * (0.1 if self.fine else 1))
+                movement = self.motion_controls.move(panel, physical, movement, now, "offset")
+                if movement:
+                    self.offset_input(now, movement * self.offset_speed * (self.preferences.resolve_fine if self.fine else 1))
                 return
             if panel == "kb":
                 if self.is_transitioning(now) or self.offset_hop is not None:
@@ -830,12 +1080,19 @@ class ElementLayout:
                 if self.grade:
                     index = KNOBS[index][1]
                 bank = self.native_text("kb", 0)
+                movement = self.motion_controls.move(panel, physical, movement, now)
+                if not movement:
+                    return
                 if index == WIPE_KNOB and bank == WIPE_BANK:
                     self.move_wipe(movement, now)
                     return
                 movement *= KNOB_SPEEDS.get(bank, {}).get(index, 1.0)
                 if self.fine:
-                    movement *= 0.1
+                    movement *= self.preferences.resolve_fine
+            elif panel == "tk":
+                movement = self.motion_controls.move(panel, physical, movement, now)
+                if not movement:
+                    return
         accepted = self.send_motion(panel, index, movement)
         if accepted and not self.stock and not self.is_transitioning(now):
             self.record_motion(panel, physical, index, now)
@@ -850,7 +1107,8 @@ class ElementLayout:
         if movement * self.wipe_tenths < 0 or now >= self.wipe_expires:
             whole = math.trunc(self.wipe_tenths / WIPE_TENTHS_PER_STEP)
             self.wipe_tenths -= whole * WIPE_TENTHS_PER_STEP
-        self.wipe_tenths += movement * (1 if self.fine else 10)
+        scale = 10 * self.preferences.wipe_speed
+        self.wipe_tenths += movement * (self.preferences.resolve_fine * scale if self.fine else scale)
         self.wipe_tenths = max(-WIPE_MAX_PENDING, min(WIPE_MAX_PENDING, self.wipe_tenths))
         self.wipe_expires = now + WIPE_EXPIRY
         self.advance_wipe(now)
