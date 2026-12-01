@@ -20,6 +20,18 @@ Install [NSIS](https://nsis.sourceforge.io/Download), CMake 3.21+ and Visual Stu
 
 The script builds the Windows x64 launcher and self-contained .NET feedback helper, makes the installer and portable ZIP from one file set, verifies each ZIP entry, and writes hashes for the three release assets. The source archive includes the installer recipe. See [Setup](SETUP.md) for the end-user steps.
 
+## Advanced launch options
+
+In stock Capture One mode, `--capture-one-layout PATH` overrides Kb positions for selected banks. The file is a JSON object keyed by **Exposure**, **3-Way**, **Skin Tone** or **Finishing**. Each array replaces that bank’s Kb row order from top left to bottom right. Use up to twelve entries, each a key from `PARAMETERS` in [element_capture_one_stock.py](../element_capture_one_stock.py) or `null` for an empty position. Banks omitted from the file keep their standard layout.
+
+For example, to put Exposure, Contrast and Saturation on the top row only, save `{"Exposure":["exposure","contrast","saturation"]}` as `capture-layout.json`. Exit the tray app before running a diagnostic session.
+
+~~~powershell
+.\Run-Nudge.cmd --follow-project --capture-one-stock --capture-one-layout .\capture-layout.json
+~~~
+
+`--capture-one` selects the optional Spektrafilm development connection, which requires the separate host adapter. For standard Capture One, use `--capture-one-stock` or choose **Stock Capture One** in [Settings](SETTINGS.md#capture-one).
+
 ## Code layout
 
 - `element_resolve.py` starts the bridge and manages foreground ownership. `element_focus.py` identifies the recognized editor and project.

@@ -6,13 +6,20 @@
 
 Nudge gives the Tangent Element Bt, Mf, Tk and Kb a custom layout on Windows. The panels connect over USB, and their displays show control names and confirmed values where the host provides them.
 
-[Download Nudge 1.0 for Windows](https://github.com/nothing-complex/nudge/releases/latest) · [Setup](docs/SETUP.md) · [Compatibility](docs/COMPATIBILITY.md)
+[Download Nudge 1.0 for Windows](https://github.com/nothing-complex/nudge/releases/latest) · [Setup](docs/SETUP.md) · [Controls](docs/CONTROLS.md) · [Settings walkthrough](docs/SETTINGS.md) · [Compatibility](docs/COMPATIBILITY.md)
 
 > **Help fund Capture One development**
 >
 > I develop with an older version of Capture One, and a monthly subscription is outside the project budget. Donations go toward a current perpetual licence so I can keep testing and updating Nudge on recent Capture One builds.
 >
 > [Contribute on Ko-fi](https://ko-fi.com/lukakauzlaric)
+
+## Install Nudge
+
+1. Install Python 3.12 or newer with Tcl/Tk support. Tcl/Tk is selected by default in the standard Python installer. [Python for Windows](https://www.python.org/downloads/windows/)
+2. Run the Windows x64 installer and open **Nudge** from Start. For a portable copy, extract the ZIP and open **Nudge.exe** from that folder. [Windows downloads](https://github.com/nothing-complex/nudge/releases/latest)
+3. Connect the Element modules over USB and quit **Tangent Hub** from its tray icon. In Resolve, select **Tangent Devices Element** in **Preferences → System → Control Panels**. If you changed the panel type, save the setting and restart Resolve.
+4. Bring your Resolve project to the front. Either app can start first. If Nudge stays on **Waiting for Resolve**, restart Resolve with Nudge running. For Capture One, follow the stock connection steps. [Full setup for both editors](docs/SETUP.md)
 
 ## DaVinci Resolve
 
@@ -30,7 +37,7 @@ The panels switch layouts when you move between **Edit** and **Color**. Edit use
 | Panel | Edit controls |
 | --- | --- |
 | **Bt and Mf buttons** | One press adds a coloured marker. The top two rows mark the timeline playhead and the bottom two mark the selected clip. Together they offer 12 colours for each target. |
-| **Mf ring** | A deliberate nudge steps one frame. A longer or faster turn moves farther, and holding Mf A gives a coarse step. The right display shows the last confirmed timecode. |
+| **Mf ring** | A deliberate nudge steps one frame. A longer or faster turn moves farther, and holding Mf A gives a coarse step. The right display shows the last confirmed jog timecode. |
 | **Tk rings** | Jump between cuts, timeline markers, or the boundaries of the selected clip. Tk A filters cuts by track and Tk B filters markers by colour. |
 | **Kb knobs** | Adjust zoom, position, rotation, opacity and crop for a selected video clip. Hold A for fine control and push to reset. The display shows the selected clip name and locked track status. |
 
@@ -38,7 +45,7 @@ For clip markers, select a clip that spans the playhead. The clip marker route c
 
 ## Capture One
 
-**Stock Capture One** uses Capture One’s built-in Tangent connection from the normal launcher. On Bt, select **Exposure**, **3-Way**, **Skin Tone** or **Finishing**. Kb follows that bank. Tk handles 3-Way Color Balance, and Mf handles Exposure, Viewer Zoom or Master Color Balance depending on the bank.
+**Stock Capture One** uses Capture One’s built-in Tangent connection from the normal launcher. On Bt, select **Exposure**, **3-Way**, **Skin Tone** or **Finishing**. Kb follows that bank. Tk handles 3-Way Color Balance. The Mf ring adjusts Exposure or Viewer Zoom, and the Mf ball adjusts Master Color Balance in the 3-Way bank.
 
 Select **Stock Capture One** in **Settings → Capture One** and restart Nudge. Enable **Tangent device support** in Capture One’s preferences. Nudge follows the foreground editor and restores its bank. The stock mapping targets **16.4.6.2414** and **16.9.1.3943** on Windows x64. Both builds were checked against their installed control definitions, and the protocol passed isolated tests. A full live panel check is still open. [Capture One verification](docs/COMPATIBILITY.md#capture-one)
 
@@ -52,27 +59,18 @@ Spektrafilm’s Windows panels were tested on **16.9.1.3943** (.NET 10) and **16
 
 ## Nudge Settings
 
-Open **Nudge.exe** and choose **Settings** from the Windows notification-area icon. The tray also has quick controls for the screensaver, Mf RGB Offset and Offset speed.
+Right-click Nudge’s icon near the Windows clock and choose **Settings…**. The tray also has quick controls for the screensaver, Mf RGB Offset and Offset speed. Try **Grading → Knobs → Precision**, click **Apply changes**, then return to Resolve and try a small turn. [Settings walkthrough](docs/SETTINGS.md)
+
+[<img src="docs/settings-grading.png" width="760" alt="Nudge Settings on Grading, showing the Precision preset, response curve and Apply changes">](docs/SETTINGS.md#grading)
 
 | Page | What you can tune |
 | --- | --- |
-| **Grading** | Separate sensitivity, acceleration, rolloff, starting dead zone and direction for knobs, trackballs, rings and Mf Offset. Includes live response curves, three presets, fine movement, wipe speed and separate Offset ring and ball speeds. |
-| **Edit** | Mf jog and Tk navigation curves, the first step, sweep response, jump spacing, fast step, queued-frame limit and Kb reframe speed. |
-| **Capture One** | Connection mode, separate response curves for knobs, trackballs and rings, and the fine multiplier. Restart Nudge to change the connection mode. |
-| **Displays** | Value hold time, startup animation, idle delay, blanking delay, travel speed and pause between panels. |
+| [**Grading**](docs/SETTINGS.md#grading) | Tune knobs, trackballs, rings and Mf Offset separately. Pick a preset or adjust sensitivity, acceleration, rolloff, dead zone and direction. |
+| [**Edit**](docs/SETTINGS.md#edit) | Tune the first step and faster sweeps independently for Mf jog and Tk navigation, and set Kb reframe speed. |
+| [**Capture One**](docs/SETTINGS.md#capture-one) | Choose a connection mode and tune Capture One’s knobs, trackballs, rings and fine multiplier. |
+| [**Displays**](docs/SETTINGS.md#displays) | Set how long values stay visible, when the idle animation starts or goes dark, and how it travels across the panels. |
 
-Draft changes carry over between pages. Use **Apply changes** to save them, **Reset page** to restore defaults for the current page, or **Import profile** and **Export profile** to move a JSON profile between machines. [Settings screenshots](https://lukakauzlaric.com/nudge/#features)
-
-The startup animation and screensaver move a square across the panel displays. By default, the screensaver starts after two minutes and the displays go dark after 15 minutes. A control movement restores the labels. On Resolve, hold **Bt A and B** for two seconds to toggle both animations.
-
-## Install Nudge
-
-1. Install Python 3.12 or newer with Tcl/Tk support. The standard installer from Python.org includes it by default. [Python for Windows](https://www.python.org/downloads/windows/)
-2. Run the Windows x64 installer and open **Nudge** from Start. For a portable copy, extract the ZIP and open **Nudge.exe** from that folder. [Windows downloads](https://github.com/nothing-complex/nudge/releases/latest)
-3. Connect the Element modules over USB and quit **Tangent Hub** from its tray icon. In Resolve, select **Tangent Devices Element** in **Preferences → System → Control Panels**. If you changed the panel type, save the setting and restart Resolve.
-4. Bring your Resolve project to the front. Either app can start first. If Nudge stays on **Waiting for Resolve**, restart Resolve with Nudge running.
-
-On **Color**, open **Primaries → Color Wheels** and turn the top-left Kb knob to check Contrast. Use the Nudge tray icon for **Settings** or **Exit Nudge**. [Full setup for Resolve and Capture One](docs/SETUP.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [Development](docs/DEVELOPMENT.md)
+Use **Apply changes** to save edits across all four pages. Reset a page to its defaults or use **Export profile…** to back up your setup. [Profiles and resets](docs/SETTINGS.md#save-reset-and-share-profiles)
 
 ## Control diagrams
 
@@ -97,4 +95,4 @@ On **Color**, open **Primaries → Color Wheels** and turn the top-left Kb knob 
 
 </details>
 
-Nudge is an independent project. [GPL-3.0-or-later license](LICENSE) · [Changelog](CHANGELOG.md) · [Support Luka on Ko-fi](https://ko-fi.com/lukakauzlaric)
+Nudge is an independent project. [Troubleshooting](docs/TROUBLESHOOTING.md) · [Development](docs/DEVELOPMENT.md) · [GPL-3.0-or-later license](LICENSE) · [Changelog](CHANGELOG.md) · [Support Luka on Ko-fi](https://ko-fi.com/lukakauzlaric)

@@ -47,7 +47,7 @@ Press **Mf A** for the full timeline bank or **Mf B** for the full node and stil
 
 The Mf ring and its reset control **Master Offset** in Primary A, Primary B and Log. On Primary B, Nudge briefly opens the native Primary bank while the ring is moving and then restores Primary B. The Kb and Bt labels stay in place during that switch. The Mf’s right display shows the current Offset values when Resolve exposes them.
 
-Enable **Mf RGB Offset** from the tray or in Settings to use the Mf ball for red, green and blue Offset. The ring still controls Master Offset. Hold **Kb A** for finer changes.
+Enable **Mf RGB Offset** from the tray or in Settings to use the Mf ball for red, green and blue Offset. The ring still controls Master Offset. Hold **Kb A** for finer changes. Use the ring reset for Master Offset and the individual Kb push resets for RGB Offset. [Offset tuning](SETTINGS.md#mf-offset)
 
 ### Bt tools
 
@@ -68,19 +68,54 @@ Gallery **Wipe Position** collects small turns into visible steps. Reversing dir
 
 Nudge reads the displayed values from Resolve’s Primaries Color Wheels and Color Bars. A moved Kb knob shows its value in its normal label box. Tk rings show luminance and Tk trackballs show RGB values. The Kb Master Offset uses the top row, and the Mf Offset uses the bottom row of its right display. Values stay up for four seconds by default. Change the hold time in **Settings → Displays**.
 
-The startup and idle animations move a bright square across the panels. With the default settings, the idle animation travels in both directions after two minutes and the displays go dark after 15 minutes. The square pauses over the gaps between Mf and Tk and between Tk and Kb. Hold **Bt A and B together for two seconds** with Resolve in front to switch both animations on or off. Nudge remembers that choice.
+The startup and idle animations move a bright square across the panels. By default the idle pass starts after two minutes and the displays go dark after 15 minutes. Hold **Bt A and B together for two seconds** with Resolve in front to toggle the screensaver. Nudge remembers that choice. [Display settings](SETTINGS.md#displays)
 
 ## Resolve Edit
 
 Nudge changes layouts when the Edit page comes forward. Enable Local scripting in Resolve Studio as described in [Setup](SETUP.md#davinci-resolve).
 
-| Panel | Controls |
-| --- | --- |
-| Bt and Mf buttons | Top two rows add timeline markers. Bottom two rows add clip markers. The two panels supply twelve colours per target. To mark a clip, select a clip that spans the playhead. |
-| Mf ring | Scrub one frame with a small turn. Longer or faster turns move farther. Hold Mf A for coarse movement. |
-| Tk rings | Jump between cuts, timeline markers or the selected clip’s boundaries. Use Tk A to filter cuts by track and Tk B to filter markers by colour. |
-| Kb knobs | Reframe a selected video clip using zoom, position, rotation, opacity and crop. Hold Kb A for fine adjustment and push a knob to reset. |
+### Add timeline and clip markers
+
+The **top two rows** of the Bt and Mf softkeys add timeline markers at the playhead. The **bottom two rows** add clip markers using the same colours. For a clip marker, put the playhead over the clip and select that clip. Confirm the result on Bt or Mf. If there is already a marker on that frame for the same target, the existing marker stays in place. Retime or source timing that the app cannot verify can make clip marking unavailable.
+
+| Panel and rows | Left | Middle | Right |
+| --- | --- | --- | --- |
+| Bt rows 1 and 3 | Blue | Green | Red |
+| Bt rows 2 and 4 | Yellow | Cyan | Pink |
+| Mf rows 1 and 3 | Purple | Fuchsia | Rose |
+| Mf rows 2 and 4 | Sky | Mint | Sand |
+
+### Move through an Edit timeline
+
+- **Mf ring** moves frame by frame on small turns and farther on long or fast turns. Hold **Mf A** for coarse scrubbing. The right Mf display shows the last confirmed jog timecode.
+- **Tk left ring** jumps between cuts. Tap **Tk A** to cycle between all enabled video tracks and individual tracks.
+- **Tk middle ring** jumps between timeline markers. Tap **Tk B** to cycle between all colours and colours present in that timeline.
+- **Tk right ring** jumps to the first or last frame of the selected clip. Turn left for the start and right for the end.
+
+[Jog and navigation settings](SETTINGS.md#edit)
+
+### Reframe a clip with Kb
+
+Select one video clip on an unlocked track. Turn a knob to adjust it, hold **Kb A** for finer movement, or push a knob to reset it. Zoom moves both axes together to preserve the clip’s existing proportions while you turn. The display shows the clip name and the confirmed value where available.
+
+| Left | Middle | Right |
+| --- | --- | --- |
+| Zoom | Position X | Position Y |
+| Rotation | Opacity | · |
+| Crop Left | Crop Top | Crop Right |
+| · | Crop Bottom | · |
 
 ## Stock Capture One
 
-Open [the Capture One control map](nudge-capture-one-controls.png). Select **Exposure**, **3-Way**, **Skin Tone** or **Finishing** on Bt. Kb follows that bank. Tk handles three-way Color Balance, while Mf follows the bank with Exposure, Viewer Zoom or Master Color Balance. In Skin Tone, **Pick Skin** starts Capture One’s picker. Click the Viewer to sample. [Setup](SETUP.md#stock-capture-one)
+Use the first four Bt bank buttons to choose a layout. Kb follows that bank. Press a knob to reset a value and hold **Kb A** for finer Kb adjustments.
+
+| Bank | Kb knobs | Mf ball and ring |
+| --- | --- | --- |
+| **Exposure** | Exposure, contrast, brightness, white balance, saturation, HDR, clarity and structure | Ring adjusts Exposure |
+| **3-Way** | Same knobs as Exposure | Ball adjusts Master Color Balance; ring adjusts Exposure |
+| **Skin Tone** | Viewer Zoom and layer opacity | Ring adjusts Viewer Zoom |
+| **Finishing** | Vignette, sharpening, noise reduction, grain and layer opacity | Ring adjusts Exposure |
+
+Tk’s three trackballs and rings adjust Capture One’s Shadows, Midtones and Highlights in Color Balance. The Mf softkeys include Previous Photo, Next Photo, Zoom Fit, Compare and Redo. Bt also offers Curve Pick, Luma Pick, Luma Range, Crop and Keystone.
+
+To sample skin, open **Skin Tone** from Bt, press **Pick Skin**, then click the area you want in Capture One’s Viewer. A label marked with an asterisk is unavailable in the current Capture One context. [Capture One control map](nudge-capture-one-controls.png) · [Capture One settings](SETTINGS.md#capture-one) · [Setup](SETUP.md#stock-capture-one)

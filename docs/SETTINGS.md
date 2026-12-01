@@ -1,0 +1,96 @@
+# Customise Nudge 1.0
+
+Open **Nudge** from Start or open **Nudge.exe** from the portable folder. Right-click the blue Nudge icon near the Windows clock and choose **Settings…**. If the icon is hidden, click the arrow beside the clock first. Double-clicking the tray icon also opens Settings.
+
+[Grading](#grading) · [Edit](#edit) · [Capture One](#capture-one) · [Displays](#displays) · [Save, reset and share profiles](#save-reset-and-share-profiles)
+
+## Make your first adjustment
+
+1. Choose **Grading → Knobs → Precision** to try a gentler response for Resolve’s Color knobs. The solid line in the preview changes as soon as you adjust a setting.
+2. Click **Apply changes**, bring your Resolve Color project back to the front, then try a small turn of the Kb Contrast knob. You can leave Settings open while you test.
+3. Try **Balanced** to return that group to its default response, or keep tuning one slider at a time. Click **Apply changes** after each change you want to test on the panels.
+
+You can drag a slider or type in its number field. Scroll over the settings area if part of the page sits below the window.
+
+## Grading
+
+![Nudge Settings with Grading, Knobs, and the Precision preset selected. The chart previews the new response and Apply changes is highlighted.](settings-grading.png)
+
+Select **Knobs**, **Trackballs**, **Rings** or **Mf Offset** at the top. Each group has its own motion settings.
+
+| Setting | What changing it does |
+| --- | --- |
+| **Sensitivity** | Higher values move the host control farther for the same motion at any speed. Start here if every turn feels too strong or too weak. |
+| **Acceleration** | Higher values give fast turns more reach. Raise this if slow moves feel right and quick turns run out of range. |
+| **Rolloff** | Higher values soften the fastest movements. Raise this if quick turns overshoot. |
+| **Start dead zone** | Higher values ignore more of the first movement of a gesture. This can prevent accidental changes. Leave it low if a tiny deliberate movement should register. |
+| **Reverse direction** | Flips the selected group. On a trackball it reverses both axes. |
+
+The solid blue **Response** line shows the selected group’s proposed output from slow input on the left to fast input on the right. The dashed line is a linear reference. **Balanced** uses a linear response, **Precision** lowers sensitivity and softens quick turns, and **Fast sweep** adds acceleration with some rolloff. A preset applies to the selected group and preserves its direction.
+
+Under **Fine adjustments**, **Fine multiplier** controls how slowly adjustments move while you hold **Kb A**. The default **0.10** is one-tenth of normal movement on Color and for Kb reframing on Edit. **Gallery wipe** controls the divider speed. Resolve sets the smallest visible wipe step.
+
+### Mf Offset
+
+![The Mf Offset group on the Grading page, with separate ring and ball speeds and the RGB Offset ball switch.](settings-mf-offset.png)
+
+- **Ring speed** sets the base speed of the Master Offset ring. The default is **0.50**. You can also pick a quick value from **Offset speed** in the tray.
+- Turn on **RGB Offset ball** to adjust Offset colour with the Mf trackball. **Ball speed** controls the base speed separately and defaults to **0.15**.
+- The **Mf Offset** response curve shapes motion for both controls. For a gentler ring without changing the ball, lower **Ring speed** first. [Where Offset is available](CONTROLS.md#mf-transport-and-offset)
+
+## Edit
+
+![Nudge Settings on Edit, showing separate Mf jog and Tk navigation settings alongside Kb reframe speed.](settings-edit.png)
+
+The **Mf jog ring** steps through frames. The **Tk navigation rings** jump to cuts, timeline markers or the boundaries of a selected clip. Both groups have independent response settings.
+
+| Setting | How to tune it |
+| --- | --- |
+| **First step (counts)** | How much the ring must move for the first step. Raise it if tiny movements trigger too easily. Lower it if a deliberate nudge feels unresponsive. |
+| **Sweep step (counts)** | How far a longer turn travels. Lower it for more movement per sweep. Raise it to make long turns gentler. |
+| **Acceleration** / **Rolloff** | Raise acceleration to make quick, sustained turns cover more ground. Raise rolloff to soften the strongest part of that response. |
+| **Reverse direction** | Make clockwise movement go backward for that group. |
+| **Fast step (seconds)** | Mf only. Sets the seconds per input count while holding **Mf A** for coarse scrubbing. |
+| **Maximum queued frames** | Mf only. Caps how far pending normal jog input can seek while Resolve is busy. Lower it if a rapid turn can jump too far after a delay. |
+| **Jump spacing** | Tk only. Higher values spread repeated cut and marker jumps farther apart in a turn. |
+| **Reframe speed** | Sets how quickly Kb changes the selected clip’s zoom, position, crop, opacity and rotation. Hold **Kb A** for the fine multiplier from Grading. |
+
+To tune the Mf ring, try one small movement and one longer sweep after applying. If the small movement feels right, leave **First step** alone and tune **Sweep step** and **Acceleration** for distance. [Edit control positions and selection rules](CONTROLS.md#resolve-edit)
+
+## Capture One
+
+![Nudge Settings on Capture One with Stock Capture One selected, its own motion controls, and Apply changes ready.](settings-capture-one.png)
+
+1. Choose **Stock Capture One** under **Connection mode**. Click **Apply changes**, then choose **Exit Nudge** from the tray and reopen Nudge. Enable **Tangent device support** in Capture One’s preferences and launch Capture One normally. [Full connection steps](SETUP.md#stock-capture-one)
+2. Choose **Knobs**, **Trackballs** or **Rings** to tune Capture One independently of Resolve. The controls and presets work the same way as on [Grading](#grading).
+3. **Fine multiplier** controls Kb movement while you hold **Kb A** in a regular Capture One bank. It defaults to **0.25**. Curve and multiplier edits take effect on Apply. Restart Nudge when changing the connection mode.
+
+**Resolve only** is the default connection mode. **Spektrafilm bridge** expects a separate development adapter. For a normal Capture One installation, choose **Stock Capture One**. [Supported builds and verification](COMPATIBILITY.md#capture-one)
+
+## Displays
+
+![Nudge Settings on Displays with four-second value hold, two-minute screensaver delay, and fifteen-minute blanking delay.](settings-displays.png)
+
+| Setting | What it changes |
+| --- | --- |
+| **Value hold (seconds)** | How long supported live values replace labels after you move a control. The default is **4 seconds**. Set it to **0** for labels only. The separate Edit jog timecode stays visible after Resolve reports it. |
+| **Screensaver** | Turns the moving square on or off. This switch also controls startup playback and idle blanking. The tray’s **Screensaver** item and holding **Bt A + B** for two seconds with Resolve in front change the same switch. |
+| **Start after (minutes)** | Inactivity before the moving square starts. Default **2 minutes**. |
+| **Blank after (minutes)** | Total inactivity before the screens go dark. Default **15 minutes**. Set **0** to keep animating while idle. If you enter an earlier time than **Start after**, blanking waits until the start time. Move a control to wake the screens. |
+| **Startup animation** | With **Screensaver** on, play the square when Nudge starts or Resolve connects. Turn this off to keep the idle animation without the startup pass. |
+| **Animation speed** | Sets how fast the square travels. |
+| **Gap pause (frames)** | Changes how long the square disappears between **Mf and Tk** and **Tk and Kb**. The animation travels **Bt → Mf left → Mf right → Tk → Kb**, and the idle pass also returns the other way. |
+
+While Capture One is in front, its controls and status occupy the OLEDs. **Value hold** affects confirmed Capture One values there. The square and standby animation use Nudge’s Resolve or waiting display path.
+
+## Save, reset and share profiles
+
+| Button | What happens |
+| --- | --- |
+| **Apply changes** | Applies and saves all pending edits, including edits made on other pages. The status shows when settings are applied or a mode change needs a restart. |
+| **Reset page** | Puts all settings on the current page back to factory defaults in the draft, including groups hidden behind tabs. Click **Apply changes** to use those defaults. Other pages keep their edits. |
+| **Export profile…** | Saves the entire current draft as a JSON file, including edits you have yet to apply. Use this to back up your setup before experimenting. |
+| **Import profile…** | Loads the file into the draft across all pages. Fields missing from the file take their defaults. Review it and click **Apply changes** to start using it. |
+| **Close** | Closes Settings and discards unapplied edits. Nudge keeps running in the tray. Choose **Exit Nudge** from the tray to stop it. |
+
+[Install and connect Nudge](SETUP.md) · [Control layouts](CONTROLS.md) · [Troubleshooting](TROUBLESHOOTING.md)

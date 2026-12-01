@@ -23,7 +23,7 @@ Edit uses Resolve Studio’s Local scripting setting. The Windows test reached a
 
 ## Settings
 
-The four Settings pages were rendered in the Windows app. An isolated UI check exercised slider drags, toggle state, presets, retaining drafts across pages, reset, apply, and profile import and export. The 1.0 control suite passes 148 isolated tests. [Settings screenshots](https://lukakauzlaric.com/nudge/#features)
+The four Settings pages were captured from the released Windows 1.0 ZIP. An isolated UI check exercised presets, keeping drafts across pages, reset, apply, and profile import and export. The 1.0 control suite passes 148 isolated tests. [Settings screenshots and walkthrough](SETTINGS.md)
 
 <a id="capture-one-development"></a>
 

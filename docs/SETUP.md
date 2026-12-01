@@ -5,8 +5,8 @@ Nudge 1.0 runs on a Windows x64 PC with a Tangent Element Bt, Mf, Tk or Kb conne
 ## Install or use a portable copy
 
 1. Install **Python 3.12 or newer** with Tcl/Tk support. Tcl/Tk is selected by default in the standard Python installer. [Python for Windows](https://www.python.org/downloads/windows/)
-2. Download **Nudge-1.0.0-win-x64-setup.exe** and run it. Setup installs Nudge for your Windows account and adds it to Start. For a portable copy, extract **Nudge-1.0.0-win-x64.zip** and open **Nudge.exe** in the extracted folder. [Nudge Windows downloads](https://github.com/nothing-complex/nudge/releases/latest)
-3. If an earlier copy is running, exit it from its tray icon before opening Nudge 1.0. Connect the panels and exit **Tangent Hub** from its tray icon. Open **Nudge** from Start or open the portable **Nudge.exe**.
+2. Download **Nudge-1.0.0-win-x64-setup.exe** and run it. Setup installs Nudge for your Windows account and adds it to Start. The installer is unsigned. For a portable copy, extract **Nudge-1.0.0-win-x64.zip** and keep the extracted files together. [Nudge Windows downloads](https://github.com/nothing-complex/nudge/releases/latest)
+3. Exit any earlier copy of Nudge. Connect the panels and quit **Tangent Hub** from its tray icon. Open **Nudge** from Start or open the portable **Nudge.exe**.
 
 Nudge runs in the Windows notification area. Check the hidden icons under the arrow near the clock if you do not see its blue icon. Right-click it for status, **Settings**, and **Exit Nudge**. The Windows builds include the feedback helper and its .NET runtime.
 
@@ -27,7 +27,9 @@ Stock support targets Capture One **16.4.6.2414** and **16.9.1.3943**. The Spekt
 
 ## Settings and exit
 
-Open **Settings** from the Nudge tray icon. Use **Apply changes** to save, **Reset page** to restore the current page’s defaults, and **Export profile** or **Import profile** to move settings between machines. Changing Capture One connection mode takes effect when Nudge restarts.
+Right-click the Nudge tray icon and choose **Settings…**. Adjust a control, click **Apply changes**, then bring your editor back to the front to test it. Edits carry across pages before you apply them. Changing the Capture One connection mode also requires a Nudge restart. [Screenshots and steps for each Settings page](SETTINGS.md)
+
+The tray also has **Screensaver**, **Mf RGB Offset**, and **Offset speed** shortcuts. Quick changes from this menu apply immediately.
 
 Choose **Exit Nudge** from the tray to release the panels. To use Tangent’s factory layout again, start Tangent Hub and reconnect or restart the editor. To uninstall an installed copy, use **Settings → Apps → Installed apps → Nudge → Uninstall**. Your preferences remain available for the next install.
 
@@ -47,13 +49,18 @@ dotnet build offset_feedback/ResolveOffsetFeedback.csproj -c Release
 | `--follow-project` | Follow the verified foreground Resolve project. The tray uses this by default. |
 | `--window-title "DaVinci Resolve Studio - My Project"` | Activate only for the exact foreground project title. Use this or `--follow-project`. |
 | `--capture-one-stock` | Select stock Capture One for this launch. |
-| `--mf-color-offset` | Enable the RGB Offset mapping on the Mf ball for this launch. |
+| `--mf-color-offset` / `--no-mf-color-offset` | Enable or disable the RGB Offset mapping on the Mf ball for this launch. |
 | `--offset-speed 0.5` | Override the Mf Offset ring speed. The accepted range is 0.01 through 4. |
 | `--stock-layout` | Use Resolve’s native display and control layout in the current diagnostic launch. |
+| `--reader PATH` | Use an alternate feedback helper when running from source. |
+| `--tray` | Add a notification-area icon to a command-line launch. |
 | `--trace` | Print diagnostic details about controls, OLED activity and verified values. |
+| `--seconds N` / `--stop-file PATH` | End a test after up to 3,600 seconds, or end it when a previously absent file appears. |
 
 ~~~powershell
 .\Run-Nudge.cmd --follow-project --trace
 ~~~
+
+For diagnostic layout overrides and the development adapter flag, see [Development](DEVELOPMENT.md#advanced-launch-options).
 
 [More troubleshooting](TROUBLESHOOTING.md) · [Build and test](DEVELOPMENT.md)

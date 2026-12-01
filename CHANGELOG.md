@@ -5,7 +5,7 @@
 - Nudge name, blue icon, Windows installer, portable launcher and tray controls.
 - Resolve Edit layout with coloured timeline and clip markers, adaptive Mf frame jog, Tk cut and marker navigation, and Kb clip reframing. The panels switch to the grading layout on Color.
 - Stock Capture One route on the two verified control inventories, with Exposure, 3-Way, Skin Tone and Finishing banks. See the live verification limits in [Compatibility](docs/COMPATIBILITY.md#capture-one).
-- Four Settings pages with adjustable motion response, jog curves and display timing, plus JSON profile import and export.
+- Four Settings pages with adjustable motion response, jog curves and display timing, plus JSON profile import and export. [Illustrated Settings walkthrough](docs/SETTINGS.md)
 - Default OLED idle cutoff at 15 minutes and adjustable value overlays, startup and idle animation timing.
 - Self-contained .NET 10 Resolve feedback helper.
 
