@@ -12,6 +12,8 @@ This branch is for Tangent Element owners testing DaVinci Resolve Studio on x86-
 
 The physical Bt, Tk and Kb, a Linux Resolve panel registration, an actual grade change and an Edit seek still need end-to-end verification. Windows 1.0 remains the stable download.
 
+**Resolve Studio 21.0.4 build 5 on the same Rocky guest.** The official Linux build installed and opened its welcome window. Nudge found the installed Resolve executable and scripting libraries. CUDA enumerated the RTX 3090, but Resolve reported `No matched GPUs found` and selected no compute device. Its OpenGL renderer was Mesa llvmpipe (software). We did not reach a test timeline. A Rocky or Nobara desktop where Resolve already opens a project is the next end-to-end test. [Microsoft’s WSL graphics notes](https://github.com/microsoft/wslg#opengl-accelerated-rendering-in-wslg)
+
 ## Get the branch
 
 [Download the experimental source ZIP](https://github.com/nothing-complex/nudge/archive/refs/heads/codex/experimental-linux.zip), extract it, and open a terminal in the folder containing `nudge_linux.py`. If you already use Git:
