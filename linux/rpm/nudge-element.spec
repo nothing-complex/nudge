@@ -17,6 +17,7 @@ Requires:       systemd-udev
 # The same Python sources run on each desktop's own interpreter. EL8's
 # default byte compiler uses the older system Python.
 %global __brp_python_bytecompile %{nil}
+%global debug_package %{nil}
 %global appdir %{_datadir}/%{name}
 
 %description
