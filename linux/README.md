@@ -8,7 +8,9 @@ This branch is for Tangent Element owners testing DaVinci Resolve Studio on x86-
 | Nobara KDE | The Wayland adapter was exercised on **Fedora 44 with KWin 6.8.3**. A real compositor reported a test window, another window and a modal dialog correctly. A complete Nobara installation with Resolve and panels still needs a tester. |
 | Other desktops | USB diagnostics work independently of the desktop. Live routing currently has adapters for X11 and KDE Plasma 6 on Wayland. |
 
-Both test environments ran on WSL 2. First native hardware confirmations are still needed for USB input, OLED output, Resolve registration, actual grade changes and Edit seeks. Windows 1.0 remains the stable download.
+**Physical Mf verified on Rocky 8.10 under WSL 2.** A USB-forwarded Tangent Element-Mf (USB revision 1.20) opened through the published Linux adapter. Its unnumbered reports had 15 input bytes and 64 output bytes. Turning the physical ring produced 86 nonzero reports in both directions. The tester saw the labels written to the two OLEDs. This check used the WSL test account with device access and did not exercise a native desktop login's USB permission rules.
+
+The physical Bt, Tk and Kb, a Linux Resolve panel registration, an actual grade change and an Edit seek still need end-to-end verification. Windows 1.0 remains the stable download.
 
 ## Get the branch
 
