@@ -19,9 +19,6 @@ RAIL, ACTIVE, ACCENT, BORDER = "#101823", "#243951", "#93BEF1", "#34465D"
 FIELD, PLOT = "#25364B", "#121E2E"
 PAGES = ("Grading", "Edit", "Capture One", "Displays")
 PAGE_CONTEXT = {"Grading": "DaVinci Resolve · Color page", "Edit": "DaVinci Resolve · Edit page"}
-CONTROLS = {
-    "Knobs": "knobs", "Trackballs": "balls", "Rings": "rings", "Mf Offset": "offset",
-}
 PRESETS = {
     "Balanced": MotionResponse(),
     "Precision": MotionResponse(sensitivity=0.55, rolloff=0.8),
@@ -41,13 +38,13 @@ def flat_settings(preferences):
 
 def settings_limits(path):
     group, _, key = path.partition(".")
-    if group in ("jog", "navigation"):
+    if group in ("jog", "navigation", "ripple_navigation"):
         return JOG_LIMITS[key]
     return MOTION_LIMITS[key] if key else NUMBER_LIMITS[group]
 
 
 class PreferencesWindow:
-    def __init__(self, preferences, submit, app_name, icon, exiting, *, pages=PAGES):
+    def __init__(self, preferences, submit, app_name, icon, exiting, *, pages=PAGES, devices=frozenset):
         self.submit = submit
         self.exiting = exiting
         self.defaults = flat_settings(Preferences())
@@ -59,6 +56,8 @@ class PreferencesWindow:
         self.page = "Grading"
         self.control = {"Grading": "Knobs", "Capture One": "Knobs"}
         self.nav = {}
+        self.detect_devices = devices
+        self.devices = frozenset()
         self.chart_job = None
         self.chart = None
 
@@ -156,7 +155,8 @@ class PreferencesWindow:
             root.bind("<Button-4>", self.wheel, add="+")
             root.bind("<Button-5>", self.wheel, add="+")
 
-        self.show_page(self.page)
+        if not self.refresh_devices():
+            self.show_page(self.page)
         self.draft_changed()
         root.after(80, self.poll)
 
@@ -339,8 +339,11 @@ class PreferencesWindow:
             link.configure(bg=background, fg=INK if selected else MUTED, highlightbackground=background)
             marker.configure(bg=ACCENT if selected else RAIL)
         self.title.configure(text=page)
-        if page in PAGE_CONTEXT:
-            self.context.configure(text=PAGE_CONTEXT[page])
+        context = PAGE_CONTEXT.get(page, "")
+        if self.ripple and page in self.control.keys() | {"Edit"}:
+            context = f"{context} · Tangent Ripple" if context else "Tangent Ripple"
+        if context:
+            self.context.configure(text=context)
             self.context.pack(anchor="w", pady=(4, 0))
         else:
             self.context.pack_forget()
@@ -352,11 +355,11 @@ class PreferencesWindow:
                 ttk.Combobox(row, state="readonly", width=22, values=tuple(CAPTURE_MODES.values()),
                              textvariable=self.variables["capture_mode"]).grid(row=0, column=1, columnspan=2, sticky="e")
             self.motion_page(app)
-            if app == "resolve":
+            if app == "resolve" and self.has_element("kb"):
                 card = self.card("Fine adjustments")
                 self.number(card, "resolve_fine", "Fine multiplier", "Hold Kb A on Color or Edit.", .05)
                 self.number(card, "wipe_speed", "Gallery wipe", "How far the divider moves for a given turn.", .05)
-            else:
+            elif app == "capture" and self.has_element("kb"):
                 card = self.card("Fine adjustments")
                 self.number(card, "capture_fine", "Fine multiplier", "Hold Kb A in regular Capture One banks.", .05)
         elif page == "Edit":
@@ -365,20 +368,57 @@ class PreferencesWindow:
             self.displays_page()
         self.scroll.yview_moveto(0)
 
+    @property
+    def ripple(self):
+        return "ripple" in self.devices
+
+    def has_element(self, name):
+        return not self.ripple or name in self.devices
+
+    def refresh_devices(self):
+        devices = self.detect_devices()
+        if devices == self.devices:
+            return False
+        self.devices = devices
+        page = self.page
+        if "Displays" in self.nav:
+            row = self.nav["Displays"][0].master
+            if devices == {"ripple"}:
+                row.pack_forget()
+                if page == "Displays":
+                    page = "Grading"
+            elif not row.winfo_manager():
+                row.pack(fill="x", padx=10, pady=3)
+        self.show_page(page)
+        return True
+
+    def motion_groups(self, app):
+        groups = {}
+        if self.has_element("kb"):
+            groups["Knobs"] = app + "_knobs"
+        wheel = app + ("_ripple_" if self.ripple else "_")
+        groups.update({"Trackballs": wheel + "balls", "Dials" if self.ripple else "Rings": wheel + "rings"})
+        if app == "resolve" and self.has_element("mf"):
+            groups["Mf Offset"] = "resolve_offset"
+        return groups
+
     def motion_page(self, app):
-        group = CONTROLS[self.control[self.page]]
-        self.motion_group = app + "_" + group
+        groups = self.motion_groups(app)
+        current = self.control[self.page]
+        if current not in groups:
+            current = "Dials" if self.ripple and current == "Rings" else (
+                "Rings" if not self.ripple and current == "Dials" else next(iter(groups)))
+            self.control[self.page] = current
+        self.motion_group = groups[current]
         selector = tk.Frame(self.body, bg=BACKGROUND)
         selector.pack(fill="x", pady=(0, 14))
         self.text(selector, "Tune", 10, MUTED, BACKGROUND, bold=True).pack(side="left", padx=(0, 12))
-        names = tuple(name for name, value in CONTROLS.items() if app == "resolve" or value != "offset")
-
         def select(name):
             if name != self.control[self.page]:
                 self.control[self.page] = name
                 self.show_page(self.page)
 
-        for name in names:
+        for name in groups:
             style = "Active.TButton" if name == self.control[self.page] else "TButton"
             ttk.Button(selector, text=name, style=style, command=lambda item=name: select(item)).pack(
                 side="left", padx=(0, 6))
@@ -405,7 +445,7 @@ class PreferencesWindow:
             button.pack(side="left", padx=(0, 6))
             self.preset_buttons[name] = button
 
-        if group == "offset":
+        if self.motion_group == "resolve_offset":
             base = self.card("Mf Master Offset")
             self.number(base, "offset_speed", "Ring speed", "Base movement for Master Offset.", .05)
             self.check(base, "mf_color_offset", "RGB Offset ball", "Use the Mf ball to adjust Offset color.")
@@ -413,15 +453,19 @@ class PreferencesWindow:
 
     def edit_page(self):
         left, right = self.columns()
-        card = self.card("Mf jog ring", left)
-        self.jog_curve(card, "jog")
-        self.number(card, "jog.fast_seconds", "Fast step (seconds)", "Per count while holding Mf A.", .01)
-        self.number(card, "jog.max_frames", "Maximum queued frames", "Caps a delayed Resolve seek.", 1)
-        navigation = self.card("Tk navigation rings", right)
-        self.jog_curve(navigation, "navigation")
-        self.number(navigation, "navigation_spacing", "Jump spacing", "Higher values jump less often.", 1)
-        framing = self.card("Kb clip adjustments", right)
-        self.number(framing, "reframe_speed", "Reframe speed", "Zoom, position, crop, opacity and rotation.", .05)
+        if self.has_element("mf"):
+            card = self.card("Mf jog ring", left)
+            self.jog_curve(card, "jog")
+            self.number(card, "jog.fast_seconds", "Fast step (seconds)", "Per count while holding Mf A.", .01)
+            self.number(card, "jog.max_frames", "Maximum queued frames", "Caps a delayed Resolve seek.", 1)
+        group = "ripple_navigation" if self.ripple else "navigation"
+        navigation = self.card("Ripple navigation dials" if self.ripple else "Tk navigation rings",
+                               right if self.has_element("mf") else left)
+        self.jog_curve(navigation, group)
+        self.number(navigation, group+"_spacing", "Jump spacing", "Higher values jump less often.", 1)
+        if self.has_element("kb"):
+            framing = self.card("Kb clip adjustments", right)
+            self.number(framing, "reframe_speed", "Reframe speed", "Zoom, position, crop, opacity and rotation.", .05)
 
     def jog_curve(self, card, group):
         self.number(card, group+".nudge_counts", "First step (counts)", "Counts for one small move.", 1)
@@ -533,16 +577,30 @@ class PreferencesWindow:
         chart.create_text(left+128, 15, text="Linear reference", anchor="w", fill=MUTED, font=font)
 
     def reset_page(self):
-        prefix, fields = {
-            "Grading": ("resolve_", ("mf_color_offset", "offset_speed", "offset_ball_speed", "wipe_speed")),
-            "Capture One": ("capture_", ()),
-            "Edit": (None, ("reframe_speed", "navigation_spacing")),
-            "Displays": (None, ("feedback_hold", "screensaver", "startup_animation", "idle_minutes",
-                                "standby_minutes", "animation_speed", "animation_gap")),
-        }[self.page]
+        fields = set()
+        groups = set()
+        if self.page in self.control:
+            app = "resolve" if self.page == "Grading" else "capture"
+            groups.update(self.motion_groups(app).values())
+            if self.has_element("kb"):
+                fields.add(app + "_fine")
+                if app == "resolve":
+                    fields.add("wipe_speed")
+            if app == "resolve" and self.has_element("mf"):
+                fields.update(("mf_color_offset", "offset_speed", "offset_ball_speed"))
+        elif self.page == "Edit":
+            navigation = "ripple_navigation" if self.ripple else "navigation"
+            groups.add(navigation)
+            fields.add(navigation + "_spacing")
+            if self.has_element("mf"):
+                groups.add("jog")
+            if self.has_element("kb"):
+                fields.add("reframe_speed")
+        else:
+            fields.update(("feedback_hold", "screensaver", "startup_animation", "idle_minutes",
+                           "standby_minutes", "animation_speed", "animation_gap"))
         for key, value in self.defaults.items():
-            if key in fields or (prefix and key.startswith(prefix)) or (
-                    self.page == "Edit" and key.startswith(("jog.", "navigation."))):
+            if key in fields or key.partition(".")[0] in groups:
                 self.set_value(key, value)
 
     def import_profile(self):
@@ -591,6 +649,7 @@ class PreferencesWindow:
         if self.exiting.is_set():
             self.close()
             return
+        self.refresh_devices()
         try:
             changes, preferences, saved = self.results.get_nowait()
         except Empty:

@@ -48,6 +48,26 @@ ELEMENT_GEOMETRY = {
     "bt": ElementGeometry(0xFA1F, 0, 14, 1),
 }
 PANELS = {geometry.pid: name for name, geometry in ELEMENT_GEOMETRY.items()}
+RIPPLE_PID = 0xFA0F
+RIPPLE_REPORT = struct.Struct("<B9bx")
+RIPPLE_INPUT_BYTES = RIPPLE_REPORT.size + 1
+USB_PANELS = {**PANELS, RIPPLE_PID: "ripple"}
+
+
+def trackball_device(devices):
+    """Prefer a physical Tk when both can use the same host control slot."""
+    devices = set(devices)
+    return "ripple" if "ripple" in devices and "tk" not in devices else "tk"
+
+
+def decode_ripple(report):
+    if len(report) != RIPPLE_INPUT_BYTES or report[0] != 0:
+        raise ValueError("Expected a 12-byte Ripple report with report ID zero")
+    buttons, *deltas = RIPPLE_REPORT.unpack_from(report, 1)
+    # Ripple puts the hollow-dot reset first in each pair. The Tk uses the
+    # filled-dot reset first. A/B and all nine axis indices already agree.
+    buttons = (buttons & 0x81) | ((buttons & 0x2a) << 1) | ((buttons & 0x54) >> 1)
+    return {"deltas": tuple(deltas), "buttons": buttons}
 
 
 class Guid(ct.Structure):
@@ -154,7 +174,7 @@ class WindowsHid:
                 match = HID_PATH.match(path)
                 if match:
                     product_id = int(match[1], 16)
-                    if product_id in PANELS:
+                    if product_id in USB_PANELS:
                         devices.append((product_id, path, self.hardware_ids(interfaces, info)))
         finally:
             self.destroy(interfaces)
@@ -256,7 +276,7 @@ class WindowsHid:
 
 def inventory(hid, devices):
     for product_id, path, hardware_ids in sorted(devices):
-        device = {"panel": PANELS[product_id], "vid": f"{VENDOR_ID:04x}", "pid": f"{product_id:04x}"}
+        device = {"panel": USB_PANELS[product_id], "vid": f"{VENDOR_ID:04x}", "pid": f"{product_id:04x}"}
         revision = re.search(r"&REV_([0-9A-F]{4})", hardware_ids)
         if revision:
             device["usb_revision"] = revision[1].lower()
@@ -301,7 +321,7 @@ def decode_mf(report):
 
 
 def capture(hid, devices, panel, seconds, max_reports, decode=False):
-    matches = [path for pid, path, _ in devices if PANELS[pid] == panel]
+    matches = [path for pid, path, _ in devices if USB_PANELS[pid] == panel]
     if len(matches) != 1:
         raise OSError(f"Expected one Element-{panel} interface; found {len(matches)}")
     handle = hid.open(matches[0], capture=True)
@@ -323,7 +343,7 @@ def capture(hid, devices, panel, seconds, max_reports, decode=False):
                       "bytes": len(report), "hex": report.hex()}
             if decode:
                 try:
-                    record.update(decode_element(panel, report))
+                    record.update(decode_ripple(report) if panel == "ripple" else decode_element(panel, report))
                 except ValueError as error:
                     record["decode_error"] = str(error)
             print(json.dumps(record), flush=True)
@@ -337,7 +357,7 @@ def main(argv=None):
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("inventory", help="List present Element interfaces and HID report sizes")
     reader = commands.add_parser("capture", help="Read input reports and print JSON lines to stdout")
-    reader.add_argument("--panel", choices=sorted(PANELS.values()), required=True)
+    reader.add_argument("--panel", choices=sorted(USB_PANELS.values()), required=True)
     reader.add_argument("--seconds", type=float, default=10)
     reader.add_argument("--max-reports", type=int, default=256)
     reader.add_argument("--decode", action="store_true", help="Include signed axes and button mask for the selected panel")

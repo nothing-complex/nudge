@@ -71,7 +71,7 @@ def identify(name):
     from element_linux_hid import LinuxPanel
     from tangent_native import open_listener
     # Reserve the same port as a live session so a running Nudge/Hub wins.
-    with open_listener(), LinuxPanel(name) as panel:
+    with open_listener(), LinuxPanel(name, ripple=False) as panel:
         rows = range(panel.geometry.displays)
         try:
             for display in rows:
@@ -101,6 +101,8 @@ def settings_owner():
 
 
 def settings():
+    from element_hid import trackball_device
+    from element_linux_hid import interfaces
     from threading import Event
     try:
         from tkinter import TclError
@@ -110,6 +112,12 @@ def settings():
     from element_settings import apply_changes, load_preferences, save_preferences, settings_path
 
     path = settings_path()
+    def devices():
+        present = {name for name, _ in interfaces()}
+        if trackball_device(present) == "tk":
+            present.discard("ripple")
+        return frozenset(present)
+
     def save(changes, complete):
         updated = apply_changes(load_preferences(path), changes)
         try:
@@ -123,7 +131,7 @@ def settings():
         with settings_owner():
             window = PreferencesWindow(load_preferences(path), save, "Nudge",
                                        Path(__file__).parent / "docs/nudge-logo.png", Event(),
-                                       pages=("Grading", "Edit", "Displays"))
+                                       pages=("Grading", "Edit", "Displays"), devices=devices)
             window.root.mainloop()
     except TclError as error:
         raise OSError(f"Cannot open the Settings window: {error}") from error
@@ -146,7 +154,8 @@ def main(argv=None):
     focus.add_argument("--seconds", type=int, choices=range(1, 61), metavar="1-60", default=15)
     run = sub.add_parser("run", help="Connect the panels to foreground Resolve Studio")
     run.add_argument("--trace", action="store_true", help="Print panel activity to this terminal")
-    run.add_argument("--ripple", action="store_true", help="Use the Tangent Ripple in place of Element-Tk")
+    run.add_argument("--ripple", action=argparse.BooleanOptionalAction, default=None,
+                     help="Choose Ripple or Tk explicitly. The default detects both and gives Tk priority.")
     run.add_argument("--mf-color-offset", action=argparse.BooleanOptionalAction, default=None)
     run.set_defaults(stock_layout=False, offset_speed=None, seconds=None, stop_file=None, window_title=None,
                      follow_project=True)

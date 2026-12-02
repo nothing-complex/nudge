@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.1.0-ripple-preview.1
+
+- Detect Tangent Ripple on Windows and Linux and use it in the Element Tk slot. A connected Element Tk takes priority. Nudge switches when the trackball hardware changes.
+- Add independent Ripple trackball, dial and Edit navigation response settings. Settings and the Windows tray adjust to the connected hardware.
+- Include the Linux Ripple USB access rule in the RPM. Replayed physical captures and simulated both USB adapters and Resolve routing. Live Ripple use in Resolve is pending.
+
 ## v1.0.0
 
 - Nudge name, blue icon, Windows installer, portable launcher and tray controls.

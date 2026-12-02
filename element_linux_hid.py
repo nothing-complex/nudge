@@ -10,16 +10,16 @@ import struct
 import time
 
 from element_display import ElementPanel
-from element_hid import ELEMENT_GEOMETRY, INPUT_BYTES, OUTPUT_BYTES, PANELS, VENDOR_ID, decode_element
+from element_hid import (
+    ELEMENT_GEOMETRY, INPUT_BYTES, OUTPUT_BYTES, RIPPLE_INPUT_BYTES, RIPPLE_PID, USB_PANELS, VENDOR_ID,
+    decode_element, decode_ripple, trackball_device,
+)
 
 SYS_HIDRAW = Path("/sys/class/hidraw")
 # Linux x86_64 <linux/hidraw.h>: _IOR('H', 3, struct hidraw_devinfo).
 HIDIOCGRAWINFO = 0x80084803
 HIDIOCGRDESCSIZE = 0x80044801
 HIDIOCGRDESC = 0x90044802
-RIPPLE_PID = 0xFA0F
-RIPPLE_REPORT = struct.Struct("<B9bx")
-USB_PANELS = {**PANELS, RIPPLE_PID: "ripple"}
 
 
 def interfaces(root=SYS_HIDRAW, dev=Path("/dev")):
@@ -75,7 +75,7 @@ def open_panel(name, *, writable):
     ripple = name == "ripple"
     label = "Tangent Ripple" if ripple else f"Element-{name}"
     pid = RIPPLE_PID if ripple else ELEMENT_GEOMETRY[name].pid
-    expected_input = RIPPLE_REPORT.size if ripple else INPUT_BYTES - 1
+    expected_input = (RIPPLE_INPUT_BYTES if ripple else INPUT_BYTES) - 1
     devices = [path for panel, path in interfaces() if name == panel]
     if len(devices) != 1:
         raise OSError(f"Expected one {label} interface, found {len(devices)}")
@@ -132,30 +132,27 @@ class LinuxHid:
 
 def read_panel_input(fd, name, deadline):
     ripple = name == "ripple"
-    size = RIPPLE_REPORT.size + 1 if ripple else INPUT_BYTES
+    size = RIPPLE_INPUT_BYTES if ripple else INPUT_BYTES
     report = LinuxHid.read_report(fd, size, deadline)
     if report is None:
         return None
-    if not ripple:
-        return decode_element(name, report)
-    buttons, *deltas = RIPPLE_REPORT.unpack_from(report, 1)
-    # Ripple puts the hollow-dot reset first in each pair. The Tk uses the
-    # filled-dot reset first. A/B and all nine axis indices already agree.
-    buttons = (buttons & 0x81) | ((buttons & 0x2a) << 1) | ((buttons & 0x54) >> 1)
-    return {"deltas": tuple(deltas), "buttons": buttons}
+    return decode_ripple(report) if ripple else decode_element(name, report)
 
 
 class LinuxPanel(ElementPanel):
-    def __init__(self, name, *, ripple=False):
-        super().__init__(name, hid=LinuxHid())
+    def __init__(self, name, *, ripple=None):
+        super().__init__(name, hid=LinuxHid(), auto_ripple=ripple is None)
         self.device = "ripple" if ripple and name == "tk" else name
 
     def __enter__(self):
         if self.handle is not None:
             raise OSError("Element panel is already open")
+        if self.auto_ripple:
+            self.device = self.available_trackball()
         self.handle = open_panel(self.device, writable=self.device != "ripple")
         self.last_rows.clear()
         self.next_write = 0.0
+        self.next_device_check = 0.0
         return self
 
     def close(self):
@@ -163,19 +160,8 @@ class LinuxPanel(ElementPanel):
             self.hid.close(self.handle)
             self.handle = None
 
-    def read_input(self, timeout=0.1):
-        if self.device != "ripple":
-            return super().read_input(timeout)
-        if self.handle is None:
-            raise OSError("Open Tangent Ripple before reading input")
-        if not 0 < timeout <= 1:
-            raise ValueError("Ripple read timeout must be greater than zero and at most one second")
-        return read_panel_input(self.handle, self.device, time.monotonic() + timeout)
-
-    def _write_report(self, display, row, report):
-        if self.device == "ripple":
-            return False
-        return super()._write_report(display, row, report)
+    def available_trackball(self):
+        return trackball_device(name for name, _ in interfaces())
 
     def check_display_owner(self):
         # Reconfirm our advisory lock on the same open device. The bridge separately

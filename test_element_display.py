@@ -191,3 +191,34 @@ class HidTransferTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+class RippleSessionTests(unittest.TestCase):
+    def test_windows_detects_ripple_read_only_and_hands_off_to_tk(self):
+        from types import SimpleNamespace
+        from element_display import ElementPanel
+        from element_hid import RIPPLE_PID
+
+        hid = Mock()
+        ripple = (RIPPLE_PID, "ripple-path", "")
+        tk = (ELEMENT_GEOMETRY["tk"].pid, "tk-path", "")
+        hid.devices.return_value = [ripple]
+        hid.capabilities.return_value = SimpleNamespace(input_bytes=12, output_bytes=65)
+        hid.read_report.return_value = b"\0\x04" + bytes(10)
+        with (patch("element_display.sys.platform", "win32"),
+              patch("element_display.tangent_hub_running", return_value=False),
+              patch("element_display.claim_panel_display") as claim):
+            with ElementPanel("tk", hid=hid, auto_ripple=True) as panel:
+                self.assertEqual(panel.device, "ripple")
+                self.assertEqual(panel.read_input()["buttons"], 2)
+                self.assertFalse(panel.write_row(0, 0, bytes(32)))
+                hid.open.assert_called_once_with("ripple-path", capture=True)
+                hid.open_display.assert_not_called()
+                hid.write_report.assert_not_called()
+                hid.devices.return_value = [tk, ripple]
+                panel.next_device_check = 0
+                with self.assertRaisesRegex(OSError, "Switching"):
+                    panel.read_input()
+            claim.return_value.assert_called_once()
+            hid.capabilities.return_value.input_bytes = 16
+            with ElementPanel("tk", hid=hid, auto_ripple=True) as panel:
+                self.assertEqual(panel.device, "tk")
+                hid.open_display.assert_called_once_with("tk-path")

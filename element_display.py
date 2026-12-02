@@ -9,7 +9,8 @@ import sys
 import time
 
 from element_hid import (
-    ELEMENT_GEOMETRY, INPUT_BYTES, INVALID_HANDLE, OUTPUT_BYTES, PANELS, WindowsHid, bind, decode_element,
+    ELEMENT_GEOMETRY, INPUT_BYTES, INVALID_HANDLE, OUTPUT_BYTES, PANELS, RIPPLE_INPUT_BYTES, USB_PANELS,
+    WindowsHid, bind, decode_element, decode_ripple, trackball_device,
 )
 
 
@@ -100,15 +101,16 @@ def mf_line_report(display, row, text):
     return element_line_report("mf", display, row, text)
 
 
-def element_paths(hid, names):
+def element_paths(hid, names, devices=None):
     matches = {name: [] for name in names}
-    for pid, path, _ in hid.devices():
-        name = PANELS.get(pid)
+    for pid, path, _ in hid.devices() if devices is None else devices:
+        name = USB_PANELS.get(pid)
         if name in matches:
             matches[name].append(path)
     for name, paths in matches.items():
         if len(paths) != 1:
-            raise OSError(f"Expected one Element-{name.capitalize()} HID interface; found {len(paths)}")
+            label = "Tangent Ripple" if name == "ripple" else f"Element-{name.capitalize()}"
+            raise OSError(f"Expected one {label} HID interface; found {len(paths)}")
     return {name: paths[0] for name, paths in matches.items()}
 
 
@@ -118,7 +120,7 @@ class ElementPanel:
     The caller manages one reader and one writer per panel and stops both before closing.
     """
 
-    def __init__(self, name, hid=None, path=None):
+    def __init__(self, name, hid=None, path=None, *, auto_ripple=False):
         self.name = name
         self.geometry = ELEMENT_GEOMETRY[name]
         self.hid = hid
@@ -127,6 +129,9 @@ class ElementPanel:
         self.release_display = None
         self.last_rows = {}
         self.next_write = 0.0
+        self.auto_ripple = auto_ripple and name == "tk"
+        self.device = name
+        self.next_device_check = 0.0
 
     def __enter__(self):
         name = f"Element-{self.name.capitalize()}"
@@ -141,11 +146,17 @@ class ElementPanel:
         try:
             if self.hid is None:
                 self.hid = WindowsHid()
-            path = self.path if self.path is not None else element_paths(self.hid, (self.name,))[self.name]
-            handle = self.hid.open_display(path)
+            devices = self.hid.devices() if self.auto_ripple else None
+            if devices is not None:
+                self.device = trackball_device(USB_PANELS[pid] for pid, _, _ in devices)
+            path = self.path if self.path is not None else element_paths(self.hid, (self.device,), devices)[self.device]
+            ripple = self.device == "ripple"
+            handle = self.hid.open(path, capture=True) if ripple else self.hid.open_display(path)
             caps = self.hid.capabilities(handle)
-            if (caps.input_bytes, caps.output_bytes) != (INPUT_BYTES, OUTPUT_BYTES):
-                raise OSError(f"Unexpected {name} HID report size")
+            size = RIPPLE_INPUT_BYTES if ripple else INPUT_BYTES
+            if (caps.input_bytes, caps.output_bytes) != (size, OUTPUT_BYTES):
+                label = "Tangent Ripple" if ripple else name
+                raise OSError(f"Unexpected {label} HID report size")
             if tangent_hub_running():
                 raise OSError(f"Tangent Hub started while the {name} writer was opening")
         except BaseException:
@@ -157,6 +168,7 @@ class ElementPanel:
         self.release_display = release_display
         self.last_rows.clear()
         self.next_write = 0.0
+        self.next_device_check = 0.0
         return self
 
     def __exit__(self, exc_type, exc_value, traceback):
@@ -178,6 +190,8 @@ class ElementPanel:
         return self._write_report(display, row, element_row_report(self.name, display, row, payload))
 
     def _write_report(self, display, row, report):
+        if self.device == "ripple":
+            return False
         if self.handle is None:
             raise OSError(f"Open Element-{self.name.capitalize()} before writing a line")
         key = (display, row)
@@ -201,8 +215,25 @@ class ElementPanel:
             raise OSError(f"Open Element-{self.name.capitalize()} before reading input")
         if not 0 < timeout <= 1:
             raise ValueError("Element read timeout must be greater than zero and at most one second")
-        report = self.hid.read_report(self.handle, INPUT_BYTES, time.monotonic() + timeout)
-        return None if report is None else decode_element(self.name, report)
+        if self.device == "ripple":
+            self.check_trackball_device()
+        size = RIPPLE_INPUT_BYTES if self.device == "ripple" else INPUT_BYTES
+        report = self.hid.read_report(self.handle, size, time.monotonic() + timeout)
+        if report is None:
+            return None
+        return decode_ripple(report) if self.device == "ripple" else decode_element(self.name, report)
+
+    def available_trackball(self):
+        if tangent_hub_running():
+            raise OSError("Close Tangent Hub before using the Ripple")
+        return trackball_device(USB_PANELS[pid] for pid, _, _ in self.hid.devices())
+
+    def check_trackball_device(self):
+        now = time.monotonic()
+        if self.auto_ripple and now >= self.next_device_check:
+            self.next_device_check = now + 1.0
+            if self.available_trackball() != "ripple":
+                raise OSError("Switching the Ripple connection to Element-Tk")
 
 
 class MfDisplay(ElementPanel):

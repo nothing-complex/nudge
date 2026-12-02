@@ -72,3 +72,17 @@ class ElementSettingsTests(unittest.TestCase):
         self.assertEqual(slower.turn(43, 1.05), 1)
         self.assertEqual(fast.turn(43, 1.05), 1)
         self.assertLess(slower.turn(190, 1.2), fast.turn(190, 1.2))
+class RipplePreferencesTests(unittest.TestCase):
+    def test_ripple_uses_independent_grading_and_navigation_curves(self):
+        from element_settings import apply_changes, read_settings, trackball_preferences
+
+        original = read_settings({"resolve_balls": {"sensitivity": 2}})
+        self.assertEqual(original.resolve_ripple_balls.sensitivity, 1)
+        original = apply_changes(original, {"resolve_ripple_balls.sensitivity": 1.5,
+                                           "ripple_navigation.nudge_counts": 45})
+        self.assertIs(trackball_preferences(original, {"tk"}), original)
+        projected = trackball_preferences(original, {"ripple", "kb"})
+        self.assertEqual(projected.resolve_balls.sensitivity, 1.5)
+        self.assertEqual(projected.navigation.nudge_counts, 45)
+        self.assertEqual(original.resolve_balls.sensitivity, 2)
+        self.assertEqual(original.navigation.nudge_counts, 29)

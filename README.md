@@ -4,7 +4,7 @@
 
 *Your tangent panels, but better.*
 
-**Linux experimental download.** Install the RPM for Rocky Linux 8.10 X11 or try it on Nobara KDE Plasma 6 Wayland. [Download the Linux RPM](https://github.com/nothing-complex/nudge/releases/download/v1.0.0-linux-experimental.1/nudge-element-1.0.0-0.1.experimental.x86_64.rpm) · [Installation guide](linux/INSTALL.md) · [Test results](linux/README.md)
+**Ripple preview for Windows and Linux.** Nudge detects a connected Ripple and uses the Tk grading and navigation layout. If both are connected, the Element Tk takes priority. Ripple has separate motion settings. [Preview downloads for Windows and Linux](https://github.com/nothing-complex/nudge/releases/tag/v1.1.0-ripple-preview.1) · [Windows setup](docs/SETUP.md#tangent-ripple-preview) · [Linux setup](linux/INSTALL.md)
 
 Nudge gives the Tangent Element Bt, Mf, Tk and Kb a custom layout on Windows. The panels connect over USB, and their displays show control names and confirmed values where the host provides them.
 

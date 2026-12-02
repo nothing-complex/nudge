@@ -46,6 +46,40 @@ class LinuxTests(unittest.TestCase):
             with settings_owner():
                 pass
 
+    @unittest.skipUnless(os.environ.get("NUDGE_TEST_VIRTUAL_X11") == "1", "needs private X display with Tk")
+    def test_settings_follow_ripple_and_keep_element_values_independent(self):
+        from threading import Event
+        from element_preferences_window import PreferencesWindow
+        from element_settings import Preferences
+
+        devices = {"tk", "mf", "bt", "kb"}
+        window = PreferencesWindow(Preferences(), None, "Nudge", Path("docs/nudge-logo.png"),
+                                   Event(), devices=lambda: frozenset(devices))
+        try:
+            window.set_value("resolve_balls.sensitivity", 2)
+            self.assertIn("Mf Offset", window.motion_groups("resolve"))
+            devices.clear()
+            devices.add("ripple")
+            self.assertTrue(window.refresh_devices())
+            self.assertEqual(list(window.motion_groups("resolve")), ["Trackballs", "Dials"])
+            self.assertEqual(window.motion_group, "resolve_ripple_balls")
+            self.assertFalse(window.nav["Displays"][0].master.winfo_manager())
+            window.set_value("resolve_ripple_balls.sensitivity", 1.5)
+            window.reset_page()
+            self.assertEqual(window.parse("resolve_balls.sensitivity"), 2)
+            self.assertEqual(window.parse("resolve_ripple_balls.sensitivity"), 1)
+            devices.update(("mf", "kb"))
+            self.assertTrue(window.refresh_devices())
+            self.assertIn("Mf Offset", window.motion_groups("resolve"))
+            self.assertIn("Knobs", window.motion_groups("resolve"))
+            self.assertTrue(window.nav["Displays"][0].master.winfo_manager())
+            devices.remove("ripple")
+            devices.add("tk")
+            self.assertTrue(window.refresh_devices())
+            self.assertIn("Rings", window.motion_groups("resolve"))
+        finally:
+            window.close()
+
     def test_inventory_matches_supported_usb_models_only(self):
         from element_linux_hid import interfaces
         with tempfile.TemporaryDirectory() as temp:
@@ -113,6 +147,21 @@ class LinuxTests(unittest.TestCase):
                     panel.read_input()
         self.assertEqual(LinuxPanel("tk").device, "tk")
         self.assertEqual(LinuxPanel("kb", ripple=True).device, "kb")
+
+    def test_linux_selects_native_tk_when_it_arrives(self):
+        from element_linux_hid import LinuxPanel
+        present = [("ripple", Path("/dev/hidraw7"))]
+        left, right = socket.socketpair(type=socket.SOCK_SEQPACKET)
+        with (left, right, patch("element_linux_hid.interfaces", return_value=present),
+              patch("element_linux_hid.open_panel", side_effect=lambda *a, **k: os.dup(left.fileno())) as opened):
+            with LinuxPanel("tk") as panel:
+                opened.assert_called_with("ripple", writable=False)
+                present.insert(0, ("tk", Path("/dev/hidraw8")))
+                with self.assertRaisesRegex(OSError, "Switching"):
+                    panel.read_input()
+            with LinuxPanel("tk") as panel:
+                self.assertEqual(panel.device, "tk")
+                opened.assert_called_with("tk", writable=True)
 
     def test_session_type_never_uses_xwayland_as_desktop_focus(self):
         from element_linux_focus import desktop_backend

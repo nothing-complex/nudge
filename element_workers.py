@@ -2,6 +2,7 @@
 
 from collections import OrderedDict
 from dataclasses import dataclass, field
+from functools import partial
 from queue import Empty, Full, Queue
 from threading import Condition, Event, Thread
 import time
@@ -18,7 +19,8 @@ class ModuleSession:
 
 
 class PanelWorkers:
-    def __init__(self, panel_names=tuple(ELEMENT_GEOMETRY), *, open_panel=ElementPanel, retry_interval=1.0, log=None):
+    def __init__(self, panel_names=tuple(ELEMENT_GEOMETRY), *,
+                 open_panel=partial(ElementPanel, auto_ripple=True), retry_interval=1.0, log=None):
         self.panel_names = tuple(panel_names)
         self.open_panel = open_panel
         self.retry_interval = retry_interval
@@ -53,6 +55,10 @@ class PanelWorkers:
         with self.condition:
             return {name: session.started_at for name, session in self.connected.items()}
 
+    def devices(self):
+        with self.condition:
+            return frozenset(getattr(session.panel, "device", name) for name, session in self.connected.items())
+
     def report_is_current(self, timestamp, name, sessions):
         with self.condition:
             session = self.connected.get(name)
@@ -83,7 +89,8 @@ class PanelWorkers:
             self.pending[name].update(self.latest[name])
             self.connected[name] = session
         if self.log:
-            self.log(f"Element-{name.capitalize()} connected")
+            label = "Tangent Ripple" if getattr(panel, "device", name) == "ripple" else f"Element-{name.capitalize()}"
+            self.log(f"{label} connected")
         try:
             writer.start()
             self.read(session)

@@ -18,7 +18,7 @@ from element_edit import JOG_LIFETIME, JUMP_LIFETIME, REFRAME_LIFETIME, EditSess
 from element_focus import ResolveProjectWindow
 from element_idle import STARTUP_FRAME_INTERVAL, PanelScreens
 from element_layout import DEFAULT_OFFSET_SPEED, ElementLayout, plain
-from element_settings import APP_NAME, apply_changes, load_preferences, save_preferences, settings_path
+from element_settings import APP_NAME, apply_changes, load_preferences, save_preferences, settings_path, trackball_preferences
 from element_workers import PanelWorkers
 from mf_offset import foreground_title, log, parse_speed
 from tangent_native import NativeTangent, open_listener
@@ -81,6 +81,11 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
             current = current_sessions.get(name)
             if previous == current:
                 continue
+            if name == "tk":
+                layout.motion_controls.clear()
+                layout.clear_readouts()
+                if edit is not None:
+                    edit.clear_navigation()
             if previous is not None:
                 screens.buttons.pop(name, None)
                 layout.module_connection_changed(name, False, now)
@@ -99,6 +104,11 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
             if tray:
                 tray.status = "Resolve connected"
         ready = host.ready
+        if update_preferences:
+            preferences = update_preferences(now)
+            layout.apply_preferences(preferences)
+            if edit is not None:
+                edit.apply_preferences(preferences)
         captures = capture_one is not None and capture_one.update(now, module_sessions)
         if captures:
             active = False
@@ -118,11 +128,6 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
                 active_project = project
                 readback_title = project.title
                 log(f"Following Resolve project: {readback_title}")
-        if update_preferences:
-            preferences = update_preferences(now)
-            layout.apply_preferences(preferences)
-            if edit is not None:
-                edit.apply_preferences(preferences)
         if edit is not None:
             result = edit.update(readback_title if active else None, now)
             page = edit.page
@@ -277,6 +282,9 @@ def run_bridge(args, reader, start_tray=None, *, workers_factory=PanelWorkers, l
         if capture_one is not None:
             capture_one.apply_preferences(preferences, time.monotonic())
         preferences_unsaved = False
+        applied_preferences = None
+        active_devices = None
+        routed_preferences = preferences
 
         def apply_preferences(changes, now):
             nonlocal preferences, preferences_unsaved
@@ -286,8 +294,6 @@ def run_bridge(args, reader, start_tray=None, *, workers_factory=PanelWorkers, l
             screens.apply_preferences(updated, now)
             if updated.screensaver != preferences.screensaver:
                 screens.set_enabled(updated.screensaver, now)
-            if capture_one is not None:
-                capture_one.apply_preferences(updated, now)
             preferences = updated
             try:
                 save_preferences(path, preferences)
@@ -307,6 +313,7 @@ def run_bridge(args, reader, start_tray=None, *, workers_factory=PanelWorkers, l
             return message
 
         def update_preferences(now):
+            nonlocal applied_preferences, active_devices, routed_preferences
             if tray:
                 while True:
                     try:
@@ -319,7 +326,15 @@ def run_bridge(args, reader, start_tray=None, *, workers_factory=PanelWorkers, l
                         completed(preferences, saved)
                     else:
                         apply_preferences({name: value}, now)
-            return preferences
+            devices = workers.devices()
+            if devices != active_devices or preferences != applied_preferences:
+                active_devices, applied_preferences = devices, preferences
+                routed_preferences = trackball_preferences(preferences, devices)
+                if tray:
+                    tray.devices = devices
+                if capture_one is not None:
+                    capture_one.apply_preferences(routed_preferences, now)
+            return routed_preferences
 
         screens.waiting(time.monotonic(), play_intro=True)
         log("LISTEN 127.0.0.1:64246. Waiting for Resolve or Capture One." if stock_hub

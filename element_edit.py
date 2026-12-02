@@ -490,9 +490,13 @@ class EditSession:
         if (self.nav_response, self.navigation_spacing) != (preferences.navigation, preferences.navigation_spacing):
             self.nav_response = preferences.navigation
             self.navigation_spacing = preferences.navigation_spacing
-            self.navigation_gestures.clear()
-            if self.motion and self.motion.destination is not None:
-                self.motion = None
+            self.clear_navigation()
+
+    def clear_navigation(self):
+        self.navigation_gestures.clear()
+        self.filter_steps.clear()
+        if self.motion and self.motion.destination is not None:
+            self.motion = None
 
     @property
     def page(self):

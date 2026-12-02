@@ -1,8 +1,10 @@
-# Customise Nudge 1.0
+# Customise Nudge
 
 Open **Nudge** from Start or open **Nudge.exe** from the portable folder. Right-click the blue Nudge icon near the Windows clock and choose **Settings…**. If the icon is hidden, click the arrow beside the clock first. Double-clicking the tray icon also opens Settings.
 
 [Grading](#grading) · [Edit](#edit) · [Capture One](#capture-one) · [Displays](#displays) · [Save, reset and share profiles](#save-reset-and-share-profiles)
+
+In the 1.1 preview, Settings follows the active hardware. With Ripple on its own, **Grading** offers **Trackballs** and **Dials** and **Edit** offers navigation settings. Ripple has no screen, so **Displays** is hidden until an Element module connects. Ripple and Element Tk keep separate response settings. The screenshots below show the Element layout from 1.0.
 
 ## Make your first adjustment
 

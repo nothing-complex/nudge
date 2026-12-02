@@ -1,6 +1,6 @@
 Name:           nudge-element
-Version:        1.0.0
-Release:        0.2.experimental
+Version:        1.1.0
+Release:        0.1.experimental
 Summary:        Experimental Tangent Element controls for DaVinci Resolve Studio
 License:        GPL-3.0-or-later AND LGPL-2.1-or-later AND MIT
 URL:            https://github.com/nothing-complex/nudge
@@ -22,7 +22,8 @@ Requires:       systemd-udev
 
 %description
 Nudge connects Tangent Element panels to the Color and Edit pages in
-DaVinci Resolve Studio, with an opt-in Tangent Ripple preview. The Linux build targets Rocky Linux X11 and
+DaVinci Resolve Studio, with automatic detection for the Tangent Ripple preview.
+The Linux build targets Rocky Linux X11 and
 Nobara KDE Plasma 6 Wayland on x86-64. Start with nudge-element doctor.
 
 %prep

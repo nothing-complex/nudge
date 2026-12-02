@@ -1,22 +1,22 @@
 # Install Nudge for Linux
 
-Nudge lets your Tangent Element **Bt, Mf, Tk and Kb** control the **Color** and **Edit** pages in DaVinci Resolve Studio. This is the first experimental Linux installer for 64-bit Intel and AMD PCs. Start on a computer where Resolve Studio already opens a project. Use **Rocky Linux 8.10 with an X11 desktop**, or **Nobara KDE with a Plasma 6 Wayland desktop**.
+Nudge lets Tangent Element panels and the Ripple control the **Color** and **Edit** pages in DaVinci Resolve Studio. This is an experimental installer for 64-bit Intel and AMD PCs. Start on a computer where Resolve Studio already opens a project. Use an **X11 desktop** or a **KDE Plasma 6 Wayland desktop**.
 
-**What has been tested?** The RPM installed in Rocky 8.10 and Nobara 44 test environments. On Rocky under WSL, the physical Mf ring reported turns in both directions and both screens displayed labels. A native Rocky or Nobara desktop controlling a grade or timeline still needs verification. [Detailed test results](https://github.com/nothing-complex/nudge/blob/v1.0.0-linux-experimental.1/linux/README.md)
+**What has been tested?** The first Linux RPM installed in Rocky 8.10 and Nobara 44 test environments. On Rocky under WSL, the physical Mf ring reported turns in both directions and both screens displayed labels. A native Rocky or Nobara desktop controlling a grade or timeline still needs verification. [Detailed test results](https://github.com/nothing-complex/nudge/blob/v1.1.0-ripple-preview.1/linux/README.md)
 
 ## 1. Install the RPM
 
-[Download the Linux installer (.x86_64.rpm)](https://github.com/nothing-complex/nudge/releases/download/v1.0.0-linux-experimental.1/nudge-element-1.0.0-0.1.experimental.x86_64.rpm) and save it in **Downloads**. The file ending in `.src.rpm` is for people rebuilding the installer.
+[Download the Linux installer (.x86_64.rpm)](https://github.com/nothing-complex/nudge/releases/download/v1.1.0-ripple-preview.1/nudge-element-1.1.0-0.1.experimental.x86_64.rpm) and save it in **Downloads**. The file ending in `.src.rpm` is for people rebuilding the installer.
 
 Open **Terminal** from your applications menu. If you saved the installer in Downloads, paste this line and press Enter.
 
 ```sh
-sudo dnf install ~/Downloads/nudge-element-1.0.0-0.1.experimental.x86_64.rpm
+sudo dnf install ~/Downloads/nudge-element-1.1.0-0.1.experimental.x86_64.rpm
 ```
 
-Enter your usual administrator password if asked. Review the package list and confirm the installation. Your computer may download Python and its windowing tools. The RPM includes Nudge, its desktop libraries, two menu entries and a USB permission rule for the four Element models. Resolve Studio is a separate installation.
+Enter your usual administrator password if asked. Review the package list and confirm the installation. Your computer may download Python and its windowing tools. The RPM includes Nudge, its desktop libraries, two menu entries and a USB permission rule for Ripple and the four Element models. Resolve Studio is a separate installation.
 
-The experimental RPM is unsigned. The [release page](https://github.com/nothing-complex/nudge/releases/tag/v1.0.0-linux-experimental.1) includes SHA-256 checksums for anyone who wants to verify the download.
+The experimental RPM is unsigned. The [release page](https://github.com/nothing-complex/nudge/releases/tag/v1.1.0-ripple-preview.1) includes SHA-256 checksums for anyone who wants to verify the download.
 
 ## 2. Check your panels
 
@@ -35,12 +35,12 @@ The Linux build covers Resolve Color and Edit. Numeric Color readouts from the W
 
 ## Try the Tangent Ripple preview
 
-The second experimental RPM adds Ripple as an alternative to the Element Tk. The Ripple can be the only panel connected. The preview has been exercised with recorded Ripple reports and a simulated Resolve connection. Live grading, navigation and desktop USB permissions still need a tester.
+Nudge automatically uses Ripple in the Tk slot. A connected Element Tk takes priority. Ripple can be the only panel connected. The preview has been exercised with recorded Ripple reports and a simulated Resolve connection. Live grading, navigation and desktop USB permissions still need a tester.
 
-1. Save `nudge-element-1.0.0-0.2.experimental.x86_64.rpm` to **Downloads**. Close Nudge and install the new RPM with `sudo dnf install ~/Downloads/nudge-element-1.0.0-0.2.experimental.x86_64.rpm`. This upgrades the first experimental package if installed.
-2. Reconnect the Ripple and run `nudge-element doctor` in your usual terminal. The **Tangent Ripple** line should say **read allowed** and **11/64 bytes**. If access is still denied, run `sudo udevadm control --reload-rules`, reconnect the Ripple and check again.
-3. Run `nudge-element monitor ripple` as your usual user. Turn each dial and try the resets. Terminal output should show signed movement and button presses. The check stops after ten seconds.
-4. With Resolve Studio set to **Tangent Devices Element** and local scripting as above, start Nudge with `nudge-element run --ripple`. Open a disposable project in Resolve. On **Color**, check Lift, Gamma and Gain and try both resets for each wheel. On **Edit**, the three dials navigate cuts, markers and clip edges. Try switching away from Resolve to check that control pauses. Press **Ctrl+C** in the Nudge terminal to stop.
+1. Reconnect the Ripple after installation and run `nudge-element doctor` in your usual terminal. Look for **Tangent Ripple**, **read allowed** and **11/64 bytes**.
+2. With Resolve Studio set to **Tangent Devices Element** and local scripting as above, open **Nudge for Resolve (Experimental)** or run `nudge-element run`. The terminal reports when Ripple connects.
+3. Open a disposable project. On **Color**, check Lift, Gamma and Gain and try both resets for each wheel. On **Edit**, the three dials navigate cuts, markers and clip edges. Switch away from Resolve to confirm that control pauses.
+4. Open **Nudge Settings** while Nudge is stopped. **Grading** shows **Trackballs** and **Dials**, and **Edit** has an independent navigation curve for Ripple. See **If something doesn’t respond** below if run or device access fails.
 
 Ripple uses the Tk control layout, and status is shown in the terminal. The Ripple itself has no display. [Color and Edit control descriptions](https://github.com/nothing-complex/nudge/blob/main/docs/CONTROLS.md)
 

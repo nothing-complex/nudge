@@ -1,6 +1,6 @@
 """Preferences for the standalone Element bridge."""
 
-from dataclasses import asdict, dataclass, fields
+from dataclasses import asdict, dataclass, fields, replace
 import json
 import os
 import sys
@@ -44,16 +44,22 @@ class Preferences:
     resolve_knobs: MotionResponse = MotionResponse()
     resolve_balls: MotionResponse = MotionResponse()
     resolve_rings: MotionResponse = MotionResponse()
+    resolve_ripple_balls: MotionResponse = MotionResponse()
+    resolve_ripple_rings: MotionResponse = MotionResponse()
     resolve_offset: MotionResponse = MotionResponse()
     jog: JogResponse = JogResponse()
     navigation: JogResponse = JogResponse()
     navigation_spacing: int = 8
+    ripple_navigation: JogResponse = JogResponse()
+    ripple_navigation_spacing: int = 8
     reframe_speed: float = 1.0
     capture_mode: str = "off"
     capture_fine: float = 0.25
     capture_knobs: MotionResponse = MotionResponse()
     capture_balls: MotionResponse = MotionResponse()
     capture_rings: MotionResponse = MotionResponse()
+    capture_ripple_balls: MotionResponse = MotionResponse()
+    capture_ripple_rings: MotionResponse = MotionResponse()
     feedback_hold: float = 4.0
     startup_animation: bool = True
     idle_minutes: float = 2.0
@@ -65,6 +71,7 @@ class Preferences:
 NUMBER_LIMITS = {
     "offset_speed": (0.01, 4), "offset_ball_speed": (0.01, 1),
     "resolve_fine": (0.05, 1), "wipe_speed": (0.25, 4), "navigation_spacing": (1, 24),
+    "ripple_navigation_spacing": (1, 24),
     "reframe_speed": (0.1, 4), "capture_fine": (0.05, 1), "feedback_hold": (0, 12),
     "idle_minutes": (0.5, 12), "standby_minutes": (0, 60),
     "animation_speed": (0.5, 2), "animation_gap": (0, 10),
@@ -74,6 +81,15 @@ JOG_LIMITS = {
     "nudge_counts": (5, 90), "sweep_counts": (3, 40), "acceleration": (0, 2),
     "rolloff": (0, 3), "fast_seconds": (0.02, 0.75), "max_frames": (8, 96),
 }
+
+
+def trackball_preferences(preferences, devices):
+    if "ripple" not in devices:
+        return preferences
+    return replace(preferences, resolve_balls=preferences.resolve_ripple_balls,
+                   resolve_rings=preferences.resolve_ripple_rings,
+                   capture_balls=preferences.capture_ripple_balls, capture_rings=preferences.capture_ripple_rings,
+                   navigation=preferences.ripple_navigation, navigation_spacing=preferences.ripple_navigation_spacing)
 
 
 def read_settings(data, defaults=None):

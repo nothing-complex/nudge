@@ -17,6 +17,12 @@ Nudge runs in the Windows notification area. Check the hidden icons under the ar
 3. On **Color**, open **Primaries → Color Wheels** or **Color Bars**. Turn the top-left Kb knob to check Contrast and its OLED value. Use Kb **A** and **B** for the two Primary banks.
 4. To use the **Edit** layout, enable Resolve Studio’s **Preferences → System → General → External Scripting Using → Local**. Nudge switches when you bring the Edit or Color page to the front. [Control positions](CONTROLS.md)
 
+## Tangent Ripple preview
+
+Install **Nudge-1.1.0-win-x64-setup.exe** or extract the 1.1.0 portable ZIP. Connect Ripple before or after opening Nudge. In Resolve, use **Tangent Devices Element**. **Tangent Ripple connected** appears in Nudge’s tray menu when Ripple is active. The Element Tk takes priority when connected.
+
+On **Color**, the three trackballs and dials follow the Tk Lift, Gamma and Gain layout, including both resets. On **Edit**, the dials navigate cuts, markers and clip edges. Ripple can be the only panel connected. The preview has been exercised with recorded USB reports and simulated adapters. A live Ripple test in Resolve is pending. [Preview downloads](https://github.com/nothing-complex/nudge/releases/tag/v1.1.0-ripple-preview.1)
+
 ## Stock Capture One
 
 1. In Capture One, enable **Edit → Preferences → General → Tangent Integration → Enable Tangent device support**. Restart Capture One if you changed the preference.

@@ -58,6 +58,7 @@ class Tray:
         self.preferences = preferences
         self.stock = stock
         self.status = "Waiting for Resolve"
+        self.devices = frozenset()
         self.commands = SimpleQueue()
         self.exiting = Event()
         self.started = Event()
@@ -185,20 +186,26 @@ class Tray:
         choice = 0
         try:
             self.append(menu, MF_GRAYED, 0, self.status)
+            devices = self.devices
+            if "ripple" in devices:
+                self.append(menu, MF_GRAYED, 0, "Tangent Ripple connected")
             self.append(menu, MF_SEPARATOR, 0, None)
             if not self.stock:
                 settings = self.preferences()
                 self.append(menu, 0, SETTINGS, "Settings…")
                 self.append(menu, MF_SEPARATOR, 0, None)
-                self.append(menu, MF_CHECKED if settings.screensaver else 0, SCREENSAVER, "Screensaver")
-                self.append(menu, MF_CHECKED if settings.mf_color_offset else 0, MF_OFFSET, "Mf RGB Offset")
-                speeds = self.create_menu()
-                if speeds:
-                    for key, speed in SPEEDS.items():
-                        self.append(speeds, MF_CHECKED if settings.offset_speed == speed else 0, key, f"{speed:g}×")
-                    if not self.append(menu, MF_POPUP, speeds, f"Offset speed ({settings.offset_speed:g}×)"):
-                        self.destroy_menu(speeds)
-                self.append(menu, MF_SEPARATOR, 0, None)
+                if devices != {"ripple"}:
+                    self.append(menu, MF_CHECKED if settings.screensaver else 0, SCREENSAVER, "Screensaver")
+                if "ripple" not in devices or "mf" in devices:
+                    self.append(menu, MF_CHECKED if settings.mf_color_offset else 0, MF_OFFSET, "Mf RGB Offset")
+                    speeds = self.create_menu()
+                    if speeds:
+                        for key, speed in SPEEDS.items():
+                            self.append(speeds, MF_CHECKED if settings.offset_speed == speed else 0, key, f"{speed:g}×")
+                        if not self.append(menu, MF_POPUP, speeds, f"Offset speed ({settings.offset_speed:g}×)"):
+                            self.destroy_menu(speeds)
+                if devices != {"ripple"}:
+                    self.append(menu, MF_SEPARATOR, 0, None)
             self.append(menu, 0, EXIT, f"Exit {APP_NAME}")
             position = wt.POINT()
             if self.cursor(ct.byref(position)):
@@ -226,7 +233,7 @@ class Tray:
             from element_preferences_window import PreferencesWindow
             self.settings_window = PreferencesWindow(
                 self.preferences(), lambda changes, completed: self.commands.put(("preferences", (changes, completed))),
-                APP_NAME, ICON_PATH, self.exiting,
+                APP_NAME, ICON_PATH, self.exiting, devices=lambda: self.devices,
             )
             self.settings_window.root.mainloop()
         except Exception as error:
