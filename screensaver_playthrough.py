@@ -1,4 +1,4 @@
-"""Compare three horizontal animations on the four Element modules."""
+"""Play the geometric and ASCII screensavers on the Element set."""
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor
@@ -11,6 +11,7 @@ from tangent_native import PANELS
 
 
 FRAME_SECONDS = 0.14
+ASCII_FRAME_SECONDS = 0.30
 ROW = 2
 WIDTH = 32
 BLANK = b" " * WIDTH
@@ -67,12 +68,66 @@ PATTERNS = {
 }
 
 
+ASCII_SCENES = {
+    "Kite": (
+        ("        /\\", "- -    <  >", "   -.   \\/"),
+        ("        /\\", " --    <  >", "  -.    \\/"),
+    ),
+    "Night train": (
+        (" ____    _|_  .", "[____]--[___]__>", " o--o    o---o"),
+        (" ____    _|_ . ", "[____]--[___]__>", " o--o    o---o"),
+    ),
+    "Moon and tide": (
+        ("  .     _    * ", " *     (_)     ", " ~~ ~~~ ~ ~~ ~~"),
+        ("  *     _    . ", " .     (_)     ", " ~ ~~ ~~~ ~~ ~ "),
+    ),
+}
+
+
 def render(marks, surfaces=DISPLAY_ROUTE):
     rows = {surface: bytearray(BLANK) for surface in surfaces}
     for surface, column, glyphs in marks:
         part = glyphs[:WIDTH - column]
         rows[surface][column:column + len(part)] = part
     return {(*surface, ROW): bytes(payload) for surface, payload in rows.items()}
+
+
+def ascii_frames(cels, *, reverse=False):
+    screens = {}
+    offset = 0
+    previous = None
+    for surface in DISPLAY_ROUTE:
+        if previous is not None:
+            gap = 7 if (previous, surface) in WIDE_GAPS else (1 if previous[0] == surface[0] else 3)
+            offset += gap
+        screens[surface] = offset
+        offset += WIDTH
+        previous = surface
+    width = max(len(line) for cel in cels for line in cel)
+    positions = range(1 - width, offset, 6)
+    if reverse:
+        positions = reversed(positions)
+    for frame, x in enumerate(positions):
+        desired = {}
+        for surface, start in screens.items():
+            left = max(x, start)
+            for row, text in enumerate(cels[frame % len(cels)], 1):
+                right = min(x + len(text), start + WIDTH)
+                payload = BLANK
+                if left < right:
+                    fragment = text[left - x:right - x].encode("ascii")
+                    payload = (b" " * (left - start) + fragment).ljust(WIDTH)
+                desired[(*surface, row)] = payload
+        yield desired
+
+
+def sequences(ascii_art):
+    if ascii_art:
+        for name, cels in ASCII_SCENES.items():
+            yield name, ascii_frames(cels, reverse=name == "Moon and tide"), ASCII_FRAME_SECONDS
+    else:
+        for name, pattern in PATTERNS.items():
+            yield name, map(render, pattern(DISPLAY_ROUTE)), FRAME_SECONDS
 
 
 def write_rows(panel, rows):
@@ -92,46 +147,51 @@ def output(workers, panels, desired, previous):
     previous.update(desired)
 
 
-def play():
+def play(ascii_art=False):
     names = tuple(dict.fromkeys(name for name, _ in DISPLAY_ROUTE))
     blank = {(name, display, row): BLANK for name, display in DISPLAY_ROUTE
              for row in range(PANELS[name].rows)}
     with ElementDevices(names) as panels, ThreadPoolExecutor(max_workers=len(names)) as writers:
         shown = {}
         output(writers, panels, blank, shown)
-        for name, pattern in PATTERNS.items():
+        for name, frames, interval in sequences(ascii_art):
             print(f"Playing {name}…", flush=True)
-            for marks in pattern(DISPLAY_ROUTE):
+            for frame in frames:
                 started = time.monotonic()
-                output(writers, panels, render(marks), shown)
-                time.sleep(max(0, FRAME_SECONDS - (time.monotonic() - started)))
+                output(writers, panels, frame, shown)
+                time.sleep(max(0, interval - (time.monotonic() - started)))
             output(writers, panels, blank, shown)
             time.sleep(0.8)
     print("Playthrough complete. Reopen regular Nudge for the usual labels.")
 
 
-def simulate():
-    for name, pattern in PATTERNS.items():
-        frames = [render(marks) for marks in pattern(DISPLAY_ROUTE)]
-        assert all(len(frame) == len(DISPLAY_ROUTE) and all(len(row) == WIDTH for row in frame.values())
-                   for frame in frames)
+def simulate(ascii_art=False):
+    allowed = set(range(32, 127))
+    if not ascii_art:
+        allowed.update(SQUARE)
+    for name, frames, interval in sequences(ascii_art):
+        frames = list(frames)
+        assert all(len(frame) == len(DISPLAY_ROUTE) * (3 if ascii_art else 1)
+                   and all(len(row) == WIDTH for row in frame.values()) for frame in frames)
+        assert all(set(row) <= allowed for frame in frames for row in frame.values())
         lit_surfaces = {key[:2] for frame in frames for key, row in frame.items() if row != BLANK}
         assert lit_surfaces == set(DISPLAY_ROUTE)
-        print(f"{name}: {len(frames)} frames, about {len(frames) * FRAME_SECONDS:.1f} seconds")
+        print(f"{name}: {len(frames)} frames, about {len(frames) * interval:.1f} seconds")
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--live", action="store_true", help="Play on the connected Element modules")
+    parser.add_argument("--ascii", action="store_true", dest="ascii_art", help="Play the three ASCII scenes")
     args = parser.parse_args(argv)
     if not args.live:
-        simulate()
+        simulate(args.ascii_art)
         return 0
     if sys.platform != "win32":
         parser.error("The physical playthrough uses Windows HID")
     try:
         if input("Type START to play all three patterns, or press Enter to leave: ").strip().upper() == "START":
-            play()
+            play(args.ascii_art)
         return 0
     except KeyboardInterrupt:
         print("\nPlaythrough stopped. Reopen regular Nudge to restore your usual labels.")

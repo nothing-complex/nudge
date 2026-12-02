@@ -55,7 +55,11 @@ if /i "%~2"=="--partial" (
 exit /b %errorlevel%
 
 :screensaver_playthrough
-%nudge_python% -B -u "%nudge_root%screensaver_playthrough.py" --live
+if /i "%~2"=="--ascii" (
+    %nudge_python% -B -u "%nudge_root%screensaver_playthrough.py" --live --ascii
+) else (
+    %nudge_python% -B -u "%nudge_root%screensaver_playthrough.py" --live
+)
 exit /b %errorlevel%
 
 :tray

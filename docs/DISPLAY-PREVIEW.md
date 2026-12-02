@@ -40,3 +40,13 @@ Exit regular Nudge and Tangent Hub, then choose **7** and type **START**. The th
 - **Shutters** opens a dark slit in a bright strip on each screen before passing it on.
 
 The test uses the standard 75 ms write pause. Watch whether the handoffs feel natural, especially between the two Mf screens and across the larger gaps. These are standalone test patterns. The usual idle and startup animation is still the travelling square.
+
+## ASCII art playthrough
+
+Choose **8** and type **START** to play these three scenes. They use three rows of ordinary text characters with a 300 ms frame target. The test pauses as needed for both Mf screens to finish each frame.
+
+- **Kite** sails right with short gusts behind it.
+- **Night train** crosses the desk with a flicker of smoke.
+- **Moon and tide** drifts back left as the water and stars shift.
+
+The scenes can straddle two screens. The gaps hide the part of the drawing that would be between the physical displays. The run takes about half a minute.
