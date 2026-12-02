@@ -41,9 +41,13 @@ Exit regular Nudge and Tangent Hub, then choose **7** and type **START**. The th
 
 The test uses the standard 75 ms write pause. Watch whether the handoffs feel natural, especially between the two Mf screens and across the larger gaps. These are standalone test patterns. The usual idle and startup animation is still the travelling square.
 
+## Slow snail
+
+Choose **8** and type **START**. The snail stretches its body, advances its shell, then catches up with its tail. Each step changes at most one row across the entire set, with 400 ms between steps. It leaves each screen one row at a time and takes longer to cross the bigger gaps. The crawl takes about 35 seconds.
+
 ## ASCII art playthrough
 
-Choose **8** and type **START** to play these three scenes. They use three rows of ordinary text characters with a 300 ms frame target. The test pauses as needed for both Mf screens to finish each frame.
+Choose **9** and type **START** to play these three scenes. They use three rows of ordinary text characters with a 300 ms frame target. The test pauses as needed for both Mf screens to finish each frame.
 
 - **Kite** sails right with short gusts behind it.
 - **Night train** crosses the desk with a flicker of smoke.

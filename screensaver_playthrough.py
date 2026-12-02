@@ -12,6 +12,7 @@ from tangent_native import PANELS
 
 FRAME_SECONDS = 0.14
 ASCII_FRAME_SECONDS = 0.30
+SNAIL_FRAME_SECONDS = 0.40
 ROW = 2
 WIDTH = 32
 BLANK = b" " * WIDTH
@@ -121,8 +122,39 @@ def ascii_frames(cels, *, reverse=False):
         yield desired
 
 
-def sequences(ascii_art):
-    if ascii_art:
+def snail_frames():
+    """Stretch, advance the shell, then tuck the tail in on separate writes."""
+    frame = {(*surface, row): BLANK for surface in DISPLAY_ROUTE for row in (1, 2)}
+    shell = b"(@)"
+    tail = b"___/___\\"
+    head = b"__(o>"
+    stride = 4
+
+    def update(surface, row, column, art):
+        frame[(*surface, row)] = (b" " * column + art).ljust(WIDTH)
+        return frame.copy()
+
+    previous = None
+    for surface in DISPLAY_ROUTE:
+        if previous is not None:
+            gap_frames = 2 if (previous, surface) in WIDE_GAPS else 1
+            for _ in range(gap_frames):
+                yield frame.copy()
+        yield update(surface, 2, 0, tail + head)
+        yield update(surface, 1, 4, shell)
+        for column in range(stride, WIDTH - len(tail + head) + 1, stride):
+            yield update(surface, 2, column - stride, tail + b"_" * stride + head)
+            yield update(surface, 1, column + 4, shell)
+            yield update(surface, 2, column, tail + head)
+        yield update(surface, 1, 0, b"")
+        yield update(surface, 2, 0, b"")
+        previous = surface
+
+
+def sequences(mode="geometric"):
+    if mode == "snail":
+        yield "Slow snail", snail_frames(), SNAIL_FRAME_SECONDS
+    elif mode == "ascii":
         for name, cels in ASCII_SCENES.items():
             yield name, ascii_frames(cels, reverse=name == "Moon and tide"), ASCII_FRAME_SECONDS
     else:
@@ -147,14 +179,14 @@ def output(workers, panels, desired, previous):
     previous.update(desired)
 
 
-def play(ascii_art=False):
+def play(mode="geometric"):
     names = tuple(dict.fromkeys(name for name, _ in DISPLAY_ROUTE))
     blank = {(name, display, row): BLANK for name, display in DISPLAY_ROUTE
              for row in range(PANELS[name].rows)}
     with ElementDevices(names) as panels, ThreadPoolExecutor(max_workers=len(names)) as writers:
         shown = {}
         output(writers, panels, blank, shown)
-        for name, frames, interval in sequences(ascii_art):
+        for name, frames, interval in sequences(mode):
             print(f"Playing {name}…", flush=True)
             for frame in frames:
                 started = time.monotonic()
@@ -165,33 +197,44 @@ def play(ascii_art=False):
     print("Playthrough complete. Reopen regular Nudge for the usual labels.")
 
 
-def simulate(ascii_art=False):
+def simulate(mode="geometric"):
     allowed = set(range(32, 127))
-    if not ascii_art:
+    if mode == "geometric":
         allowed.update(SQUARE)
-    for name, frames, interval in sequences(ascii_art):
+    rows_per_screen = {"geometric": 1, "ascii": 3, "snail": 2}[mode]
+    for name, frames, interval in sequences(mode):
         frames = list(frames)
-        assert all(len(frame) == len(DISPLAY_ROUTE) * (3 if ascii_art else 1)
+        assert all(len(frame) == len(DISPLAY_ROUTE) * rows_per_screen
                    and all(len(row) == WIDTH for row in frame.values()) for frame in frames)
         assert all(set(row) <= allowed for frame in frames for row in frame.values())
         lit_surfaces = {key[:2] for frame in frames for key, row in frame.items() if row != BLANK}
         assert lit_surfaces == set(DISPLAY_ROUTE)
+        if mode == "snail":
+            previous = dict.fromkeys(frames[0], BLANK)
+            for frame in frames:
+                assert sum(payload != previous[key] for key, payload in frame.items()) <= 1
+                previous = frame
+            assert all(payload == BLANK for payload in previous.values())
         print(f"{name}: {len(frames)} frames, about {len(frames) * interval:.1f} seconds")
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--live", action="store_true", help="Play on the connected Element modules")
-    parser.add_argument("--ascii", action="store_true", dest="ascii_art", help="Play the three ASCII scenes")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--ascii", action="store_const", const="ascii", dest="mode", help="Play the three ASCII scenes")
+    modes.add_argument("--snail", action="store_const", const="snail", dest="mode", help="Play the slow, single-row crawl")
+    parser.set_defaults(mode="geometric")
     args = parser.parse_args(argv)
     if not args.live:
-        simulate(args.ascii_art)
+        simulate(args.mode)
         return 0
     if sys.platform != "win32":
         parser.error("The physical playthrough uses Windows HID")
     try:
-        if input("Type START to play all three patterns, or press Enter to leave: ").strip().upper() == "START":
-            play(args.ascii_art)
+        subject = "the slow snail" if args.mode == "snail" else "all three patterns"
+        if input(f"Type START to play {subject}, or press Enter to leave: ").strip().upper() == "START":
+            play(args.mode)
         return 0
     except KeyboardInterrupt:
         print("\nPlaythrough stopped. Reopen regular Nudge to restore your usual labels.")
