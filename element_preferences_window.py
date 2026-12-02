@@ -8,6 +8,7 @@ import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
 from element_motion import response_gain
+from element_assignments import DEFAULT, OFF, PANELS, groups
 from element_settings import (
     CAPTURE_MODES, JOG_LIMITS, MOTION_LIMITS, NUMBER_LIMITS, MotionResponse, Preferences,
     apply_changes, read_settings, save_preferences,
@@ -17,7 +18,7 @@ from element_settings import (
 BACKGROUND, PAPER, INK, MUTED = "#141D29", "#1B2837", "#EFF4FB", "#A8B8CB"
 RAIL, ACTIVE, ACCENT, BORDER = "#101823", "#243951", "#93BEF1", "#34465D"
 FIELD, PLOT = "#25364B", "#121E2E"
-PAGES = ("Grading", "Edit", "Capture One", "Displays")
+PAGES = ("Grading", "Edit", "Assignments", "Capture One", "Displays")
 PAGE_CONTEXT = {"Grading": "DaVinci Resolve · Color page", "Edit": "DaVinci Resolve · Edit page"}
 PRESETS = {
     "Balanced": MotionResponse(),
@@ -29,7 +30,7 @@ PRESETS = {
 def flat_settings(preferences):
     result = {}
     for group, value in asdict(preferences).items():
-        if isinstance(value, dict):
+        if isinstance(value, dict) and group != "assignments":
             result.update({f"{group}.{key}": setting for key, setting in value.items()})
         else:
             result[group] = value
@@ -49,6 +50,8 @@ class PreferencesWindow:
         self.exiting = exiting
         self.defaults = flat_settings(Preferences())
         self.baseline = flat_settings(preferences)
+        self.assignments = preferences.assignments.copy()
+        self.assignment_choice = None
         self.results = SimpleQueue()
         self.pending = False
         self.needs_save = False
@@ -78,7 +81,7 @@ class PreferencesWindow:
         self.variables = {
             key: (tk.BooleanVar(root, value) if type(value) is bool
                   else tk.StringVar(root, CAPTURE_MODES[value] if key == "capture_mode" else str(value)))
-            for key, value in self.baseline.items()
+            for key, value in self.baseline.items() if key != "assignments"
         }
         for variable in self.variables.values():
             variable.trace_add("write", self.draft_changed)
@@ -130,7 +133,8 @@ class PreferencesWindow:
         self.apply_button = ttk.Button(footer, text="Apply changes", command=self.apply, style="Primary.TButton")
         self.apply_button.pack(side="right", padx=(8, 0))
         ttk.Button(footer, text="Close", command=self.close).pack(side="right", padx=(8, 0))
-        ttk.Button(footer, text="Reset page", command=self.reset_page).pack(side="right")
+        self.reset_button = ttk.Button(footer, text="Reset page", command=self.reset_page)
+        self.reset_button.pack(side="right")
 
         surface = tk.Frame(content, bg=BACKGROUND)
         surface.pack(fill="both", expand=True, padx=(24, 12))
@@ -340,6 +344,7 @@ class PreferencesWindow:
             link.configure(bg=background, fg=INK if selected else MUTED, highlightbackground=background)
             marker.configure(bg=ACCENT if selected else RAIL)
         self.title.configure(text=page)
+        self.reset_button.configure(text="Reset to defaults" if page == "Assignments" else "Reset page")
         context = PAGE_CONTEXT.get(page, "")
         if self.ripple and page in self.control.keys() | {"Edit"}:
             context = f"{context} · Tangent Ripple" if context else "Tangent Ripple"
@@ -368,6 +373,8 @@ class PreferencesWindow:
                 self.number(card, "capture_fine", "Fine multiplier", "Hold Kb A in regular Capture One banks.", .05)
         elif page == "Edit":
             self.edit_page()
+        elif page == "Assignments":
+            self.assignment_page()
         else:
             self.displays_page()
         self.scroll.yview_moveto(0)
@@ -378,6 +385,78 @@ class PreferencesWindow:
 
     def has_element(self, name):
         return not self.ripple or name in self.devices
+
+    def assignment_page(self):
+        choices = groups()
+        pages = ["Color", "Edit"]
+        if "Capture One" in self.nav:
+            pages.append("Capture One")
+        if self.assignment_choice is None:
+            panel = next((name for name in ("ripple", "kb", "tk", "mf", "bt") if name in self.devices), "bt")
+            self.assignment_choice = "Color", panel, ""
+        page, panel, group = self.assignment_choice
+        banks = [title for context, hardware, title in choices if (context, hardware) == (page, panel)]
+        if group not in banks:
+            group = banks[0]
+        self.assignment_choice = page, panel, group
+        select = self.card()
+        self.text(select, "Choose what each button or dial does.", 11, INK, PAPER, bold=True).pack(anchor="w")
+        self.text(select, "Assignments follow the active page and bank. Default uses the original layout.",
+                  10, MUTED, PAPER, wrap=540).pack(anchor="w", pady=(3, 10))
+        selectors = tk.Frame(select, bg=PAPER)
+        selectors.pack(fill="x")
+        display_panels = {shown: value for value, shown in PANELS.items()}
+        for column, (name, value, options) in enumerate((
+                ("Page", page, pages), ("Panel", PANELS[panel], tuple(display_panels)), ("Bank", group, banks))):
+            selectors.columnconfigure(column, weight=1)
+            self.text(selectors, name, 9, MUTED, PAPER).grid(row=0, column=column, sticky="w", padx=(0, 7))
+            entry = ttk.Combobox(selectors, values=options, state="readonly", width=13)
+            entry.set(value)
+            entry.grid(row=1, column=column, sticky="ew", padx=(0, 7), pady=(4, 0))
+
+            def choose(_, field=column, widget=entry):
+                updated = list(self.assignment_choice)
+                updated[field] = display_panels[widget.get()] if field == 1 else widget.get()
+                self.assignment_choice = tuple(updated)
+                self.show_page("Assignments")
+
+            entry.bind("<<ComboboxSelected>>", choose)
+        self.assignment_rows(choices[self.assignment_choice])
+
+    def assignment_rows(self, group):
+        card = self.card(group.title)
+        status = "Connected" if group.panel in self.devices else "Available to configure before connecting"
+        self.text(card, status, 9, MUTED, PAPER).pack(anchor="w", pady=(0, 7))
+        actions = sorted(group.actions.items(), key=lambda entry: entry[1].casefold())
+        labels = (("Disabled", OFF), *((title, action) for action, title in actions))
+        for index, name in group.slots.items():
+            default = f"Default · {group.name(group.defaults.get(index, DEFAULT) or DEFAULT)}"
+            options = {default: DEFAULT, **dict(labels)}
+            row = self.row(card, name, "")
+            entry = ttk.Combobox(row, state="readonly", width=26, values=tuple(options))
+            current = group.selected(self.assignments, index)
+            entry.set(next(label for label, action in options.items() if action == current))
+            entry.grid(row=0, column=1, sticky="e")
+            def choose(_, key=group.key(index), widget=entry, values=options):
+                self.set_assignment(key, values[widget.get()])
+            entry.bind("<<ComboboxSelected>>", choose)
+        ttk.Button(card, text="Reset all assignments…", command=self.reset_all_assignments).pack(
+            anchor="w", pady=(14, 0))
+
+    def set_assignment(self, key, action):
+        if action:
+            self.assignments[key] = action
+        else:
+            self.assignments.pop(key, None)
+        self.draft_changed()
+
+    def reset_all_assignments(self):
+        if self.assignments and messagebox.askyesno(
+                "Reset all assignments", "Restore the original controls for every panel and page?",
+                parent=self.root):
+            self.assignments.clear()
+            self.show_page("Assignments")
+            self.draft_changed()
 
     def refresh_devices(self):
         devices = self.detect_devices()
@@ -503,6 +582,12 @@ class PreferencesWindow:
                 self.set_value(self.motion_group + "." + key, value)
 
     def set_value(self, key, value):
+        if key == "assignments":
+            self.assignments = value.copy()
+            if self.page == "Assignments":
+                self.show_page(self.page)
+            self.draft_changed()
+            return
         self.variables[key].set(CAPTURE_MODES[value] if key == "capture_mode" else value)
 
     def parse(self, key):
@@ -523,6 +608,8 @@ class PreferencesWindow:
 
     def changes(self):
         dirty = {}
+        if self.assignments != self.baseline["assignments"]:
+            dirty["assignments"] = self.assignments.copy()
         for key in self.variables:
             try:
                 value = self.parse(key)
@@ -588,10 +675,10 @@ class PreferencesWindow:
 
     def reset_page(self):
         fields = set()
-        groups = set()
+        motion_groups = set()
         if self.page in self.control:
             app = "resolve" if self.page == "Grading" else "capture"
-            groups.update(self.motion_groups(app).values())
+            motion_groups.update(self.motion_groups(app).values())
             if app == "resolve" and self.ripple:
                 fields.add("ripple_fine")
             if self.has_element("kb"):
@@ -602,19 +689,26 @@ class PreferencesWindow:
                 fields.update(("mf_color_offset", "offset_speed", "offset_ball_speed"))
         elif self.page == "Edit":
             navigation = "ripple_navigation" if self.ripple else "navigation"
-            groups.add(navigation)
+            motion_groups.add(navigation)
             fields.add(navigation + "_spacing")
             if self.ripple or self.has_element("mf"):
-                groups.add("jog")
+                motion_groups.add("jog")
             if self.ripple:
                 fields.add("ripple_reframe_speed")
             if self.has_element("kb"):
                 fields.add("reframe_speed")
+        elif self.page == "Assignments":
+            group = groups()[self.assignment_choice]
+            for index in group.slots:
+                self.assignments.pop(group.key(index), None)
+            self.show_page(self.page)
+            self.draft_changed()
+            return
         else:
             fields.update(("feedback_hold", "screensaver", "startup_animation", "idle_minutes",
                            "standby_minutes", "animation_speed", "animation_gap"))
         for key, value in self.defaults.items():
-            if key in fields or key.partition(".")[0] in groups:
+            if key in fields or key.partition(".")[0] in motion_groups:
                 self.set_value(key, value)
 
     def import_profile(self):
@@ -675,7 +769,7 @@ class PreferencesWindow:
             try:
                 modified = self.changes()
             except ValueError:
-                modified = dict(self.variables)
+                modified = {**self.variables, "assignments": self.assignments}
             self.baseline = flat_settings(preferences)
             for key, value in self.baseline.items():
                 if key not in modified or modified[key] == changes.get(key):

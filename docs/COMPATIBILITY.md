@@ -27,7 +27,7 @@ Edit uses Resolve Studio’s Local scripting setting. The Windows test reached a
 
 ## Settings
 
-The four Settings pages were captured from the released Windows 1.0 ZIP. An isolated UI check exercised presets, keeping drafts across pages, reset, apply, and profile import and export. The 1.0 control suite passes 148 isolated tests. [Settings screenshots and walkthrough](SETTINGS.md)
+The 1.0 Settings screenshots came from the released Windows ZIP. The 1.1.1 Assignments screenshot and reset checks came from the experimental build on an isolated Linux display. Windows and Linux automated checks cover assignment routing and profile validation. Resolve and Capture One use their existing target checks for reassigned controls. [Settings screenshots and walkthrough](SETTINGS.md)
 
 <a id="capture-one-development"></a>
 

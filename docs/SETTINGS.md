@@ -2,9 +2,9 @@
 
 Open **Nudge** from Start or open **Nudge.exe** from the portable folder. Right-click the blue Nudge icon near the Windows clock and choose **Settings…**. If the icon is hidden, click the arrow beside the clock first. Double-clicking the tray icon also opens Settings.
 
-[Grading](#grading) · [Edit](#edit) · [Capture One](#capture-one) · [Displays](#displays) · [Save, reset and share profiles](#save-reset-and-share-profiles)
+[Grading](#grading) · [Edit](#edit) · [Assignments](#assignments) · [Capture One](#capture-one) · [Displays](#displays) · [Save, reset and share profiles](#save-reset-and-share-profiles)
 
-In the 1.1 preview, Settings follows the active hardware. With Ripple on its own, **Grading** shows **Trackballs**, **Dials** and the **B** fine multiplier. **Edit** shows the timeline jog, navigation dials and reframe speed. Ripple has no screen, so **Displays** is hidden until an Element module connects. Ripple and Element Tk keep separate grading and navigation curves. The screenshots below show the Element layout from 1.0. [Ripple control map](nudge-ripple-controls.png)
+In the 1.1 preview, Settings follows the active hardware. With Ripple on its own, **Grading** shows **Trackballs**, **Dials** and the **B** fine multiplier. **Edit** shows the timeline jog, navigation dials and reframe speed. Ripple has no screen, so **Displays** is hidden until an Element module connects. Ripple and Element Tk keep separate grading and navigation curves. [Ripple control map](nudge-ripple-controls.png)
 
 ## Make your first adjustment
 
@@ -58,6 +58,28 @@ The **Mf jog ring** steps through frames. The **Tk navigation rings** jump to cu
 | **Reframe speed** | Sets how quickly Kb changes the selected clip’s zoom, position, crop, opacity and rotation. Hold **Kb A** for the fine multiplier from Grading. |
 
 To tune the Mf ring, try one small movement and one longer sweep after applying. If the small movement feels right, leave **First step** alone and tune **Sweep step** and **Acceleration** for distance. [Edit control positions and selection rules](CONTROLS.md#resolve-edit)
+
+## Assignments
+
+![Nudge Settings on Assignments, with Edit, Ripple and Buttons selected. The left hollow dot is assigned to a purple timeline marker.](settings-assignments.png)
+
+**Assignments** is available in the 1.1.1 preview. On Windows, open **Settings** from the tray. On Linux, stop Nudge and open **Nudge Settings**.
+
+1. Choose **Assignments**, then select a **Page**, **Panel** and **Bank**. You can set up all five supported panel types before plugging them in.
+2. Find the button or dial by its physical position. Pick a function, **Disabled** to prevent input from that position, or **Default** to restore its original job.
+3. Click **Apply changes** and return to the editor. On Linux, close Settings and start Nudge again. The assignments follow the selected page and bank.
+
+| Page | What you can assign |
+| --- | --- |
+| **Resolve Color** | Bt Tools, Mf Shortcuts, Kb Primary A/B knobs, and the Tk/Ripple rings or dials and their reset buttons. The Mf Offset ring can also be disabled. |
+| **Resolve Edit** | Bt/Mf markers and filters, Mf jog or navigation, Tk buttons and navigation rings, and Kb reframing. Ripple has separate assignments for regular buttons and dials, A/B taps, held-A marker buttons, and held-B framing dials and resets. |
+| **Stock Capture One** | On Windows, assign native buttons and bank shortcuts, Kb adjustments per bank, Mf ring adjustments, and Tk/Ripple dials and resets. An asterisk marks a control that is unavailable on the active target. |
+
+For example, choose **Edit → Ripple → Buttons** and set the left hollow dot to **Timeline · Purple**. Hold **A** to use that button’s separate clip assignment. On Kb, turning and pushing an assigned knob adjust and reset the same value. On Tk and Ripple, the default dial reset follows its dial. You can set a different reset explicitly.
+
+**Reset to defaults** restores the selected panel bank. **Reset all assignments…** restores every panel and bank. Both create a draft that takes effect when you click **Apply changes**. Profile exports include assignments and response settings.
+
+Modifier holds and Resolve’s native tool menus still use their original controls. Choose from the functions shown for each bank. The Spektrafilm development bridge has its own layout.
 
 ## Capture One
 

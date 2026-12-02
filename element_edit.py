@@ -476,11 +476,16 @@ class EditSession:
         self.filter_steps = {}
         self.filter_result = None
         self.jog_response = JogResponse()
+        self.assignments = {}
         self.nav_response = JogResponse()
         self.navigation_spacing = 8
         self.fast_step = JOG_FAST_SECONDS_PER_TICK
 
     def apply_preferences(self, preferences):
+        if self.assignments != preferences.assignments:
+            self.assignments = preferences.assignments
+            self.clear_navigation()
+            self.clear_ripple_motion()
         if self.jog_response != preferences.jog:
             self.jog_response = preferences.jog
             self.fast_step = Decimal(str(preferences.jog.fast_seconds))

@@ -338,7 +338,7 @@ def run_bridge(args, reader, start_tray=None, *, workers_factory=PanelWorkers, l
                 if tray:
                     tray.devices = devices
                 if capture_one is not None:
-                    capture_one.apply_preferences(routed_preferences, now)
+                    capture_one.apply_preferences(routed_preferences, now, ripple="ripple" in devices)
             return routed_preferences
 
         screens.waiting(time.monotonic(), play_intro=True)

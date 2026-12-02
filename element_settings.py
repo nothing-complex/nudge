@@ -1,6 +1,6 @@
 """Preferences for the standalone Element bridge."""
 
-from dataclasses import asdict, dataclass, fields, replace
+from dataclasses import asdict, dataclass, field, fields, replace
 import json
 import os
 import sys
@@ -68,6 +68,7 @@ class Preferences:
     standby_minutes: float = 15.0
     animation_speed: float = 1.0
     animation_gap: int = 3
+    assignments: dict[str, str] = field(default_factory=dict)
 
 
 NUMBER_LIMITS = {
@@ -106,7 +107,10 @@ def read_settings(data, defaults=None):
         key = field.name
         fallback = getattr(defaults, key)
         value = data.get(key, fallback)
-        if isinstance(fallback, (MotionResponse, JogResponse)):
+        if key == "assignments":
+            from element_assignments import validate
+            result[key] = validate(value)
+        elif isinstance(fallback, (MotionResponse, JogResponse)):
             result[key] = read_settings(value, fallback)
         elif type(fallback) is bool:
             result[key] = value if type(value) is bool else fallback

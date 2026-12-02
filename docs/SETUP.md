@@ -35,6 +35,8 @@ Stock support targets Capture One **16.4.6.2414** and **16.9.1.3943**. The Spekt
 
 Right-click the Nudge tray icon and choose **Settings…**. Adjust a control, click **Apply changes**, then bring your editor back to the front to test it. Edits carry across pages before you apply them. Changing the Capture One connection mode also requires a Nudge restart. [Screenshots and steps for each Settings page](SETTINGS.md)
 
+With the 1.1.1 preview, choose **Assignments** to change button and dial functions. Select a page, panel and bank, then click **Apply changes**. To undo your changes, select **Default** on one control, **Reset to defaults** for the selected bank, or **Reset all assignments…**. [Assignment walkthrough](SETTINGS.md#assignments)
+
 The tray also has **Screensaver**, **Mf RGB Offset**, and **Offset speed** shortcuts. Quick changes from this menu apply immediately.
 
 Choose **Exit Nudge** from the tray to release the panels. To use Tangent’s factory layout again, start Tangent Hub and reconnect or restart the editor. To uninstall an installed copy, use **Settings → Apps → Installed apps → Nudge → Uninstall**. Your preferences remain available for the next install.

@@ -24,10 +24,20 @@ class LinuxTests(unittest.TestCase):
             return window
         def exercise(root):
             window, = captured
-            self.assertEqual(list(window.nav), ["Grading", "Edit", "Displays"])
+            self.assertEqual(list(window.nav), ["Grading", "Edit", "Assignments", "Displays"])
             for page in window.nav:
                 window.show_page(page)
                 root.update_idletasks()
+            window.assignment_choice = "Edit", "ripple", "Buttons"
+            window.show_page("Assignments")
+            window.set_assignment("Edit/ripple/Buttons/1", "timeline:Rose")
+            window.set_assignment("Color/bt/Tools/0", "1")
+            window.reset_page()
+            self.assertEqual(window.assignments, {"Color/bt/Tools/0": "1"})
+            with patch("element_preferences_window.messagebox.askyesno", return_value=True):
+                window.reset_all_assignments()
+            self.assertEqual(window.assignments, {})
+            window.set_assignment("Edit/ripple/Buttons/1", "timeline:Mint")
             window.show_page("Edit")
             window.set_value("jog.nudge_counts", 37)
             window.apply()
@@ -37,6 +47,8 @@ class LinuxTests(unittest.TestCase):
               patch.object(tkinter.Tk, "mainloop", exercise)):
             self.assertEqual(settings(), 0)
             self.assertEqual(load_preferences(settings_path()).jog.nudge_counts, 37)
+            self.assertEqual(load_preferences(settings_path()).assignments,
+                             {"Edit/ripple/Buttons/1": "timeline:Mint"})
 
     def test_settings_cannot_race_running_owner(self):
         from nudge_linux import settings_owner

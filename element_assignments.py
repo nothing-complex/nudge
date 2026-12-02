@@ -1,0 +1,152 @@
+"""Editable control groups, shared by routing, Settings, and profile validation."""
+
+from dataclasses import dataclass
+from functools import lru_cache
+
+
+DEFAULT = ""
+OFF = "off"
+DIALS = (2, 5, 8)
+RESET_BUTTONS = range(1, 7)
+PANELS = {"bt": "Element Bt", "mf": "Element Mf", "tk": "Element Tk",
+          "kb": "Element Kb", "ripple": "Ripple"}
+RESET_NAMES = ("Left filled dot", "Left hollow dot", "Middle filled dot",
+               "Middle hollow dot", "Right filled dot", "Right hollow dot")
+WHEEL_NAMES = ("Left", "Middle", "Right")
+WHEEL_LABELS = ("Lift", "Gamma", "Gain")
+NAVIGATION = {"jog": "Frame jog", "cuts": "Cuts", "markers": "Timeline markers", "clip": "Clip edges"}
+FILTERS = {"filter:cuts": "Cycle cut track", "filter:markers": "Cycle marker color"}
+
+
+@dataclass(frozen=True)
+class Group:
+    page: str
+    panel: str
+    title: str
+    slots: dict
+    actions: dict
+    defaults: dict
+
+    def key(self, index):
+        return f"{self.page}/{self.panel}/{self.title}/{index}"
+
+    def selected(self, profile, index):
+        return profile.get(self.key(index), DEFAULT)
+
+    def configured(self, profile, index):
+        return profile.get(self.key(index), self.defaults.get(index, OFF))
+
+    def name(self, action):
+        return self.actions.get(action, "Disabled" if action == OFF else "Unassigned")
+
+
+def slots(prefix, count=12):
+    return {i: f"{prefix} {i + 1} · row {i // 3 + 1}, column {i % 3 + 1}" for i in range(count)}
+
+
+@lru_cache(maxsize=1)
+def groups():
+    # Import the layouts after their modules are initialized.
+    from element_layout import BT_LAST_TOOL, EDIT_MARKERS, KNOBS, TOOLS
+    from element_edit_controls import MARKER_COLOR_ORDER, REFRAME_KNOBS, TK_NAVIGATION
+    from element_ripple import MARKER_COLORS, REFRAME_AXES, REFRAME_RESETS
+    from element_workflow import MF_SOFTKEYS
+    from element_capture_one_stock import BANKS, COMMANDS, PARAMETERS, CaptureOneStock
+    from element_capture_one import THREE_WAY, TK_RESETS
+
+    result = {}
+
+    def add(page, panel, title, controls, actions, defaults):
+        group = Group(page, panel, title, controls, actions, defaults)
+        result[page, panel, title] = group
+
+    def indexed(labels):
+        return {str(i): label for i, label in enumerate(labels) if label}
+
+    def indexed_bank(page, panel, title, controls, actions):
+        add(page, panel, title, controls, actions, {i: str(i) for i in controls if str(i) in actions})
+
+    indexed_bank("Color", "bt", "Tools", slots("Button"),
+                 indexed(["Last Tool" if i == BT_LAST_TOOL else tool.label for i, tool in enumerate(TOOLS)]))
+    indexed_bank("Color", "mf", "Shortcuts", slots("Button"), indexed([key.label for key in MF_SOFTKEYS]))
+    indexed_bank("Color", "kb", "Primary A", slots("Knob"), indexed([label for label, _ in KNOBS]))
+    indexed_bank("Color", "kb", "Primary B", slots("Knob"),
+                 indexed(("Highlights", "Color Boost", "Temperature", "Shadows", "Midtone Detail", "Tint")))
+    add("Color", "mf", "Offset", {2: "Ring"}, {"2": "Master Offset"}, {2: "2"})
+
+    markers = {f"{scope}:{color}": f"{'Clip' if scope == 'clip' else 'Timeline'} · {color}"
+               for scope in ("timeline", "clip") for color in MARKER_COLOR_ORDER}
+    for panel, assignments in EDIT_MARKERS.items():
+        add("Edit", panel, "Buttons", slots("Button"), {**markers, **FILTERS},
+            {i: f"{scope}:{color}" for i, (scope, color) in enumerate(assignments)})
+    add("Edit", "mf", "Ring", {2: "Ring"}, NAVIGATION, {2: "jog"})
+
+    reframe = {str(i): knob.label for i, knob in enumerate(REFRAME_KNOBS) if knob}
+    add("Edit", "kb", "Knobs", slots("Knob"), reframe, {int(i): i for i in reframe})
+    wheel_slots = dict(zip(DIALS, (f"{name} dial" for name in WHEEL_NAMES)))
+    dot_slots = dict(zip(RESET_BUTTONS, RESET_NAMES))
+    reset_names = {str(i): (f"Reset {WHEEL_LABELS[(i - 1) // 2]} "
+                           f"{'color' if i % 2 else 'level'}") for i in RESET_BUTTONS}
+    ring_actions = dict(zip(map(str, DIALS), WHEEL_LABELS))
+    for panel in ("tk", "ripple"):
+        move_name = "Rings" if panel == "tk" else "Dials"
+        motion_slots = ({i: name.replace("dial", "ring") for i, name in wheel_slots.items()}
+                        if panel == "tk" else wheel_slots)
+        indexed_bank("Color", panel, move_name, motion_slots, ring_actions)
+        indexed_bank("Color", panel, "Reset buttons", dot_slots, reset_names)
+        add("Edit", panel, move_name, motion_slots, NAVIGATION, TK_NAVIGATION)
+        if panel == "tk":
+            add("Edit", panel, "Buttons", {0: "A", **dot_slots, 7: "B"},
+                {**FILTERS, **markers}, {0: "filter:cuts", 7: "filter:markers"})
+    for scope, title in (("timeline", "Buttons"), ("clip", "Buttons · hold A")):
+        add("Edit", "ripple", title, dot_slots, {**markers, **FILTERS},
+            {i: f"{scope}:{color}" for i, color in zip(RESET_BUTTONS, MARKER_COLORS)})
+    add("Edit", "ripple", "A/B taps", {0: "Tap A", 7: "Tap B"}, {**FILTERS, **markers},
+        {0: "filter:cuts", 7: "filter:markers"})
+    add("Edit", "ripple", "Dials · hold B", wheel_slots, reframe,
+        {i: str(REFRAME_AXES[i]) for i in DIALS})
+    add("Edit", "ripple", "Resets · hold B", dot_slots,
+        {str(i): "Reset " + " / ".join(reframe[str(axis)] for axis in axes)
+         for i, axes in zip(RESET_BUTTONS, REFRAME_RESETS)},
+        {i: str(i) for i in RESET_BUTTONS})
+
+    command_labels = {key: key.replace(".", " ").title() for key in COMMANDS}
+    command_labels.update(dict((*CaptureOneStock.tool_buttons.values(), *CaptureOneStock.mf_buttons.values())))
+    add("Capture One", "bt", "Buttons", slots("Button"),
+        {**{f"bank:{bank}": f"Bank · {bank}" for bank in BANKS}, **command_labels},
+        {**{i: f"bank:{bank}" for i, bank in enumerate(BANKS)},
+         **{i: key for i, (key, _) in CaptureOneStock.tool_buttons.items()}})
+    add("Capture One", "mf", "Buttons", slots("Button"), command_labels,
+        {i: key for i, (key, _) in CaptureOneStock.mf_buttons.items()})
+    parameters = {key: CaptureOneStock.control_label(None, key) for key in PARAMETERS}
+    for bank, defaults in BANKS.items():
+        add("Capture One", "kb", bank, slots("Knob"), parameters, dict(enumerate(defaults)))
+        add("Capture One", "mf", bank + " ring", {2: "Ring"}, parameters,
+            {2: "viewer.zoom" if bank == "Skin Tone" else "exposure"})
+    for panel, title in (("tk", "Rings"), ("ripple", "Dials")):
+        add("Capture One", panel, title,
+            {i: name.replace("dial", title.lower()[:-1]) for i, name in wheel_slots.items()},
+            parameters, {i: THREE_WAY[i] for i in DIALS})
+        add("Capture One", panel, "Reset buttons", dot_slots,
+            {str(i): f"Reset {WHEEL_LABELS[(i - 1) // 2]} {'color' if i % 2 else 'dial'}"
+             for i in TK_RESETS}, {i: str(i) for i in TK_RESETS})
+    return result
+
+
+@lru_cache(maxsize=1)
+def valid_slots():
+    return {group.key(index): group.actions for group in groups().values() for index in group.slots}
+
+
+def validate(value):
+    if not isinstance(value, dict) or not value:
+        return {}
+    allowed = valid_slots()
+    return {key: action for key, action in value.items()
+            if key in allowed and isinstance(action, str) and (action == OFF or action in allowed[key])}
+
+
+def selected(profile, page, panel, title, index):
+    if not profile:
+        return DEFAULT
+    return profile.get(f"{page}/{panel}/{title}/{index}", DEFAULT)

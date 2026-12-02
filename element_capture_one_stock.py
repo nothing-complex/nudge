@@ -64,6 +64,7 @@ FEEDBACK_TIMEOUT = 0.65
 
 
 class CaptureOneStock(CaptureOneLayout):
+    customize = True
     tool_buttons = {5: ("curve.pick", "Curve Pick"), 6: ("skin.pick", "Pick Skin"),
                     7: ("curve.luma_pick", "Luma Pick"), 8: ("luma.range", "Luma Range"),
                     9: ("crop", "Crop"), 10: ("keystone", "Keystone")}

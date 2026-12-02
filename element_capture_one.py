@@ -13,6 +13,7 @@ from element_focus import CAPTURE_ONE_VERSIONS, CaptureOneForeground
 from element_hid import bind
 from element_layout import grid, line
 from element_motion import MotionControls
+from element_assignments import DIALS, OFF, groups, selected
 from element_settings import Preferences
 
 
@@ -164,6 +165,7 @@ class Snapshot:
 
 
 class CaptureOneLayout:
+    customize = False
     tool_buttons = ACTION_BUTTONS
     mf_buttons = HISTORY_BUTTONS
     skin_buttons = SKIN_BUTTONS
@@ -191,15 +193,22 @@ class CaptureOneLayout:
         self.motion_controls = MotionControls("capture")
         self.feedback_hold = READOUT_SECONDS
         self.fine_multiplier = Preferences().capture_fine
+        self.assignments = {}
+        self.wheel_panel = "tk"
 
-    def apply_preferences(self, preferences, now):
+    def apply_preferences(self, preferences, now, *, ripple=False):
+        wheel_panel = "ripple" if ripple else "tk"
+        assignments = preferences.assignments if self.customize else {}
         changed_motion = self.motion_controls.apply_preferences(preferences)
-        if changed_motion or self.fine_multiplier != preferences.capture_fine:
+        if (changed_motion or self.fine_multiplier != preferences.capture_fine
+                or self.assignments != assignments or self.wheel_panel != wheel_panel):
             self.clear(now)
         if self.feedback_hold != preferences.feedback_hold:
             self.feedback.clear()
         self.feedback_hold = preferences.feedback_hold
         self.fine_multiplier = preferences.capture_fine
+        self.assignments = assignments
+        self.wheel_panel = wheel_panel
 
     def clear(self, now):
         self.generation += 1
@@ -219,7 +228,32 @@ class CaptureOneLayout:
             film_controls = self.film_controls()
             page = min(self.film_page, (len(film_controls) - 1) // 12)
             return film_controls[page * 12:page * 12 + 12]
+        if self.has_custom("kb", self.bank):
+            defaults = tuple(self.banks[self.bank])
+            return self.remap("kb", self.bank, defaults + (None,) * (12 - len(defaults)))
         return self.banks[self.bank]
+
+    def has_custom(self, panel, group):
+        return self.assignments and any(
+            self.assignment(panel, group, index) for index in groups()["Capture One", panel, group].slots)
+
+    def assignment(self, panel, group, index):
+        return selected(self.assignments, "Capture One", panel, group, index)
+
+    def remap(self, panel, group, controls):
+        return tuple(None if action == OFF else action or original
+                     for index, original in enumerate(controls)
+                     for action in (self.assignment(panel, group, index),))
+
+    def wheel_controls(self):
+        return self.remap(self.wheel_panel, "Dials" if self.wheel_panel == "ripple" else "Rings", THREE_WAY)
+
+    def button_actions(self, panel, defaults):
+        if not self.has_custom(panel, "Buttons"):
+            return defaults
+        group = groups()["Capture One", panel, "Buttons"]
+        return {index: (action, group.name(action)) for index in group.slots
+                if (action := group.configured(self.assignments, index)) != OFF}
 
     def queue(self, timestamp, key, delta=0, reset=False):
         if not self.snapshot or key is None:
@@ -245,9 +279,12 @@ class CaptureOneLayout:
         self.buttons[name] = buttons
         film = self.snapshot and self.snapshot.route == "film"
         if name == "bt" and not film:
-            for index, bank in enumerate(self.banks):
+            banks = {i: ("bank:" + name, name) for i, name in enumerate(self.banks)}
+            for index, (action, _) in self.button_actions("bt", {**banks, **self.tool_buttons}).items():
+                if not action.startswith("bank:"):
+                    continue
                 if pressed & (1 << index):
-                    self.bank = bank
+                    self.bank = action[5:]
                     self.clear(now)
                     return
         if not self.snapshot:
@@ -260,11 +297,12 @@ class CaptureOneLayout:
         if name == "kb":
             controls = self.knobs()
         elif name == "tk" and not film:
-            controls = THREE_WAY
+            controls = self.wheel_controls()
         elif name == "mf" and not film:
             controls = ("master.x", "master.y", "exposure") if self.bank == "3-Way" else (None, None, "exposure")
             if self.bank == "Skin Tone":
                 controls = self.skin_axes[0 if "skin.sample" in self.snapshot.actions else 1]
+            controls = self.remap("mf", self.bank + " ring", controls)
         else:
             controls = ()
         fine = name == "kb" and not film and buttons & (1 << 12)
@@ -277,22 +315,28 @@ class CaptureOneLayout:
             for index, key in enumerate(controls):
                 if pressed & (1 << index):
                     self.queue(timestamp, key, reset=True)
-        if name == "tk" and controls == THREE_WAY:
+        if name == "tk" and not film:
             for index, keys in TK_RESETS.items():
                 if pressed & (1 << index):
+                    target = self.assignment(self.wheel_panel, "Reset buttons", index)
+                    if target == OFF:
+                        continue
+                    if target:
+                        keys = TK_RESETS[int(target)]
+                    destinations = dict(zip(THREE_WAY, controls))
                     for key in keys:
-                        self.queue(timestamp, key, reset=True)
+                        self.queue(timestamp, destinations[key], reset=True)
         if name == "bt" and not film:
-            for index, (key, _) in self.tool_buttons.items():
+            for index, (key, _) in self.button_actions("bt", self.tool_buttons).items():
                 if pressed & (1 << index):
                     if key != "skin.pick" or self.bank == "Skin Tone":
                         self.queue(timestamp, key, reset=True)
         if name == "mf":
-            actions = self.mf_buttons.copy()
+            actions = self.button_actions("mf", self.mf_buttons).copy()
             if self.bank == "Skin Tone" and not film:
                 actions.update(self.skin_buttons)
             for index, (key, _) in actions.items():
-                if pressed & (1 << index):
+                if pressed & (1 << index) and (key != "skin.pick" or self.bank == "Skin Tone"):
                     self.queue(timestamp, key, reset=True)
 
     def control_label(self, key):
@@ -315,13 +359,15 @@ class CaptureOneLayout:
         heading = "Spektrafilm" if film else self.bank
         bt_labels = [None] * 12
         if not film:
-            bt_labels[:len(self.banks)] = self.banks
-            for index, (key, title) in self.tool_buttons.items():
-                bt_labels[index] = title if key in snap.actions and (key != "skin.pick" or self.bank == "Skin Tone") else title[:9] + "*"
+            banks = {i: ("bank:" + name, name) for i, name in enumerate(self.banks)}
+            for index, (key, title) in self.button_actions("bt", {**banks, **self.tool_buttons}).items():
+                available = key.startswith("bank:") or (key in snap.actions and (
+                    key != "skin.pick" or self.bank == "Skin Tone"))
+                bt_labels[index] = title.removeprefix("Bank · ") if available else title[:9] + "*"
         rows = {("bt", 0, 0): line(self.status_title + " / " + heading),
                 ("kb", 0, 0): line(heading + (" | A/B pages" if film else " | * unavailable"))}
         mf_labels = [None] * 12
-        for index, (key, title) in self.mf_buttons.items():
+        for index, (key, title) in self.button_actions("mf", self.mf_buttons).items():
             mf_labels[index] = title if key in snap.actions else title + "*"
         if self.bank == "Skin Tone" and not film and "skin.sample" in snap.actions:
             for index, (_, title) in self.skin_buttons.items():
@@ -336,7 +382,8 @@ class CaptureOneLayout:
             return rows
         rows["tk", 0, 0] = line("Lift       Gamma      Gain")
         rows["tk", 0, 1] = next(grid(("Shadows", "Midtones", "Highlights")))
-        for index, keys in enumerate((THREE_WAY[::3], THREE_WAY[1::3], THREE_WAY[2::3]), 2):
+        controls = self.wheel_controls()
+        for index, keys in enumerate((controls[::3], controls[1::3], controls[2::3]), 2):
             rows["tk", 0, index] = next(grid(tuple(face(key) for key in keys)))
         if self.bank == "3-Way":
             rows["mf", 1, 0] = line("Master / Exposure")
@@ -350,6 +397,9 @@ class CaptureOneLayout:
                 rows.update(self.reference_rows(face))
         else:
             rows["mf", 1, 0] = line("Exposure " + face("exposure"))
+        if target := self.assignment("mf", self.bank + " ring", 2):
+            rows["mf", 1, 0] = line("Ring disabled" if target == OFF else "Ring: " + self.control_label(target))
+            rows["mf", 1, 2] = line("" if target == OFF else face(target))
         return rows
 
     def reference_rows(self, face):

@@ -35,6 +35,7 @@ Nobara KDE Plasma 6 Wayland on x86-64. Start with nudge-element doctor.
 app=%{buildroot}%{appdir}
 install -d "$app"
 install -m 0644 nudge_linux.py eclipse_probe.py mf_offset.py tangent_native.py \
+    element_assignments.py element_capture_one.py element_capture_one_stock.py \
     element_display.py element_edit*.py element_focus.py element_hid.py element_idle.py \
     element_layout.py element_linux_*.py element_motion.py element_preferences_window.py \
     element_readout.py element_resolve.py element_ripple.py element_settings.py element_value_map.py \

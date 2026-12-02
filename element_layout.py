@@ -7,7 +7,8 @@ import re
 from unicodedata import normalize
 
 from tangent_native import PANELS
-from element_edit_controls import REFRAME_KNOBS, TK_NAVIGATION
+from element_assignments import DIALS, OFF, RESET_BUTTONS, groups, selected
+from element_edit_controls import REFRAME_KNOBS
 from element_readout import Readouts
 from element_motion import MotionControls
 from element_ripple import RippleControls
@@ -272,7 +273,7 @@ class ElementLayout:
         if value is not None and self.preferences.feedback_hold:
             self.reframe_message = ""
             self.reframe_values[index] = value, now + self.preferences.feedback_hold
-            self.paint("kb", 0, 1 + index // 3)
+            self.paint_reframe(index)
         self.paint("kb", 0, 0)
 
     def apply_preferences(self, preferences):
@@ -284,6 +285,17 @@ class ElementLayout:
                              for key in ("mf_color_offset", "offset_speed", "offset_ball_speed", "resolve_fine"))
         self.mf_color_offset = preferences.mf_color_offset
         self.offset_speed = preferences.offset_speed
+        if previous.assignments != preferences.assignments:
+            self.motion_controls.clear()
+            self.mf_pending.clear()
+            self.ripple_controls.clear()
+            self.clear_readouts()
+            self.reframe_values.clear()
+            self.clear_wipe()
+            self.cancel_offset_motion()
+            self.refresh_controls()
+            for row in (1, 4):
+                self.paint("tk", 0, row)
         if changed_motion or offset_changed:
             self.cancel_offset_motion()
             self.paint("mf", 1, 2)
@@ -313,7 +325,7 @@ class ElementLayout:
                 self.set_reframe_selection(None)
         if not active:
             self.motion_controls.clear()
-            for panel, index in self.paired.values():
+            for panel, index in dict.fromkeys(self.paired.values()):
                 self.host.button(panel, index, False)
             self.paired.clear()
             self.selection_interrupted = self.selection_interrupted or self.is_transitioning(now)
@@ -471,7 +483,7 @@ class ElementLayout:
                 for index, (_, until) in tuple(self.reframe_values.items()):
                     if now >= until:
                         del self.reframe_values[index]
-                        self.paint("kb", 0, 1 + index // 3)
+                        self.paint_reframe(index)
                 if self.reframe_message and now >= self.reframe_message_until:
                     self.reframe_message = ""
                     self.paint("kb", 0, 0)
@@ -714,6 +726,71 @@ class ElementLayout:
     def paint(self, panel, display, row):
         self.emit(panel, display, row, self.feedback(panel, display, row))
 
+    def paint_reframe(self, target):
+        group = self.assigned_group("Edit", "kb", "Knobs")
+        for row in {1 + i // 3 for i in group.slots
+                    if group.configured(self.preferences.assignments, i) == str(target)}:
+            self.paint("kb", 0, row)
+
+    def assignment(self, page, panel, group, index):
+        return selected(self.preferences.assignments, page, panel, group, index)
+
+    def assigned_group(self, page, panel, name):
+        return groups()[page, panel, name]
+
+    def configured(self, page, panel, name, index):
+        return self.assigned_group(page, panel, name).configured(self.preferences.assignments, index)
+
+    def wheel_name(self):
+        return "ripple" if self.ripple else "tk"
+
+    def color_knob_bank(self):
+        if self.grade:
+            return "Primary A"
+        if self.native_text("kb", 0) == "Primary Adj":
+            return "Primary B"
+        return None
+
+    def color_button_group(self, panel, index):
+        if panel == "bt" and index < len(TOOLS) and not self.tool_keys:
+            return panel, "Tools"
+        if panel == "mf" and index < len(MF_SOFTKEYS) and self.mf_bank is None:
+            return panel, "Shortcuts"
+        if panel == "tk" and index in RESET_BUTTONS:
+            return self.wheel_name(), "Reset buttons"
+        if panel == "kb" and index < len(KNOBS) and (bank := self.color_knob_bank()):
+            return panel, bank
+        if (panel, index) == ("mf", 20):
+            return panel, "Offset"
+        return None
+
+    def color_button_index(self, panel, index):
+        group = self.color_button_group(panel, index)
+        if group is None:
+            return index
+        target = self.assignment("Color", *group, 2 if (panel, index) == ("mf", 20) else index)
+        if not target and group[1] == "Reset buttons" and index % 2 == 0:
+            dial = self.assignment("Color", group[0], "Dials" if self.ripple else "Rings",
+                                   DIALS[index // 2 - 1])
+            if dial:
+                target = OFF if dial == OFF else str((int(dial) // 3 + 1) * 2)
+        return None if target == OFF else (int(target) if target and group[1] != "Offset" else index)
+
+    def assigned_labels(self, row_bytes, page, panel, name, row):
+        profile = self.preferences.assignments
+        if not profile:
+            return row_bytes
+        for column, index in enumerate(range((row - 1) * 3, row * 3)):
+            action = self.assignment(page, panel, name, index)
+            if action:
+                group = self.assigned_group(page, panel, name)
+                label = group.name(action)
+                kind, _, color = action.partition(":")
+                if kind in ("timeline", "clip"):
+                    label = ("TL " if kind == "timeline" else "Clip ") + CLIP_COLOR_LABELS.get(color, color)
+                row_bytes = with_box(row_bytes, column, "-" if action == OFF else label)
+        return row_bytes
+
     def feedback(self, panel, display, row):
         native = self.rows.get((panel, display, row), BLANK)
         if self.stock:
@@ -724,10 +801,17 @@ class ElementLayout:
                     return line("Edit - Navigate".center(ROW_BYTES))
                 if row == 1:
                     cuts = f"Cuts V{self.edit_cut_track}" if self.edit_cut_track else "Cuts All"
-                    return next(grid((cuts, self.edit_marker_color or "Markers", "Clip Ends")))
+                    default = (cuts, self.edit_marker_color or "Markers", "Clip Ends")
+                    group = self.assigned_group("Edit", "tk", "Rings")
+                    return next(grid(tuple(
+                        group.name(action) if (action := self.assignment("Edit", "tk", "Rings", i)) else label
+                        for i, label in zip(DIALS, default))))
                 if row == 3:
                     return line("Ring left: back / right: next")
                 if row == 4:
+                    if any(self.assignment("Edit", "tk", "Buttons", i) for i in self.assigned_group(
+                            "Edit", "tk", "Buttons").slots):
+                        return line("Custom buttons: see Settings")
                     return line("A Cut Track / B Marker Color")
                 return BLANK
             if self.page == "edit" and panel == "kb":
@@ -743,24 +827,29 @@ class ElementLayout:
                         title = "Select one video clip"
                     title = title[:ROW_BYTES]
                     return line((self.reframe_message or title).center(ROW_BYTES))
-                labels = REFRAME_ROWS[row - 1]
-                for index, (value, _) in self.reframe_values.items():
-                    if 1 + index // 3 == row:
-                        labels = with_box(labels, index % 3, value)
+                labels = self.assigned_labels(REFRAME_ROWS[row - 1], "Edit", "kb", "Knobs", row)
+                for index in range((row - 1) * 3, row * 3):
+                    target = self.configured("Edit", "kb", "Knobs", index)
+                    if target != OFF and int(target) in self.reframe_values:
+                        labels = with_box(labels, index % 3, self.reframe_values[int(target)][0])
                 return labels
             if panel == "mf" and display == 1 and self.page == "edit":
+                action = self.assignment("Edit", "mf", "Ring", 2)
                 if row == 0:
-                    return line("Timeline Jog".center(ROW_BYTES))
+                    return line((self.assigned_group("Edit", "mf", "Ring").name(action)
+                                 if action else "Timeline Jog").center(ROW_BYTES))
                 if row == 1 and self.jog_timecode:
                     return line(f"Last jog: {self.jog_timecode}")
                 if row == 3:
+                    if action and action != "jog":
+                        return line("" if action == OFF else "Ring left: back / right: next")
                     return line("Ring: ~1/4 sec per tick" if self.edit_fast else "Ring: Variable jog")
-                if row == 4:
+                if row == 4 and action in ("", "jog"):
                     return line("Hold A for fast jog")
                 return BLANK
             if self.page == "edit" and display == 0 and panel in EDIT_MARKER_ROWS:
                 if row:
-                    return EDIT_MARKER_ROWS[panel][row - 1]
+                    return self.assigned_labels(EDIT_MARKER_ROWS[panel][row - 1], "Edit", panel, "Buttons", row)
                 if panel == "bt" and self.screensaver_message:
                     return line(self.screensaver_message.center(ROW_BYTES))
                 title = "Edit - Markers" if panel == "bt" else "Edit - More Markers"
@@ -786,14 +875,14 @@ class ElementLayout:
                 title = "Tools" if self.tool == GRADE else self.tool.label
                 return line(f"A Prim A {title:^13} B Keys")
             if not self.tool_keys:
-                return TOOL_ROWS[row - 1]
+                return self.assigned_labels(TOOL_ROWS[row - 1], "Color", "bt", "Tools", row)
             return native_menu_row(native)
         if panel == "kb":
             return self.knob_feedback(row, native)
         if panel == "mf" and display == 0 and self.mf_bank is None:
             if row == 0:
                 return line("A Timeline  Shortcuts  B Nodes")
-            return MF_ROWS[row - 1]
+            return self.assigned_labels(MF_ROWS[row - 1], "Color", "mf", "Shortcuts", row)
         if panel == "mf" and display == 0:
             if row == 0:
                 return line("A Back   Timeline   B Nodes" if self.mf_bank == MENU_A
@@ -807,6 +896,8 @@ class ElementLayout:
                          or self.offset_hop is not None)):
                 return line("Ball: Color Offset")
             if row == 4:
+                if self.assignment("Color", "mf", "Offset", 2) == OFF:
+                    return line("Ring: Disabled")
                 if not self.active:
                     return line("Paused: focus Resolve")
                 if self.pulses or self.kb_page_target:
@@ -845,9 +936,10 @@ class ElementLayout:
             bank = (self.native_text("kb", 0) if self.offset_hop is None else
                     plain(self.offset_hop.rows.get(("kb", 0, 0), BLANK)).strip())
             bank_rows = NATIVE_READOUT_ROWS.get(bank, ())
-            if not bank_rows or row > len(bank_rows):
-                return native
-            native = bank_rows[row - 1]
+            if bank_rows and row <= len(bank_rows):
+                native = bank_rows[row - 1]
+        if bank := self.color_knob_bank():
+            native = self.assigned_labels(native, "Color", "kb", bank, row)
         for target, values in readouts:
             native = with_box(native, target.column, "RGB" if len(values) == 3 else format(values[0], "f"))
         return native
@@ -862,6 +954,11 @@ class ElementLayout:
                 native = line("A Alternate            B Bypass")
         readouts = self.readouts.visible("tk", 1)
         rgb = any(len(values) == 3 for _, values in readouts)
+        if row == 4 and not rgb:
+            group = self.assigned_group("Color", "tk", "Rings")
+            profile = self.preferences.assignments
+            if any(group.selected(profile, i) for i in group.slots):
+                return next(grid(tuple(group.name(group.configured(profile, i)) for i in group.slots)))
         if row > 1:
             if not rgb:
                 return native
@@ -887,6 +984,19 @@ class ElementLayout:
 
     def is_transitioning(self, now):
         return bool(self.pulses) or self.kb_page_target is not None or now < self.next_pulse
+
+    def navigate_edit(self, action, delta, timestamp, *, fast=False):
+        if action == "jog" and self.jog_edit:
+            self.jog_edit(delta, fast, timestamp)
+        elif action in ("cuts", "markers", "clip") and self.jump_edit:
+            self.jump_edit(action, delta, timestamp)
+
+    def run_edit_button(self, action, now):
+        kind, _, value = action.partition(":")
+        if kind in ("timeline", "clip") and self.mark_edit:
+            self.show_marker_status(self.mark_edit(kind, value, now), now)
+        elif kind == "filter" and self.filter_edit:
+            self.filter_edit(value)
 
     def input(self, panel, report, now, fresh=True, *, captured_at=None):
         current = report["buttons"]
@@ -925,19 +1035,21 @@ class ElementLayout:
         deltas = report["deltas"]
         if self.page == "edit":
             input_time = now if captured_at is None else captured_at
-            if panel == "mf" and self.jog_edit and len(deltas) >= 3 and deltas[2]:
-                self.jog_edit(deltas[2], self.edit_fast, input_time)
-            elif panel == "tk" and self.jump_edit:
-                for index, destination in TK_NAVIGATION.items():
+            if panel == "mf" and len(deltas) >= 3 and deltas[2]:
+                self.navigate_edit(self.configured("Edit", "mf", "Ring", 2),
+                                   deltas[2], input_time, fast=self.edit_fast)
+            elif panel == "tk":
+                for index in DIALS:
                     if index < len(deltas) and deltas[index]:
-                        self.jump_edit(destination, deltas[index], input_time)
+                        self.navigate_edit(self.configured("Edit", "tk", "Rings", index),
+                                           deltas[index], input_time)
             elif panel == "kb" and self.reframe_edit:
-                for index, (knob, delta) in enumerate(zip(REFRAME_KNOBS, deltas)):
-                    if knob and delta:
+                for index, delta in enumerate(deltas[:len(REFRAME_KNOBS)]):
+                    if delta and (target := self.configured("Edit", "kb", "Knobs", index)) != OFF:
                         ticks = delta * self.preferences.reframe_speed
                         if self.reframe_fine:
                             ticks *= self.preferences.resolve_fine
-                        self.reframe_input(index, ticks, now)
+                        self.reframe_input(int(target), ticks, now)
         if self.page != "color":
             return
         if panel == "mf" and not self.stock:
@@ -997,25 +1109,26 @@ class ElementLayout:
         source = panel, index
         if not pressed:
             target = self.paired.pop(source, None)
-            if target is not None:
+            if target is not None and target not in self.paired.values():
                 self.host.button(*target, False)
             return
         if not fresh:
             return
         if self.page != "color":
-            markers = EDIT_MARKERS.get(panel, ())
-            if self.page == "edit" and panel == "tk" and index in (TK_A, TK_B) and self.filter_edit:
-                self.filter_edit("cuts" if index == TK_A else "markers")
+            if self.page == "edit" and panel in ("bt", "mf", "tk") and (
+                    panel == "tk" or index < 12):
+                self.run_edit_button(self.configured("Edit", panel, "Buttons", index), now)
             elif (self.page == "edit" and panel == "kb" and index < len(REFRAME_KNOBS)
-                    and REFRAME_KNOBS[index] and self.reframe_edit):
-                self.reframe_input(index, None, now)
-            elif self.page == "edit" and index < len(markers) and self.mark_edit:
-                scope, color = markers[index]
-                self.show_marker_status(self.mark_edit(scope, color, now), now)
+                    and self.reframe_edit):
+                if (target := self.configured("Edit", "kb", "Knobs", index)) != OFF:
+                    self.reframe_input(int(target), None, now)
             elif panel == "mf" and 13 <= index <= 17 and self.host.button(panel, index, True):
                 self.paired[source] = source
             return
         if not self.stock:
+            index = self.color_button_index(panel, index)
+            if index is None:
+                return
             if source == ("bt", BT_A):
                 self.select_tool(GRADE, now)
                 return
@@ -1069,13 +1182,16 @@ class ElementLayout:
                 index = KNOBS[index][1]
             if source == ("kb", WIPE_KNOB) and self.native_text("kb", 0) == WIPE_BANK:
                 self.clear_wipe()
-        if self.host.button(panel, index, True):
-            self.paired[source] = panel, index
+        target = panel, index
+        if target in self.paired.values() or self.host.button(*target, True):
+            self.paired[source] = target
 
     def move(self, panel, index, movement, now, *, scale=1.0):
         physical = index
         if not self.stock:
             if panel == "mf" and index == 2:
+                if self.assignment("Color", "mf", "Offset", 2) == OFF:
+                    return
                 movement = self.motion_controls.move(panel, physical, movement, now, "offset")
                 if movement:
                     self.offset_input(now, movement * self.offset_speed * (self.preferences.resolve_fine if self.fine else 1))
@@ -1087,6 +1203,12 @@ class ElementLayout:
                     return
                 if self.tool == GRADE and not self.grade and self.native_text("kb", 0) in ("", "Primary"):
                     return
+                if name := self.color_knob_bank():
+                    target = self.assignment("Color", "kb", name, index)
+                    if target == OFF:
+                        return
+                    if target:
+                        index = int(target)
                 if self.grade:
                     index = KNOBS[index][1]
                 bank = self.native_text("kb", 0)
@@ -1100,6 +1222,12 @@ class ElementLayout:
                 if self.fine:
                     movement *= self.preferences.resolve_fine
             elif panel == "tk":
+                if index in DIALS:
+                    target = self.assignment("Color", self.wheel_name(), "Dials" if self.ripple else "Rings", index)
+                    if target == OFF:
+                        return
+                    if target:
+                        index = int(target)
                 movement = self.motion_controls.move(panel, physical, movement, now)
                 if not movement:
                     return

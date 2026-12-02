@@ -131,7 +131,7 @@ def settings():
         with settings_owner():
             window = PreferencesWindow(load_preferences(path), save, "Nudge",
                                        Path(__file__).parent / "docs/nudge-logo.png", Event(),
-                                       pages=("Grading", "Edit", "Displays"), devices=devices)
+                                       pages=("Grading", "Edit", "Assignments", "Displays"), devices=devices)
             window.root.mainloop()
     except TclError as error:
         raise OSError(f"Cannot open the Settings window: {error}") from error

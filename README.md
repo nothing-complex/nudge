@@ -4,7 +4,7 @@
 
 *Your tangent panels, but better.*
 
-**Ripple preview for Windows and Linux.** Nudge detects a connected Ripple and uses the Tk grading and navigation layout. If both are connected, the Element Tk takes priority. Ripple has separate motion settings. [Preview downloads for Windows and Linux](https://github.com/nothing-complex/nudge/releases/tag/v1.1.1-ripple-preview.1) · [Windows setup](docs/SETUP.md#tangent-ripple-preview) · [Linux setup](linux/INSTALL.md)
+**Ripple and custom assignments preview for Windows and Linux.** Nudge automatically detects Ripple and gives a connected Element Tk priority. Ripple has its own Resolve layout and motion settings. The new **Assignments** page lets you choose button, knob and ring functions on every supported panel. [Preview downloads](https://github.com/nothing-complex/nudge/releases/tag/v1.1.1-ripple-preview.1) · [Windows setup](docs/SETUP.md#tangent-ripple-preview) · [Linux setup](linux/INSTALL.md)
 
 Nudge gives the Tangent Element Bt, Mf, Tk and Kb a custom layout on Windows. The panels connect over USB, and their displays show control names and confirmed values where the host provides them.
 
@@ -31,6 +31,8 @@ Nudge gives the Tangent Element Bt, Mf, Tk and Kb a custom layout on Windows. Th
 [Edit SVG](docs/nudge-resolve-edit-controls.svg) · [Edit control guide](docs/CONTROLS.md#resolve-edit)
 
 ### Tangent Ripple
+
+This map shows the default layout. You can change the marked buttons, dials and resets in Settings. [Assignments walkthrough](docs/SETTINGS.md#assignments)
 
 [![Nudge’s Tangent Ripple map showing the physical controls, Color controls, Edit navigation and markers, and the Hold B clip-adjustment layout](docs/nudge-ripple-controls.png)](docs/nudge-ripple-controls.png)
 
@@ -104,9 +106,10 @@ Right-click Nudge’s icon near the Windows clock and choose **Settings…**. Th
 | --- | --- |
 | [**Grading**](docs/SETTINGS.md#grading) | Tune knobs, trackballs, rings and Mf Offset separately. Pick a preset or adjust sensitivity, acceleration, rolloff, dead zone and direction. |
 | [**Edit**](docs/SETTINGS.md#edit) | Tune the first step and faster sweeps independently for Mf jog and Tk navigation, and set Kb reframe speed. |
+| [**Assignments**](docs/SETTINGS.md#assignments) | In the preview, choose button, knob and ring functions by page, panel and bank. Restore defaults for one control, one bank or the whole profile. |
 | [**Capture One**](docs/SETTINGS.md#capture-one) | Choose a connection mode and tune Capture One’s knobs, trackballs, rings and fine multiplier. |
 | [**Displays**](docs/SETTINGS.md#displays) | Set how long values stay visible, when the idle animation starts or goes dark, and how it travels across the panels. |
 
-Use **Apply changes** to save edits across all four pages. Reset a page to its defaults or use **Export profile…** to back up your setup. [Profiles and resets](docs/SETTINGS.md#save-reset-and-share-profiles)
+Use **Apply changes** to save edits across all pages. Reset a page to its defaults or use **Export profile…** to back up your setup. [Profiles and resets](docs/SETTINGS.md#save-reset-and-share-profiles)
 
 Nudge is an independent project. [Troubleshooting](docs/TROUBLESHOOTING.md) · [Development](docs/DEVELOPMENT.md) · [GPL-3.0-or-later license](LICENSE) · [Changelog](CHANGELOG.md) · [Support Luka on Ko-fi](https://ko-fi.com/lukakauzlaric)

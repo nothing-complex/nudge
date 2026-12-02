@@ -2,6 +2,7 @@
 
 ## v1.1.1-ripple-preview.1
 
+- Add button, knob and dial assignments for Bt, Mf, Kb, Tk and Ripple in Resolve, and stock Capture One on Windows. Include per-control, per-bank and full resets and profile import/export.
 - Color adds fine movement while holding Ripple B. Tap B for grade bypass.
 - Edit adds left-ball jog, six one-press timeline colors, the same six clip marker colors on A, and the B-held clip adjustment layout.
 - Add the [Ripple control map](docs/nudge-ripple-controls.png) and guide. Live Ripple use in Resolve is pending.

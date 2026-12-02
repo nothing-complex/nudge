@@ -4,6 +4,8 @@ This branch is for Tangent Element owners testing DaVinci Resolve Studio on x86-
 
 **Installing on your desktop?** Follow the [RPM installation guide](INSTALL.md). It covers first use, Settings and removal. The source instructions below are for contributors and testers who want to run a checkout.
 
+The 1.1.1 preview adds **Assignments** for the Bt, Mf, Tk, Kb and Ripple. It also adds Ripple’s dedicated Edit layout and B-held Color fine control. [Assignments guide](../docs/SETTINGS.md#assignments) · [Ripple control map](../docs/nudge-ripple-controls.png)
+
 **First experimental RPM.** On Rocky 8.10 with Python 3.12, we installed, reinstalled and removed the RPM through DNF. The Settings menu entry opened its window, the bridge started waiting for Resolve, and removal preserved the test user's settings. On a clean Nobara 44 userspace using the distribution's signed packages, DNF installed the same RPM with Python 3.14.10. Diagnostics found the KDE library. Both installations passed the Linux routing and Settings tests on a private display (90 tests on Rocky, 89 on Nobara). The Nobara test environment had no hardware or running KDE desktop.
 
 | Desktop | What has been tested |

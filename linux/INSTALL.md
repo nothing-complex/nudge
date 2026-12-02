@@ -46,7 +46,9 @@ Ripple has no hardware display. Nudge reports the connection in the terminal. [R
 
 ## Adjust the controls
 
-Stop Nudge with **Ctrl+C** in its terminal. Open **Nudge Settings** from your applications menu, or run `nudge-element settings`. Choose **Grading**, **Edit** or **Displays**, make your changes and click **Apply changes**. Close Settings and open **Nudge for Resolve (Experimental)** again.
+Stop Nudge with **Ctrl+C** in its terminal. Open **Nudge Settings** from your applications menu, or run `nudge-element settings`. Use **Grading** or **Edit** to tune movement, **Assignments** to choose button and dial functions by page and bank, or **Displays** to change the OLED timing on Element panels.
+
+Click **Apply changes**, close Settings and open **Nudge for Resolve (Experimental)** again. In Assignments, **Default** restores one control, **Reset to defaults** restores the current bank, and **Reset all assignments…** restores every bank. [Illustrated walkthrough](https://github.com/nothing-complex/nudge/blob/v1.1.1-ripple-preview.1/docs/SETTINGS.md#assignments)
 
 ## If something doesn’t respond
 
