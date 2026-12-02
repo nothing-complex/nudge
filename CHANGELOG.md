@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Choose from seven Element screensavers in **Settings → Displays**. **Split Pulse** is the default. **Travelling Square** brings back the original animation.
+- Code Rain keeps the characters already on screen between passes. Code Rain, Cipher Rail and Glyph Relay send only the changed span of a row after the panel has received the full row once.
+
 ## v1.1.1-ripple-preview.1
 
 - Add button, knob and dial assignments for Bt, Mf, Kb, Tk and Ripple in Resolve, and stock Capture One on Windows. Include per-control, per-bank and full resets and profile import/export.

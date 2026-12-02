@@ -39,7 +39,7 @@ Exit regular Nudge and Tangent Hub, then choose **7** and type **START**. The th
 - **Split pulse** sends two lights outward from the centre, then brings them back together.
 - **Shutters** opens a dark slit in a bright strip on each screen before passing it on.
 
-The test uses the standard 75 ms write pause. Watch whether the handoffs feel natural, especially between the two Mf screens and across the larger gaps. These are standalone test patterns. The usual idle and startup animation is still the travelling square.
+The test uses the standard 75 ms write pause. Watch whether the handoffs feel natural, especially between the two Mf screens and across the larger gaps. In Nudge, choose **Settings → Displays → Pattern** to use these patterns, the code patterns or Travelling Square. Split Pulse is the default.
 
 ## Slow snail
 

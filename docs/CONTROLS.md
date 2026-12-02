@@ -87,7 +87,7 @@ Gallery **Wipe Position** collects small turns into visible steps. Reversing dir
 
 Nudge reads the displayed values from Resolve’s Primaries Color Wheels and Color Bars. A moved Kb knob shows its value in its normal label box. Tk rings show luminance and Tk trackballs show RGB values. The Kb Master Offset uses the top row, and the Mf Offset uses the bottom row of its right display. Values stay up for four seconds by default. Change the hold time in **Settings → Displays**.
 
-The startup and idle animations move a bright square across the panels. By default the idle pass starts after two minutes and the displays go dark after 15 minutes. Hold **Bt A and B together for two seconds** with Resolve in front to toggle the screensaver. Nudge remembers that choice. [Display settings](SETTINGS.md#displays)
+**Split Pulse** is the default startup and idle animation. You can pick another pattern in **Settings → Displays**, including the original **Travelling Square**. By default the idle pass starts after two minutes and the displays go dark after 15 minutes. Hold **Bt A and B together for two seconds** with Resolve in front to toggle the screensaver. Nudge remembers that choice. [Display settings](SETTINGS.md#displays)
 
 ## Resolve Edit
 

@@ -18,7 +18,7 @@ import time
 from element_display import DISPLAY_INTERVALS_MS, ElementPanel
 from element_edit import JOG_LIFETIME, JUMP_LIFETIME, REFRAME_LIFETIME, EditSession, ResolveEditor
 from element_focus import ResolveProjectWindow
-from element_idle import STARTUP_FRAME_INTERVAL, PanelScreens
+from element_idle import PanelScreens
 from element_layout import DEFAULT_OFFSET_SPEED, ElementLayout, plain
 from element_settings import APP_NAME, apply_changes, load_preferences, save_preferences, settings_path, trackball_preferences
 from element_workers import PanelWorkers
@@ -269,7 +269,7 @@ def run_bridge(args, reader, start_tray=None, *, workers_factory=PanelWorkers, l
             tray = resources.enter_context(start_tray(lambda: preferences, stock=args.stock_layout))
             log(f"{APP_NAME} tray ready.")
         if not args.stock_layout or tray:
-            listener.settimeout(STARTUP_FRAME_INTERVAL)
+            listener.settimeout(0.05)
         capture_one = None
         stock_hub = None
         if capture_mode == "stock":
@@ -290,7 +290,8 @@ def run_bridge(args, reader, start_tray=None, *, workers_factory=PanelWorkers, l
         screens = PanelScreens(workers.display, workers.panel_names,
                                enabled=not args.stock_layout and preferences.screensaver,
                                trace=log if args.trace else None,
-                               prioritize_live=getattr(args, "display_preview", False) and not args.stock_layout)
+                               prioritize_live=getattr(args, "display_preview", False) and not args.stock_layout,
+                               animate=partial(workers.display, partial=True))
         screens.apply_preferences(preferences, time.monotonic())
         if capture_one is not None:
             capture_one.apply_preferences(preferences, time.monotonic())
@@ -306,7 +307,7 @@ def run_bridge(args, reader, start_tray=None, *, workers_factory=PanelWorkers, l
                 return True
             screens.apply_preferences(updated, now)
             if updated.screensaver != preferences.screensaver:
-                screens.set_enabled(updated.screensaver, now)
+                screens.set_enabled(not args.stock_layout and updated.screensaver, now)
             preferences = updated
             try:
                 save_preferences(path, preferences)

@@ -91,6 +91,20 @@ class MfDisplaySessionTests(unittest.TestCase):
             mf_line_report(1, 4, "KEEP A KEEP"), element_cells_report("mf", 1, 4, 5, b"B")
         ])
 
+    def test_animation_can_write_a_single_character_then_restore_a_full_live_row(self):
+        prefix = b"123ABC".ljust(32)
+        frame = b"123DBC".ljust(32)
+        live = b"Master Offset".ljust(32)
+        with patch.object(element_display.time, "sleep"), MfDisplay() as display:
+            display.write_row(1, 4, prefix, partial=True)
+            display.write_row(1, 4, frame, partial=True)
+            display.write_row(1, 4, live)
+        reports = [event.args[1] for event in self.hid.write_report.call_args_list]
+        self.assertEqual(reports, [
+            element_row_report("mf", 1, 4, prefix), element_cells_report("mf", 1, 4, 3, b"D"),
+            element_row_report("mf", 1, 4, live),
+        ])
+
 
 class ElementReportsTests(unittest.TestCase):
     def test_native_layout_per_panel(self):

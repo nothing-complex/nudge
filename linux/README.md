@@ -69,7 +69,7 @@ Run the following commands as your desktop user. The Rocky virtual environment a
 3. Run **`python3 nudge_linux.py run`** and leave that terminal open. Bring Resolve forward. If it was already open and the terminal stays at **Waiting for Resolve**, restart Resolve with Nudge listening so it can reconnect to the local Tangent port.
 4. On **Color**, try a small Tk ring movement and undo the change in Resolve. On **Edit**, try the Mf jog ring, then a timeline marker on Bt. Check that moving a ring with another application in front leaves the project alone. **Ctrl+C** in the terminal releases the set.
 
-To adjust sensitivity, acceleration, fine control or the idle display, stop the running bridge and use **`python3 nudge_linux.py settings`**. Choose **Apply changes**, close Settings and run Nudge again. The Linux preferences live at `~/.config/nudge/settings.json` or under your `XDG_CONFIG_HOME`.
+To adjust sensitivity, acceleration, fine control or the idle display, stop the running bridge and use **`python3 nudge_linux.py settings`**. Choose a screensaver under **Displays → Pattern**. **Split Pulse** is the default. Choose **Apply changes**, close Settings and run Nudge again. The Linux preferences live at `~/.config/nudge/settings.json` or under your `XDG_CONFIG_HOME`.
 
 ## What to expect
 

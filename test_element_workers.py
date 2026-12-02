@@ -53,7 +53,7 @@ class PanelWorkersTests(unittest.TestCase):
         workers = PanelWorkers(("mf",))
         session = ModuleSession(panel)
         workers.connected["mf"] = session
-        workers.display("mf", 1, 4, b"Offset 1.01".ljust(32))
+        workers.display("mf", 1, 4, b"Offset 1.01".ljust(32), partial=True)
         now = 1.0
         writes = []
 

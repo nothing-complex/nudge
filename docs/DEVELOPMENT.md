@@ -48,6 +48,6 @@ For example, to put Exposure, Contrast and Saturation on the top row only, save 
 - `element_assignments.py` publishes the same control and action choices to Settings, profile validation and live routing. Reuse an existing verified action when adding a choice. Assignments from Settings take precedence over a diagnostic Capture One Kb layout file for the assigned positions.
 - `element_readout.py` and `element_value_map.py` schedule numeric overlays. `offset_feedback/` reads the visible Resolve Primaries values through Windows accessibility.
 - `element_tray.py` and `element_preferences_window.py` implement the tray and Settings. `element_settings.py` saves preferences under `%LOCALAPPDATA%\TangentMidi\ElementBridge\screens.json`.
-- `element_motion.py` handles adjustable control response. `element_idle.py` draws the animations and restores the active layout when the panels wake.
+- `element_motion.py` handles adjustable control response. `element_patterns.py` provides the shared animation frames. `element_idle.py` schedules playback and restores the active layout when the panels wake.
 
 Keep the active host and editor target verified before forwarding a move. Preserve fractional deltas, bounded input queues, and the ability to clear stale moves and held controls on target changes or disconnect.

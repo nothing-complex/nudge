@@ -1,10 +1,10 @@
 from itertools import groupby
-from math import ceil
 import unittest
+from dataclasses import replace
 
-from element_idle import (
-    IDLE_SECONDS, STARTUP_FRAME_INTERVAL, STARTUP_SECONDS, PanelScreens, idle_frame,
-)
+from element_idle import IDLE_SECONDS, PanelScreens
+from element_patterns import SCREENSAVER_PATTERNS, square_frames
+from element_settings import Preferences
 
 
 DESK_ORDER = (("bt", 0), ("mf", 0), ("mf", 1), ("tk", 0), ("kb", 0))
@@ -13,7 +13,8 @@ SQUARE = b"\xa0"
 
 
 def desk_rows(frame):
-    return tuple(b"".join(frame[panel, display, row] for panel, display in DESK_ORDER) for row in range(5))
+    return tuple(b"".join(frame.get((panel, display, row), BLANK_ROW) for panel, display in DESK_ORDER)
+                 for row in range(5))
 
 
 def surface_runs(positions):
@@ -31,12 +32,11 @@ class ElementIdleTests(unittest.TestCase):
         return rows[2].find(SQUARE) if SQUARE in rows[2] else None
 
     def test_startup_crosses_the_desk_with_a_single_square_and_two_dark_gaps(self):
-        startup_frames = ceil(STARTUP_SECONDS / STARTUP_FRAME_INTERVAL)
+        frames = list(square_frames(DESK_ORDER, startup=True))
         expected_keys = {(panel, display, row) for panel, display in DESK_ORDER for row in range(5)}
         positions = []
-        for phase in range(startup_frames):
-            frame = idle_frame(phase, startup=True)
-            self.assertEqual(frame.keys(), expected_keys)
+        for frame in frames:
+            self.assertLessEqual(frame.keys(), expected_keys)
             self.assertTrue(all(len(row) == 32 for row in frame.values()))
             positions.append(self.square_column(frame))
         runs = surface_runs(positions)
@@ -46,8 +46,9 @@ class ElementIdleTests(unittest.TestCase):
         self.assertEqual([column for column in positions if column is not None], list(range(1, 160, 4)))
 
     def test_idle_reverses_the_square_and_uses_the_same_wide_gaps_returning(self):
-        startup_frames = ceil(STARTUP_SECONDS / STARTUP_FRAME_INTERVAL)
-        positions = [self.square_column(idle_frame(phase)) for phase in range(2 * startup_frames - 1)]
+        startup_frames = len(list(square_frames(DESK_ORDER, startup=True)))
+        cycle = list(square_frames(DESK_ORDER))
+        positions = [self.square_column(frame) for frame in [*cycle, cycle[0]]]
         bt, mf_left, mf_right, tk, kb = DESK_ORDER
         runs = surface_runs(positions)
         self.assertEqual([surface for surface, _ in runs],
@@ -56,21 +57,20 @@ class ElementIdleTests(unittest.TestCase):
         self.assertEqual(positions[startup_frames - 1:], positions[:startup_frames][::-1])
 
     def test_subset_uses_only_the_requested_display(self):
-        self.assertEqual(idle_frame(0, ()), {})
-        frame = idle_frame(0, (("mf", 1),))
-        self.assertEqual(set(frame), {("mf", 1, row) for row in range(5)})
-        self.assertTrue(frame["mf", 1, 2].strip())
+        self.assertEqual(list(square_frames(())), [])
+        frame = next(square_frames((("mf", 1),)))
+        self.assertEqual(set(frame), {("mf", 1, 2)})
 
     def test_wake_restores_newest_labels_and_ignores_empty_or_stale_reports(self):
         shown = {}
         screens = PanelScreens(lambda name, display, row, data: shown.update({(name, display, row): data}),
                                ("kb", "mf"))
         screens.waiting(0, play_intro=True)
-        screens.advance(STARTUP_SECONDS)
+        screens.advance(screens.intro_until)
         screens.connected(10)
         screens.advance(10)
         self.assertEqual(screens.mode, "startup")
-        screens.advance(10 + STARTUP_SECONDS)
+        screens.advance(screens.intro_until)
         screens.focused(20)
         deadline = 20 + IDLE_SECONDS
         screens.advance(deadline - 1)
@@ -100,6 +100,7 @@ class ElementIdleTests(unittest.TestCase):
     def test_standby_blanks_all_displays_at_fifteen_minutes_and_wakes_on_movement(self):
         writes = []
         screens = PanelScreens(lambda *row: writes.append(row), ("bt", "mf", "tk", "kb"))
+        screens.apply_preferences(Preferences(screensaver_pattern="travelling_square"), 10)
         screens.waiting(10)
         screens.advance(10 + IDLE_SECONDS)
         screens.advance(10 + 15 * 60 - 0.01)
@@ -130,6 +131,58 @@ class ElementIdleTests(unittest.TestCase):
         self.assertIsNone(screens.mode)
         screens.advance(wake + IDLE_SECONDS)
         self.assertEqual(screens.mode, "idle")
+
+    def test_selected_patterns_use_startup_and_idle_and_restore_live_rows(self):
+        screens = PanelScreens(lambda *_: None, ("bt", "mf", "tk", "kb"))
+        self.assertEqual(screens.pattern, "split_pulse")
+        for pattern in SCREENSAVER_PATTERNS:
+            with self.subTest(pattern=pattern):
+                settings = Preferences(screensaver_pattern=pattern)
+                screens.apply_preferences(settings, 0)
+                screens.waiting(0, play_intro=True)
+                self.assertEqual(screens.mode, "startup")
+                self.assertEqual(screens.shown_rows, screens.blank_rows | screens.animation_frames[0])
+                screens.advance(screens.intro_until)
+                self.assertIsNone(screens.mode)
+                screens.advance(IDLE_SECONDS)
+                self.assertEqual(screens.mode, "idle")
+                self.assertEqual(screens.shown_rows, screens.blank_rows | screens.animation_frames[0])
+                screens.report("mf", {"buttons": 0, "deltas": (1,)}, IDLE_SECONDS + 1, fresh=True)
+                self.assertEqual(screens.shown_rows, screens.waiting_rows)
+
+    def test_code_rain_stays_filled_when_looping_and_uses_sparse_writes_only_during_animation(self):
+        normal, partial = [], []
+        screens = PanelScreens(lambda *row: normal.append(row), ("bt", "mf", "tk", "kb"),
+                               animate=lambda *row: partial.append(row))
+        settings = Preferences(screensaver_pattern="code_rain", startup_animation=False, animation_speed=2)
+        screens.apply_preferences(settings, 0)
+        screens.waiting(0, play_intro=True)
+        normal.clear()
+        screens.advance(IDLE_SECONDS)
+        self.assertEqual(len(partial), 25)
+        self.assertTrue(all(b" " not in row for row in screens.shown_rows.values()))
+        interval = screens.animation_interval()
+        for step in range(1, len(screens.animation_frames)):
+            previous = len(partial)
+            screens.advance(IDLE_SECONDS + interval * (step + 0.1))
+            names = [name for name, *_ in partial[previous:]]
+            self.assertEqual(len(names), len(set(names)))
+        background = screens.shown_rows.copy()
+        previous = len(partial)
+        screens.advance(IDLE_SECONDS + interval * (len(screens.animation_frames) + 2))
+        self.assertEqual(screens.rain_cycle, 1)
+        for name, display, row, payload in partial[previous:]:
+            self.assertEqual(sum(a != b for a, b in zip(background[name, display, row], payload)), 1)
+        self.assertFalse(normal)
+
+        now = IDLE_SECONDS + 30
+        screens.apply_preferences(replace(settings, screensaver_pattern="split_pulse"), now)
+        screens.advance(now)
+        self.assertEqual(screens.mode, "idle")
+        screens.report("mf", {"buttons": 0, "deltas": (1,)}, now + 1, fresh=True)
+        self.assertIsNone(screens.mode)
+        self.assertTrue(normal)
+        self.assertEqual(screens.shown_rows, screens.waiting_rows)
 
     def test_disabling_stops_startup_and_idle_until_reenabled(self):
         screens = PanelScreens(lambda *_: None, ("bt",))

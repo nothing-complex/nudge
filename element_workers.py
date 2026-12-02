@@ -85,7 +85,7 @@ class PanelWorkers:
         session = ModuleSession(panel)
         writer = Thread(target=self.write, args=(session,), daemon=True)
         with self.condition:
-            self.pending[name].update({key: (value, False) for key, value in self.latest[name].items()})
+            self.pending[name].update({key: (value, False, False) for key, value in self.latest[name].items()})
             self.connected[name] = session
         if self.log:
             label = "Tangent Ripple" if getattr(panel, "device", name) == "ripple" else f"Element-{name.capitalize()}"
@@ -144,22 +144,25 @@ class PanelWorkers:
                         self.condition.wait(delay)
                         continue
                     # Let one normal label through after two urgent writes.
-                    oldest_normal = next((key for key, (_, urgent) in pending.items() if not urgent), None)
-                    oldest_urgent = next((key for key, (_, urgent) in pending.items() if urgent), None)
+                    oldest_normal = next((key for key, (_, urgent, _) in pending.items() if not urgent), None)
+                    oldest_urgent = next((key for key, (_, urgent, _) in pending.items() if urgent), None)
                     key = (oldest_normal if urgent_streak >= 2 else oldest_urgent) or next(iter(pending))
-                    payload, urgent = pending.pop(key)
+                    payload, urgent, partial = pending.pop(key)
                     urgent_streak = min(2, urgent_streak + 1) if urgent else 0
                     display, row = key
-                panel.write_row(display, row, payload)
+                if partial:
+                    panel.write_row(display, row, payload, partial=True)
+                else:
+                    panel.write_row(display, row, payload)
         except (OSError, ValueError) as error:
             self.disconnect(session, error)
 
-    def display(self, name, display, row, payload, *, priority=False):
+    def display(self, name, display, row, payload, *, priority=False, partial=False):
         with self.condition:
             key = display, row
             self.latest[name][key] = payload
             if name in self.connected:
-                self.pending[name][key] = payload, priority
+                self.pending[name][key] = payload, priority, partial
                 self.condition.notify_all()
 
     def drain(self, screens=None, *, lifetime=2.0):

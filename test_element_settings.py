@@ -32,9 +32,12 @@ class ElementSettingsTests(unittest.TestCase):
             path = Path(directory) / "screens.json"
             path.write_text('{"screensaver": false}', encoding="utf-8")
             self.assertEqual(load_preferences(path), Preferences(screensaver=False))
-            configured = Preferences(screensaver=False, mf_color_offset=True, offset_speed=0.25)
+            self.assertEqual(load_preferences(path).screensaver_pattern, "split_pulse")
+            configured = Preferences(screensaver=False, screensaver_pattern="code_rain",
+                                     mf_color_offset=True, offset_speed=0.25)
             save_preferences(path, configured)
             self.assertEqual(load_preferences(path), configured)
+            self.assertEqual(apply_changes(configured, {"screensaver_pattern": "unknown"}), configured)
 
     def test_profile_updates_only_changed_settings_and_serializes_nested_values(self):
         configured = Preferences(screensaver=False)

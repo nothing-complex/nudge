@@ -10,7 +10,7 @@ from tkinter import filedialog, messagebox, ttk
 from element_motion import response_gain
 from element_assignments import DEFAULT, OFF, PANELS, groups
 from element_settings import (
-    CAPTURE_MODES, JOG_LIMITS, MOTION_LIMITS, NUMBER_LIMITS, MotionResponse, Preferences,
+    CAPTURE_MODES, JOG_LIMITS, MOTION_LIMITS, NUMBER_LIMITS, SETTING_CHOICES, MotionResponse, Preferences,
     apply_changes, read_settings, save_preferences,
 )
 
@@ -80,7 +80,7 @@ class PreferencesWindow:
         self.style()
         self.variables = {
             key: (tk.BooleanVar(root, value) if type(value) is bool
-                  else tk.StringVar(root, CAPTURE_MODES[value] if key == "capture_mode" else str(value)))
+                  else tk.StringVar(root, SETTING_CHOICES.get(key, {}).get(value, str(value))))
             for key, value in self.baseline.items() if key != "assignments"
         }
         for variable in self.variables.values():
@@ -568,13 +568,16 @@ class PreferencesWindow:
         feedback = self.card("Control feedback", left)
         self.number(feedback, "feedback_hold", "Value hold (seconds)", "Set to 0 to show control labels only.", .25)
         idle = self.card("Idle and standby", left)
-        self.check(idle, "screensaver", "Screensaver", "Play the moving square when the panels are idle.")
+        self.check(idle, "screensaver", "Screensaver", "Play the selected pattern when the panels are idle.")
         self.number(idle, "idle_minutes", "Start after (minutes)", "Wait this long after the last panel input.", .25)
         self.number(idle, "standby_minutes", "Blank after (minutes)", "Set to 0 to keep animating while idle.", .5)
         motion = self.card("Panel animation", right)
-        self.check(motion, "startup_animation", "Startup animation", "Play the square when the panels connect.")
-        self.number(motion, "animation_speed", "Animation speed", "Travel speed between panel displays.", .05)
-        self.number(motion, "animation_gap", "Gap pause (frames)", "Pause between Mf and Tk, and between Tk and Kb.", 1)
+        row = self.row(motion, "Pattern", "Used at startup and when idle.")
+        ttk.Combobox(row, state="readonly", width=18, textvariable=self.variables["screensaver_pattern"],
+                     values=tuple(SETTING_CHOICES["screensaver_pattern"].values())).grid(row=0, column=1, sticky="e")
+        self.check(motion, "startup_animation", "Startup animation", "Play one pass when Nudge or Resolve connects.")
+        self.number(motion, "animation_speed", "Animation speed", "Changes how quickly the pattern moves.", .05)
+        self.number(motion, "animation_gap", "Gap pause (frames)", "Extra pause at the wider gaps in travelling patterns.", 1)
 
     def use_preset(self, preset):
         for key, value in asdict(preset).items():
@@ -588,13 +591,13 @@ class PreferencesWindow:
                 self.show_page(self.page)
             self.draft_changed()
             return
-        self.variables[key].set(CAPTURE_MODES[value] if key == "capture_mode" else value)
+        self.variables[key].set(SETTING_CHOICES.get(key, {}).get(value, value))
 
     def parse(self, key):
         raw = self.variables[key].get()
         expected = self.defaults[key]
-        if key == "capture_mode":
-            return next((mode for mode, title in CAPTURE_MODES.items() if title == raw), expected)
+        if key in SETTING_CHOICES:
+            return next((choice for choice, title in SETTING_CHOICES[key].items() if title == raw), expected)
         if type(expected) is bool:
             return raw
         low, high = settings_limits(key)
@@ -705,7 +708,7 @@ class PreferencesWindow:
             self.draft_changed()
             return
         else:
-            fields.update(("feedback_hold", "screensaver", "startup_animation", "idle_minutes",
+            fields.update(("feedback_hold", "screensaver", "screensaver_pattern", "startup_animation", "idle_minutes",
                            "standby_minutes", "animation_speed", "animation_gap"))
         for key, value in self.defaults.items():
             if key in fields or key.partition(".")[0] in motion_groups:

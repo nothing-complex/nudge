@@ -13,7 +13,7 @@ The [experimental Linux branch guide](../linux/README.md) records Rocky X11 and 
 | Grading and feedback | The live test read 26 supported values in both Primaries Color Wheels and Color Bars. Physical Kb and Tk movement produced live OLED readouts in Color Wheels. |
 | Mf Offset | Live tests verified the ring’s Master Offset and restore path on Primary B. A physical Mf ball test changed RGB Offset and updated the display. |
 | Project and USB recovery | The bridge connected to the foreground project in follow mode. Tests simulate switching projects and unplugging and replugging individual modules. |
-| OLED animations | Tests cover the square’s path and timing, the two gaps, settings persistence and restoring the latest labels on wake. |
+| OLED animations | Automated checks cover all seven pattern choices, settings persistence, sparse Code Rain updates, standby blanking and restoring live labels on wake. The integrated pattern selector and new playback still await a physical panel check. |
 
 Live switching between two projects, physical USB replug, and a full press and turn sweep of every physical button and knob are open checks. Other Windows versions, Resolve builds, the non-Studio edition, macOS, Linux and other Tangent hardware have no published compatibility test results here.
 

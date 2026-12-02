@@ -1,63 +1,24 @@
-"""Move a single square across the Element OLEDs."""
+"""Keep live Element OLED labels current beneath idle and startup animation."""
 
+from math import ceil
+
+from element_patterns import (
+    CODE_SETTLE_SECONDS, DEFAULT_PATTERN, DISPLAY_ROUTE, GAP_FRAMES, MIN_FRAME_SECONDS,
+    SCREENSAVER_PATTERNS,
+)
 from tangent_native import PANELS
 
 
-# Follow the physical placement from left to right, including both Mf screens.
-DISPLAY_ROUTE = (("bt", 0), ("mf", 0), ("mf", 1), ("tk", 0), ("kb", 0))
-FRAME_INTERVAL = 0.1
-STARTUP_FRAME_INTERVAL = FRAME_INTERVAL
 IDLE_SECONDS = 120.0
 STANDBY_SECONDS = 15 * 60
-SQUARE_STRIDE = 4
-SQUARE = b"\xa0"  # A single inverse space lights one display cell.
-GAP_FRAMES = 3
-WIDE_GAPS = {(("mf", 1), ("tk", 0)), (("tk", 0), ("kb", 0))}
-
-
-def travel_path(surfaces, gap_frames=GAP_FRAMES):
-    path = []
-    previous = None
-    for surface in surfaces:
-        if (previous, surface) in WIDE_GAPS:
-            path.extend([None] * gap_frames)
-        name, display = surface
-        panel = PANELS[name]
-        path.extend((name, display, panel.rows // 2, column)
-                    for column in range(1, panel.columns, SQUARE_STRIDE))
-        previous = surface
-    return path
-
-
-STARTUP_SECONDS = len(travel_path(DISPLAY_ROUTE)) * STARTUP_FRAME_INTERVAL
-
-
-def idle_frame(phase: int, surfaces=DISPLAY_ROUTE, startup=False, gap_frames=GAP_FRAMES) -> dict[tuple[str, int, int], bytes]:
-    """Leave all screens dark while the square crosses a wide gap."""
-    path = travel_path(surfaces, gap_frames)
-    if not path:
-        return {}
-
-    last_step = len(path) - 1
-    if startup:
-        step = min(phase, last_step)
-    else:
-        step = phase % max(1, 2 * last_step)
-        step = min(step, 2 * last_step - step)
-
-    frame = {(name, display, row): b" " * PANELS[name].columns
-             for name, display in surfaces for row in range(PANELS[name].rows)}
-    if (cell := path[step]) is not None:
-        name, display, row, column = cell
-        frame[name, display, row] = (b" " * column + SQUARE).ljust(PANELS[name].columns)
-    return frame
 
 
 class PanelScreens:
     """Keep live OLED rows current underneath the animation."""
 
-    def __init__(self, emit, panels, enabled=True, trace=None, *, prioritize_live=False):
+    def __init__(self, emit, panels, enabled=True, trace=None, *, prioritize_live=False, animate=None):
         self.emit = emit
+        self.animate = animate or emit
         self.enabled = enabled
         self.trace = trace
         self.prioritize_live = prioritize_live
@@ -82,32 +43,61 @@ class PanelScreens:
         self.standby_seconds = STANDBY_SECONDS
         self.animation_speed = 1.0
         self.gap_frames = GAP_FRAMES
+        self.pattern = DEFAULT_PATTERN
+        self.animation_frames = ()
+        self.rain_cycle = 0
 
-    def introduction_length(self):
-        return len(travel_path(DISPLAY_ROUTE, self.gap_frames)) * STARTUP_FRAME_INTERVAL / self.animation_speed
+    def reset_animation(self, now):
+        self.started, self.phase = now, None
+        self.animation_frames = ()
+        self.rain_cycle = 0
+
+    def animation_interval(self):
+        return max(MIN_FRAME_SECONDS, SCREENSAVER_PATTERNS[self.pattern].interval / self.animation_speed)
+
+    def make_animation(self, startup, background=None):
+        frames = SCREENSAVER_PATTERNS[self.pattern].frames
+        if self.pattern == "travelling_square":
+            return tuple(frames(self.surfaces, gap_frames=self.gap_frames, startup=startup))
+        if self.pattern == "code_rain":
+            settle_frames = ceil(CODE_SETTLE_SECONDS / self.animation_interval()) if background is None else 0
+            return tuple(frames(self.surfaces, background=background, settle_frames=settle_frames,
+                                seed=31 + self.rain_cycle))
+        return tuple(frames(self.surfaces, gap_frames=self.gap_frames))
+
+    def start_intro(self, now):
+        self.reset_animation(now)
+        self.animation_frames = self.make_animation(startup=True)
+        self.intro_until = now + len(self.animation_frames) * self.animation_interval()
 
     def apply_preferences(self, preferences, now):
         self.startup_animation = preferences.startup_animation
         self.idle_seconds = preferences.idle_minutes * 60
         self.standby_seconds = max(self.idle_seconds, preferences.standby_minutes * 60) if preferences.standby_minutes else float("inf")
-        if (self.animation_speed, self.gap_frames) != (preferences.animation_speed, preferences.animation_gap):
-            self.animation_speed, self.gap_frames = preferences.animation_speed, preferences.animation_gap
-            self.started, self.phase = now, None
+        choices = preferences.screensaver_pattern, preferences.animation_speed, preferences.animation_gap
+        if (self.pattern, self.animation_speed, self.gap_frames) != choices:
+            self.pattern, self.animation_speed, self.gap_frames = choices
+            if self.startup_animation and self.enabled and now < self.intro_until:
+                self.start_intro(now)
+            else:
+                self.reset_animation(now)
         if not self.startup_animation:
             self.intro_until = now
 
     def waiting(self, now, play_intro=False):
         self.base_rows = self.waiting_rows.copy()
         self.last_activity = now
-        self.intro_until = now + self.introduction_length() if play_intro and self.startup_animation else now
+        self.intro_until = now
+        if play_intro and self.enabled and self.startup_animation:
+            self.start_intro(now)
         self.advance(now)
         if self.mode is None and self.display_override is None:
             self.draw(self.base_rows)
 
     def connected(self, now):
         self.last_activity = now
-        if self.startup_animation and now >= self.intro_until:
-            self.intro_until = now + self.introduction_length()
+        if self.startup_animation and self.enabled and now >= self.intro_until:
+            self.start_intro(now)
 
     def focused(self, now):
         self.last_activity = now
@@ -141,17 +131,19 @@ class PanelScreens:
         if self.mode is None and self.display_override is None:
             self.write(key, payload, priority=priority)
 
-    def write(self, key, payload, *, priority=False):
+    def write(self, key, payload, *, priority=False, partial=False):
         if self.shown_rows.get(key) != payload:
             self.shown_rows[key] = payload
             if priority and self.prioritize_live:
                 self.emit(*key, payload, priority=True)
+            elif partial:
+                self.animate(*key, payload)
             else:
                 self.emit(*key, payload)
 
-    def draw(self, rows):
+    def draw(self, rows, *, partial=False):
         for key, payload in rows.items():
-            self.write(key, payload)
+            self.write(key, payload, partial=partial)
 
     def override(self, rows, now):
         if rows is None:
@@ -176,18 +168,36 @@ class PanelScreens:
                 mode = "standby" if inactivity >= self.standby_seconds else "idle"
         if mode != self.mode:
             self.mode = mode
-            self.started = now
-            self.phase = None
+            if mode != "startup":
+                self.reset_animation(now)
             if self.trace:
                 self.trace(f"PANEL DISPLAYS {mode or 'normal'}")
             if mode is None:
                 self.draw(self.base_rows)
             elif mode == "standby":
                 self.draw(self.blank_rows)
-        if mode in ("startup", "idle"):
-            startup = mode == "startup"
-            interval = (STARTUP_FRAME_INTERVAL if startup else FRAME_INTERVAL) / self.animation_speed
-            phase = int((now - self.started) / interval)
-            if phase != self.phase:
-                self.phase = phase
-                self.draw(idle_frame(phase, self.surfaces, startup=startup, gap_frames=self.gap_frames))
+        if mode in ("startup", "idle") and self.surfaces:
+            self.draw_animation(now, startup=mode == "startup")
+
+    def draw_animation(self, now, *, startup):
+        if not self.animation_frames:
+            self.animation_frames = self.make_animation(startup)
+        interval = self.animation_interval()
+        step = int((now - self.started) / interval)
+        if self.pattern == "code_rain":
+            next_step = 0 if self.phase is None else self.phase + 1
+            if step > next_step:
+                # Skipping beats would replace multiple rows of steady text.
+                step = next_step
+                self.started = now - step * interval
+        if self.pattern == "code_rain" and not startup and step >= len(self.animation_frames):
+            # Keep the text already on screen when the next set of drops begins.
+            self.rain_cycle += 1
+            self.animation_frames = self.make_animation(False, self.animation_frames[-1])
+            self.started, self.phase = now, None
+            step = 0
+        phase = min(step, len(self.animation_frames) - 1) if startup else step % len(self.animation_frames)
+        if phase != self.phase:
+            self.phase = phase
+            pattern = SCREENSAVER_PATTERNS[self.pattern]
+            self.draw(self.blank_rows | self.animation_frames[phase], partial=pattern.partial_rows)

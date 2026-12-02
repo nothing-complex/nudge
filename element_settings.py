@@ -7,10 +7,16 @@ import sys
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
+from element_patterns import DEFAULT_PATTERN, SCREENSAVER_PATTERNS
+
 
 DEFAULT_OFFSET_SPEED = 0.5
 APP_NAME = "Nudge"
 CAPTURE_MODES = {"off": "Resolve only", "stock": "Stock Capture One", "bridge": "Spektrafilm bridge"}
+SETTING_CHOICES = {
+    "capture_mode": CAPTURE_MODES,
+    "screensaver_pattern": {key: pattern.title for key, pattern in SCREENSAVER_PATTERNS.items()},
+}
 
 
 @dataclass(frozen=True)
@@ -36,6 +42,7 @@ class JogResponse:
 @dataclass(frozen=True)
 class Preferences:
     screensaver: bool = True
+    screensaver_pattern: str = DEFAULT_PATTERN
     mf_color_offset: bool = False
     offset_speed: float = DEFAULT_OFFSET_SPEED
     offset_ball_speed: float = 0.15
@@ -124,7 +131,7 @@ def read_settings(data, defaults=None):
             else:
                 result[key] = fallback
         else:
-            result[key] = value if isinstance(value, str) and value in CAPTURE_MODES else fallback
+            result[key] = value if isinstance(value, str) and value in SETTING_CHOICES[key] else fallback
     return type(defaults)(**result)
 
 

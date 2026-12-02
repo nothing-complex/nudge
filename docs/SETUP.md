@@ -39,6 +39,8 @@ With the 1.1.1 preview, choose **Assignments** to change button and dial functio
 
 The tray also has **Screensaver**, **Mf RGB Offset**, and **Offset speed** shortcuts. Quick changes from this menu apply immediately.
 
+To pick a screensaver, open **Settings → Displays**, choose a **Pattern**, then click **Apply changes**. **Split Pulse** is the default. [Display settings](SETTINGS.md#displays)
+
 Choose **Exit Nudge** from the tray to release the panels. To use Tangent’s factory layout again, start Tangent Hub and reconnect or restart the editor. To uninstall an installed copy, use **Settings → Apps → Installed apps → Nudge → Uninstall**. Your preferences remain available for the next install.
 
 ## Run from source or diagnose a connection

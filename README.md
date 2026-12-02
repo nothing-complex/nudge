@@ -108,7 +108,7 @@ Right-click Nudge’s icon near the Windows clock and choose **Settings…**. Th
 | [**Edit**](docs/SETTINGS.md#edit) | Tune the first step and faster sweeps independently for Mf jog and Tk navigation, and set Kb reframe speed. |
 | [**Assignments**](docs/SETTINGS.md#assignments) | In the preview, choose button, knob and ring functions by page, panel and bank. Restore defaults for one control, one bank or the whole profile. |
 | [**Capture One**](docs/SETTINGS.md#capture-one) | Choose a connection mode and tune Capture One’s knobs, trackballs, rings and fine multiplier. |
-| [**Displays**](docs/SETTINGS.md#displays) | Set how long values stay visible, when the idle animation starts or goes dark, and how it travels across the panels. |
+| [**Displays**](docs/SETTINGS.md#displays) | Choose a screensaver, starting with **Split Pulse**. Adjust value hold, startup playback and when the displays go dark. |
 
 Use **Apply changes** to save edits across all pages. Reset a page to its defaults or use **Export profile…** to back up your setup. [Profiles and resets](docs/SETTINGS.md#save-reset-and-share-profiles)
 

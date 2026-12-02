@@ -93,19 +93,22 @@ Modifier holds and Resolve’s native tool menus still use their original contro
 
 ## Displays
 
-![Nudge Settings on Displays with four-second value hold, two-minute screensaver delay, and fifteen-minute blanking delay.](settings-displays.png)
+Open **Displays → Panel animation → Pattern**, choose a screensaver, then click **Apply changes**. The choice applies to both idle and startup playback. **Reset page** returns the Displays settings to their defaults.
 
 | Setting | What it changes |
 | --- | --- |
 | **Value hold (seconds)** | How long supported live values replace labels after you move a control. The default is **4 seconds**. Set it to **0** for labels only. The separate Edit jog timecode stays visible after Resolve reports it. |
-| **Screensaver** | Turns the moving square on or off. This switch also controls startup playback and idle blanking. The tray’s **Screensaver** item and holding **Bt A + B** for two seconds with Resolve in front change the same switch. |
-| **Start after (minutes)** | Inactivity before the moving square starts. Default **2 minutes**. |
+| **Screensaver** | Turns the selected animation on or off. This switch also controls startup playback and idle blanking. The tray’s **Screensaver** item and holding **Bt A + B** for two seconds with Resolve in front change the same switch. |
+| **Start after (minutes)** | Inactivity before the selected pattern starts. Default **2 minutes**. |
 | **Blank after (minutes)** | Total inactivity before the screens go dark. Default **15 minutes**. Set **0** to keep animating while idle. If you enter an earlier time than **Start after**, blanking waits until the start time. Move a control to wake the screens. |
-| **Startup animation** | With **Screensaver** on, play the square when Nudge starts or Resolve connects. Turn this off to keep the idle animation without the startup pass. |
-| **Animation speed** | Sets how fast the square travels. |
-| **Gap pause (frames)** | Changes how long the square disappears between **Mf and Tk** and **Tk and Kb**. The animation travels **Bt → Mf left → Mf right → Tk → Kb**, and the idle pass also returns the other way. |
+| **Pattern** | **Split Pulse** is the default. Choose **Signal Sweep**, **Shutters**, **Code Rain**, **Cipher Rail**, **Glyph Relay** or **Travelling Square**. |
+| **Startup animation** | Play one pass when Nudge starts or Resolve connects. Turn this off to keep the idle animation without the startup pass. |
+| **Animation speed** | Sets how quickly the pattern moves, within the panels’ write timing. |
+| **Gap pause (frames)** | Changes the pause between **Mf and Tk** and **Tk and Kb** in patterns that travel across the desk. |
 
-While Capture One is in front, its controls and status occupy the OLEDs. **Value hold** affects confirmed Capture One values there. The square and standby animation use Nudge’s Resolve or waiting display path.
+**Split Pulse** sends a pair of lights outward and back. **Code Rain** sends scattered drops through a screenful of characters, changing one character at a time on each module. Ripple has no OLED, so the animations appear on the connected Element displays.
+
+While Capture One is in front, its controls and status occupy the OLEDs. **Value hold** affects confirmed Capture One values there. The screensaver and standby blanking use Nudge’s Resolve or waiting display path.
 
 ## Save, reset and share profiles
 

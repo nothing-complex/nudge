@@ -199,10 +199,10 @@ class ElementPanel:
     def write_line(self, display, row, text):
         return self._write_report(display, row, element_line_report(self.name, display, row, text))
 
-    def write_row(self, display, row, payload):
-        return self._write_report(display, row, element_row_report(self.name, display, row, payload))
+    def write_row(self, display, row, payload, *, partial=False):
+        return self._write_report(display, row, element_row_report(self.name, display, row, payload), partial=partial)
 
-    def _write_report(self, display, row, report):
+    def _write_report(self, display, row, report, *, partial=False):
         if self.device == "ripple":
             return False
         if self.handle is None:
@@ -212,7 +212,7 @@ class ElementPanel:
         if previous == report:
             return False
         outgoing = report
-        if self.partial_rows and previous is not None:
+        if (self.partial_rows or partial) and previous is not None:
             end = 6 + self.geometry.columns
             desired, current = report[6:end], previous[6:end]
             changed = [i for i, (a, b) in enumerate(zip(current, desired)) if a != b]
