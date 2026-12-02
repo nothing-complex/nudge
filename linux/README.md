@@ -1,12 +1,14 @@
 # Nudge for Linux
 
-This branch is for Tangent Element owners testing DaVinci Resolve Studio on x86-64 Linux. It brings the [Color and Edit layouts](../docs/CONTROLS.md) to a native Linux process. Start with **doctor**, which checks your setup without opening a panel or changing a project.
+Nudge uses the [Color and Edit layouts](../docs/CONTROLS.md) in DaVinci Resolve Studio on x86-64 Linux. Start with **doctor**, which checks your setup without opening a panel or changing a project.
 
 **Installing on your desktop?** Follow the [RPM installation guide](INSTALL.md). It covers first use, Settings and removal. The source instructions below are for contributors and testers who want to run a checkout.
 
 Open **Assignments** to change Bt, Mf, Tk, Kb and Ripple controls. Ripple has a dedicated Edit layout and B-held Color fine control. In Nudge 1.2, **Displays** adds seven Element screensavers and the bridge prioritizes bank titles and confirmed values. [Settings guide](../docs/SETTINGS.md) · [Ripple control map](../docs/nudge-ripple-controls.png)
 
-**First experimental RPM.** On Rocky 8.10 with Python 3.12, we installed, reinstalled and removed the RPM through DNF. The Settings menu entry opened its window, the bridge started waiting for Resolve, and removal preserved the test user's settings. On a clean Nobara 44 userspace using the distribution's signed packages, DNF installed the same RPM with Python 3.14.10. Diagnostics found the KDE library. Both installations passed the Linux routing and Settings tests on a private display (90 tests on Rocky, 89 on Nobara). The Nobara test environment had no hardware or running KDE desktop.
+**Nudge 1.2.0.** The current RPM passed an upgrade check, the packaged automated suite and an isolated X11 focus test on Rocky 8.10. Windows and Linux share the same [release and source](https://github.com/nothing-complex/nudge/releases/tag/v1.2.0).
+
+**Earlier installer checks.** On Rocky 8.10 we installed, reinstalled and removed the RPM through DNF, opened Settings and verified that removal preserved the test user’s preferences. On Nobara 44 the earlier RPM installed with Python 3.14.10 and found the KDE library. The Nobara test environment had no attached hardware or running KDE desktop.
 
 | Desktop | What has been tested |
 | --- | --- |
@@ -16,7 +18,7 @@ Open **Assignments** to change Bt, Mf, Tk, Kb and Ripple controls. Ripple has a 
 
 **Physical Mf verified on Rocky 8.10 under WSL 2.** A USB-forwarded Tangent Element-Mf (USB revision 1.20) opened through the published Linux adapter. Its unnumbered reports had 15 input bytes and 64 output bytes. Turning the physical ring produced 86 nonzero reports in both directions. The tester saw the labels written to the two OLEDs. This check used the WSL test account with device access and did not exercise a native desktop login's USB permission rules.
 
-The physical Bt, Tk and Kb, a Linux Resolve panel registration, an actual grade change and an Edit seek still need end-to-end verification. Windows 1.0 remains the stable download.
+The physical Bt, Tk and Kb, a Linux Resolve panel registration, an actual grade change and an Edit seek still need end-to-end verification.
 
 **Resolve Studio 21.0.4 build 5 on the same Rocky guest.** The official Linux build installed and opened its welcome window. Nudge found the installed Resolve executable and scripting libraries. CUDA enumerated the RTX 3090, but Resolve reported `No matched GPUs found` and selected no compute device. Its OpenGL renderer was Mesa llvmpipe (software). We did not reach a test timeline. A Rocky or Nobara desktop where Resolve already opens a project is the next end-to-end test. [Microsoft’s WSL graphics notes](https://github.com/microsoft/wslg#opengl-accelerated-rendering-in-wslg)
 

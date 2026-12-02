@@ -28,7 +28,7 @@ Open `Run-Nudge-Display-Preview.cmd` from the Nudge folder on Windows to compare
 
 Choose **2** separately at 75 ms. The two **KEEP** labels should stay visible while the middle character changes from A to B to C to D. If that works consistently, try **6** in Resolve. Write down the fastest rate with clean whole rows and whether **KEEP** ever changed. If a speed looks unreliable, continue the live comparison at the previous clean speed.
 
-The local build and both playthrough modes were tested with simulated displays. The timing and rendering on the physical Mf are still to be checked.
+The packaged display preview and the playback logic were checked in software. Physical timing and rendering of the shorter write intervals remain open checks. To choose a regular screensaver, see [Display settings](SETTINGS.md#displays).
 
 ## Screensaver playthrough
 

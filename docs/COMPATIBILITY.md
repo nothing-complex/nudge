@@ -1,6 +1,6 @@
 # Compatibility and verification
 
-The [Linux guide](../linux/README.md) records Rocky X11 and Fedora/KDE Wayland tests. Physical Element and live Resolve results in the Windows table below were obtained on Windows.
+Nudge 1.2.0 ships Windows and Linux packages from the same source. The [Linux guide](../linux/README.md) records Rocky X11 and Fedora/KDE Wayland tests. The table below describes the Windows Element checks.
 
 **Ripple preview for Windows and Linux.** The USB descriptor and input came from a physical Ripple under Linux. We replayed all six reset buttons and movement reports. The tester moved the trackball sensors with the balls removed. Automated tests cover Windows and Linux device selection, Tk priority, Settings changes, the Color fine adjustment, and Edit marker scope, navigation, and reframing. Live Ripple use in Resolve, physical trackball direction, and the USB access rule on a native Linux desktop await hardware acceptance. [Ripple controls](CONTROLS.md#tangent-ripple)
 
@@ -15,7 +15,7 @@ The [Linux guide](../linux/README.md) records Rocky X11 and Fedora/KDE Wayland t
 | Project and USB recovery | The bridge connected to the foreground project in follow mode. Tests simulate switching projects and unplugging and replugging individual modules. |
 | OLED feedback and animations | Automated checks cover priority for new bank labels and readouts, replacing pending rows, all seven pattern choices, settings persistence, sparse Code Rain updates, standby blanking and restoring live labels on wake. The integrated build and the shorter diagnostic write pauses still await a physical panel check. |
 
-Live switching between two projects, physical USB replug, and a full press and turn sweep of every physical button and knob are open checks. Other Windows versions, Resolve builds, the non-Studio edition, macOS, Linux and other Tangent hardware have no published compatibility test results here.
+Live switching between two projects, physical USB replug, and a full press and turn sweep of every physical button and knob are open checks. The Windows results apply to the tested Resolve Studio build and Element set.
 
 Nudge controls tools available through the Element profile and reads values exposed by the visible Primaries view. Arbitrary OFX parameters and other view-specific standalone readouts are unsupported. Resolve sets the minimum visible Gallery Wipe increment. Last Tool recalls a tool’s main page within the current project session.
 
@@ -27,23 +27,27 @@ Edit uses Resolve Studio’s Local scripting setting. The Windows test reached a
 
 ## Settings
 
-The 1.0 Settings screenshots came from the released Windows ZIP. The 1.1.1 Assignments screenshot and reset checks came from the experimental build on an isolated Linux display. Windows and Linux automated checks cover assignment routing and profile validation. Resolve and Capture One use their existing target checks for reassigned controls. [Settings screenshots and walkthrough](SETTINGS.md)
+The screenshots show the Nudge 1.2.0 Settings interface in an isolated virtual display with sample Element and Ripple profiles. Windows and Linux tests cover assignment routing, resets and profile validation. Resolve and Capture One use their usual target checks for reassigned controls. [Settings screenshots and walkthrough](SETTINGS.md)
 
 On Windows, the updated launcher found the official Python **3.15.2** x64 runtime in its default per-user location with neither the Python launcher nor Python on PATH. The startup check loaded Tcl and Nudge's modules and reported missing Python, Tcl/Tk and the Resolve helper separately. [Startup troubleshooting](TROUBLESHOOTING.md)
+
+## Linux
+
+The 1.2.0 RPM passed its upgrade check, packaged tests and private X11 focus test on Rocky 8.10. Earlier checks covered a physical Mf over USB-forwarded WSL and a separate Fedora KDE Wayland focus test. A native Linux Resolve session with a verified grade change and timeline seek remains an open test. [Linux evidence and setup](../linux/README.md)
 
 <a id="capture-one-development"></a>
 
 ## Capture One
 
-The stock connection in Nudge 1.0 targets Windows x64 Capture One **16.4.6.2414** and **16.9.1.3943**. Full live stock Capture One verification with the four physical Element modules remains open.
+The stock connection targets Windows x64 Capture One **16.4.6.2414** and **16.9.1.3943**. Full live stock Capture One verification with the four physical Element modules remains open.
 
 | Route | Verified scope |
 | --- | --- |
 | Stock Capture One | Both installed versions have matching definitions for the 36 mapped adjustments and 11 commands. Local loopback tests covered registration, routing to the foreground process, readback, resets and commands. |
-| Spektrafilm development bridge | The separate adapter is outside the 1.0 package. Separate bridges compiled against Spektrafilm source `bca8819` for 16.4 (.NET 8) and 16.9 (.NET 10). Launcher preflight passed on both. Isolated routing tests covered switching a docked or floating tool, discarding stale replies and restoring the previous Capture One bank. |
+| Spektrafilm development bridge | This route requires a separate adapter. Separate bridges compiled against Spektrafilm source `bca8819` for 16.4 (.NET 8) and 16.9 (.NET 10). Launcher preflight passed on both. Isolated routing tests covered switching a docked or floating tool, discarding stale replies and restoring the previous Capture One bank. |
 
-Live Tangent input, display feedback and Undo with Spektrafilm 1.0 are unverified. Nudge 1.0 targets the four Tangent Element modules over USB.
+Live Tangent input, display feedback and Undo with Spektrafilm 1.0 remain open checks.
 
 On **Capture One 16.4.6.2414**, Spektrafilm reproduced severe darkening in both the Viewer and native TIFF export with Lens active on an edited Fuji RAW.
 
-Spektrafilm’s Capture One Windows downloads are paused while optical-data redistribution rights are reviewed. [Public v1.0.0 status notice](https://github.com/nothing-complex/spektrafilm-for-capture-one/releases/tag/v1.0.0)
+The Spektrafilm for Capture One Windows downloads are paused pending clearance for the product name. [Public download status](https://github.com/nothing-complex/spektrafilm-for-capture-one/releases/tag/v1.0.0)

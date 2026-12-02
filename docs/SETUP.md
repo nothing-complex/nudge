@@ -1,12 +1,14 @@
-# Set up Nudge
+# Set up Nudge on Windows
 
-Nudge runs on a Windows x64 PC with a Tangent Element Bt, Mf, Tk or Kb connected by USB. The layout was designed for all four modules. See the tested host versions in [Compatibility](COMPATIBILITY.md).
+These steps are for Windows x64. Nudge works with the Tangent Element Bt, Mf, Tk and Kb over USB, individually or as a set. [Linux setup](../linux/INSTALL.md) · [Compatibility](COMPATIBILITY.md)
 
 ## Install or use a portable copy
 
+Before updating an existing install, choose **Exit Nudge** from the tray.
+
 1. Install **Python 3.12 or newer** with Tcl/Tk support. Tcl/Tk is selected by default in the standard Python installer. [Python for Windows](https://www.python.org/downloads/windows/)
 2. Download **Nudge-1.2.0-win-x64-setup.exe** and run it. Setup installs Nudge for your Windows account and adds it to Start. The installer is unsigned. For a portable copy, extract **Nudge-1.2.0-win-x64.zip** and keep the extracted files together. [Nudge Windows downloads](https://github.com/nothing-complex/nudge/releases/tag/v1.2.0)
-3. Exit any earlier copy of Nudge. Connect the panels and quit **Tangent Hub** from its tray icon. Open **Nudge** from Start or open the portable **Nudge.exe**.
+3. Connect the panels and quit **Tangent Hub** from its tray icon. Open **Nudge** from Start or open the portable **Nudge.exe**.
 
 Nudge runs in the Windows notification area. Check the hidden icons under the arrow near the clock if you do not see its blue icon. Right-click it for status, **Settings**, and **Exit Nudge**. The Windows builds include the feedback helper and its .NET runtime.
 
@@ -52,7 +54,7 @@ dotnet build offset_feedback/ResolveOffsetFeedback.csproj -c Release
 .\Run-Nudge.cmd
 ~~~
 
-`Run-Nudge.cmd` opens the tray app without arguments. With command-line options it runs the bridge in your console. Use **Ctrl+C** to exit that diagnostic session.
+`Run-Nudge.cmd` opens the tray app without arguments. To see the bridge’s console output, run `Run-Nudge.cmd --follow-project` and use **Ctrl+C** to exit. If Nudge cannot start, run `Run-Nudge.cmd --check-startup` first.
 
 | Option | Behavior |
 | --- | --- |

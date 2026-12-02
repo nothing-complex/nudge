@@ -6,7 +6,7 @@
 
 **New in Nudge 1.2.** Choose from seven Element screensavers and get faster display feedback when switching banks or adjusting a control. On Windows, the launcher finds newer Python installations and gives clearer startup errors. [Release notes and downloads](https://github.com/nothing-complex/nudge/releases/tag/v1.2.0)
 
-Nudge gives the Tangent Element Bt, Mf, Tk and Kb a custom layout on Windows. The panels connect over USB, and their displays show control names and confirmed values where the host provides them.
+Nudge gives the Tangent Element Bt, Mf, Tk and Kb custom Resolve Color and Edit layouts on Windows and Linux. The panels connect over USB, and their displays show control names and confirmed values where the host provides them. Windows also supports stock Capture One.
 
 [Windows installer](https://github.com/nothing-complex/nudge/releases/download/v1.2.0/Nudge-1.2.0-win-x64-setup.exe) · [Linux RPM](https://github.com/nothing-complex/nudge/releases/download/v1.2.0/nudge-element-1.2.0-1.x86_64.rpm) · [Windows setup](docs/SETUP.md) · [Linux setup](linux/INSTALL.md) · [Control maps](#control-diagrams) · [Settings](docs/SETTINGS.md) · [Compatibility](docs/COMPATIBILITY.md)
 
@@ -57,10 +57,18 @@ Ripple support is in preview. Nudge detects it over USB and gives a connected El
 
 ## Install Nudge
 
+### Windows
+
+Exit any running copy of Nudge before installing an update.
+
 1. Install Python 3.12 or newer with Tcl/Tk support. Tcl/Tk is selected by default in the standard Python installer. [Python for Windows](https://www.python.org/downloads/windows/)
 2. Run the Windows x64 installer and open **Nudge** from Start. For a portable copy, extract the ZIP and open **Nudge.exe** from that folder. [Windows downloads](https://github.com/nothing-complex/nudge/releases/latest)
 3. Connect the Element modules over USB and quit **Tangent Hub** from its tray icon. In Resolve, select **Tangent Devices Element** in **Preferences → System → Control Panels**. If you changed the panel type, save the setting and restart Resolve.
 4. Bring your Resolve project to the front. Either app can start first. If Nudge stays on **Waiting for Resolve**, restart Resolve with Nudge running. For Capture One, follow the stock connection steps. [Full setup for both editors](docs/SETUP.md)
+
+### Linux
+
+Install the x86-64 RPM, reconnect the panels, and run `nudge-element doctor` as your regular user to check USB access. Open **Nudge for Resolve** from your applications menu. The guide covers X11, KDE Plasma 6 Wayland and the Resolve preferences required for Color and Edit. [Linux installation guide](linux/INSTALL.md)
 
 ## DaVinci Resolve
 
@@ -92,15 +100,15 @@ Select **Stock Capture One** in **Settings → Capture One** and restart Nudge. 
 
 ### Spektrafilm for Capture One
 
-Spektrafilm brings RAW film and print looks, independent Lens and Diffuse controls, and native Capture One Export. Nudge’s Spektrafilm connection requires a separate development adapter. The Nudge 1.0 installer includes stock Capture One support.
+Spektrafilm brings RAW film and print looks, independent Lens and Diffuse controls, and native Capture One Export. The Windows Nudge installer includes stock Capture One support. The Spektrafilm connection requires a separate development adapter.
 
-**Spektrafilm for Capture One 1.0 Windows downloads are paused** while the maintainer reviews redistribution rights for third-party optical measurements and the renderer tables derived from them. [Public v1.0.0 status notice](https://github.com/nothing-complex/spektrafilm-for-capture-one/releases/tag/v1.0.0)
+**The Spektrafilm for Capture One Windows downloads are paused** pending clearance for the product name. [Public download status](https://github.com/nothing-complex/spektrafilm-for-capture-one/releases/tag/v1.0.0)
 
 Spektrafilm’s Windows panels were tested on **16.9.1.3943** (.NET 10) and **16.4.6.2414** (.NET 8). On 16.4, active Lens caused severe darkening in the Viewer and native TIFF export on an edited Fuji RAW.
 
 ## Nudge Settings
 
-Right-click Nudge’s icon near the Windows clock and choose **Settings…**. The tray also has quick controls for the screensaver, Mf RGB Offset and Offset speed. Try **Grading → Knobs → Precision**, click **Apply changes**, then return to Resolve and try a small turn. [Settings walkthrough](docs/SETTINGS.md)
+On Windows, right-click Nudge’s icon near the clock and choose **Settings…**. On Linux, stop Nudge and open **Nudge Settings** from your applications menu. Try **Grading → Knobs → Precision**, click **Apply changes**, then test a small turn in Resolve. On Linux, reopen **Nudge for Resolve** after saving. [Settings walkthrough](docs/SETTINGS.md)
 
 [<img src="docs/settings-grading.png" width="760" alt="Nudge Settings on Grading, showing the Precision preset, response curve and Apply changes">](docs/SETTINGS.md#grading)
 

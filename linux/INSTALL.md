@@ -2,7 +2,7 @@
 
 Nudge lets Tangent Element panels and the Ripple control the **Color** and **Edit** pages in DaVinci Resolve Studio. The installer targets 64-bit Intel and AMD PCs. Start on a computer where Resolve Studio already opens a project. Use an **X11 desktop** or a **KDE Plasma 6 Wayland desktop**.
 
-**What has been tested?** The first Linux RPM installed in Rocky 8.10 and Nobara 44 test environments. On Rocky under WSL, the physical Mf ring reported turns in both directions and both screens displayed labels. A native Rocky or Nobara desktop controlling a grade or timeline still needs verification. [Detailed test results](https://github.com/nothing-complex/nudge/blob/v1.1.1-ripple-preview.1/linux/README.md)
+**What has been tested?** The 1.2.0 RPM passed its upgrade, package and private X11 checks on Rocky 8.10. An earlier check on Rocky under WSL verified physical Mf ring input and both screens. End-to-end grading and editing on a native Linux Resolve desktop remain open checks. [Detailed test results](README.md)
 
 ## 1. Install the RPM
 
@@ -48,7 +48,7 @@ Ripple has no hardware display. Nudge reports the connection in the terminal. [R
 
 Stop Nudge with **Ctrl+C** in its terminal. Open **Nudge Settings** from your applications menu, or run `nudge-element settings`. Use **Grading** or **Edit** to tune movement, **Assignments** to choose button and dial functions by page and bank, or **Displays** to pick an Element screensaver and adjust its timing. **Split Pulse** is the default.
 
-Click **Apply changes**, close Settings and open **Nudge for Resolve** again. In Assignments, **Default** restores one control, **Reset to defaults** restores the current bank, and **Reset all assignments…** restores every bank. [Illustrated walkthrough](https://github.com/nothing-complex/nudge/blob/v1.2.0/docs/SETTINGS.md#assignments)
+Click **Apply changes**, close Settings and open **Nudge for Resolve** again. In Assignments, **Default** restores one control, **Reset to defaults** restores the current bank, and **Reset all assignments…** restores every bank. [Illustrated walkthrough](https://github.com/nothing-complex/nudge/blob/main/docs/SETTINGS.md)
 
 ## If something doesn’t respond
 

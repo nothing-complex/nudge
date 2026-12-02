@@ -1,15 +1,17 @@
 # Customise Nudge
 
-Open **Nudge** from Start or open **Nudge.exe** from the portable folder. Right-click the blue Nudge icon near the Windows clock and choose **Settings…**. If the icon is hidden, click the arrow beside the clock first. Double-clicking the tray icon also opens Settings.
+On **Windows**, open Nudge, then right-click its blue icon near the clock and choose **Settings…**. The arrow beside the clock opens the hidden icons. Double-clicking the Nudge icon also opens Settings.
 
-[Grading](#grading) · [Edit](#edit) · [Assignments](#assignments) · [Capture One](#capture-one) · [Displays](#displays) · [Save, reset and share profiles](#save-reset-and-share-profiles)
+On **Linux**, stop Nudge with **Ctrl+C** in its terminal, then open **Nudge Settings** from your applications menu or run `nudge-element settings`. Save your changes, close Settings and open **Nudge for Resolve** again. [Linux setup](../linux/INSTALL.md#adjust-the-controls)
 
-In the 1.1 preview, Settings follows the active hardware. With Ripple on its own, **Grading** shows **Trackballs**, **Dials** and the **B** fine multiplier. **Edit** shows the timeline jog, navigation dials and reframe speed. Ripple has no screen, so **Displays** is hidden until an Element module connects. Ripple and Element Tk keep separate grading and navigation curves. [Ripple control map](nudge-ripple-controls.png)
+[Grading](#grading) · [Edit](#edit) · [Assignments](#assignments) · [Capture One](#capture-one) · [Displays](#displays) · [Linux with Ripple](#linux-with-ripple) · [Save, reset and share profiles](#save-reset-and-share-profiles)
+
+Settings follows the active hardware. With Ripple on its own, **Grading** shows **Trackballs**, **Dials** and the **B** fine multiplier. **Edit** shows the timeline jog, navigation dials and reframe speed. **Displays** appears when an Element module connects. Ripple and Element Tk keep separate grading and navigation curves. [Ripple control map](nudge-ripple-controls.png)
 
 ## Make your first adjustment
 
 1. Choose **Grading → Knobs → Precision** to try a gentler response for Resolve’s Color knobs. The solid line in the preview changes as soon as you adjust a setting.
-2. Click **Apply changes**, bring your Resolve Color project back to the front, then try a small turn of the Kb Contrast knob. You can leave Settings open while you test.
+2. Click **Apply changes** and try a small turn of the Kb Contrast knob in a Resolve Color project. On Windows you can leave Settings open. On Linux close Settings and restart Nudge before testing.
 3. Try **Balanced** to return that group to its default response, or keep tuning one slider at a time. Click **Apply changes** after each change you want to test on the panels.
 
 You can drag a slider or type in its number field. Scroll over the settings area if part of the page sits below the window.
@@ -52,9 +54,9 @@ The **Mf jog ring** steps through frames. The **Tk navigation rings** jump to cu
 | **Sweep step (counts)** | How far a longer turn travels. Lower it for more movement per sweep. Raise it to make long turns gentler. |
 | **Acceleration** / **Rolloff** | Raise acceleration to make quick, sustained turns cover more ground. Raise rolloff to soften the strongest part of that response. |
 | **Reverse direction** | Make clockwise movement go backward for that group. |
-| **Fast step (seconds)** | Mf only. Sets the seconds per input count while holding **Mf A** for coarse scrubbing. |
-| **Maximum queued frames** | Mf only. Caps how far pending normal jog input can seek while Resolve is busy. Lower it if a rapid turn can jump too far after a delay. |
-| **Jump spacing** | Tk only. Higher values spread repeated cut and marker jumps farther apart in a turn. |
+| **Fast step (seconds)** | Sets the seconds per input count for coarse scrubbing. Hold **Mf A** while turning the Mf ring, or hold **Ripple A** while moving the left ball. |
+| **Maximum queued frames** | Caps how far the Mf or Ripple can seek from pending normal jog input while Resolve is busy. Lower it if a rapid turn can jump too far after a delay. |
+| **Jump spacing** | Higher values spread out repeated cut and marker jumps from the Tk rings or Ripple dials. |
 | **Reframe speed** | Sets how quickly Kb changes the selected clip’s zoom, position, crop, opacity and rotation. Hold **Kb A** for the fine multiplier from Grading. |
 
 To tune the Mf ring, try one small movement and one longer sweep after applying. If the small movement feels right, leave **First step** alone and tune **Sweep step** and **Acceleration** for distance. [Edit control positions and selection rules](CONTROLS.md#resolve-edit)
@@ -62,8 +64,6 @@ To tune the Mf ring, try one small movement and one longer sweep after applying.
 ## Assignments
 
 ![Nudge Settings on Assignments, with Edit, Ripple and Buttons selected. The left hollow dot is assigned to a purple timeline marker.](settings-assignments.png)
-
-**Assignments** is available in the 1.1.1 preview. On Windows, open **Settings** from the tray. On Linux, stop Nudge and open **Nudge Settings**.
 
 1. Choose **Assignments**, then select a **Page**, **Panel** and **Bank**. You can set up all five supported panel types before plugging them in.
 2. Find the button or dial by its physical position. Pick a function, **Disabled** to prevent input from that position, or **Default** to restore its original job.
@@ -83,6 +83,8 @@ Modifier holds and Resolve’s native tool menus still use their original contro
 
 ## Capture One
 
+This page is available on Windows.
+
 ![Nudge Settings on Capture One with Stock Capture One selected, its own motion controls, and Apply changes ready.](settings-capture-one.png)
 
 1. Choose **Stock Capture One** under **Connection mode**. Click **Apply changes**, then choose **Exit Nudge** from the tray and reopen Nudge. Enable **Tangent device support** in Capture One’s preferences and launch Capture One normally. [Full connection steps](SETUP.md#stock-capture-one)
@@ -92,6 +94,8 @@ Modifier holds and Resolve’s native tool menus still use their original contro
 **Resolve only** is the default connection mode. **Spektrafilm bridge** expects a separate development adapter. For a normal Capture One installation, choose **Stock Capture One**. [Supported builds and verification](COMPATIBILITY.md#capture-one)
 
 ## Displays
+
+![Nudge Settings on Displays with Split Pulse selected, a two-minute screensaver delay, and a fifteen-minute blanking delay.](settings-displays.png)
 
 Open **Displays → Panel animation → Pattern**, choose a screensaver, then click **Apply changes**. The choice applies to both idle and startup playback. **Reset page** returns the Displays settings to their defaults.
 
@@ -110,14 +114,24 @@ Open **Displays → Panel animation → Pattern**, choose a screensaver, then cl
 
 While Capture One is in front, its controls and status occupy the OLEDs. **Value hold** affects confirmed Capture One values there. The screensaver and standby blanking use Nudge’s Resolve or waiting display path.
 
+On Resolve Color, numeric readback from Primaries uses the Windows feedback helper. On Edit, Nudge shows confirmed feedback such as the Mf jog timecode on both platforms. [Platform compatibility](COMPATIBILITY.md)
+
+[See all seven choices in the Pattern menu](settings-patterns.png) · [Run the Windows display test](DISPLAY-PREVIEW.md)
+
+## Linux with Ripple
+
+![Nudge Settings on Linux with Ripple connected, showing the Dials group and separate Ripple fine multiplier.](settings-ripple-linux.png)
+
+Choose **Grading → Dials** to tune Ripple’s three grading dials. **Ripple fine adjustment** sets the multiplier for holding **B**. With Ripple alone, the sidebar shows **Grading**, **Edit** and **Assignments**. Connect an Element module to bring back **Displays**.
+
 ## Save, reset and share profiles
 
 | Button | What happens |
 | --- | --- |
 | **Apply changes** | Applies and saves all pending edits, including edits made on other pages. The status shows when settings are applied or a mode change needs a restart. |
-| **Reset page** | Puts all settings on the current page back to factory defaults in the draft, including groups hidden behind tabs. Click **Apply changes** to use those defaults. Other pages keep their edits. |
+| **Reset page** | Restores defaults for the current page’s controls, including tuning groups hidden behind tabs. Click **Apply changes** to use those defaults. To reset the Capture One connection mode, choose **Resolve only** in the connection picker. |
 | **Export profile…** | Saves the entire current draft as a JSON file, including edits you have yet to apply. Use this to back up your setup before experimenting. |
 | **Import profile…** | Loads the file into the draft across all pages. Fields missing from the file take their defaults. Review it and click **Apply changes** to start using it. |
-| **Close** | Closes Settings and discards unapplied edits. Nudge keeps running in the tray. Choose **Exit Nudge** from the tray to stop it. |
+| **Close** | Closes Settings and discards unapplied edits. On Windows, Nudge keeps running in the tray. Choose **Exit Nudge** there to stop it. On Linux, reopen **Nudge for Resolve** after closing Settings. |
 
 [Install and connect Nudge](SETUP.md) · [Control layouts](CONTROLS.md) · [Troubleshooting](TROUBLESHOOTING.md)

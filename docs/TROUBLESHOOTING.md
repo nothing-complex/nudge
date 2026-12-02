@@ -12,15 +12,17 @@
 | One panel goes blank or loses controls | Check its USB connection and release its buttons after reconnecting. The bridge retries modules individually. Some actions wait for another module to return. |
 | The knobs move but their labels show no values | Check **Value hold** on Displays. On Color, open **Primaries → Color Wheels** or **Color Bars** so Resolve exposes a readable value. [Value hold](SETTINGS.md#displays) |
 | The screens are dark after a break | Move a control to wake them. To change the timeout, adjust **Blank after** under Displays. [Standby settings](SETTINGS.md#displays) |
+| The Displays page is hidden | With Ripple alone, Nudge hides Displays because Ripple has no OLED. Connect an Element module to show the page. [Ripple Settings](SETTINGS.md#linux-with-ripple) |
 | The Edit layout stays on Color | Enable **Local** external scripting in Resolve Studio, load a timeline and bring the Edit page forward. [Resolve setup](SETUP.md#davinci-resolve) |
 | **Select a clip at playhead** or **Clip timing unsupported** | Put the playhead inside the selected clip for a clip marker. For timing the clip route cannot verify, use the timeline marker rows. [Marker positions](CONTROLS.md#add-timeline-and-clip-markers) |
 | **Select one video clip** or **Selected clip track is locked** | Select one video clip on an unlocked track before turning a Kb reframe knob. [Kb reframing](CONTROLS.md#reframe-a-clip-with-kb) |
 | Mf Offset has no effect in a tool | Switch to Primary A, Primary B or Log. Enable **Mf RGB Offset** in the tray if you want the ball to adjust RGB Offset. |
 | Nudge cannot start on Windows | Open Command Prompt in Nudge's installation folder and run `Run-Nudge.cmd --check-startup`. It checks Python, Tcl/Tk and the Resolve feedback helper without connecting to Resolve or the panels. |
 | Nudge reports that Tcl/Tk cannot start | Enable **Tcl/Tk and IDLE** in the Python installer. In a new console, check that `py -3 -m tkinter` or `python -m tkinter` opens the Tk test window. |
+| Nudge Settings says another session is running on Linux | Stop **Nudge for Resolve** with **Ctrl+C** in its terminal, then open Settings. Save, close Settings and restart Nudge. [Linux setup and USB troubleshooting](../linux/INSTALL.md#if-something-doesnt-respond) |
 | A source launch cannot find the feedback helper | Run `dotnet build offset_feedback/ResolveOffsetFeedback.csproj -c Release` from the repository root. To run an alternate build, supply its executable path with `--reader`. |
 
-For a repeatable issue, include your Windows and editor versions, the Element modules you have attached, the tool or action involved, and the expected and observed behavior. `--trace` logs project titles and control values, so review the trace and remove private details before attaching it. [Report an issue](https://github.com/nothing-complex/nudge/issues)
+For a repeatable issue, include your operating system and editor versions, the attached panel models, and what you expected to happen. `--trace` logs project titles and control values, so review the trace before attaching it. [Report an issue](https://github.com/nothing-complex/nudge/issues)
 
 For the tray session log, paste `%LOCALAPPDATA%\TangentMidi\ElementBridge` into File Explorer and open the most recently modified `.log` file.
 

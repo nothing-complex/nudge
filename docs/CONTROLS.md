@@ -1,5 +1,7 @@
 # Nudge controls
 
+These are the default layouts. Use **Settings → Assignments** to change the functions available on a panel, page and bank. [Assignment walkthrough](SETTINGS.md#assignments)
+
 - [DaVinci Resolve Color](#resolve-color)
 - [DaVinci Resolve Edit](#resolve-edit)
 - [Tangent Ripple](#tangent-ripple)
@@ -87,6 +89,8 @@ Gallery **Wipe Position** collects small turns into visible steps. Reversing dir
 
 Nudge reads the displayed values from Resolve’s Primaries Color Wheels and Color Bars. A moved Kb knob shows its value in its normal label box. Tk rings show luminance and Tk trackballs show RGB values. The Kb Master Offset uses the top row, and the Mf Offset uses the bottom row of its right display. Values stay up for four seconds by default. Change the hold time in **Settings → Displays**.
 
+Primaries numeric overlays use the Windows feedback helper. On both platforms, the display writer prioritizes new bank titles and confirmed values and can replace a pending row with newer content. [Display verification](COMPATIBILITY.md)
+
 **Split Pulse** is the default startup and idle animation. You can pick another pattern in **Settings → Displays**, including the original **Travelling Square**. By default the idle pass starts after two minutes and the displays go dark after 15 minutes. Hold **Bt A and B together for two seconds** with Resolve in front to toggle the screensaver. Nudge remembers that choice. [Display settings](SETTINGS.md#displays)
 
 ## Resolve Edit
@@ -127,6 +131,8 @@ Select one video clip on an unlocked track. Turn a knob to adjust it, hold **Kb 
 | · | Crop Bottom | · |
 
 ## Stock Capture One
+
+This layout uses the Windows stock Capture One connection.
 
 Use the first four Bt bank buttons to choose a layout. Kb follows that bank. Press a knob to reset a value and hold **Kb A** for finer Kb adjustments.
 
