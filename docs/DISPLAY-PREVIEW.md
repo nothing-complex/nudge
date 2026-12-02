@@ -30,3 +30,13 @@ This local Windows preview starts from Nudge 1.1.1. The usual Nudge shortcut sti
 Choose **2** separately at 75 ms. The two **KEEP** labels should stay visible while the middle character changes from A to B to C to D. If that works consistently, try **6** in Resolve. Write down the fastest rate with clean whole rows and whether **KEEP** ever changed. If a speed looks unreliable, continue the live comparison at the previous clean speed.
 
 The local build and both playthrough modes were tested with simulated displays. The timing and rendering on the physical Mf are still to be checked.
+
+## Screensaver playthrough
+
+Exit regular Nudge and Tangent Hub, then choose **7** and type **START**. The three patterns play across **Bt → Mf left → Mf right → Tk → Kb** in about 23 seconds.
+
+- **Signal sweep** sends a pair of lights across the desk.
+- **Split pulse** sends two lights outward from the centre, then brings them back together.
+- **Shutters** opens a dark slit in a bright strip on each screen before passing it on.
+
+The test uses the standard 75 ms write pause. Watch whether the handoffs feel natural, especially between the two Mf screens and across the larger gaps. These are standalone test patterns. The usual idle and startup animation is still the travelling square.

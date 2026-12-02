@@ -40,6 +40,7 @@ exit /b 1
 
 :start_app
 if /i "%~1"=="--display-playthrough" goto display_playthrough
+if /i "%~1"=="--screensaver-playthrough" goto screensaver_playthrough
 if "%~1"=="" goto tray
 if /i "%~1"=="--app-launch" goto tray
 %nudge_python% -B -u "%nudge_root%element_resolve.py" --reader "%nudge_reader%" %*
@@ -51,6 +52,10 @@ if /i "%~2"=="--partial" (
 ) else (
     %nudge_python% -B -u "%nudge_root%display_playthrough.py" --live
 )
+exit /b %errorlevel%
+
+:screensaver_playthrough
+%nudge_python% -B -u "%nudge_root%screensaver_playthrough.py" --live
 exit /b %errorlevel%
 
 :tray

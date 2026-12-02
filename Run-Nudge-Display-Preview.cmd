@@ -11,10 +11,12 @@ echo 3. Nudge in Resolve  (75 ms, priority feedback)
 echo 4. Nudge in Resolve  (50 ms, priority feedback)
 echo 5. Nudge in Resolve  (25 ms, priority feedback)
 echo 6. Nudge in Resolve  (75 ms, priority feedback and changed characters)
+echo 7. Screensaver playthrough (three new animations across the Element set)
 echo Q. Close
 echo.
-choice /c 123456Q /n /m "Choose a test: "
-if errorlevel 7 exit /b 0
+choice /c 1234567Q /n /m "Choose a test: "
+if errorlevel 8 exit /b 0
+if errorlevel 7 goto screensavers
 if errorlevel 6 goto partial
 if errorlevel 5 goto fast
 if errorlevel 4 goto medium
@@ -29,6 +31,10 @@ goto menu
 
 :characters
 call "%~dp0Run-Nudge.cmd" --display-playthrough --partial
+goto menu
+
+:screensavers
+call "%~dp0Run-Nudge.cmd" --screensaver-playthrough
 goto menu
 
 :baseline
