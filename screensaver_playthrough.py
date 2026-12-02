@@ -1,9 +1,11 @@
 """Play the geometric and ASCII screensavers on the Element set."""
 
 import argparse
+from collections import Counter, deque
 from concurrent.futures import ThreadPoolExecutor
 from functools import partial
-from itertools import chain
+from itertools import chain, count
+from random import Random
 import sys
 import time
 
@@ -186,30 +188,69 @@ def single_row_frames(marks):
             yield current.copy()
 
 
+def rain_drop(rng, rows, start_row, column):
+    """Move a highlight down one column, leaving new text behind it."""
+    for row in range(start_row, rows):
+        glyph = rng.choice(CODE_GLYPHS)
+        yield row, column, glyph | 0x80
+        if row > start_row:
+            yield row - 1, column, previous_glyph
+        previous_glyph = glyph
+    yield rows - 1, column, previous_glyph
+
+
+def rain_updates(rng, rows, slots):
+    # Times are measured in desk-wide beats. Mf gets one slot per screen every two beats.
+    starts = {
+        rng.randrange(0, 4) // slots: 0,
+        rng.randrange(5, 19) // slots: rng.randrange(rows - 1),
+        rng.randrange(28, 45) // slots: 0,
+        rng.randrange(49, 66) // slots: rng.randrange(rows - 1),
+    }
+    columns = iter(rng.sample(range(1, WIDTH - 1), len(starts)))
+    active = deque()
+    for beat in count():
+        if beat in starts:
+            active.append(deque(rain_drop(rng, rows, starts.pop(beat), next(columns))))
+        if active:
+            drop = active.popleft()
+            update = drop.popleft()
+            if drop:
+                active.append(drop)
+            yield update
+        elif starts:
+            yield None
+        else:
+            return
+
+
 def code_rain():
-    """Draw the falling heads and older glyphs on separate, timed rows."""
-    frame = {(*surface, row): BLANK for surface in DISPLAY_ROUTE
+    """Play sparse descending streams over a screenful of characters."""
+    # Replay the same drops when comparing whole-row and changed-character writes.
+    rng = Random(31)
+    frame = {(*surface, row): bytes(rng.choices(CODE_GLYPHS, k=WIDTH)) for surface in DISPLAY_ROUTE
              for row in range(PANELS[surface[0]].rows)}
-    columns = (0, 3, 5, 8, 11)
-    for display_index, surface in enumerate(DISPLAY_ROUTE):
-        start = (4, 9, 15, 7, 12)[display_index]
-        strokes = []
-        for row in range(PANELS[surface[0]].rows):
-            line = bytearray(BLANK)
-            for stem, column in enumerate(columns):
-                letter = CODE_GLYPHS[(display_index * 7 + row * 5 + stem * 3) % len(CODE_GLYPHS)]
-                line[start + column] = letter
-            strokes.append(bytes(line))
-            line[start + columns[row]] |= 0x80
-            frame[(*surface, row)] = bytes(line)
-            yield frame.copy()
-            if row:
-                frame[(*surface, row - 1)] = strokes[row - 1]
-                yield frame.copy()
+    for _ in range(6):
         yield frame.copy()
-        for row in range(len(strokes)):
-            frame[(*surface, row)] = BLANK
-            yield frame.copy()
+
+    streams = {}
+    length = 0
+    for name, display in DISPLAY_ROUTE:
+        slots = PANELS[name].displays
+        updates = list(rain_updates(rng, PANELS[name].rows, slots))
+        streams[name, display] = slots, iter(updates)
+        length = max(length, len(updates) * slots)
+
+    for beat in range(length):
+        for (name, display), (slots, stream) in streams.items():
+            if beat % slots == display and (update := next(stream, None)) is not None:
+                row, column, glyph = update
+                key = (name, display, row)
+                line = bytearray(frame[key])
+                line[column] = glyph
+                frame[key] = bytes(line)
+        yield frame.copy()
+    for _ in range(3):
         yield frame.copy()
 
 
@@ -344,7 +385,8 @@ def play(mode="geometric", *, partial_chars=False):
             for panel in panels.values():
                 panel.partial_rows = True
         shown = {}
-        output(writers, panels, blank, shown)
+        if mode != "code":
+            output(writers, panels, blank, shown)
         for name, frames, interval in sequences(mode):
             print(f"Playing {name}…", flush=True)
             for frame in frames:
@@ -370,7 +412,21 @@ def simulate(mode="geometric"):
         assert all(set(row) <= allowed for frame in frames for row in frame.values())
         lit_surfaces = {key[:2] for frame in frames for key, row in frame.items() if row != BLANK}
         assert lit_surfaces == set(DISPLAY_ROUTE)
-        if mode in ("snail", "code") or mode in SLOW_PATTERNS:
+        if name == "Code rain":
+            assert all(32 < cell < 127 for row in frames[0].values() for cell in row)
+            assert all(32 < cell < 127 for row in frames[-1].values() for cell in row)
+            assert any(
+                {key[:2] for key, row in frame.items() if max(row) >= 0x80} == set(DISPLAY_ROUTE)
+                for frame in frames
+            )
+            for previous, frame in zip(frames, frames[1:]):
+                changed = Counter()
+                for key, row in frame.items():
+                    if row != previous[key]:
+                        changed[key[0]] += 1
+                        assert sum(a != b for a, b in zip(row, previous[key])) == 1
+                assert all(total == 1 for total in changed.values())
+        elif mode in ("snail", "code") or mode in SLOW_PATTERNS:
             previous = dict.fromkeys(frames[0], BLANK)
             for frame in frames:
                 assert sum(payload != previous[key] for key, payload in frame.items()) <= 1

@@ -65,10 +65,10 @@ Both use one row per screen and change at most one row across the entire set eve
 
 ## Code patterns
 
-Choose **C**, then type **START** for the three code patterns. Each beat aims for 120 ms and changes at most one row. The test uses the standard 75 ms write pause.
+Choose **C**, then type **START** for the three code patterns. Each beat aims for 120 ms. The test uses the standard 75 ms write pause.
 
-- **Code rain** writes descending rows, then swaps each bright head for a plain trailing glyph.
+- **Code rain** starts with all five screens filled with random characters. Drops travel down individual columns, leaving new text behind. More drops start at irregular times and positions. During the rain, each module changes at most one character per beat. The two Mf screens take alternating beats because they share one USB writer.
 - **Cipher rail** holds the brackets still and changes one character at a time between them.
 - **Glyph relay** takes a short stream back across the panels behind one inverted character.
 
-To compare shorter character writes, run **C** again and type **PARTIAL**. The scenes and pacing are the same. In Cipher rail, watch the stationary brackets while the characters inside change. Compare both runs by eye, since a shorter write still uses a USB transfer slot.
+To compare shorter character writes, run **C** again and type **PARTIAL**. The scenes and pacing are the same. Watch the characters around the drops or the stationary brackets in Cipher rail. Compare both runs by eye, since a shorter write still uses a USB transfer slot.
