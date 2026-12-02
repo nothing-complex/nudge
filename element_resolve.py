@@ -5,6 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack, redirect_stderr, redirect_stdout
 from dataclasses import replace
 from decimal import Decimal
+from functools import partial
 import json
 import os
 from pathlib import Path
@@ -14,6 +15,7 @@ import subprocess
 import sys
 import time
 
+from element_display import DISPLAY_INTERVALS_MS, ElementPanel
 from element_edit import JOG_LIFETIME, JUMP_LIFETIME, REFRAME_LIFETIME, EditSession, ResolveEditor
 from element_focus import ResolveProjectWindow
 from element_idle import STARTUP_FRAME_INTERVAL, PanelScreens
@@ -60,7 +62,8 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
     module_sessions = workers.sessions()
     host = NativeTangent(connection, connected=module_sessions, on_display=on_display, log=log, announce=not announced)
     layout = ElementLayout(host, screens.display, offset_speed, stock, log,
-                           toggle_screensaver=toggle_screensaver, mf_color_offset=mf_color_offset)
+                           toggle_screensaver=toggle_screensaver, mf_color_offset=mf_color_offset,
+                           urgent_emit=screens.urgent if getattr(screens, "prioritize_live", False) else None)
     layout.ripple = "ripple" in workers.devices()
     layout.buttons.update({name: mask for name, mask in screens.buttons.items() if name in module_sessions})
     for name in workers.panel_names:
@@ -242,7 +245,7 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
 
 def run_bridge(args, reader, start_tray=None, *, workers_factory=PanelWorkers, linux_windows=None):
     deadline = None if args.seconds is None else time.monotonic() + args.seconds
-    path = settings_path()
+    path = getattr(args, "settings_file", None) or settings_path()
     preferences = load_preferences(path)
     preferences = replace(
         preferences,
@@ -279,10 +282,15 @@ def run_bridge(args, reader, start_tray=None, *, workers_factory=PanelWorkers, l
             capture_worker = resources.enter_context(ThreadPoolExecutor(max_workers=1))
             capture_one = CaptureOneSession(capture_worker, layout=args.capture_one_layout)
             listener.settimeout(0.01)
-        workers = resources.enter_context(workers_factory(log=log))
+        options = {}
+        if getattr(args, "display_preview", False):
+            options["open_panel"] = partial(ElementPanel, auto_ripple=True,
+                                            write_interval_ms=args.display_pause, partial_rows=args.display_partial)
+        workers = resources.enter_context(workers_factory(log=log, **options))
         screens = PanelScreens(workers.display, workers.panel_names,
                                enabled=not args.stock_layout and preferences.screensaver,
-                               trace=log if args.trace else None)
+                               trace=log if args.trace else None,
+                               prioritize_live=getattr(args, "display_preview", False) and not args.stock_layout)
         screens.apply_preferences(preferences, time.monotonic())
         if capture_one is not None:
             capture_one.apply_preferences(preferences, time.monotonic())
@@ -420,6 +428,10 @@ def main(argv=None):
     parser.add_argument("--capture-one-layout", type=Path, help="Override the Capture One Kb banks from JSON")
     parser.add_argument("--tray", action="store_true", help=f"Show the {APP_NAME} notification-area icon")
     parser.add_argument("--trace", action="store_true", help="Print OLED activity, raw motion and verified values")
+    parser.add_argument("--display-preview", action="store_true", help="Prioritize display feedback in the local preview")
+    parser.add_argument("--display-pause", type=int, choices=DISPLAY_INTERVALS_MS, default=DISPLAY_INTERVALS_MS[0])
+    parser.add_argument("--display-partial", action="store_true", help="Test changed-character writes in the display preview")
+    parser.add_argument("--settings-file", type=Path, help="Use a separate Nudge preferences file")
     parser.add_argument("--stop-file", type=Path)
     parser.add_argument("--seconds", type=float, help="Exit after this many seconds")
     args = parser.parse_args(argv)
@@ -433,6 +445,8 @@ def main(argv=None):
         parser.error(f"--capture-one-stock requires the {APP_NAME} layout")
     if args.seconds is not None and not 0 < args.seconds <= 3600:
         parser.error("--seconds must be greater than zero and at most 3600")
+    if not args.display_preview and (args.display_partial or args.display_pause != DISPLAY_INTERVALS_MS[0]):
+        parser.error("Choose --display-preview to change the OLED write mode")
     if args.stop_file and args.stop_file.exists():
         parser.error("Remove the existing stop marker before starting")
     reader_path = None if args.stock_layout else args.reader or DEFAULT_READER
@@ -441,7 +455,7 @@ def main(argv=None):
         try:
             if reader_path and not reader_path.is_file():
                 raise OSError(f"{APP_NAME} could not find its Resolve feedback helper.")
-            path = settings_path().with_name("panel-beater.log")
+            path = (args.settings_file or settings_path()).with_name("panel-beater.log")
             path.parent.mkdir(parents=True, exist_ok=True)
             with path.open("a", encoding="utf-8") as status, redirect_stdout(status), redirect_stderr(status):
                 return run_bridge(args, str(reader_path.resolve()) if reader_path else None, Tray)

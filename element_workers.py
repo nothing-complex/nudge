@@ -1,6 +1,5 @@
 """Keep HID work and reconnect attempts off Resolve's socket loop."""
 
-from collections import OrderedDict
 from dataclasses import dataclass, field
 from functools import partial
 from queue import Empty, Full, Queue
@@ -30,7 +29,7 @@ class PanelWorkers:
         self.condition = Condition()
         self.connected = {}
         self.latest = {name: {} for name in self.panel_names}
-        self.pending = {name: OrderedDict() for name in self.panel_names}
+        self.pending = {name: {} for name in self.panel_names}
         self.threads = []
 
     def __enter__(self):
@@ -86,7 +85,7 @@ class PanelWorkers:
         session = ModuleSession(panel)
         writer = Thread(target=self.write, args=(session,), daemon=True)
         with self.condition:
-            self.pending[name].update(self.latest[name])
+            self.pending[name].update({key: (value, False) for key, value in self.latest[name].items()})
             self.connected[name] = session
         if self.log:
             label = "Tangent Ripple" if getattr(panel, "device", name) == "ripple" else f"Element-{name.capitalize()}"
@@ -132,23 +131,35 @@ class PanelWorkers:
     def write(self, session):
         panel = session.panel
         pending = self.pending[panel.name]
+        urgent_streak = 0
         try:
             while True:
                 with self.condition:
                     self.condition.wait_for(lambda: pending or session.stop.is_set() or self.stop.is_set())
                     if session.stop.is_set() or self.stop.is_set():
                         return
-                    (display, row), payload = pending.popitem(last=False)
+                    # Keep the row queued during the cooldown so fresher content can replace it.
+                    delay = getattr(panel, "next_write", 0.0) - time.monotonic()
+                    if delay > 0:
+                        self.condition.wait(delay)
+                        continue
+                    # Let one normal label through after two urgent writes.
+                    oldest_normal = next((key for key, (_, urgent) in pending.items() if not urgent), None)
+                    oldest_urgent = next((key for key, (_, urgent) in pending.items() if urgent), None)
+                    key = (oldest_normal if urgent_streak >= 2 else oldest_urgent) or next(iter(pending))
+                    payload, urgent = pending.pop(key)
+                    urgent_streak = min(2, urgent_streak + 1) if urgent else 0
+                    display, row = key
                 panel.write_row(display, row, payload)
         except (OSError, ValueError) as error:
             self.disconnect(session, error)
 
-    def display(self, name, display, row, payload):
+    def display(self, name, display, row, payload, *, priority=False):
         with self.condition:
             key = display, row
             self.latest[name][key] = payload
             if name in self.connected:
-                self.pending[name][key] = payload
+                self.pending[name][key] = payload, priority
                 self.condition.notify_all()
 
     def drain(self, screens=None, *, lifetime=2.0):

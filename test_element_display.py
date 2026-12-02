@@ -6,7 +6,7 @@ from unittest.mock import Mock, call, patch
 
 import element_display
 import element_hid
-from element_display import ElementDevices, MfDisplay, element_row_report, mf_line_report
+from element_display import ElementDevices, ElementPanel, MfDisplay, element_cells_report, element_row_report, mf_line_report
 from element_hid import ELEMENT_GEOMETRY, WindowsHid, decode_element, decode_mf
 
 
@@ -14,6 +14,12 @@ class MfDisplayPacketTests(unittest.TestCase):
     def test_full_line_report(self):
         report = mf_line_report(1, 4, "Lift +1")
         self.assertEqual(report, bytes.fromhex("00 01 01 04 00 20") + b"Lift +1" + b" " * 25 + bytes(27))
+
+    def test_changed_characters_keep_their_column_and_native_glyph(self):
+        report = element_cells_report("mf", 1, 4, 9, b"\xa0")
+        self.assertEqual(report, bytes.fromhex("00 01 01 04 09 01 a0") + bytes(58))
+        with self.assertRaises(ValueError):
+            element_cells_report("mf", 1, 4, 32, b"A")
 
     def test_rejects_invalid_display_row_and_text(self):
         for display, row, text in ((2, 0, "A"), (0, 5, "A"), (0, 0, "A" * 33),
@@ -71,6 +77,19 @@ class MfDisplaySessionTests(unittest.TestCase):
         self.assertEqual(self.hid.write_report.call_args.args[:2], (123, mf_line_report(0, 1, "Lift")))
         sleep.assert_called_once()
         self.hid.close.assert_called_once_with(123)
+
+    def test_partial_updates_start_from_a_complete_row(self):
+        with (patch.object(element_display.time, "monotonic", return_value=42),
+              patch.object(element_display.time, "sleep"),
+              ElementPanel("mf", write_interval_ms=50, partial_rows=True) as display):
+            self.assertTrue(display.write_line(1, 4, "KEEP A KEEP"))
+            self.assertTrue(display.write_line(1, 4, "KEEP B KEEP"))
+            self.assertFalse(display.write_line(1, 4, "KEEP B KEEP"))
+            self.assertAlmostEqual(display.next_write, 42.05)
+        reports = [event.args[1] for event in self.hid.write_report.call_args_list]
+        self.assertEqual(reports, [
+            mf_line_report(1, 4, "KEEP A KEEP"), element_cells_report("mf", 1, 4, 5, b"B")
+        ])
 
 
 class ElementReportsTests(unittest.TestCase):

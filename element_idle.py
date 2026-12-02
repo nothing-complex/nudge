@@ -56,10 +56,11 @@ def idle_frame(phase: int, surfaces=DISPLAY_ROUTE, startup=False, gap_frames=GAP
 class PanelScreens:
     """Keep live OLED rows current underneath the animation."""
 
-    def __init__(self, emit, panels, enabled=True, trace=None):
+    def __init__(self, emit, panels, enabled=True, trace=None, *, prioritize_live=False):
         self.emit = emit
         self.enabled = enabled
         self.trace = trace
+        self.prioritize_live = prioritize_live
         self.surfaces = tuple((name, display) for name, display in DISPLAY_ROUTE if name in panels)
         self.waiting_rows = {
             (name, display, row): (b"Waiting for Resolve" if (display, row) == (0, 0) else b"")
@@ -129,15 +130,24 @@ class PanelScreens:
             self.advance(now)
 
     def display(self, name, display, row, payload):
+        self.publish(name, display, row, payload, priority=False)
+
+    def urgent(self, name, display, row, payload):
+        self.publish(name, display, row, payload, priority=True)
+
+    def publish(self, name, display, row, payload, *, priority):
         key = name, display, row
         self.base_rows[key] = payload
         if self.mode is None and self.display_override is None:
-            self.write(key, payload)
+            self.write(key, payload, priority=priority)
 
-    def write(self, key, payload):
+    def write(self, key, payload, *, priority=False):
         if self.shown_rows.get(key) != payload:
             self.shown_rows[key] = payload
-            self.emit(*key, payload)
+            if priority and self.prioritize_live:
+                self.emit(*key, payload, priority=True)
+            else:
+                self.emit(*key, payload)
 
     def draw(self, rows):
         for key, payload in rows.items():

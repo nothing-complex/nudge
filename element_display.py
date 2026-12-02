@@ -19,7 +19,7 @@ DISPLAY_COUNT = ELEMENT_GEOMETRY["mf"].displays
 ROWS_PER_DISPLAY = ELEMENT_GEOMETRY["mf"].rows
 COLUMNS_PER_ROW = ELEMENT_GEOMETRY["mf"].columns
 WRITE_TIMEOUT = 0.3
-MIN_WRITE_INTERVAL = 0.075
+DISPLAY_INTERVALS_MS = (75, 50, 25)
 ERROR_NO_MORE_FILES = 18
 ERROR_ALREADY_EXISTS = 183
 
@@ -78,15 +78,23 @@ def tangent_hub_running():
         close(processes)
 
 
-def element_row_report(panel, display, row, payload):
-    """Encode a native OLED row without changing its glyph bytes."""
+def element_cells_report(panel, display, row, column, payload):
+    """Encode a contiguous run of characters with its native glyph bytes."""
     geometry = ELEMENT_GEOMETRY[panel]
     if not (0 <= display < geometry.displays and 0 <= row < geometry.rows):
         raise ValueError(f"Element-{panel.capitalize()} display or row is out of range")
-    if not isinstance(payload, bytes) or len(payload) != geometry.columns:
-        raise ValueError(f"Element-{panel.capitalize()} row must contain exactly {geometry.columns} bytes")
+    if not isinstance(payload, bytes) or not payload or not (0 <= column <= geometry.columns - len(payload)):
+        raise ValueError(f"Element-{panel.capitalize()} character run is out of range")
     # Hub 0x140029410 builds this command. The USB path at 0x140035D1D prefixes report ID zero.
-    return (bytes((0, 0x01, display, row, 0, len(payload))) + payload).ljust(OUTPUT_BYTES, b"\0")
+    return (bytes((0, 0x01, display, row, column, len(payload))) + payload).ljust(OUTPUT_BYTES, b"\0")
+
+
+def element_row_report(panel, display, row, payload):
+    """Encode a complete OLED row."""
+    columns = ELEMENT_GEOMETRY[panel].columns
+    if not isinstance(payload, bytes) or len(payload) != columns:
+        raise ValueError(f"Element-{panel.capitalize()} row must contain exactly {columns} bytes")
+    return element_cells_report(panel, display, row, 0, payload)
 
 
 def element_line_report(panel, display, row, text):
@@ -120,7 +128,10 @@ class ElementPanel:
     The caller manages one reader and one writer per panel and stops both before closing.
     """
 
-    def __init__(self, name, hid=None, path=None, *, auto_ripple=False):
+    def __init__(self, name, hid=None, path=None, *, auto_ripple=False,
+                 write_interval_ms=DISPLAY_INTERVALS_MS[0], partial_rows=False):
+        if write_interval_ms not in DISPLAY_INTERVALS_MS:
+            raise ValueError("Choose a display pause of 75, 50 or 25 ms")
         self.name = name
         self.geometry = ELEMENT_GEOMETRY[name]
         self.hid = hid
@@ -129,6 +140,8 @@ class ElementPanel:
         self.release_display = None
         self.last_rows = {}
         self.next_write = 0.0
+        self.write_interval = write_interval_ms / 1000
+        self.partial_rows = partial_rows
         self.auto_ripple = auto_ripple and name == "tk"
         self.device = name
         self.next_device_check = 0.0
@@ -195,15 +208,23 @@ class ElementPanel:
         if self.handle is None:
             raise OSError(f"Open Element-{self.name.capitalize()} before writing a line")
         key = (display, row)
-        if self.last_rows.get(key) == report:
+        previous = self.last_rows.get(key)
+        if previous == report:
             return False
+        outgoing = report
+        if self.partial_rows and previous is not None:
+            end = 6 + self.geometry.columns
+            desired, current = report[6:end], previous[6:end]
+            changed = [i for i, (a, b) in enumerate(zip(current, desired)) if a != b]
+            first, last = changed[0], changed[-1]
+            outgoing = element_cells_report(self.name, display, row, first, desired[first:last + 1])
         delay = self.next_write - time.monotonic()
         if delay > 0:
             time.sleep(delay)
         self.check_display_owner()
-        self.hid.write_report(self.handle, report, time.monotonic() + WRITE_TIMEOUT)
+        self.hid.write_report(self.handle, outgoing, time.monotonic() + WRITE_TIMEOUT)
         self.last_rows[key] = report
-        self.next_write = time.monotonic() + MIN_WRITE_INTERVAL
+        self.next_write = time.monotonic() + self.write_interval
         return True
 
     def check_display_owner(self):

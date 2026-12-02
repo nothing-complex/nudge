@@ -39,9 +39,18 @@ echo Nudge could not find the Resolve feedback helper.
 exit /b 1
 
 :start_app
+if /i "%~1"=="--display-playthrough" goto display_playthrough
 if "%~1"=="" goto tray
 if /i "%~1"=="--app-launch" goto tray
 %nudge_python% -B -u "%nudge_root%element_resolve.py" --reader "%nudge_reader%" %*
+exit /b %errorlevel%
+
+:display_playthrough
+if /i "%~2"=="--partial" (
+    %nudge_python% -B -u "%nudge_root%display_playthrough.py" --live --partial
+) else (
+    %nudge_python% -B -u "%nudge_root%display_playthrough.py" --live
+)
 exit /b %errorlevel%
 
 :tray

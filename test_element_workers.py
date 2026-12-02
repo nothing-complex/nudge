@@ -2,8 +2,9 @@ from queue import Empty, Queue
 from threading import Event
 import time
 import unittest
+from unittest.mock import patch
 
-from element_workers import PanelWorkers
+from element_workers import ModuleSession, PanelWorkers
 
 
 class FakePanel:
@@ -45,6 +46,49 @@ class PanelWorkersTests(unittest.TestCase):
             if time.monotonic() >= deadline:
                 self.fail("Timed out waiting for a test panel session")
             time.sleep(0.005)
+
+    def test_writer_keeps_latest_row_during_the_cooldown(self):
+        panel = FakePanel("mf")
+        panel.next_write = 1.075
+        workers = PanelWorkers(("mf",))
+        session = ModuleSession(panel)
+        workers.connected["mf"] = session
+        workers.display("mf", 1, 4, b"Offset 1.01".ljust(32))
+        now = 1.0
+        writes = []
+
+        def wait(delay):
+            nonlocal now
+            workers.display("mf", 1, 4, b"Offset 1.05".ljust(32), priority=True)
+            now += delay
+
+        def write(*row):
+            writes.append(row)
+            session.stop.set()
+
+        with (patch.object(workers.condition, "wait", side_effect=wait),
+              patch("element_workers.time.monotonic", side_effect=lambda: now),
+              patch.object(panel, "write_row", side_effect=write)):
+            workers.write(session)
+        self.assertEqual(writes, [(1, 4, b"Offset 1.05".ljust(32))])
+
+    def test_priority_feedback_allows_a_waiting_label_after_two_urgent_writes(self):
+        panel = FakePanel("mf")
+        workers = PanelWorkers(("mf",))
+        session = ModuleSession(panel)
+        workers.connected["mf"] = session
+        for row, priority in ((2, False), (0, True), (4, True), (1, True)):
+            workers.display("mf", 1, row, b" " * 32, priority=priority)
+        rows = []
+
+        def write(display, row, payload):
+            rows.append(row)
+            if len(rows) == 4:
+                session.stop.set()
+
+        with patch.object(panel, "write_row", side_effect=write):
+            workers.write(session)
+        self.assertEqual(rows, [0, 4, 2, 1])
 
     def test_read_failure_leaves_other_panel_live_and_restores_current_rows(self):
         knob, wheels = FakePanel("kb"), FakePanel("tk")

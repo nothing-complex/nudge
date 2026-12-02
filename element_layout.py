@@ -154,9 +154,10 @@ MASTER_TITLES = {12: "Master Menu A", 13: "Master Menu B"}
 class ElementLayout:
     def __init__(self, host, emit, offset_speed=DEFAULT_OFFSET_SPEED, stock=False, log=None,
                  toggle_screensaver=None, mf_color_offset=False, mark_edit=None, jog_edit=None,
-                 jump_edit=None, reframe_edit=None, filter_edit=None):
+                 jump_edit=None, reframe_edit=None, filter_edit=None, urgent_emit=None):
         self.host = host
         self.emit = emit
+        self.urgent_emit = urgent_emit
         self.offset_speed = offset_speed
         self.stock = stock
         self.preferences = Preferences(offset_speed=offset_speed, mf_color_offset=mf_color_offset)
@@ -702,7 +703,7 @@ class ElementLayout:
             self.clear_readouts()
         if panel == "kb" and not self.pulses:
             self.grade_rows.add(row)
-        self.emit(*key, self.feedback(*key))
+        self.paint(*key)
         if key == ("bt", 0, 0):
             self.paint("kb", 0, 0)
         if (panel == "kb" and row in (0, 2, 3)) or (panel == "bt" and row in (0, 3, 4)):
@@ -724,7 +725,21 @@ class ElementLayout:
         self.readouts.move(panel, value_target(panel, bank, physical, native), now)
 
     def paint(self, panel, display, row):
-        self.emit(panel, display, row, self.feedback(panel, display, row))
+        emit = self.emit
+        if self.urgent_emit and (row == 0 or self.live_readout_row(panel, display, row)):
+            emit = self.urgent_emit
+        emit(panel, display, row, self.feedback(panel, display, row))
+
+    def live_readout_row(self, panel, display, row):
+        if self.page == "edit":
+            if panel == "mf":
+                return display == 1 and row == 1
+            return panel == "kb" and bool(self.reframe_values)
+        if self.page == "color":
+            if panel == "mf":
+                return display == 1 and row == 4
+            return bool(self.readouts.visible(panel, 1 if panel == "tk" else row))
+        return False
 
     def paint_reframe(self, target):
         group = self.assigned_group("Edit", "kb", "Knobs")

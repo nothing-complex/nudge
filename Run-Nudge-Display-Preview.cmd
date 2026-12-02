@@ -1,0 +1,48 @@
+@echo off
+setlocal DisableDelayedExpansion
+cd /d "%~dp0"
+:menu
+echo.
+echo Nudge Display Preview
+echo.
+echo 1. Mf playthrough   (75, 50 and 25 ms, whole rows)
+echo 2. Mf character test (75 ms, one changed character per row)
+echo 3. Nudge in Resolve  (75 ms, priority feedback)
+echo 4. Nudge in Resolve  (50 ms, priority feedback)
+echo 5. Nudge in Resolve  (25 ms, priority feedback)
+echo 6. Nudge in Resolve  (75 ms, priority feedback and changed characters)
+echo Q. Close
+echo.
+choice /c 123456Q /n /m "Choose a test: "
+if errorlevel 7 exit /b 0
+if errorlevel 6 goto partial
+if errorlevel 5 goto fast
+if errorlevel 4 goto medium
+if errorlevel 3 goto baseline
+if errorlevel 2 goto characters
+if errorlevel 1 goto playthrough
+exit /b 0
+
+:playthrough
+call "%~dp0Run-Nudge.cmd" --display-playthrough
+goto menu
+
+:characters
+call "%~dp0Run-Nudge.cmd" --display-playthrough --partial
+goto menu
+
+:baseline
+call "%~dp0Run-Nudge.cmd" --follow-project --settings-file "%~dp0display-preview-settings.json" --display-preview --display-pause 75
+goto menu
+
+:medium
+call "%~dp0Run-Nudge.cmd" --follow-project --settings-file "%~dp0display-preview-settings.json" --display-preview --display-pause 50
+goto menu
+
+:fast
+call "%~dp0Run-Nudge.cmd" --follow-project --settings-file "%~dp0display-preview-settings.json" --display-preview --display-pause 25
+goto menu
+
+:partial
+call "%~dp0Run-Nudge.cmd" --follow-project --settings-file "%~dp0display-preview-settings.json" --display-preview --display-pause 75 --display-partial
+goto menu
