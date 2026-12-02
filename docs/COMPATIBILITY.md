@@ -29,6 +29,8 @@ Edit uses Resolve Studio’s Local scripting setting. The Windows test reached a
 
 The 1.0 Settings screenshots came from the released Windows ZIP. The 1.1.1 Assignments screenshot and reset checks came from the experimental build on an isolated Linux display. Windows and Linux automated checks cover assignment routing and profile validation. Resolve and Capture One use their existing target checks for reassigned controls. [Settings screenshots and walkthrough](SETTINGS.md)
 
+On Windows, the updated launcher found the official Python **3.15.2** x64 runtime in its default per-user location with neither the Python launcher nor Python on PATH. The startup check loaded Tcl and Nudge's modules and reported missing Python, Tcl/Tk and the Resolve helper separately. [Startup troubleshooting](TROUBLESHOOTING.md)
+
 <a id="capture-one-development"></a>
 
 ## Capture One

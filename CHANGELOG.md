@@ -4,6 +4,7 @@
 
 - Choose from seven Element screensavers in **Settings → Displays**. **Split Pulse** is the default. **Travelling Square** brings back the original animation.
 - Code Rain keeps the characters already on screen between passes. Code Rain, Cipher Rail and Glyph Relay send only the changed span of a row after the panel has received the full row once.
+- Find newer Windows Python installs in their standard folders even when the launcher and PATH are unavailable. The Windows launcher reports Python, Tcl/Tk and missing feedback helper failures separately.
 
 ## v1.1.1-ripple-preview.1
 

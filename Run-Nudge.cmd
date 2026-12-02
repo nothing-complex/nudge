@@ -3,32 +3,51 @@ setlocal DisableDelayedExpansion
 set "PYTHON_MANAGER_AUTOMATIC_INSTALL=false"
 set "PYLAUNCHER_ALLOW_INSTALL="
 set "nudge_root=%~dp0"
+set "nudge_python="
+set "nudge_found_python="
+set "nudge_needs_tk="
+if "%~1"=="" set "nudge_needs_tk=1"
+if /i "%~1"=="--app-launch" set "nudge_needs_tk=1"
+if /i "%~1"=="--check-startup" set "nudge_needs_tk=1"
 
-py -3.14 -c "import sys" >nul 2>&1
-if not errorlevel 1 (
-    set "nudge_python=py -3.14"
-    goto find_reader
-)
-if exist "%LOCALAPPDATA%\Programs\Python\Python314\python.exe" (
-    set nudge_python="%LOCALAPPDATA%\Programs\Python\Python314\python.exe"
-    goto find_reader
-)
-py -3 -c "import sys; sys.exit(sys.version_info < (3, 12))" >nul 2>&1
-if not errorlevel 1 (
-    set "nudge_python=py -3"
-    goto find_reader
-)
+set "nudge_candidate=py.exe -V:3"
+call :probe_python
+if defined nudge_python goto find_reader
+set "nudge_candidate=py.exe -3"
+call :probe_python
+if defined nudge_python goto find_reader
+set "nudge_candidate=pymanager.exe exec -V:3"
+call :probe_python
+if defined nudge_python goto find_reader
 for /f "delims=" %%I in ('where.exe python.exe 2^>nul') do (
-    if /i not "%%I"=="%LOCALAPPDATA%\Microsoft\WindowsApps\python.exe" (
-        "%%I" -c "import sys; sys.exit(sys.version_info < (3, 12))" >nul 2>&1
-        if not errorlevel 1 (
-            set nudge_python="%%I"
-            goto find_reader
-        )
+    set nudge_candidate="%%I"
+    call :probe_python
+    if defined nudge_python goto find_reader
+)
+for /d %%I in ("%LOCALAPPDATA%\Programs\Python\Python3*" "%ProgramFiles%\Python3*" "%ProgramFiles(x86)%\Python3*") do (
+    if exist "%%I\python.exe" (
+        set nudge_candidate="%%I\python.exe"
+        call :probe_python
+        if defined nudge_python goto find_reader
     )
 )
-echo Nudge requires Python 3.12 or later.
-exit /b 1
+if defined nudge_found_python (
+    echo The Python installation Nudge found could not start Tcl/Tk. Enable Tcl/Tk and IDLE in the Python installer.
+    exit /b 21
+)
+echo Nudge could not find a usable Python 3.12 or newer. Check that py or python works in a new Command Prompt.
+exit /b 20
+
+:probe_python
+%nudge_candidate% -I -B -c "import sys; sys.exit(sys.version_info.major != 3 or sys.version_info.minor < 12)" >nul 2>&1
+if errorlevel 1 exit /b 0
+set "nudge_found_python=1"
+if defined nudge_needs_tk (
+    %nudge_candidate% -I -B -c "import tkinter; tkinter.Tcl()" >nul 2>&1
+    if errorlevel 1 exit /b 0
+)
+set "nudge_python=%nudge_candidate%"
+exit /b 0
 
 :find_reader
 set "nudge_reader=%nudge_root%reader\ResolveOffsetFeedback.exe"
@@ -36,15 +55,23 @@ if exist "%nudge_reader%" goto start_app
 set "nudge_reader=%nudge_root%offset_feedback\bin\Release\net10.0-windows\ResolveOffsetFeedback.exe"
 if exist "%nudge_reader%" goto start_app
 echo Nudge could not find the Resolve feedback helper.
-exit /b 1
+exit /b 22
 
 :start_app
+if /i "%~1"=="--check-startup" goto check_startup
 if /i "%~1"=="--display-playthrough" goto display_playthrough
 if /i "%~1"=="--screensaver-playthrough" goto screensaver_playthrough
 if "%~1"=="" goto tray
 if /i "%~1"=="--app-launch" goto tray
 %nudge_python% -B -u "%nudge_root%element_resolve.py" --reader "%nudge_reader%" %*
 exit /b %errorlevel%
+
+:check_startup
+pushd "%nudge_root%"
+%nudge_python% -B -c "import sys, tkinter, element_tray, element_resolve; print('Python', sys.version.split()[0]); print('Tcl', tkinter.Tcl().eval('info patchlevel')); print('Nudge modules and Resolve feedback helper found.')"
+set "nudge_status=%errorlevel%"
+popd
+exit /b %nudge_status%
 
 :display_playthrough
 if /i "%~2"=="--partial" (

@@ -16,7 +16,8 @@
 | **Select a clip at playhead** or **Clip timing unsupported** | Put the playhead inside the selected clip for a clip marker. For timing the clip route cannot verify, use the timeline marker rows. [Marker positions](CONTROLS.md#add-timeline-and-clip-markers) |
 | **Select one video clip** or **Selected clip track is locked** | Select one video clip on an unlocked track before turning a Kb reframe knob. [Kb reframing](CONTROLS.md#reframe-a-clip-with-kb) |
 | Mf Offset has no effect in a tool | Switch to Primary A, Primary B or Log. Enable **Mf RGB Offset** in the tray if you want the ball to adjust RGB Offset. |
-| Nudge cannot find Python or open Settings | Install Python 3.12 or newer with Tcl/Tk support. In a new console verify `py -3 -m tkinter` or `python -m tkinter` opens the Tk test window. |
+| Nudge cannot start on Windows | Open Command Prompt in Nudge's installation folder and run `Run-Nudge.cmd --check-startup`. It checks Python, Tcl/Tk and the Resolve feedback helper without connecting to Resolve or the panels. |
+| Nudge reports that Tcl/Tk cannot start | Enable **Tcl/Tk and IDLE** in the Python installer. In a new console, check that `py -3 -m tkinter` or `python -m tkinter` opens the Tk test window. |
 | A source launch cannot find the feedback helper | Run `dotnet build offset_feedback/ResolveOffsetFeedback.csproj -c Release` from the repository root. To run an alternate build, supply its executable path with `--reader`. |
 
 For a repeatable issue, include your Windows and editor versions, the Element modules you have attached, the tool or action involved, and the expected and observed behavior. `--trace` logs project titles and control values, so review the trace and remove private details before attaching it. [Report an issue](https://github.com/nothing-complex/nudge/issues)

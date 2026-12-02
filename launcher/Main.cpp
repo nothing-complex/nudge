@@ -64,8 +64,16 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
         GetExitCodeProcess(process.hProcess, &exit_code);
     }
     CloseHandle(process.hProcess);
-    if (exit_code != 0) {
-        return show_error(L"Nudge could not start. Check that Python 3.12 or later is installed.");
+    switch (exit_code) {
+    case 0:
+        return 0;
+    case 20:
+        return show_error(L"Nudge could not find a usable Python 3.12 or newer. Install Python with Tcl/Tk support, then reopen Nudge.");
+    case 21:
+        return show_error(L"The Python installation Nudge found could not start Tcl/Tk. Enable Tcl/Tk and IDLE in the Python installer.");
+    case 22:
+        return show_error(L"Nudge could not find its Resolve feedback helper. Reinstall Nudge or extract the entire portable ZIP.");
+    default:
+        return show_error(L"Nudge could not start. Open Command Prompt in the Nudge folder and run Run-Nudge.cmd --check-startup to see details.");
     }
-    return 0;
 }
