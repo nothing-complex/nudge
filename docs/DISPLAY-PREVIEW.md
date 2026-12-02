@@ -54,3 +54,11 @@ Choose **9** and type **START** to play these three scenes. They use three rows 
 - **Moon and tide** drifts back left as the water and stars shift.
 
 The scenes can straddle two screens. The gaps hide the part of the drawing that would be between the physical displays. The run takes about half a minute.
+
+## Slow scenes and abstract motion
+
+Choose **A** for **Little crab** and **Rowboat**. The crab opens and closes its claws as it moves right. The boat drifts back with shifting ripples.
+
+Choose **B** for three slower abstract patterns. **Elastic bar** reaches forward and contracts. **Ripples** expands in pairs of dots from the center of each screen. **Counterweights** brings two bars together on alternating beats.
+
+Both use one row per screen and change at most one row across the entire set every 320 ms. Type **START** to begin the chosen playthrough.

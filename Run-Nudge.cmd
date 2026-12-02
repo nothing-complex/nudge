@@ -55,16 +55,12 @@ if /i "%~2"=="--partial" (
 exit /b %errorlevel%
 
 :screensaver_playthrough
-if /i "%~2"=="--snail" goto slow_snail
-if /i "%~2"=="--ascii" (
-    %nudge_python% -B -u "%nudge_root%screensaver_playthrough.py" --live --ascii
-) else (
-    %nudge_python% -B -u "%nudge_root%screensaver_playthrough.py" --live
-)
-exit /b %errorlevel%
-
-:slow_snail
-%nudge_python% -B -u "%nudge_root%screensaver_playthrough.py" --live --snail
+set "nudge_screensaver_mode="
+if /i "%~2"=="--snail" set "nudge_screensaver_mode=--snail"
+if /i "%~2"=="--ascii" set "nudge_screensaver_mode=--ascii"
+if /i "%~2"=="--slow-scenes" set "nudge_screensaver_mode=--slow-scenes"
+if /i "%~2"=="--abstract" set "nudge_screensaver_mode=--abstract"
+%nudge_python% -B -u "%nudge_root%screensaver_playthrough.py" --live %nudge_screensaver_mode%
 exit /b %errorlevel%
 
 :tray

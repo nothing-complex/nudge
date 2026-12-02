@@ -14,10 +14,14 @@ echo 6. Nudge in Resolve  (75 ms, priority feedback and changed characters)
 echo 7. Screensaver playthrough (Signal sweep, Split pulse, Shutters)
 echo 8. Slow snail             (ASCII crawl, one row at a time)
 echo 9. ASCII art playthrough  (Kite, Night train, Moon and tide)
+echo A. Slow scenes            (Little crab, Rowboat)
+echo B. Abstract motion        (Elastic bar, Ripples, Counterweights)
 echo Q. Close
 echo.
-choice /c 123456789Q /n /m "Choose a test: "
-if errorlevel 10 exit /b 0
+choice /c 123456789ABQ /n /m "Choose a test: "
+if errorlevel 12 exit /b 0
+if errorlevel 11 goto abstract_motion
+if errorlevel 10 goto slow_scenes
 if errorlevel 9 goto ascii_art
 if errorlevel 8 goto slow_snail
 if errorlevel 7 goto screensavers
@@ -47,6 +51,14 @@ goto menu
 
 :slow_snail
 call "%~dp0Run-Nudge.cmd" --screensaver-playthrough --snail
+goto menu
+
+:slow_scenes
+call "%~dp0Run-Nudge.cmd" --screensaver-playthrough --slow-scenes
+goto menu
+
+:abstract_motion
+call "%~dp0Run-Nudge.cmd" --screensaver-playthrough --abstract
 goto menu
 
 :baseline

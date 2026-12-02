@@ -2,6 +2,8 @@
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor
+from functools import partial
+from itertools import chain
 import sys
 import time
 
@@ -13,6 +15,7 @@ from tangent_native import PANELS
 FRAME_SECONDS = 0.14
 ASCII_FRAME_SECONDS = 0.30
 SNAIL_FRAME_SECONDS = 0.40
+SLOW_FRAME_SECONDS = 0.32
 ROW = 2
 WIDTH = 32
 BLANK = b" " * WIDTH
@@ -62,10 +65,84 @@ def shutters(surfaces):
         previous = surface
 
 
+def animated_sprite(surfaces, cels, *, reverse=False):
+    path = travel(surfaces)
+    if reverse:
+        path.reverse()
+    for step, position in enumerate(path):
+        if position is None:
+            yield []
+        else:
+            surface, column = position
+            yield [(surface, column, cels[step % len(cels)])]
+
+
+def pass_screens(surfaces, draw):
+    previous = None
+    for surface in surfaces:
+        if previous is not None:
+            for _ in range(2 if (previous, surface) in WIDE_GAPS else 1):
+                yield []
+        yield from draw(surface)
+        previous = surface
+
+
+def elastic(surfaces):
+    """The leading edge reaches and the trailing edge catches up."""
+    def stretch(surface):
+        for column in range(1, WIDTH - 8, 6):
+            yield [(surface, column, SQUARE * 3)]
+            yield [(surface, column, SQUARE * 9)]
+        yield [(surface, WIDTH - 7, SQUARE * 3)]
+
+    return pass_screens(surfaces, stretch)
+
+
+def ripples(surfaces):
+    """Paired glints spread from each screen's centre to its edges."""
+    def expand(surface):
+        for spread in range(0, 16, 3):
+            yield [(surface, 15 - spread, SQUARE), (surface, 16 + spread, SQUARE)]
+
+    return pass_screens(surfaces, expand)
+
+
+def counterweights(surfaces):
+    """Two bars advance towards each other on alternating beats."""
+    path = travel(surfaces)
+    left, right = 0, len(path) - 1
+    move_left = True
+    while left <= right:
+        marks = []
+        for position, width in ((path[left], 3), (path[right], 6)):
+            if position is not None:
+                surface, column = position
+                marks.append((surface, min(column, WIDTH - width), SQUARE * width))
+        yield marks
+        if move_left:
+            left += 1
+        else:
+            right -= 1
+        move_left = not move_left
+
+
 PATTERNS = {
     "Signal sweep": sweep,
     "Split pulse": split,
     "Shutters": shutters,
+}
+
+
+SLOW_PATTERNS = {
+    "slow-scenes": {
+        "Little crab": partial(animated_sprite, cels=(b"\\_(oo)_/", b"/_(oo)_\\")),
+        "Rowboat": partial(animated_sprite, cels=(b"~ \\_o_/ ~", b" ~~ \\_o_/"), reverse=True),
+    },
+    "abstract": {
+        "Elastic bar": elastic,
+        "Ripples": ripples,
+        "Counterweights": counterweights,
+    },
 }
 
 
@@ -91,6 +168,20 @@ def render(marks, surfaces=DISPLAY_ROUTE):
         part = glyphs[:WIDTH - column]
         rows[surface][column:column + len(part)] = part
     return {(*surface, ROW): bytes(payload) for surface, payload in rows.items()}
+
+
+def single_row_frames(marks):
+    """Complete each changed row on its own beat, including at a handoff."""
+    current = render([])
+    for drawing in chain(marks, ([],)):
+        desired = render(drawing)
+        changed = [key for key, payload in desired.items() if payload != current[key]]
+        if not changed:
+            yield current.copy()
+        # Clear the old screen before drawing the same shape on the next one.
+        for key in sorted(changed, key=lambda key: desired[key] != BLANK):
+            current[key] = desired[key]
+            yield current.copy()
 
 
 def ascii_frames(cels, *, reverse=False):
@@ -157,6 +248,9 @@ def sequences(mode="geometric"):
     elif mode == "ascii":
         for name, cels in ASCII_SCENES.items():
             yield name, ascii_frames(cels, reverse=name == "Moon and tide"), ASCII_FRAME_SECONDS
+    elif mode in SLOW_PATTERNS:
+        for name, pattern in SLOW_PATTERNS[mode].items():
+            yield name, single_row_frames(pattern(DISPLAY_ROUTE)), SLOW_FRAME_SECONDS
     else:
         for name, pattern in PATTERNS.items():
             yield name, map(render, pattern(DISPLAY_ROUTE)), FRAME_SECONDS
@@ -199,9 +293,9 @@ def play(mode="geometric"):
 
 def simulate(mode="geometric"):
     allowed = set(range(32, 127))
-    if mode == "geometric":
+    if mode in ("geometric", "abstract"):
         allowed.update(SQUARE)
-    rows_per_screen = {"geometric": 1, "ascii": 3, "snail": 2}[mode]
+    rows_per_screen = {"ascii": 3, "snail": 2}.get(mode, 1)
     for name, frames, interval in sequences(mode):
         frames = list(frames)
         assert all(len(frame) == len(DISPLAY_ROUTE) * rows_per_screen
@@ -209,7 +303,7 @@ def simulate(mode="geometric"):
         assert all(set(row) <= allowed for frame in frames for row in frame.values())
         lit_surfaces = {key[:2] for frame in frames for key, row in frame.items() if row != BLANK}
         assert lit_surfaces == set(DISPLAY_ROUTE)
-        if mode == "snail":
+        if mode == "snail" or mode in SLOW_PATTERNS:
             previous = dict.fromkeys(frames[0], BLANK)
             for frame in frames:
                 assert sum(payload != previous[key] for key, payload in frame.items()) <= 1
@@ -224,6 +318,10 @@ def main(argv=None):
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--ascii", action="store_const", const="ascii", dest="mode", help="Play the three ASCII scenes")
     modes.add_argument("--snail", action="store_const", const="snail", dest="mode", help="Play the slow, single-row crawl")
+    modes.add_argument("--slow-scenes", action="store_const", const="slow-scenes", dest="mode",
+                       help="Play the two slow character scenes")
+    modes.add_argument("--abstract", action="store_const", const="abstract", dest="mode",
+                       help="Play the three slow abstract patterns")
     parser.set_defaults(mode="geometric")
     args = parser.parse_args(argv)
     if not args.live:
@@ -232,7 +330,8 @@ def main(argv=None):
     if sys.platform != "win32":
         parser.error("The physical playthrough uses Windows HID")
     try:
-        subject = "the slow snail" if args.mode == "snail" else "all three patterns"
+        subject = {"snail": "the slow snail", "slow-scenes": "both slow scenes",
+                   "abstract": "all three abstract patterns"}.get(args.mode, "all three patterns")
         if input(f"Type START to play {subject}, or press Enter to leave: ").strip().upper() == "START":
             play(args.mode)
         return 0
