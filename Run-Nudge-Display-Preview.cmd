@@ -16,10 +16,12 @@ echo 8. Slow snail             (ASCII crawl, one row at a time)
 echo 9. ASCII art playthrough  (Kite, Night train, Moon and tide)
 echo A. Slow scenes            (Little crab, Rowboat)
 echo B. Abstract motion        (Elastic bar, Ripples, Counterweights)
+echo C. Code patterns           (Code rain, Cipher rail, Glyph relay)
 echo Q. Close
 echo.
-choice /c 123456789ABQ /n /m "Choose a test: "
-if errorlevel 12 exit /b 0
+choice /c 123456789ABCQ /n /m "Choose a test: "
+if errorlevel 13 exit /b 0
+if errorlevel 12 goto code_patterns
 if errorlevel 11 goto abstract_motion
 if errorlevel 10 goto slow_scenes
 if errorlevel 9 goto ascii_art
@@ -59,6 +61,10 @@ goto menu
 
 :abstract_motion
 call "%~dp0Run-Nudge.cmd" --screensaver-playthrough --abstract
+goto menu
+
+:code_patterns
+call "%~dp0Run-Nudge.cmd" --screensaver-playthrough --code
 goto menu
 
 :baseline

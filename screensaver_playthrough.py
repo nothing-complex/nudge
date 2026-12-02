@@ -16,9 +16,11 @@ FRAME_SECONDS = 0.14
 ASCII_FRAME_SECONDS = 0.30
 SNAIL_FRAME_SECONDS = 0.40
 SLOW_FRAME_SECONDS = 0.32
+CODE_FRAME_SECONDS = 0.12
 ROW = 2
 WIDTH = 32
 BLANK = b" " * WIDTH
+CODE_GLYPHS = b"0123456789ABCDEF<>:;+=/?!"
 
 
 def travel(surfaces):
@@ -184,6 +186,62 @@ def single_row_frames(marks):
             yield current.copy()
 
 
+def code_rain():
+    """Draw the falling heads and older glyphs on separate, timed rows."""
+    frame = {(*surface, row): BLANK for surface in DISPLAY_ROUTE
+             for row in range(PANELS[surface[0]].rows)}
+    columns = (0, 3, 5, 8, 11)
+    for display_index, surface in enumerate(DISPLAY_ROUTE):
+        start = (4, 9, 15, 7, 12)[display_index]
+        strokes = []
+        for row in range(PANELS[surface[0]].rows):
+            line = bytearray(BLANK)
+            for stem, column in enumerate(columns):
+                letter = CODE_GLYPHS[(display_index * 7 + row * 5 + stem * 3) % len(CODE_GLYPHS)]
+                line[start + column] = letter
+            strokes.append(bytes(line))
+            line[start + columns[row]] |= 0x80
+            frame[(*surface, row)] = bytes(line)
+            yield frame.copy()
+            if row:
+                frame[(*surface, row - 1)] = strokes[row - 1]
+                yield frame.copy()
+        yield frame.copy()
+        for row in range(len(strokes)):
+            frame[(*surface, row)] = BLANK
+            yield frame.copy()
+        yield frame.copy()
+
+
+def cipher_rail(surfaces):
+    """Keep the brackets steady and replace just one character per beat."""
+    def decode(surface):
+        screen = surfaces.index(surface)
+        for station, column in enumerate((1, 12, 22)):
+            text = bytearray(b"[>------]")
+            yield [(surface, column, bytes(text))]
+            for beat, slot in enumerate((2, 5, 3, 7, 1, 6, 4)):
+                value = CODE_GLYPHS[(screen * 11 + station * 5 + beat * 3) % len(CODE_GLYPHS)]
+                if beat in (3, 6) or value == text[slot]:
+                    value |= 0x80
+                text[slot] = value
+                yield [(surface, column, bytes(text))]
+
+    return pass_screens(surfaces, decode)
+
+
+def glyph_relay(surfaces):
+    """A short stream of glyphs travels back across all five screens."""
+    for step, position in enumerate(reversed(travel(surfaces))):
+        if position is None:
+            yield []
+        else:
+            surface, column = position
+            glyph = CODE_GLYPHS[step % len(CODE_GLYPHS)] | 0x80
+            tail = bytes(CODE_GLYPHS[(step * 3 + i * 5) % len(CODE_GLYPHS)] for i in range(5))
+            yield [(surface, column, bytes([glyph]) + b":" + tail)]
+
+
 def ascii_frames(cels, *, reverse=False):
     screens = {}
     offset = 0
@@ -248,6 +306,10 @@ def sequences(mode="geometric"):
     elif mode == "ascii":
         for name, cels in ASCII_SCENES.items():
             yield name, ascii_frames(cels, reverse=name == "Moon and tide"), ASCII_FRAME_SECONDS
+    elif mode == "code":
+        yield "Code rain", code_rain(), CODE_FRAME_SECONDS
+        yield "Cipher rail", single_row_frames(cipher_rail(DISPLAY_ROUTE)), CODE_FRAME_SECONDS
+        yield "Glyph relay", single_row_frames(glyph_relay(DISPLAY_ROUTE)), CODE_FRAME_SECONDS
     elif mode in SLOW_PATTERNS:
         for name, pattern in SLOW_PATTERNS[mode].items():
             yield name, single_row_frames(pattern(DISPLAY_ROUTE)), SLOW_FRAME_SECONDS
@@ -273,11 +335,14 @@ def output(workers, panels, desired, previous):
     previous.update(desired)
 
 
-def play(mode="geometric"):
+def play(mode="geometric", *, partial_chars=False):
     names = tuple(dict.fromkeys(name for name, _ in DISPLAY_ROUTE))
     blank = {(name, display, row): BLANK for name, display in DISPLAY_ROUTE
              for row in range(PANELS[name].rows)}
     with ElementDevices(names) as panels, ThreadPoolExecutor(max_workers=len(names)) as writers:
+        if partial_chars:
+            for panel in panels.values():
+                panel.partial_rows = True
         shown = {}
         output(writers, panels, blank, shown)
         for name, frames, interval in sequences(mode):
@@ -295,15 +360,17 @@ def simulate(mode="geometric"):
     allowed = set(range(32, 127))
     if mode in ("geometric", "abstract"):
         allowed.update(SQUARE)
-    rows_per_screen = {"ascii": 3, "snail": 2}.get(mode, 1)
+    if mode == "code":
+        allowed.update(cell | 0x80 for cell in range(32, 127))
     for name, frames, interval in sequences(mode):
         frames = list(frames)
-        assert all(len(frame) == len(DISPLAY_ROUTE) * rows_per_screen
+        keys = frames[0].keys()
+        assert all(frame.keys() == keys
                    and all(len(row) == WIDTH for row in frame.values()) for frame in frames)
         assert all(set(row) <= allowed for frame in frames for row in frame.values())
         lit_surfaces = {key[:2] for frame in frames for key, row in frame.items() if row != BLANK}
         assert lit_surfaces == set(DISPLAY_ROUTE)
-        if mode == "snail" or mode in SLOW_PATTERNS:
+        if mode in ("snail", "code") or mode in SLOW_PATTERNS:
             previous = dict.fromkeys(frames[0], BLANK)
             for frame in frames:
                 assert sum(payload != previous[key] for key, payload in frame.items()) <= 1
@@ -322,6 +389,8 @@ def main(argv=None):
                        help="Play the two slow character scenes")
     modes.add_argument("--abstract", action="store_const", const="abstract", dest="mode",
                        help="Play the three slow abstract patterns")
+    modes.add_argument("--code", action="store_const", const="code", dest="mode",
+                       help="Play the three fast character patterns")
     parser.set_defaults(mode="geometric")
     args = parser.parse_args(argv)
     if not args.live:
@@ -331,9 +400,14 @@ def main(argv=None):
         parser.error("The physical playthrough uses Windows HID")
     try:
         subject = {"snail": "the slow snail", "slow-scenes": "both slow scenes",
-                   "abstract": "all three abstract patterns"}.get(args.mode, "all three patterns")
-        if input(f"Type START to play {subject}, or press Enter to leave: ").strip().upper() == "START":
+                   "abstract": "all three abstract patterns",
+                   "code": "all three code patterns"}.get(args.mode, "all three patterns")
+        extra = ", PARTIAL to try changed-character writes" if args.mode == "code" else ""
+        command = input(f"Type START to play {subject}{extra}, or press Enter to leave: ").strip().upper()
+        if command == "START":
             play(args.mode)
+        elif command == "PARTIAL" and args.mode == "code":
+            play(args.mode, partial_chars=True)
         return 0
     except KeyboardInterrupt:
         print("\nPlaythrough stopped. Reopen regular Nudge to restore your usual labels.")

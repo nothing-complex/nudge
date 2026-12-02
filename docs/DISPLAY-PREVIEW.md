@@ -62,3 +62,13 @@ Choose **A** for **Little crab** and **Rowboat**. The crab opens and closes its 
 Choose **B** for three slower abstract patterns. **Elastic bar** reaches forward and contracts. **Ripples** expands in pairs of dots from the center of each screen. **Counterweights** brings two bars together on alternating beats.
 
 Both use one row per screen and change at most one row across the entire set every 320 ms. Type **START** to begin the chosen playthrough.
+
+## Code patterns
+
+Choose **C**, then type **START** for the three code patterns. Each beat aims for 120 ms and changes at most one row. The test uses the standard 75 ms write pause.
+
+- **Code rain** writes descending rows, then swaps each bright head for a plain trailing glyph.
+- **Cipher rail** holds the brackets still and changes one character at a time between them.
+- **Glyph relay** takes a short stream back across the panels behind one inverted character.
+
+To compare shorter character writes, run **C** again and type **PARTIAL**. The scenes and pacing are the same. In Cipher rail, watch the stationary brackets while the characters inside change. Compare both runs by eye, since a shorter write still uses a USB transfer slot.

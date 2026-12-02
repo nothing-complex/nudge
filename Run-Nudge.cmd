@@ -60,6 +60,7 @@ if /i "%~2"=="--snail" set "nudge_screensaver_mode=--snail"
 if /i "%~2"=="--ascii" set "nudge_screensaver_mode=--ascii"
 if /i "%~2"=="--slow-scenes" set "nudge_screensaver_mode=--slow-scenes"
 if /i "%~2"=="--abstract" set "nudge_screensaver_mode=--abstract"
+if /i "%~2"=="--code" set "nudge_screensaver_mode=--code"
 %nudge_python% -B -u "%nudge_root%screensaver_playthrough.py" --live %nudge_screensaver_mode%
 exit /b %errorlevel%
 
