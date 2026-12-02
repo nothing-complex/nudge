@@ -4,7 +4,7 @@ This branch is for Tangent Element owners testing DaVinci Resolve Studio on x86-
 
 **Installing on your desktop?** Follow the [RPM installation guide](INSTALL.md). It covers first use, Settings and removal. The source instructions below are for contributors and testers who want to run a checkout.
 
-The 1.1.1 preview adds **Assignments** for the Bt, Mf, Tk, Kb and Ripple. It also adds Ripple’s dedicated Edit layout and B-held Color fine control. [Assignments guide](../docs/SETTINGS.md#assignments) · [Ripple control map](../docs/nudge-ripple-controls.png)
+Open **Assignments** to change Bt, Mf, Tk, Kb and Ripple controls. Ripple has a dedicated Edit layout and B-held Color fine control. In Nudge 1.2, **Displays** adds seven Element screensavers and the bridge prioritizes bank titles and confirmed values. [Settings guide](../docs/SETTINGS.md) · [Ripple control map](../docs/nudge-ripple-controls.png)
 
 **First experimental RPM.** On Rocky 8.10 with Python 3.12, we installed, reinstalled and removed the RPM through DNF. The Settings menu entry opened its window, the bridge started waiting for Resolve, and removal preserved the test user's settings. On a clean Nobara 44 userspace using the distribution's signed packages, DNF installed the same RPM with Python 3.14.10. Diagnostics found the KDE library. Both installations passed the Linux routing and Settings tests on a private display (90 tests on Rocky, 89 on Nobara). The Nobara test environment had no hardware or running KDE desktop.
 
@@ -84,4 +84,4 @@ To adjust sensitivity, acceleration, fine control or the idle display, stop the 
 
 ## Rebuild the RPM
 
-On Rocky 8.10 install `git rpm-build unzip python3.12 python3.12-pip desktop-file-utils` through DNF. From the repository checkout run `bash linux/rpm/build-rpm.sh` as your normal user. It packages the committed files from HEAD, verifies the four upstream Python wheels against pinned hashes, and writes the installer and source RPM to `dist/linux/`. With the build dependencies installed, `rpmbuild --rebuild nudge-element-1.1.1-0.1.experimental.src.rpm` also builds from the release's source RPM offline.
+On Rocky 8.10 install `git rpm-build unzip python3.12 python3.12-pip desktop-file-utils` through DNF. From the repository checkout run `bash linux/rpm/build-rpm.sh` as your normal user. It packages the committed files from HEAD, verifies the four upstream Python wheels against pinned hashes, and writes the installer and source RPM to `dist/linux/`. With the build dependencies installed, `rpmbuild --rebuild nudge-element-1.2.0-0.1.experimental.src.rpm` also builds from the release's source RPM offline.

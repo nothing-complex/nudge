@@ -1,9 +1,11 @@
 # Changelog
 
-## Unreleased
+## v1.2.0
 
 - Choose from seven Element screensavers in **Settings → Displays**. **Split Pulse** is the default. **Travelling Square** brings back the original animation.
 - Code Rain keeps the characters already on screen between passes. Code Rain, Cipher Rail and Glyph Relay send only the changed span of a row after the panel has received the full row once.
+- Prioritize new bank titles and confirmed live values on the Element displays. A pending row can be replaced by its newest content during the USB cooldown. Normal rows still get a turn during sustained feedback.
+- Include the Windows display playthrough for comparing 75, 50 and 25 ms writes and testing individual characters. The regular app uses the 75 ms write interval.
 - Find newer Windows Python installs in their standard folders even when the launcher and PATH are unavailable. The Windows launcher reports Python, Tcl/Tk and missing feedback helper failures separately.
 
 ## v1.1.1-ripple-preview.1

@@ -290,7 +290,7 @@ def run_bridge(args, reader, start_tray=None, *, workers_factory=PanelWorkers, l
         screens = PanelScreens(workers.display, workers.panel_names,
                                enabled=not args.stock_layout and preferences.screensaver,
                                trace=log if args.trace else None,
-                               prioritize_live=getattr(args, "display_preview", False) and not args.stock_layout,
+                               prioritize_live=not args.stock_layout,
                                animate=partial(workers.display, partial=True))
         screens.apply_preferences(preferences, time.monotonic())
         if capture_one is not None:
@@ -429,7 +429,7 @@ def main(argv=None):
     parser.add_argument("--capture-one-layout", type=Path, help="Override the Capture One Kb banks from JSON")
     parser.add_argument("--tray", action="store_true", help=f"Show the {APP_NAME} notification-area icon")
     parser.add_argument("--trace", action="store_true", help="Print OLED activity, raw motion and verified values")
-    parser.add_argument("--display-preview", action="store_true", help="Prioritize display feedback in the local preview")
+    parser.add_argument("--display-preview", action="store_true", help="Enable experimental OLED write options")
     parser.add_argument("--display-pause", type=int, choices=DISPLAY_INTERVALS_MS, default=DISPLAY_INTERVALS_MS[0])
     parser.add_argument("--display-partial", action="store_true", help="Test changed-character writes in the display preview")
     parser.add_argument("--settings-file", type=Path, help="Use a separate Nudge preferences file")

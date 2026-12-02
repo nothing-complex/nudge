@@ -2,7 +2,7 @@
 [CmdletBinding()]
 param(
     [ValidatePattern('^\d+\.\d+\.\d+$')]
-    [string]$Version = '1.1.1',
+    [string]$Version = '1.2.0',
     [string]$OutDirectory = (Join-Path $PSScriptRoot 'dist'),
     [Parameter(Mandatory)]
     [string]$NsisDirectory,
@@ -94,6 +94,8 @@ foreach ($framework in $runtimeFrameworks) {
 
 $sourceFiles = @(
     'README.md', 'LICENSE', 'CHANGELOG.md', 'THIRD_PARTY_NOTICES.md', 'Run-Nudge.cmd', 'Nudge.ico',
+    'Run-Nudge-Display-Preview.cmd', 'display_playthrough.py', 'screensaver_playthrough.py',
+    'linux/INSTALL.md', 'linux/README.md',
     'eclipse_probe.py', 'element_capture_one.py', 'element_capture_one_stock.py', 'element_display.py',
     'element_edit.py', 'element_edit_controls.py', 'element_focus.py', 'element_hid.py',
     'element_idle.py', 'element_layout.py', 'element_motion.py', 'element_patterns.py', 'element_preferences_window.py',

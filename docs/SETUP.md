@@ -1,11 +1,11 @@
 # Set up Nudge
 
-Nudge 1.0 runs on a Windows x64 PC with a Tangent Element Bt, Mf, Tk or Kb connected by USB. The layout was designed for all four modules. See the tested host versions in [Compatibility](COMPATIBILITY.md).
+Nudge runs on a Windows x64 PC with a Tangent Element Bt, Mf, Tk or Kb connected by USB. The layout was designed for all four modules. See the tested host versions in [Compatibility](COMPATIBILITY.md).
 
 ## Install or use a portable copy
 
 1. Install **Python 3.12 or newer** with Tcl/Tk support. Tcl/Tk is selected by default in the standard Python installer. [Python for Windows](https://www.python.org/downloads/windows/)
-2. Download **Nudge-1.0.0-win-x64-setup.exe** and run it. Setup installs Nudge for your Windows account and adds it to Start. The installer is unsigned. For a portable copy, extract **Nudge-1.0.0-win-x64.zip** and keep the extracted files together. [Nudge Windows downloads](https://github.com/nothing-complex/nudge/releases/latest)
+2. Download **Nudge-1.2.0-win-x64-setup.exe** and run it. Setup installs Nudge for your Windows account and adds it to Start. The installer is unsigned. For a portable copy, extract **Nudge-1.2.0-win-x64.zip** and keep the extracted files together. [Nudge Windows downloads](https://github.com/nothing-complex/nudge/releases/tag/v1.2.0)
 3. Exit any earlier copy of Nudge. Connect the panels and quit **Tangent Hub** from its tray icon. Open **Nudge** from Start or open the portable **Nudge.exe**.
 
 Nudge runs in the Windows notification area. Check the hidden icons under the arrow near the clock if you do not see its blue icon. Right-click it for status, **Settings**, and **Exit Nudge**. The Windows builds include the feedback helper and its .NET runtime.
@@ -19,9 +19,9 @@ Nudge runs in the Windows notification area. Check the hidden icons under the ar
 
 ## Tangent Ripple preview
 
-Install **Nudge-1.1.1-win-x64-setup.exe** or extract the 1.1.1 portable ZIP. Connect Ripple before or after opening Nudge. In Resolve, use **Tangent Devices Element**. **Tangent Ripple connected** appears in Nudge’s tray menu when Ripple is active. The Element Tk takes priority when connected.
+Connect Ripple before or after opening Nudge. In Resolve, use **Tangent Devices Element**. **Tangent Ripple connected** appears in Nudge’s tray menu when Ripple is active. The Element Tk takes priority when connected.
 
-Ripple can be the only panel connected. In **Color**, hold **B** while grading for fine movement. In **Edit**, the left ball jogs and the dials navigate. The six dot buttons place timeline markers. Hold **A** for clip markers or **B** for clip adjustments. Enable Local scripting as above for these Edit controls. The preview has been exercised with recorded USB reports and simulated routing. A live Ripple test in Resolve is pending. [Ripple controls and map](CONTROLS.md#tangent-ripple) · [Preview downloads](https://github.com/nothing-complex/nudge/releases/tag/v1.1.1-ripple-preview.1)
+Ripple can be the only panel connected. In **Color**, hold **B** while grading for fine movement. In **Edit**, the left ball jogs and the dials navigate. The six dot buttons place timeline markers. Hold **A** for clip markers or **B** for clip adjustments. Enable Local scripting as above for these Edit controls. The preview has been exercised with recorded USB reports and simulated routing. A live Ripple test in Resolve is pending. [Ripple controls and map](CONTROLS.md#tangent-ripple)
 
 ## Stock Capture One
 
@@ -35,7 +35,7 @@ Stock support targets Capture One **16.4.6.2414** and **16.9.1.3943**. The Spekt
 
 Right-click the Nudge tray icon and choose **Settings…**. Adjust a control, click **Apply changes**, then bring your editor back to the front to test it. Edits carry across pages before you apply them. Changing the Capture One connection mode also requires a Nudge restart. [Screenshots and steps for each Settings page](SETTINGS.md)
 
-With the 1.1.1 preview, choose **Assignments** to change button and dial functions. Select a page, panel and bank, then click **Apply changes**. To undo your changes, select **Default** on one control, **Reset to defaults** for the selected bank, or **Reset all assignments…**. [Assignment walkthrough](SETTINGS.md#assignments)
+Choose **Assignments** to change button and dial functions. Select a page, panel and bank, then click **Apply changes**. To undo your changes, select **Default** on one control, **Reset to defaults** for the selected bank, or **Reset all assignments…**. [Assignment walkthrough](SETTINGS.md#assignments)
 
 The tray also has **Screensaver**, **Mf RGB Offset**, and **Offset speed** shortcuts. Quick changes from this menu apply immediately.
 

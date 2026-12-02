@@ -4,11 +4,11 @@
 
 *Your tangent panels, but better.*
 
-**Ripple and custom assignments preview for Windows and Linux.** Nudge automatically detects Ripple and gives a connected Element Tk priority. Ripple has its own Resolve layout and motion settings. The new **Assignments** page lets you choose button, knob and ring functions on every supported panel. [Preview downloads](https://github.com/nothing-complex/nudge/releases/tag/v1.1.1-ripple-preview.1) · [Windows setup](docs/SETUP.md#tangent-ripple-preview) · [Linux setup](linux/INSTALL.md)
+**New in Nudge 1.2.** Choose from seven Element screensavers and get faster display feedback when switching banks or adjusting a control. On Windows, the launcher finds newer Python installations and gives clearer startup errors. [Release notes and downloads](https://github.com/nothing-complex/nudge/releases/tag/v1.2.0)
 
 Nudge gives the Tangent Element Bt, Mf, Tk and Kb a custom layout on Windows. The panels connect over USB, and their displays show control names and confirmed values where the host provides them.
 
-[Download Nudge 1.0 for Windows](https://github.com/nothing-complex/nudge/releases/latest) · [Setup](docs/SETUP.md) · [Control maps](#control-diagrams) · [Settings walkthrough](docs/SETTINGS.md) · [Compatibility](docs/COMPATIBILITY.md)
+[Windows installer](https://github.com/nothing-complex/nudge/releases/download/v1.2.0/Nudge-1.2.0-win-x64-setup.exe) · [Windows setup](docs/SETUP.md) · [Linux setup](linux/INSTALL.md) · [Control maps](#control-diagrams) · [Settings walkthrough](docs/SETTINGS.md) · [Compatibility](docs/COMPATIBILITY.md)
 
 > **Help fund Capture One development**
 >
@@ -33,6 +33,8 @@ Nudge gives the Tangent Element Bt, Mf, Tk and Kb a custom layout on Windows. Th
 ### Tangent Ripple
 
 This map shows the default layout. You can change the marked buttons, dials and resets in Settings. [Assignments walkthrough](docs/SETTINGS.md#assignments)
+
+Ripple support is in preview. Nudge detects it over USB and gives a connected Element Tk priority. [Windows setup](docs/SETUP.md#tangent-ripple-preview) · [Linux setup](linux/INSTALL.md#try-the-tangent-ripple-preview)
 
 [![Nudge’s Tangent Ripple map showing the physical controls, Color controls, Edit navigation and markers, and the Hold B clip-adjustment layout](docs/nudge-ripple-controls.png)](docs/nudge-ripple-controls.png)
 
@@ -106,7 +108,7 @@ Right-click Nudge’s icon near the Windows clock and choose **Settings…**. Th
 | --- | --- |
 | [**Grading**](docs/SETTINGS.md#grading) | Tune knobs, trackballs, rings and Mf Offset separately. Pick a preset or adjust sensitivity, acceleration, rolloff, dead zone and direction. |
 | [**Edit**](docs/SETTINGS.md#edit) | Tune the first step and faster sweeps independently for Mf jog and Tk navigation, and set Kb reframe speed. |
-| [**Assignments**](docs/SETTINGS.md#assignments) | In the preview, choose button, knob and ring functions by page, panel and bank. Restore defaults for one control, one bank or the whole profile. |
+| [**Assignments**](docs/SETTINGS.md#assignments) | Choose button, knob and ring functions by page, panel and bank. Restore defaults for one control, one bank or the whole profile. |
 | [**Capture One**](docs/SETTINGS.md#capture-one) | Choose a connection mode and tune Capture One’s knobs, trackballs, rings and fine multiplier. |
 | [**Displays**](docs/SETTINGS.md#displays) | Choose a screensaver, starting with **Split Pulse**. Adjust value hold, startup playback and when the displays go dark. |
 

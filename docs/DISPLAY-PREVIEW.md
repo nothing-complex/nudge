@@ -1,20 +1,19 @@
 # Nudge display preview
 
-This local Windows preview starts from Nudge 1.1.1. The usual Nudge shortcut still opens the regular build. The preview has its own copy of your settings.
+Open `Run-Nudge-Display-Preview.cmd` from the Nudge folder on Windows to compare write intervals and play the test patterns. The preview saves its settings in a separate file.
 
 ## What changed
 
-| Change | Included in the preview |
+| Change | How it works |
 | --- | --- |
 | **Send the latest row** | The writer chooses what to send after its pause. A new value or label can replace earlier content while it waits. |
 | **Send feedback first** | New bank titles and live values jump ahead of ordinary rows. After two urgent writes, a waiting normal row gets a turn. |
-| **Try a shorter pause** | Compare 75, 50 and 25 ms with the same whole-row writes. |
-| **Send just the changed characters** | A separate 75 ms test tries this by itself. Each update still occupies one USB transfer slot. |
-| **Keep the Resolve value reader running** | A follow-up. This preview uses the existing reader so the tests can isolate display changes. |
+| **Try a shorter pause** | The regular app uses 75 ms. The preview compares 75, 50 and 25 ms with the same whole-row writes. |
+| **Send just the changed characters** | The three code patterns use this in the regular app. The preview has a separate 75 ms test. Each update occupies one USB transfer slot. |
 
 ## 1. Watch the Mf playthrough
 
-1. Exit regular Nudge and Tangent Hub if they are running. Open **Nudge Display Preview** and choose **1**. The first test only needs the Mf.
+1. Exit regular Nudge and Tangent Hub if they are running. Open **Run-Nudge-Display-Preview.cmd** and choose **1**. The first test only needs the Mf.
 2. Frame both Mf screens with your phone if you want slow-motion footage. Type **START** to begin when ready.
 3. The console announces **75 ms**, **50 ms** and **25 ms**. At each speed the left display cycles through **A, B, C**, then both screens do the same. Each pass should show all the rows in order. Watch for rows that stay behind after the next pattern settles, corrupted characters or a panel disconnect.
 4. The console prints elapsed time between the first and last completed USB writes. Video is the way to tell how much of that gain is visible. The playthrough blanks both test displays on a normal finish. Use **Ctrl+C** to cut a run short. Reopening regular Nudge restores the usual labels.
