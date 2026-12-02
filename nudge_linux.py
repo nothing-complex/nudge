@@ -31,10 +31,11 @@ def doctor():
                         ("Scripting library", library)):
         print(f"{label}: {path} ({'found' if path.is_file() else 'missing'})")
     devices = interfaces()
-    for module in ELEMENT_GEOMETRY:
+    for module in (*ELEMENT_GEOMETRY, "ripple"):
+        label = "Tangent Ripple" if module == "ripple" else f"Element-{module.capitalize()}"
         matches = [path for name, path in devices if name == module]
         if len(matches) != 1:
-            print(f"Element-{module.capitalize()}: {'absent' if not matches else 'ambiguous'}")
+            print(f"{label}: {'absent' if not matches else 'ambiguous'}")
             continue
         path, = matches
         try:
@@ -42,23 +43,25 @@ def doctor():
             descriptor = f"input/output payloads {sizes[0]}/{sizes[1]} bytes"
         except (OSError, ValueError) as error:
             descriptor = f"descriptor unavailable ({error})"
-        access = "read/write allowed" if os.access(path, os.R_OK | os.W_OK) else "check USB permissions"
-        print(f"Element-{module.capitalize()}: {path}, {access}, {descriptor}")
+        mode = os.R_OK if module == "ripple" else os.R_OK | os.W_OK
+        allowed = "read allowed" if module == "ripple" else "read/write allowed"
+        access = allowed if os.access(path, mode) else "check USB permissions"
+        print(f"{label}: {path}, {access}, {descriptor}")
     return 0
 
 
 def monitor(name, seconds):
-    from element_hid import decode_element, INPUT_BYTES
-    from element_linux_hid import LinuxHid, open_panel
+    from element_linux_hid import open_panel, read_panel_input
 
     fd = open_panel(name, writable=False)
     try:
         deadline = time.monotonic() + seconds
-        print(f"Move a control on Element-{name.capitalize()}. Listening for {seconds:g} seconds.", flush=True)
+        label = "Tangent Ripple" if name == "ripple" else f"Element-{name.capitalize()}"
+        print(f"Move a control on {label}. Listening for {seconds:g} seconds.", flush=True)
         while time.monotonic() < deadline:
-            report = LinuxHid.read_report(fd, INPUT_BYTES, deadline)
+            report = read_panel_input(fd, name, deadline)
             if report is not None:
-                print(json.dumps(decode_element(name, report)), flush=True)
+                print(json.dumps(report), flush=True)
     finally:
         os.close(fd)
     return 0
@@ -135,14 +138,15 @@ def main(argv=None):
     sub.add_parser("doctor", help="Report the desktop, Resolve paths and visible panels")
     sub.add_parser("settings", help="Adjust and save the Linux layout settings before running Nudge")
     capture = sub.add_parser("monitor", help="Read one panel without sending anything to Resolve or the OLEDs")
-    capture.add_argument("panel", choices=("bt", "mf", "tk", "kb"))
+    capture.add_argument("panel", choices=("bt", "mf", "tk", "kb", "ripple"))
     capture.add_argument("--seconds", type=int, choices=range(1, 61), metavar="1-60", default=10)
     oled = sub.add_parser("identify", help="Label the selected panel's displays for four seconds")
     oled.add_argument("panel", choices=("bt", "mf", "tk", "kb"))
     focus = sub.add_parser("focus", help="Watch foreground verification without opening the panels")
     focus.add_argument("--seconds", type=int, choices=range(1, 61), metavar="1-60", default=15)
-    run = sub.add_parser("run", help="Connect the four panels to foreground Resolve Studio")
+    run = sub.add_parser("run", help="Connect the panels to foreground Resolve Studio")
     run.add_argument("--trace", action="store_true", help="Print panel activity to this terminal")
+    run.add_argument("--ripple", action="store_true", help="Use the Tangent Ripple in place of Element-Tk")
     run.add_argument("--mf-color-offset", action=argparse.BooleanOptionalAction, default=None)
     run.set_defaults(stock_layout=False, offset_speed=None, seconds=None, stop_file=None, window_title=None,
                      follow_project=True)
@@ -184,7 +188,10 @@ def main(argv=None):
                 edit_window = project_window()
                 stack.callback(edit_window.close)
             print("Nudge Linux experiment. Ctrl+C releases the panels.", flush=True)
-            return run_bridge(args, None, workers_factory=partial(PanelWorkers, open_panel=LinuxPanel),
+            if args.ripple:
+                print("Tangent Ripple is selected for the Tk controls.", flush=True)
+            panel_factory = partial(LinuxPanel, ripple=args.ripple)
+            return run_bridge(args, None, workers_factory=partial(PanelWorkers, open_panel=panel_factory),
                               linux_windows=(project, edit_window))
     except (OSError, ValueError) as error:
         parser.exit(1, f"{error}\n")

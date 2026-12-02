@@ -46,21 +46,23 @@ class LinuxTests(unittest.TestCase):
             with settings_owner():
                 pass
 
-    def test_inventory_matches_usb_and_element_models_only(self):
+    def test_inventory_matches_supported_usb_models_only(self):
         from element_linux_hid import interfaces
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             for i, hid in enumerate(("0003:000004D8:0000FA1E", "0005:000004D8:0000FA1F",
-                                     "0003:000004D8:00001234", "bad")):
+                                     "0003:000004D8:00001234", "bad", "0003:000004D8:0000FA0F")):
                 device = root / f"hidraw{i}" / "device"
                 device.mkdir(parents=True)
                 (device / "uevent").write_text("HID_ID=" + hid)
-            self.assertEqual(interfaces(root, root), [("kb", root / "hidraw0")])
+            self.assertEqual(interfaces(root, root), [("kb", root / "hidraw0"), ("ripple", root / "hidraw4")])
 
     def test_descriptor_sizes_and_rejections(self):
         from element_linux_hid import report_lengths
         descriptor = bytes.fromhex("75 08 95 0f 81 02 a4 95 40 91 02 b4")
         self.assertEqual(report_lengths(descriptor), (15, 64))
+        ripple = bytes.fromhex("05 01 09 08 a1 01 05 f0 09 01 75 08 95 0b 81 02 05 f0 09 02 75 08 95 40 91 02 c0")
+        self.assertEqual(report_lengths(ripple), (11, 64))
         for invalid in ("85 01", "b4", "a4", "75", "fe 00"):
             with self.subTest(invalid=invalid), self.assertRaises(ValueError):
                 report_lengths(bytes.fromhex(invalid))
@@ -86,6 +88,31 @@ class LinuxTests(unittest.TestCase):
             right.shutdown(socket.SHUT_WR)
             with self.assertRaises(OSError):
                 LinuxHid.read_report(fd, 16, time.monotonic() + 1)
+
+    def test_ripple_reports_map_to_tk_without_usb_output(self):
+        from element_linux_hid import LinuxPanel
+        left, right = socket.socketpair(type=socket.SOCK_SEQPACKET)
+        with left, right, patch("element_linux_hid.open_panel", return_value=os.dup(left.fileno())) as opened:
+            with LinuxPanel("tk", ripple=True) as panel:
+                opened.assert_called_once_with("ripple", writable=False)
+                self.assertEqual(panel.name, "tk")
+                # Captured reset bits move to the corresponding Tk symbol.
+                for raw, tk in ((0x01, 0x01), (0x04, 0x02), (0x02, 0x04), (0x10, 0x08),
+                                (0x08, 0x10), (0x40, 0x20), (0x20, 0x40), (0x80, 0x80),
+                                (0x41, 0x21), (0, 0)):
+                    right.send(bytes([raw]) + bytes(10))
+                    self.assertEqual(panel.read_input()["buttons"], tk)
+                right.send(bytes.fromhex("00 ff 03 fe 04 fb 06 f9 08 f7 00"))
+                self.assertEqual(panel.read_input()["deltas"], (-1, 3, -2, 4, -5, 6, -7, 8, -9))
+                self.assertFalse(panel.write_row(0, 0, b" " * 32))
+                right.setblocking(False)
+                with self.assertRaises(BlockingIOError):
+                    right.recv(100)
+                right.send(bytes(10))
+                with self.assertRaises(OSError):
+                    panel.read_input()
+        self.assertEqual(LinuxPanel("tk").device, "tk")
+        self.assertEqual(LinuxPanel("kb", ripple=True).device, "kb")
 
     def test_session_type_never_uses_xwayland_as_desktop_focus(self):
         from element_linux_focus import desktop_backend

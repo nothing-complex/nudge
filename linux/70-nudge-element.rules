@@ -1,4 +1,5 @@
-# Give the active local desktop user access to these four Tangent Element models.
+# Give the active local desktop user access to Tangent Element and Ripple.
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="04d8", ATTRS{idProduct}=="fa0f", TAG+="uaccess"
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="04d8", ATTRS{idProduct}=="fa1a", TAG+="uaccess"
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="04d8", ATTRS{idProduct}=="fa1c", TAG+="uaccess"
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="04d8", ATTRS{idProduct}=="fa1e", TAG+="uaccess"

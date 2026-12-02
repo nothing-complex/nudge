@@ -18,6 +18,8 @@ The physical Bt, Tk and Kb, a Linux Resolve panel registration, an actual grade 
 
 **Resolve Studio 21.0.4 build 5 on the same Rocky guest.** The official Linux build installed and opened its welcome window. Nudge found the installed Resolve executable and scripting libraries. CUDA enumerated the RTX 3090, but Resolve reported `No matched GPUs found` and selected no compute device. Its OpenGL renderer was Mesa llvmpipe (software). We did not reach a test timeline. A Rocky or Nobara desktop where Resolve already opens a project is the next end-to-end test. [Microsoft’s WSL graphics notes](https://github.com/microsoft/wslg#opengl-accelerated-rendering-in-wslg)
 
+**Ripple preview.** A Linux tester supplied raw USB captures of the physical Ripple (04d8:fa0f). It declares 11 input and 64 output bytes with unnumbered reports. The adapter opens it read-only and translates the reset-button pairs to the Tk indices documented by Tangent. The Ripple has no hardware display. To select the adapter, run `nudge-element run --ripple` from the RPM or `python3 nudge_linux.py run --ripple` from source. Captured input, simulated Resolve routing and package tests cover the adapter. A live Resolve test is pending. [Ripple setup and tests](INSTALL.md#try-the-tangent-ripple-preview) · [Tangent Developer Support](https://www.tangentwave.co.uk/developer_support/)
+
 ## Run from source
 
 [Download the experimental source ZIP](https://github.com/nothing-complex/nudge/archive/refs/heads/codex/experimental-linux.zip), extract it, and open a terminal in the folder containing `nudge_linux.py`. If you already use Git:

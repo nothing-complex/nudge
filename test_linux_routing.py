@@ -16,13 +16,22 @@ from unittest.mock import patch
 @unittest.skipUnless(sys.platform == "linux", "Linux runtime")
 class LinuxRoutingTest(unittest.TestCase):
     def test_motion_requires_foreground_owner_and_confirmed_page(self):
+        self.check_routing()
+
+    def test_ripple_reports_use_the_same_foreground_gate_and_tk_targets(self):
+        self.check_routing(ripple=True)
+
+    def check_routing(self, *, ripple=False):
         from element_edit import ResolveView
         from element_focus import ProjectWindow
+        from element_linux_hid import read_panel_input
         from element_resolve import run_bridge
         from element_workers import PanelWorkers
         from tangent_native import Frames, PANELS, frame, words
 
         incoming, outgoing = Queue(), Queue()
+        reports = struct.Struct("<B9bx")
+
         class TestPanel:
             name = "tk"
 
@@ -34,9 +43,13 @@ class LinuxRoutingTest(unittest.TestCase):
 
             def read_input(self, timeout):
                 try:
-                    return incoming.get(timeout=timeout)
+                    report = incoming.get(timeout=timeout)
                 except Empty:
                     return None
+                if ripple:
+                    with patch("element_linux_hid.LinuxHid.read_report", return_value=b"\0" + report):
+                        return read_panel_input(None, "ripple", time.monotonic() + timeout)
+                return report
 
             def write_row(self, display, row, payload):
                 outgoing.put((display, row, payload))
@@ -48,8 +61,9 @@ class LinuxRoutingTest(unittest.TestCase):
                 raise OSError("disconnected test module")
             return PanelWorkers(open_panel=open_module, **kwargs)
 
-        def turn(amount):
-            incoming.put({"buttons": 0, "deltas": (amount,) + (0,) * 8})
+        def turn(amount=0, buttons=0):
+            deltas = (amount,) + (0,) * 8
+            incoming.put(reports.pack(buttons, *deltas) if ripple else {"buttons": buttons, "deltas": deltas})
 
         listener = socket.socket()
         listener.bind(("127.0.0.1", 0))
@@ -109,6 +123,13 @@ class LinuxRoutingTest(unittest.TestCase):
                         messages(0.25)
                         turn(4)
                         self.assertIn(encoder, messages(0.25))
+                        if ripple:
+                            turn(buttons=4)  # Filled-dot reset beside the left ball.
+                            turn()
+                            reset = PANELS["tk"].panel_id, 1
+                            events = messages(0.2)
+                            self.assertIn(words(0x31, *reset), events)
+                            self.assertIn(words(0x32, *reset), events)
                         focus = ProjectWindow(1, os.getpid() + 1, focus.title)
                         turn(4)
                         self.assertNotIn(encoder, messages(0.25))

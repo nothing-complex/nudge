@@ -33,6 +33,17 @@ The experimental RPM is unsigned. The [release page](https://github.com/nothing-
 
 The Linux build covers Resolve Color and Edit. Numeric Color readouts from the Windows helper, the Windows tray and Capture One are available in the Windows release.
 
+## Try the Tangent Ripple preview
+
+The second experimental RPM adds Ripple as an alternative to the Element Tk. The Ripple can be the only panel connected. The preview has been exercised with recorded Ripple reports and a simulated Resolve connection. Live grading, navigation and desktop USB permissions still need a tester.
+
+1. Save `nudge-element-1.0.0-0.2.experimental.x86_64.rpm` to **Downloads**. Close Nudge and install the new RPM with `sudo dnf install ~/Downloads/nudge-element-1.0.0-0.2.experimental.x86_64.rpm`. This upgrades the first experimental package if installed.
+2. Reconnect the Ripple and run `nudge-element doctor` in your usual terminal. The **Tangent Ripple** line should say **read allowed** and **11/64 bytes**. If access is still denied, run `sudo udevadm control --reload-rules`, reconnect the Ripple and check again.
+3. Run `nudge-element monitor ripple` as your usual user. Turn each dial and try the resets. Terminal output should show signed movement and button presses. The check stops after ten seconds.
+4. With Resolve Studio set to **Tangent Devices Element** and local scripting as above, start Nudge with `nudge-element run --ripple`. Open a disposable project in Resolve. On **Color**, check Lift, Gamma and Gain and try both resets for each wheel. On **Edit**, the three dials navigate cuts, markers and clip edges. Try switching away from Resolve to check that control pauses. Press **Ctrl+C** in the Nudge terminal to stop.
+
+Ripple uses the Tk control layout, and status is shown in the terminal. The Ripple itself has no display. [Color and Edit control descriptions](https://github.com/nothing-complex/nudge/blob/main/docs/CONTROLS.md)
+
 ## Adjust the controls
 
 Stop Nudge with **Ctrl+C** in its terminal. Open **Nudge Settings** from your applications menu, or run `nudge-element settings`. Choose **Grading**, **Edit** or **Displays**, make your changes and click **Apply changes**. Close Settings and open **Nudge for Resolve (Experimental)** again.
