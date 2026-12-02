@@ -78,6 +78,7 @@ class LinuxTests(unittest.TestCase):
             self.assertTrue(window.refresh_devices())
             self.assertIn("Rings", window.motion_groups("resolve"))
         finally:
+            window.root.update_idletasks()
             window.close()
 
     def test_inventory_matches_supported_usb_models_only(self):

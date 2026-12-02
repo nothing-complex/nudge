@@ -60,6 +60,7 @@ class PreferencesWindow:
         self.devices = frozenset()
         self.chart_job = None
         self.chart = None
+        self.poll_job = None
 
         self.root = root = tk.Tk()
         root.title(f"{app_name} · Settings")
@@ -158,7 +159,7 @@ class PreferencesWindow:
         if not self.refresh_devices():
             self.show_page(self.page)
         self.draft_changed()
-        root.after(80, self.poll)
+        self.poll_job = root.after(80, self.poll)
 
     def style(self):
         style = ttk.Style(self.root)
@@ -646,6 +647,7 @@ class PreferencesWindow:
             self.submit(changes, lambda preferences, saved: self.results.put((changes, preferences, saved)))
 
     def poll(self):
+        self.poll_job = None
         if self.exiting.is_set():
             self.close()
             return
@@ -668,11 +670,14 @@ class PreferencesWindow:
             self.draft_changed()
             self.status.configure(text=("Mode saved. Restart to switch." if "capture_mode" in changes else "Settings applied")
                                   if saved else "Applied. Could not save to disk.")
-        self.root.after(80, self.poll)
+        self.poll_job = self.root.after(80, self.poll)
 
     def close(self):
         if not self.closed:
             self.closed = True
+            for job in (self.poll_job, self.chart_job):
+                if job is not None:
+                    self.root.after_cancel(job)
             self.root.destroy()
 
     def lift(self):
