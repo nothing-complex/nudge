@@ -122,6 +122,10 @@ function Copy-ReleaseFiles([string]$destination, [string[]]$files) {
 Copy-ReleaseFiles $binary $sourceFiles
 $sourceFiles += @('Package.ps1', '.gitignore', '.github/FUNDING.yml',
     'installer/Nudge.nsi', 'launcher/CMakeLists.txt', 'launcher/Main.cpp', 'launcher/PanelBeater.rc.in',
+    'nudge_linux.py', 'element_linux_focus.py', 'element_linux_hid.py', 'element_linux_kwin.py',
+    'linux/70-nudge-element.rules', 'linux/check_x11.py', 'linux/check_kwin.py',
+    'linux/rpm/build-rpm.sh', 'linux/rpm/nudge-element.spec', 'linux/rpm/runtime-libraries.txt',
+    'linux/rpm/nudge-element.desktop', 'linux/rpm/nudge-element-settings.desktop', 'linux/rpm/nudge-element',
     'offset_feedback/OffsetReader.cs', 'offset_feedback/Program.cs', 'offset_feedback/ResolveOffsetFeedback.csproj')
 $sourceFiles += @(Get-ChildItem -LiteralPath $PSScriptRoot -File -Filter 'test_*.py' |
     ForEach-Object Name)

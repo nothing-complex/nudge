@@ -1,7 +1,7 @@
 Name:           nudge-element
 Version:        1.2.0
-Release:        0.1.experimental
-Summary:        Experimental Tangent Element controls for DaVinci Resolve Studio
+Release:        1
+Summary:        Tangent Element controls for DaVinci Resolve Studio
 License:        GPL-3.0-or-later AND LGPL-2.1-or-later AND MIT
 URL:            https://github.com/nothing-complex/nudge
 Source0:        nudge-element.tar.gz

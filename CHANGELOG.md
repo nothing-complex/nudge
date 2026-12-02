@@ -2,6 +2,7 @@
 
 ## v1.2.0
 
+- Publish Windows and Linux together from the main branch. The Linux RPM installs **Nudge for Resolve** and **Nudge Settings**.
 - Choose from seven Element screensavers in **Settings → Displays**. **Split Pulse** is the default. **Travelling Square** brings back the original animation.
 - Code Rain keeps the characters already on screen between passes. Code Rain, Cipher Rail and Glyph Relay send only the changed span of a row after the panel has received the full row once.
 - Prioritize new bank titles and confirmed live values on the Element displays. A pending row can be replaced by its newest content during the USB cooldown. Normal rows still get a turn during sustained feedback.

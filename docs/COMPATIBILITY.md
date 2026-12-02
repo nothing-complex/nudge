@@ -1,6 +1,6 @@
 # Compatibility and verification
 
-The [experimental Linux branch guide](../linux/README.md) records Rocky X11 and Fedora/KDE Wayland tests. Physical Element and live Resolve results below were obtained on Windows.
+The [Linux guide](../linux/README.md) records Rocky X11 and Fedora/KDE Wayland tests. Physical Element and live Resolve results in the Windows table below were obtained on Windows.
 
 **Ripple preview for Windows and Linux.** The USB descriptor and input came from a physical Ripple under Linux. We replayed all six reset buttons and movement reports. The tester moved the trackball sensors with the balls removed. Automated tests cover Windows and Linux device selection, Tk priority, Settings changes, the Color fine adjustment, and Edit marker scope, navigation, and reframing. Live Ripple use in Resolve, physical trackball direction, and the USB access rule on a native Linux desktop await hardware acceptance. [Ripple controls](CONTROLS.md#tangent-ripple)
 

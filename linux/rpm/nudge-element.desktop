@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=Nudge for Resolve (Experimental)
+Name=Nudge for Resolve
 Comment=Connect Tangent Element panels to the Resolve Color and Edit pages
 Exec=nudge-element run
 Icon=nudge-element

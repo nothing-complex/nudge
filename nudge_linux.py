@@ -1,4 +1,4 @@
-"""Experimental Linux launcher for Nudge's Resolve Color and Edit controls."""
+"""Linux launcher for Nudge's Resolve Color and Edit controls."""
 
 import argparse
 from contextlib import ExitStack, contextmanager
@@ -17,7 +17,7 @@ def doctor():
     from element_linux_hid import interfaces, report_lengths, SYS_HIDRAW
     from element_hid import ELEMENT_GEOMETRY
 
-    print(f"Nudge Linux experiment | {platform.freedesktop_os_release().get('PRETTY_NAME', 'Linux')} | "
+    print(f"Nudge for Linux | {platform.freedesktop_os_release().get('PRETTY_NAME', 'Linux')} | "
           f"{platform.machine()} | Python {platform.python_version()}")
     backend = desktop_backend(os.environ)
     print(f"Desktop focus: {backend or 'unavailable'}")
@@ -141,7 +141,7 @@ def settings():
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     if sys.platform != "linux" or platform.machine() != "x86_64" or sys.version_info < (3, 12):
-        parser.exit(1, "Use x86-64 Linux with Python 3.12 or newer for this experiment.\n")
+        parser.exit(1, "Nudge requires x86-64 Linux with Python 3.12 or newer.\n")
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("doctor", help="Report the desktop, Resolve paths and visible panels")
     sub.add_parser("settings", help="Adjust and save the Linux layout settings before running Nudge")
@@ -196,7 +196,7 @@ def main(argv=None):
                 # The Edit worker gets its own X connection.
                 edit_window = project_window()
                 stack.callback(edit_window.close)
-            print("Nudge Linux experiment. Ctrl+C releases the panels.", flush=True)
+            print("Nudge for Linux. Ctrl+C releases the panels.", flush=True)
             if args.ripple:
                 print("Tangent Ripple is selected for the Tk controls.", flush=True)
             panel_factory = partial(LinuxPanel, ripple=args.ripple)

@@ -1,4 +1,4 @@
-# Nudge for Linux · experimental
+# Nudge for Linux
 
 This branch is for Tangent Element owners testing DaVinci Resolve Studio on x86-64 Linux. It brings the [Color and Edit layouts](../docs/CONTROLS.md) to a native Linux process. Start with **doctor**, which checks your setup without opening a panel or changing a project.
 
@@ -24,10 +24,10 @@ The physical Bt, Tk and Kb, a Linux Resolve panel registration, an actual grade 
 
 ## Run from source
 
-[Download the experimental source ZIP](https://github.com/nothing-complex/nudge/archive/refs/heads/codex/experimental-linux.zip), extract it, and open a terminal in the folder containing `nudge_linux.py`. If you already use Git:
+[Download the Nudge 1.2.0 source ZIP](https://github.com/nothing-complex/nudge/archive/refs/tags/v1.2.0.zip), extract it, and open a terminal in the folder containing `nudge_linux.py`. You can also clone the main branch.
 
 ```sh
-git clone --branch codex/experimental-linux --single-branch https://github.com/nothing-complex/nudge.git
+git clone https://github.com/nothing-complex/nudge.git
 cd nudge
 ```
 
@@ -64,7 +64,7 @@ Run the following commands as your desktop user. The Rocky virtual environment a
 
 ## Use it in Resolve Studio
 
-1. In Resolve, set **Preferences → System → Control Panels → Tangent Devices Element** and **Preferences → System → General → External Scripting Using → Local**. Save and restart Resolve if prompted. The Linux experiment requires a confirmed page for both Color and Edit.
+1. In Resolve, set **Preferences → System → Control Panels → Tangent Devices Element** and **Preferences → System → General → External Scripting Using → Local**. Save and restart Resolve if prompted. Nudge needs to confirm the Resolve page on Linux before sending Color or Edit controls.
 2. Open a disposable project. Run `python3 nudge_linux.py focus`, bring the project to the front, then switch away. The terminal should record the project title followed by **Paused**. If it stays paused, check the desktop and executable paths printed by **doctor**.
 3. Run **`python3 nudge_linux.py run`** and leave that terminal open. Bring Resolve forward. If it was already open and the terminal stays at **Waiting for Resolve**, restart Resolve with Nudge listening so it can reconnect to the local Tangent port.
 4. On **Color**, try a small Tk ring movement and undo the change in Resolve. On **Edit**, try the Mf jog ring, then a timeline marker on Bt. Check that moving a ring with another application in front leaves the project alone. **Ctrl+C** in the terminal releases the set.
@@ -84,4 +84,4 @@ To adjust sensitivity, acceleration, fine control or the idle display, stop the 
 
 ## Rebuild the RPM
 
-On Rocky 8.10 install `git rpm-build unzip python3.12 python3.12-pip desktop-file-utils` through DNF. From the repository checkout run `bash linux/rpm/build-rpm.sh` as your normal user. It packages the committed files from HEAD, verifies the four upstream Python wheels against pinned hashes, and writes the installer and source RPM to `dist/linux/`. With the build dependencies installed, `rpmbuild --rebuild nudge-element-1.2.0-0.1.experimental.src.rpm` also builds from the release's source RPM offline.
+On Rocky 8.10 install `git rpm-build unzip python3.12 python3.12-pip desktop-file-utils` through DNF. From the repository checkout run `bash linux/rpm/build-rpm.sh` as your normal user. It packages the committed files from HEAD, verifies the four upstream Python wheels against pinned hashes, and writes the installer and source RPM to `dist/linux/`. With the build dependencies installed, `rpmbuild --rebuild nudge-element-1.2.0-1.src.rpm` also builds from the release's source RPM offline.

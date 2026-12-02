@@ -8,7 +8,7 @@
 
 Nudge gives the Tangent Element Bt, Mf, Tk and Kb a custom layout on Windows. The panels connect over USB, and their displays show control names and confirmed values where the host provides them.
 
-[Windows installer](https://github.com/nothing-complex/nudge/releases/download/v1.2.0/Nudge-1.2.0-win-x64-setup.exe) · [Windows setup](docs/SETUP.md) · [Linux setup](linux/INSTALL.md) · [Control maps](#control-diagrams) · [Settings walkthrough](docs/SETTINGS.md) · [Compatibility](docs/COMPATIBILITY.md)
+[Windows installer](https://github.com/nothing-complex/nudge/releases/download/v1.2.0/Nudge-1.2.0-win-x64-setup.exe) · [Linux RPM](https://github.com/nothing-complex/nudge/releases/download/v1.2.0/nudge-element-1.2.0-1.x86_64.rpm) · [Windows setup](docs/SETUP.md) · [Linux setup](linux/INSTALL.md) · [Control maps](#control-diagrams) · [Settings](docs/SETTINGS.md) · [Compatibility](docs/COMPATIBILITY.md)
 
 > **Help fund Capture One development**
 >

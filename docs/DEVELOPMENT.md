@@ -10,9 +10,9 @@ python -B -m unittest discover -p 'test_*.py'
 
 The tests cover OLED rendering, focus, routing, native protocol messages, Edit controls, gesture handling, settings and USB recovery. See [Compatibility](COMPATIBILITY.md) for the distinction between those tests and live hardware verification.
 
-## Test the Linux branch
+## Test on Linux
 
-For the Linux branch, see [Linux setup](../linux/README.md). Run `python3 -B -m unittest discover` from the repository root. The Linux tests cover hidraw framing and timeouts, exclusive access to settings, IPv4 and IPv4-mapped socket ownership, and simulated native panel motion with foreground and page changes. The port’s two desktop checks run separately:
+For the Linux build, see [Linux setup](../linux/README.md). Run `python3 -B -m unittest discover` from the repository root. The Linux tests cover hidraw framing and timeouts, exclusive access to settings, IPv4 and IPv4-mapped socket ownership, and simulated native panel motion with foreground and page changes. Run the two desktop checks separately.
 
 - `python3 -B linux/check_x11.py` starts a private Xvfb server, exercises X11 focus and transient-window checks, then stops the server. It supplies simulated desktop-lock states. To exercise the Settings save/reload test, run the unit suite with `DISPLAY` set to a private X display and `NUDGE_TEST_VIRTUAL_X11=1`.
 - In a private Plasma 6 Wayland session with an unlocked screen, session D-Bus, PyQt6 and dbus-next, run `NUDGE_TEST_VIRTUAL_KWIN=1 python3 -B linux/check_kwin.py`. This opens a test project window, another window and a modal dialog in the compositor. It exercises the real KWin adapter. The test process stands in for Resolve.
@@ -25,7 +25,7 @@ Install [NSIS](https://nsis.sourceforge.io/Download), CMake 3.21+ and Visual Stu
 .\Package.ps1 -Version 1.2.0 -NsisDirectory 'C:\Tools\NSIS'
 ~~~
 
-The script builds the Windows x64 launcher and self-contained .NET feedback helper, makes the installer and portable ZIP from one file set, verifies each ZIP entry, and writes hashes for the three release assets. The source archive includes the installer recipe. See [Setup](SETUP.md) for the end-user steps.
+The script builds the Windows x64 launcher and self-contained .NET feedback helper, makes the installer and portable ZIP from one file set, verifies each ZIP entry, and writes hashes for the three assets. The source archive includes the Windows and Linux packaging recipes. [Windows setup](SETUP.md) · [Build the Linux RPM](../linux/README.md#rebuild-the-rpm)
 
 ## Advanced launch options
 
