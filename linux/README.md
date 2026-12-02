@@ -82,4 +82,4 @@ To adjust sensitivity, acceleration, fine control or the idle display, stop the 
 
 ## Rebuild the RPM
 
-On Rocky 8.10 install `git rpm-build unzip python3.12 python3.12-pip desktop-file-utils` through DNF. From the repository checkout run `bash linux/rpm/build-rpm.sh` as your normal user. It packages the committed files from HEAD, verifies the four upstream Python wheels against pinned hashes, and writes the installer and source RPM to `dist/linux/`. With the build dependencies installed, `rpmbuild --rebuild nudge-element-1.1.0-0.1.experimental.src.rpm` also builds from the release's source RPM offline.
+On Rocky 8.10 install `git rpm-build unzip python3.12 python3.12-pip desktop-file-utils` through DNF. From the repository checkout run `bash linux/rpm/build-rpm.sh` as your normal user. It packages the committed files from HEAD, verifies the four upstream Python wheels against pinned hashes, and writes the installer and source RPM to `dist/linux/`. With the build dependencies installed, `rpmbuild --rebuild nudge-element-1.1.1-0.1.experimental.src.rpm` also builds from the release's source RPM offline.

@@ -2,7 +2,26 @@
 
 - [DaVinci Resolve Color](#resolve-color)
 - [DaVinci Resolve Edit](#resolve-edit)
+- [Tangent Ripple](#tangent-ripple)
 - [Stock Capture One](#stock-capture-one)
+
+## Tangent Ripple
+
+[Open the Ripple map](nudge-ripple-controls.png) to match the controls to the panel.
+
+On **Color**, the left, middle and right wheels adjust Lift, Gamma and Gain. The filled dot resets color and the hollow dot resets level. **A** keeps Resolve’s native alternate control. Tap **B** for grade bypass or hold **B** while moving a ball or dial for finer adjustment.
+
+On **Edit**, roll the left ball horizontally to jog. The dials jump between cuts, markers and the selected clip’s edges. Tap **A** to cycle the cut track and **B** to cycle the marker filter. Tap any of the six dot buttons to add a timeline marker. Hold **A** while pressing the same button to mark the selected clip. Holding **A** also makes the jog faster.
+
+Hold **B** on **Edit** to adjust one selected video clip on an unlocked track. Release **B** to resume navigation.
+
+| Wheel | Trackball | Dial | Filled dot | Hollow dot |
+| --- | --- | --- | --- | --- |
+| Left | Position X/Y | Zoom | Reset position | Reset zoom |
+| Middle | Crop left/top | Rotation | Reset left/top crop | Reset rotation |
+| Right | Crop right/bottom | Opacity | Reset right/bottom crop | Reset opacity |
+
+Edit features require Resolve Studio’s Local scripting. **Grading → Ripple fine adjustment** changes the Color multiplier. On **Edit**, adjust the timeline jog, the Ripple navigation dial curve and the Ripple reframe speed. [Setup](SETUP.md#tangent-ripple-preview)
 
 ## Resolve Color
 

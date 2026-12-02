@@ -4,7 +4,7 @@
 
 *Your tangent panels, but better.*
 
-**Ripple preview for Windows and Linux.** Nudge detects a connected Ripple and uses the Tk grading and navigation layout. If both are connected, the Element Tk takes priority. Ripple has separate motion settings. [Preview downloads for Windows and Linux](https://github.com/nothing-complex/nudge/releases/tag/v1.1.0-ripple-preview.1) · [Windows setup](docs/SETUP.md#tangent-ripple-preview) · [Linux setup](linux/INSTALL.md)
+**Ripple preview for Windows and Linux.** Nudge detects a connected Ripple and uses the Tk grading and navigation layout. If both are connected, the Element Tk takes priority. Ripple has separate motion settings. [Preview downloads for Windows and Linux](https://github.com/nothing-complex/nudge/releases/tag/v1.1.1-ripple-preview.1) · [Windows setup](docs/SETUP.md#tangent-ripple-preview) · [Linux setup](linux/INSTALL.md)
 
 Nudge gives the Tangent Element Bt, Mf, Tk and Kb a custom layout on Windows. The panels connect over USB, and their displays show control names and confirmed values where the host provides them.
 
@@ -29,6 +29,12 @@ Nudge gives the Tangent Element Bt, Mf, Tk and Kb a custom layout on Windows. Th
 [![Nudge controls for Resolve Edit, showing the Bt and Mf marker grids, Kb clip adjustments, Tk navigation rings and Mf jog ring](docs/nudge-resolve-edit-controls.png)](docs/nudge-resolve-edit-controls.png)
 
 [Edit SVG](docs/nudge-resolve-edit-controls.svg) · [Edit control guide](docs/CONTROLS.md#resolve-edit)
+
+### Tangent Ripple
+
+[![Nudge’s Tangent Ripple map showing the physical controls, Color controls, Edit navigation and markers, and the Hold B clip-adjustment layout](docs/nudge-ripple-controls.png)](docs/nudge-ripple-controls.png)
+
+[Ripple SVG](docs/nudge-ripple-controls.svg) · [Ripple control guide](docs/CONTROLS.md#tangent-ripple)
 
 ### Stock Capture One
 

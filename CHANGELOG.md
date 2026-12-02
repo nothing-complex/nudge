@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.1.1-ripple-preview.1
+
+- Color adds fine movement while holding Ripple B. Tap B for grade bypass.
+- Edit adds left-ball jog, six one-press timeline colors, the same six clip marker colors on A, and the B-held clip adjustment layout.
+- Add the [Ripple control map](docs/nudge-ripple-controls.png) and guide. Live Ripple use in Resolve is pending.
+
 ## v1.1.0-ripple-preview.1
 
 - Detect Tangent Ripple on Windows and Linux and use it in the Element Tk slot. A connected Element Tk takes priority. Nudge switches when the trackball hardware changes.

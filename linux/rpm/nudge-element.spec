@@ -1,5 +1,5 @@
 Name:           nudge-element
-Version:        1.1.0
+Version:        1.1.1
 Release:        0.1.experimental
 Summary:        Experimental Tangent Element controls for DaVinci Resolve Studio
 License:        GPL-3.0-or-later AND LGPL-2.1-or-later AND MIT
@@ -37,7 +37,7 @@ install -d "$app"
 install -m 0644 nudge_linux.py eclipse_probe.py mf_offset.py tangent_native.py \
     element_display.py element_edit*.py element_focus.py element_hid.py element_idle.py \
     element_layout.py element_linux_*.py element_motion.py element_preferences_window.py \
-    element_readout.py element_resolve.py element_settings.py element_value_map.py \
+    element_readout.py element_resolve.py element_ripple.py element_settings.py element_value_map.py \
     element_workers.py element_workflow.py "$app/"
 install -Dm0644 docs/nudge-logo.png "$app/docs/nudge-logo.png"
 for wheel in "%{SOURCE1}" "%{SOURCE2}" "%{SOURCE3}" "%{SOURCE4}"; do

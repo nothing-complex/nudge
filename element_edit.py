@@ -498,6 +498,12 @@ class EditSession:
         if self.motion and self.motion.destination is not None:
             self.motion = None
 
+    def clear_ripple_motion(self):
+        self.ring_gesture = None
+        if self.motion and self.motion.destination is None:
+            self.motion = None
+        self.knobs.clear()
+
     @property
     def page(self):
         if self.view is not None:

@@ -46,12 +46,14 @@ class Preferences:
     resolve_rings: MotionResponse = MotionResponse()
     resolve_ripple_balls: MotionResponse = MotionResponse()
     resolve_ripple_rings: MotionResponse = MotionResponse()
+    ripple_fine: float = 0.1
     resolve_offset: MotionResponse = MotionResponse()
     jog: JogResponse = JogResponse()
     navigation: JogResponse = JogResponse()
     navigation_spacing: int = 8
     ripple_navigation: JogResponse = JogResponse()
     ripple_navigation_spacing: int = 8
+    ripple_reframe_speed: float = 1.0
     reframe_speed: float = 1.0
     capture_mode: str = "off"
     capture_fine: float = 0.25
@@ -72,6 +74,7 @@ NUMBER_LIMITS = {
     "offset_speed": (0.01, 4), "offset_ball_speed": (0.01, 1),
     "resolve_fine": (0.05, 1), "wipe_speed": (0.25, 4), "navigation_spacing": (1, 24),
     "ripple_navigation_spacing": (1, 24),
+    "ripple_fine": (0.05, 1), "ripple_reframe_speed": (0.1, 4),
     "reframe_speed": (0.1, 4), "capture_fine": (0.05, 1), "feedback_hold": (0, 12),
     "idle_minutes": (0.5, 12), "standby_minutes": (0, 60),
     "animation_speed": (0.5, 2), "animation_gap": (0, 10),

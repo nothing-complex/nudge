@@ -10,6 +10,7 @@ from tangent_native import PANELS
 from element_edit_controls import REFRAME_KNOBS, TK_NAVIGATION
 from element_readout import Readouts
 from element_motion import MotionControls
+from element_ripple import RippleControls
 from element_settings import DEFAULT_OFFSET_SPEED, Preferences
 from element_value_map import value_target
 from element_workflow import MF_SOFTKEYS, MENU_A, MENU_B, native_menu, native_menu_row, softkey_pulses
@@ -159,6 +160,8 @@ class ElementLayout:
         self.stock = stock
         self.preferences = Preferences(offset_speed=offset_speed, mf_color_offset=mf_color_offset)
         self.motion_controls = MotionControls("resolve")
+        self.ripple = False
+        self.ripple_controls = RippleControls(self)
         self.mf_color_offset = mf_color_offset and not stock
         self.log = log
         self.toggle_screensaver = toggle_screensaver
@@ -297,6 +300,7 @@ class ElementLayout:
         if active == self.active:
             return
         self.active = active
+        self.ripple_controls.clear()
         self.reset_bt_gesture(self.buttons.get("bt", 0) & BT_AB)
         self.screensaver_message = None
         if self.page == "edit":
@@ -342,6 +346,8 @@ class ElementLayout:
             self.paint("tk", 0, row)
 
     def module_connection_changed(self, name, connected, now):
+        if name == "tk":
+            self.ripple_controls.clear()
         if connected:
             self.connected.add(name)
             if name in ("kb", "bt"):
@@ -889,6 +895,10 @@ class ElementLayout:
         if not self.active:
             return
         changes = old ^ current
+        if panel == "tk" and self.ripple and not self.stock:
+            self.ripple_controls.input(current, changes, report["deltas"], now, fresh,
+                                       now if captured_at is None else captured_at)
+            return
         if not self.stock and self.page == "color":
             kb_a_change = changes & (1 << KB_A) if panel == "kb" else 0
             solo_a = not (changes & ~kb_a_change) and not any(report["deltas"])
@@ -1062,7 +1072,7 @@ class ElementLayout:
         if self.host.button(panel, index, True):
             self.paired[source] = panel, index
 
-    def move(self, panel, index, movement, now):
+    def move(self, panel, index, movement, now, *, scale=1.0):
         physical = index
         if not self.stock:
             if panel == "mf" and index == 2:
@@ -1093,7 +1103,7 @@ class ElementLayout:
                 movement = self.motion_controls.move(panel, physical, movement, now)
                 if not movement:
                     return
-        accepted = self.send_motion(panel, index, movement)
+        accepted = self.send_motion(panel, index, movement * scale)
         if accepted and not self.stock and not self.is_transitioning(now):
             self.record_motion(panel, physical, index, now)
 

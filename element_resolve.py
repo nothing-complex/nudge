@@ -61,6 +61,7 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
     host = NativeTangent(connection, connected=module_sessions, on_display=on_display, log=log, announce=not announced)
     layout = ElementLayout(host, screens.display, offset_speed, stock, log,
                            toggle_screensaver=toggle_screensaver, mf_color_offset=mf_color_offset)
+    layout.ripple = "ripple" in workers.devices()
     layout.buttons.update({name: mask for name, mask in screens.buttons.items() if name in module_sessions})
     for name in workers.panel_names:
         if name not in module_sessions:
@@ -76,6 +77,8 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
 
     def sync_modules(now):
         current_sessions = workers.sessions()
+        was_ripple = layout.ripple
+        layout.ripple = "ripple" in workers.devices()
         for name in workers.panel_names:
             previous = module_sessions.get(name)
             current = current_sessions.get(name)
@@ -86,6 +89,8 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
                 layout.clear_readouts()
                 if edit is not None:
                     edit.clear_navigation()
+                    if layout.ripple or was_ripple:
+                        edit.clear_ripple_motion()
             if previous is not None:
                 screens.buttons.pop(name, None)
                 layout.module_connection_changed(name, False, now)

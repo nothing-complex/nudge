@@ -1,0 +1,194 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="1400" viewBox="0 0 1280 1400" role="img" aria-labelledby="title description">
+  <title id="title">Nudge controls for Tangent Ripple</title>
+  <desc id="description">A physical Ripple diagram followed by the Resolve Color map, Edit navigation and marker map, and Edit Hold B reframing map.</desc>
+  <defs><radialGradient id="ball" cx="34%" cy="28%" r="80%"><stop offset="0" stop-color="#f8a89b"/><stop offset=".35" stop-color="#c96d6e"/><stop offset="1" stop-color="#602c3d"/></radialGradient><linearGradient id="body" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#27363b"/><stop offset="1" stop-color="#172225"/></linearGradient></defs>
+  <g font-family="Inter, Arial, sans-serif">
+<rect x="0" y="0" width="1280" height="1400" rx="0" fill="#f1f0e7"/>
+<text x="56" y="83" font-size="56" font-weight="750" fill="#162327" text-anchor="start" letter-spacing="0">Nudge · Tangent Ripple</text>
+<text x="57" y="119" font-size="25" font-weight="500" fill="#4b6064" text-anchor="start" letter-spacing="0">DaVinci Resolve Color and Edit</text>
+<path d="M56 143H1224" stroke="#b6c1b6" stroke-width="1.3"/>
+<path d="M99 236Q161 176 329 178Q473 177 539 204Q640 171 741 204Q807 177 954 178Q1122 176 1181 236L1191 333Q1189 393 1117 413Q993 445 833 416Q703 447 640 428Q577 447 447 416Q287 445 163 413Q91 393 89 333Z" fill="url(#body)" stroke="#35484c" stroke-width="2"/>
+<text x="297" y="219" font-size="15" font-weight="700" fill="#c9d8db" text-anchor="middle" letter-spacing="2">LEFT</text>
+<circle cx="297" cy="262" r="35" fill="#11191c" stroke="#4b6265" stroke-width="2"/>
+<circle cx="297" cy="262" r="27" fill="#35484c" stroke="none" stroke-width="1"/>
+<path d="M297 241v10" stroke="#a9babe" stroke-width="3" stroke-linecap="round"/>
+<circle cx="216" cy="279" r="17" fill="#172225" stroke="#63787a" stroke-width="2"/>
+<circle cx="216" cy="279" r="5" fill="#f4f3e8" stroke="none" stroke-width="1"/>
+<circle cx="378" cy="279" r="17" fill="#172225" stroke="#63787a" stroke-width="2"/>
+<circle cx="378" cy="279" r="6" fill="none" stroke="#f4f3e8" stroke-width="2"/>
+<circle cx="297" cy="357" r="54" fill="#11191c" stroke="#46595d" stroke-width="2"/>
+<circle cx="297" cy="357" r="46" fill="url(#ball)" stroke="#642e3e" stroke-width="2"/>
+<circle cx="282" cy="339" r="6" fill="#ef9e93" stroke="none" stroke-width="1"/>
+<text x="640" y="219" font-size="15" font-weight="700" fill="#c9d8db" text-anchor="middle" letter-spacing="2">MIDDLE</text>
+<circle cx="640" cy="262" r="35" fill="#11191c" stroke="#4b6265" stroke-width="2"/>
+<circle cx="640" cy="262" r="27" fill="#35484c" stroke="none" stroke-width="1"/>
+<path d="M640 241v10" stroke="#a9babe" stroke-width="3" stroke-linecap="round"/>
+<circle cx="559" cy="279" r="17" fill="#172225" stroke="#63787a" stroke-width="2"/>
+<circle cx="559" cy="279" r="5" fill="#f4f3e8" stroke="none" stroke-width="1"/>
+<circle cx="721" cy="279" r="17" fill="#172225" stroke="#63787a" stroke-width="2"/>
+<circle cx="721" cy="279" r="6" fill="none" stroke="#f4f3e8" stroke-width="2"/>
+<circle cx="640" cy="357" r="54" fill="#11191c" stroke="#46595d" stroke-width="2"/>
+<circle cx="640" cy="357" r="46" fill="url(#ball)" stroke="#642e3e" stroke-width="2"/>
+<circle cx="625" cy="339" r="6" fill="#ef9e93" stroke="none" stroke-width="1"/>
+<text x="983" y="219" font-size="15" font-weight="700" fill="#c9d8db" text-anchor="middle" letter-spacing="2">RIGHT</text>
+<circle cx="983" cy="262" r="35" fill="#11191c" stroke="#4b6265" stroke-width="2"/>
+<circle cx="983" cy="262" r="27" fill="#35484c" stroke="none" stroke-width="1"/>
+<path d="M983 241v10" stroke="#a9babe" stroke-width="3" stroke-linecap="round"/>
+<circle cx="902" cy="279" r="17" fill="#172225" stroke="#63787a" stroke-width="2"/>
+<circle cx="902" cy="279" r="5" fill="#f4f3e8" stroke="none" stroke-width="1"/>
+<circle cx="1064" cy="279" r="17" fill="#172225" stroke="#63787a" stroke-width="2"/>
+<circle cx="1064" cy="279" r="6" fill="none" stroke="#f4f3e8" stroke-width="2"/>
+<circle cx="983" cy="357" r="54" fill="#11191c" stroke="#46595d" stroke-width="2"/>
+<circle cx="983" cy="357" r="46" fill="url(#ball)" stroke="#642e3e" stroke-width="2"/>
+<circle cx="968" cy="339" r="6" fill="#ef9e93" stroke="none" stroke-width="1"/>
+<circle cx="462" cy="338" r="23" fill="#304247" stroke="#819698" stroke-width="1.6"/>
+<text x="462" y="345" font-size="19" font-weight="750" fill="#f1f0e7" text-anchor="middle" letter-spacing="0">A</text>
+<circle cx="818" cy="338" r="23" fill="#304247" stroke="#819698" stroke-width="1.6"/>
+<text x="818" y="345" font-size="19" font-weight="750" fill="#f1f0e7" text-anchor="middle" letter-spacing="0">B</text>
+<text x="56" y="472" font-size="18" font-weight="500" fill="#4b6064" text-anchor="start" letter-spacing="0">●  Filled-dot button</text>
+<text x="321" y="472" font-size="18" font-weight="500" fill="#4b6064" text-anchor="start" letter-spacing="0">○  Hollow-dot button</text>
+<text x="1224" y="472" font-size="18" font-weight="500" fill="#4b6064" text-anchor="end" letter-spacing="0">Read the map as you face the panel.</text>
+<path d="M56 506H1224" stroke="#b6c1b6" stroke-width="1.3"/>
+<text x="56" y="548" font-size="29" font-weight="750" fill="#162327" text-anchor="start" letter-spacing="0">Color</text>
+<text x="1224" y="547" font-size="18" font-weight="500" fill="#4b6064" text-anchor="end" letter-spacing="0">A · Native alternate   |   B tap · Grade bypass   |   B hold · Fine movement</text>
+<rect x="56" y="565" width="380" height="195" rx="12" fill="#edf0e7"/>
+<rect x="56" y="565" width="380" height="39" rx="12" fill="#134739"/>
+<rect x="56" y="587" width="380" height="17" rx="0" fill="#134739"/>
+<text x="75" y="591" font-size="18" font-weight="700" fill="#aee0cf" text-anchor="start" letter-spacing="0">Left</text>
+<rect x="63" y="610" width="366" height="32" rx="6" fill="#e1e6db"/>
+<text x="75" y="632" font-size="15" font-weight="650" fill="#4b6064" text-anchor="start" letter-spacing="0">Trackball</text>
+<text x="195" y="632" font-size="17" font-weight="600" fill="#162327" text-anchor="start" letter-spacing="0">Lift color</text>
+<text x="75" y="668" font-size="15" font-weight="650" fill="#4b6064" text-anchor="start" letter-spacing="0">Dial</text>
+<text x="195" y="668" font-size="17" font-weight="600" fill="#162327" text-anchor="start" letter-spacing="0">Lift level</text>
+<rect x="63" y="682" width="366" height="32" rx="6" fill="#e1e6db"/>
+<text x="75" y="704" font-size="15" font-weight="650" fill="#4b6064" text-anchor="start" letter-spacing="0">●  Filled dot</text>
+<text x="195" y="704" font-size="17" font-weight="600" fill="#162327" text-anchor="start" letter-spacing="0">Reset Lift color</text>
+<text x="75" y="740" font-size="15" font-weight="650" fill="#4b6064" text-anchor="start" letter-spacing="0">○  Hollow dot</text>
+<text x="195" y="740" font-size="17" font-weight="600" fill="#162327" text-anchor="start" letter-spacing="0">Reset Lift level</text>
+<rect x="450" y="565" width="380" height="195" rx="12" fill="#edf0e7"/>
+<rect x="450" y="565" width="380" height="39" rx="12" fill="#134739"/>
+<rect x="450" y="587" width="380" height="17" rx="0" fill="#134739"/>
+<text x="469" y="591" font-size="18" font-weight="700" fill="#aee0cf" text-anchor="start" letter-spacing="0">Middle</text>
+<rect x="457" y="610" width="366" height="32" rx="6" fill="#e1e6db"/>
+<text x="469" y="632" font-size="15" font-weight="650" fill="#4b6064" text-anchor="start" letter-spacing="0">Trackball</text>
+<text x="589" y="632" font-size="17" font-weight="600" fill="#162327" text-anchor="start" letter-spacing="0">Gamma color</text>
+<text x="469" y="668" font-size="15" font-weight="650" fill="#4b6064" text-anchor="start" letter-spacing="0">Dial</text>
+<text x="589" y="668" font-size="17" font-weight="600" fill="#162327" text-anchor="start" letter-spacing="0">Gamma level</text>
+<rect x="457" y="682" width="366" height="32" rx="6" fill="#e1e6db"/>
+<text x="469" y="704" font-size="15" font-weight="650" fill="#4b6064" text-anchor="start" letter-spacing="0">●  Filled dot</text>
+<text x="589" y="704" font-size="17" font-weight="600" fill="#162327" text-anchor="start" letter-spacing="0">Reset Gamma color</text>
+<text x="469" y="740" font-size="15" font-weight="650" fill="#4b6064" text-anchor="start" letter-spacing="0">○  Hollow dot</text>
+<text x="589" y="740" font-size="17" font-weight="600" fill="#162327" text-anchor="start" letter-spacing="0">Reset Gamma level</text>
+<rect x="844" y="565" width="380" height="195" rx="12" fill="#edf0e7"/>
+<rect x="844" y="565" width="380" height="39" rx="12" fill="#134739"/>
+<rect x="844" y="587" width="380" height="17" rx="0" fill="#134739"/>
+<text x="863" y="591" font-size="18" font-weight="700" fill="#aee0cf" text-anchor="start" letter-spacing="0">Right</text>
+<rect x="851" y="610" width="366" height="32" rx="6" fill="#e1e6db"/>
+<text x="863" y="632" font-size="15" font-weight="650" fill="#4b6064" text-anchor="start" letter-spacing="0">Trackball</text>
+<text x="983" y="632" font-size="17" font-weight="600" fill="#162327" text-anchor="start" letter-spacing="0">Gain color</text>
+<text x="863" y="668" font-size="15" font-weight="650" fill="#4b6064" text-anchor="start" letter-spacing="0">Dial</text>
+<text x="983" y="668" font-size="17" font-weight="600" fill="#162327" text-anchor="start" letter-spacing="0">Gain level</text>
+<rect x="851" y="682" width="366" height="32" rx="6" fill="#e1e6db"/>
+<text x="863" y="704" font-size="15" font-weight="650" fill="#4b6064" text-anchor="start" letter-spacing="0">●  Filled dot</text>
+<text x="983" y="704" font-size="17" font-weight="600" fill="#162327" text-anchor="start" letter-spacing="0">Reset Gain color</text>
+<text x="863" y="740" font-size="15" font-weight="650" fill="#4b6064" text-anchor="start" letter-spacing="0">○  Hollow dot</text>
+<text x="983" y="740" font-size="17" font-weight="600" fill="#162327" text-anchor="start" letter-spacing="0">Reset Gain level</text>
+<path d="M56 783H1224" stroke="#b6c1b6" stroke-width="1.3"/>
+<text x="56" y="825" font-size="29" font-weight="750" fill="#162327" text-anchor="start" letter-spacing="0">Edit</text>
+<text x="1224" y="824" font-size="18" font-weight="500" fill="#4b6064" text-anchor="end" letter-spacing="0">A hold · Clip markers and fast jog   |   A tap · Cut track   |   B tap · Marker color</text>
+<rect x="56" y="842" width="380" height="195" rx="12" fill="#edf0e7"/>
+<rect x="56" y="842" width="380" height="39" rx="12" fill="#684821"/>
+<rect x="56" y="864" width="380" height="17" rx="0" fill="#684821"/>
+<text x="75" y="868" font-size="18" font-weight="700" fill="#ffcfa2" text-anchor="start" letter-spacing="0">Left</text>
+<rect x="63" y="887" width="366" height="32" rx="6" fill="#e1e6db"/>
+<text x="75" y="909" font-size="15" font-weight="650" fill="#4b6064" text-anchor="start" letter-spacing="0">Trackball</text>
+<text x="195" y="909" font-size="17" font-weight="600" fill="#162327" text-anchor="start" letter-spacing="0">Jog left / right</text>
+<text x="75" y="945" font-size="15" font-weight="650" fill="#4b6064" text-anchor="start" letter-spacing="0">Dial</text>
+<text x="195" y="945" font-size="17" font-weight="600" fill="#162327" text-anchor="start" letter-spacing="0">Previous / next cut</text>
+<rect x="63" y="959" width="366" height="32" rx="6" fill="#e1e6db"/>
+<text x="75" y="981" font-size="15" font-weight="650" fill="#4b6064" text-anchor="start" letter-spacing="0">●  Filled dot</text>
+<circle cx="203" cy="975" r="6" fill="#84aafb" stroke="none" stroke-width="1"/>
+<text x="217" y="981" font-size="17" font-weight="600" fill="#162327" text-anchor="start" letter-spacing="0">Blue marker</text>
+<text x="75" y="1017" font-size="15" font-weight="650" fill="#4b6064" text-anchor="start" letter-spacing="0">○  Hollow dot</text>
+<circle cx="203" cy="1011" r="6" fill="#77c494" stroke="none" stroke-width="1"/>
+<text x="217" y="1017" font-size="17" font-weight="600" fill="#162327" text-anchor="start" letter-spacing="0">Green marker</text>
+<rect x="450" y="842" width="380" height="195" rx="12" fill="#edf0e7"/>
+<rect x="450" y="842" width="380" height="39" rx="12" fill="#684821"/>
+<rect x="450" y="864" width="380" height="17" rx="0" fill="#684821"/>
+<text x="469" y="868" font-size="18" font-weight="700" fill="#ffcfa2" text-anchor="start" letter-spacing="0">Middle</text>
+<rect x="457" y="887" width="366" height="32" rx="6" fill="#e1e6db"/>
+<text x="469" y="909" font-size="15" font-weight="650" fill="#4b6064" text-anchor="start" letter-spacing="0">Trackball</text>
+<text x="589" y="909" font-size="17" font-weight="600" fill="#768986" text-anchor="start" letter-spacing="0">—</text>
+<text x="469" y="945" font-size="15" font-weight="650" fill="#4b6064" text-anchor="start" letter-spacing="0">Dial</text>
+<text x="589" y="945" font-size="17" font-weight="600" fill="#162327" text-anchor="start" letter-spacing="0">Previous / next marker</text>
+<rect x="457" y="959" width="366" height="32" rx="6" fill="#e1e6db"/>
+<text x="469" y="981" font-size="15" font-weight="650" fill="#4b6064" text-anchor="start" letter-spacing="0">●  Filled dot</text>
+<circle cx="597" cy="975" r="6" fill="#ee9189" stroke="none" stroke-width="1"/>
+<text x="611" y="981" font-size="17" font-weight="600" fill="#162327" text-anchor="start" letter-spacing="0">Red marker</text>
+<text x="469" y="1017" font-size="15" font-weight="650" fill="#4b6064" text-anchor="start" letter-spacing="0">○  Hollow dot</text>
+<circle cx="597" cy="1011" r="6" fill="#e6cc70" stroke="none" stroke-width="1"/>
+<text x="611" y="1017" font-size="17" font-weight="600" fill="#162327" text-anchor="start" letter-spacing="0">Yellow marker</text>
+<rect x="844" y="842" width="380" height="195" rx="12" fill="#edf0e7"/>
+<rect x="844" y="842" width="380" height="39" rx="12" fill="#684821"/>
+<rect x="844" y="864" width="380" height="17" rx="0" fill="#684821"/>
+<text x="863" y="868" font-size="18" font-weight="700" fill="#ffcfa2" text-anchor="start" letter-spacing="0">Right</text>
+<rect x="851" y="887" width="366" height="32" rx="6" fill="#e1e6db"/>
+<text x="863" y="909" font-size="15" font-weight="650" fill="#4b6064" text-anchor="start" letter-spacing="0">Trackball</text>
+<text x="983" y="909" font-size="17" font-weight="600" fill="#768986" text-anchor="start" letter-spacing="0">—</text>
+<text x="863" y="945" font-size="15" font-weight="650" fill="#4b6064" text-anchor="start" letter-spacing="0">Dial</text>
+<text x="983" y="945" font-size="17" font-weight="600" fill="#162327" text-anchor="start" letter-spacing="0">Clip start / end</text>
+<rect x="851" y="959" width="366" height="32" rx="6" fill="#e1e6db"/>
+<text x="863" y="981" font-size="15" font-weight="650" fill="#4b6064" text-anchor="start" letter-spacing="0">●  Filled dot</text>
+<circle cx="991" cy="975" r="6" fill="#76cfcf" stroke="none" stroke-width="1"/>
+<text x="1005" y="981" font-size="17" font-weight="600" fill="#162327" text-anchor="start" letter-spacing="0">Cyan marker</text>
+<text x="863" y="1017" font-size="15" font-weight="650" fill="#4b6064" text-anchor="start" letter-spacing="0">○  Hollow dot</text>
+<circle cx="991" cy="1011" r="6" fill="#f0a3ba" stroke="none" stroke-width="1"/>
+<text x="1005" y="1017" font-size="17" font-weight="600" fill="#162327" text-anchor="start" letter-spacing="0">Pink marker</text>
+<path d="M56 1060H1224" stroke="#b6c1b6" stroke-width="1.3"/>
+<text x="56" y="1102" font-size="29" font-weight="750" fill="#162327" text-anchor="start" letter-spacing="0">Edit · hold B</text>
+<text x="1224" y="1101" font-size="18" font-weight="500" fill="#4b6064" text-anchor="end" letter-spacing="0">Select one unlocked video clip before adjusting it.</text>
+<rect x="56" y="1119" width="380" height="195" rx="12" fill="#edf0e7"/>
+<rect x="56" y="1119" width="380" height="39" rx="12" fill="#393162"/>
+<rect x="56" y="1141" width="380" height="17" rx="0" fill="#393162"/>
+<text x="75" y="1145" font-size="18" font-weight="700" fill="#c9bff2" text-anchor="start" letter-spacing="0">Left</text>
+<rect x="63" y="1164" width="366" height="32" rx="6" fill="#e1e6db"/>
+<text x="75" y="1186" font-size="15" font-weight="650" fill="#4b6064" text-anchor="start" letter-spacing="0">Trackball</text>
+<text x="195" y="1186" font-size="17" font-weight="600" fill="#162327" text-anchor="start" letter-spacing="0">Position X/Y</text>
+<text x="75" y="1222" font-size="15" font-weight="650" fill="#4b6064" text-anchor="start" letter-spacing="0">Dial</text>
+<text x="195" y="1222" font-size="17" font-weight="600" fill="#162327" text-anchor="start" letter-spacing="0">Zoom</text>
+<rect x="63" y="1236" width="366" height="32" rx="6" fill="#e1e6db"/>
+<text x="75" y="1258" font-size="15" font-weight="650" fill="#4b6064" text-anchor="start" letter-spacing="0">●  Filled dot</text>
+<text x="195" y="1258" font-size="17" font-weight="600" fill="#162327" text-anchor="start" letter-spacing="0">Reset position</text>
+<text x="75" y="1294" font-size="15" font-weight="650" fill="#4b6064" text-anchor="start" letter-spacing="0">○  Hollow dot</text>
+<text x="195" y="1294" font-size="17" font-weight="600" fill="#162327" text-anchor="start" letter-spacing="0">Reset zoom</text>
+<rect x="450" y="1119" width="380" height="195" rx="12" fill="#edf0e7"/>
+<rect x="450" y="1119" width="380" height="39" rx="12" fill="#393162"/>
+<rect x="450" y="1141" width="380" height="17" rx="0" fill="#393162"/>
+<text x="469" y="1145" font-size="18" font-weight="700" fill="#c9bff2" text-anchor="start" letter-spacing="0">Middle</text>
+<rect x="457" y="1164" width="366" height="32" rx="6" fill="#e1e6db"/>
+<text x="469" y="1186" font-size="15" font-weight="650" fill="#4b6064" text-anchor="start" letter-spacing="0">Trackball</text>
+<text x="589" y="1186" font-size="17" font-weight="600" fill="#162327" text-anchor="start" letter-spacing="0">Crop left / top</text>
+<text x="469" y="1222" font-size="15" font-weight="650" fill="#4b6064" text-anchor="start" letter-spacing="0">Dial</text>
+<text x="589" y="1222" font-size="17" font-weight="600" fill="#162327" text-anchor="start" letter-spacing="0">Rotation</text>
+<rect x="457" y="1236" width="366" height="32" rx="6" fill="#e1e6db"/>
+<text x="469" y="1258" font-size="15" font-weight="650" fill="#4b6064" text-anchor="start" letter-spacing="0">●  Filled dot</text>
+<text x="589" y="1258" font-size="17" font-weight="600" fill="#162327" text-anchor="start" letter-spacing="0">Reset left / top crop</text>
+<text x="469" y="1294" font-size="15" font-weight="650" fill="#4b6064" text-anchor="start" letter-spacing="0">○  Hollow dot</text>
+<text x="589" y="1294" font-size="17" font-weight="600" fill="#162327" text-anchor="start" letter-spacing="0">Reset rotation</text>
+<rect x="844" y="1119" width="380" height="195" rx="12" fill="#edf0e7"/>
+<rect x="844" y="1119" width="380" height="39" rx="12" fill="#393162"/>
+<rect x="844" y="1141" width="380" height="17" rx="0" fill="#393162"/>
+<text x="863" y="1145" font-size="18" font-weight="700" fill="#c9bff2" text-anchor="start" letter-spacing="0">Right</text>
+<rect x="851" y="1164" width="366" height="32" rx="6" fill="#e1e6db"/>
+<text x="863" y="1186" font-size="15" font-weight="650" fill="#4b6064" text-anchor="start" letter-spacing="0">Trackball</text>
+<text x="983" y="1186" font-size="17" font-weight="600" fill="#162327" text-anchor="start" letter-spacing="0">Crop right / bottom</text>
+<text x="863" y="1222" font-size="15" font-weight="650" fill="#4b6064" text-anchor="start" letter-spacing="0">Dial</text>
+<text x="983" y="1222" font-size="17" font-weight="600" fill="#162327" text-anchor="start" letter-spacing="0">Opacity</text>
+<rect x="851" y="1236" width="366" height="32" rx="6" fill="#e1e6db"/>
+<text x="863" y="1258" font-size="15" font-weight="650" fill="#4b6064" text-anchor="start" letter-spacing="0">●  Filled dot</text>
+<text x="983" y="1258" font-size="17" font-weight="600" fill="#162327" text-anchor="start" letter-spacing="0">Reset right / bottom crop</text>
+<text x="863" y="1294" font-size="15" font-weight="650" fill="#4b6064" text-anchor="start" letter-spacing="0">○  Hollow dot</text>
+<text x="983" y="1294" font-size="17" font-weight="600" fill="#162327" text-anchor="start" letter-spacing="0">Reset opacity</text>
+<text x="56" y="1367" font-size="17" font-weight="500" fill="#4b6064" text-anchor="start" letter-spacing="0">Edit markers go to the timeline by default. Hold A to put the same color on the selected clip.</text>
+  </g>
+</svg>

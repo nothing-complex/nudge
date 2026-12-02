@@ -19,9 +19,9 @@ Nudge runs in the Windows notification area. Check the hidden icons under the ar
 
 ## Tangent Ripple preview
 
-Install **Nudge-1.1.0-win-x64-setup.exe** or extract the 1.1.0 portable ZIP. Connect Ripple before or after opening Nudge. In Resolve, use **Tangent Devices Element**. **Tangent Ripple connected** appears in Nudge’s tray menu when Ripple is active. The Element Tk takes priority when connected.
+Install **Nudge-1.1.1-win-x64-setup.exe** or extract the 1.1.1 portable ZIP. Connect Ripple before or after opening Nudge. In Resolve, use **Tangent Devices Element**. **Tangent Ripple connected** appears in Nudge’s tray menu when Ripple is active. The Element Tk takes priority when connected.
 
-On **Color**, the three trackballs and dials follow the Tk Lift, Gamma and Gain layout, including both resets. On **Edit**, the dials navigate cuts, markers and clip edges. Ripple can be the only panel connected. The preview has been exercised with recorded USB reports and simulated adapters. A live Ripple test in Resolve is pending. [Preview downloads](https://github.com/nothing-complex/nudge/releases/tag/v1.1.0-ripple-preview.1)
+Ripple can be the only panel connected. In **Color**, hold **B** while grading for fine movement. In **Edit**, the left ball jogs and the dials navigate. The six dot buttons place timeline markers. Hold **A** for clip markers or **B** for clip adjustments. Enable Local scripting as above for these Edit controls. The preview has been exercised with recorded USB reports and simulated routing. A live Ripple test in Resolve is pending. [Ripple controls and map](CONTROLS.md#tangent-ripple) · [Preview downloads](https://github.com/nothing-complex/nudge/releases/tag/v1.1.1-ripple-preview.1)
 
 ## Stock Capture One
 

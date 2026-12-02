@@ -34,6 +34,7 @@ class LinuxRoutingTest(unittest.TestCase):
 
         class TestPanel:
             name = "tk"
+            device = "ripple" if ripple else "tk"
 
             def __enter__(self):
                 return self

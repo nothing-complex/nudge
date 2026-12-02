@@ -356,6 +356,9 @@ class PreferencesWindow:
                 ttk.Combobox(row, state="readonly", width=22, values=tuple(CAPTURE_MODES.values()),
                              textvariable=self.variables["capture_mode"]).grid(row=0, column=1, columnspan=2, sticky="e")
             self.motion_page(app)
+            if app == "resolve" and self.ripple:
+                card = self.card("Ripple fine adjustment")
+                self.number(card, "ripple_fine", "Fine multiplier", "Hold B while grading to slow the wheels.", .05)
             if app == "resolve" and self.has_element("kb"):
                 card = self.card("Fine adjustments")
                 self.number(card, "resolve_fine", "Fine multiplier", "Hold Kb A on Color or Edit.", .05)
@@ -454,19 +457,25 @@ class PreferencesWindow:
 
     def edit_page(self):
         left, right = self.columns()
-        if self.has_element("mf"):
-            card = self.card("Mf jog ring", left)
+        if self.ripple or self.has_element("mf"):
+            card = self.card("Timeline jog" if self.ripple else "Mf jog ring", left)
             self.jog_curve(card, "jog")
-            self.number(card, "jog.fast_seconds", "Fast step (seconds)", "Per count while holding Mf A.", .01)
+            description = "Per count while holding A. Ripple jogs with the left ball." if self.ripple else (
+                "Per count while holding Mf A.")
+            self.number(card, "jog.fast_seconds", "Fast step (seconds)", description, .01)
             self.number(card, "jog.max_frames", "Maximum queued frames", "Caps a delayed Resolve seek.", 1)
         group = "ripple_navigation" if self.ripple else "navigation"
         navigation = self.card("Ripple navigation dials" if self.ripple else "Tk navigation rings",
-                               right if self.has_element("mf") else left)
+                               right)
         self.jog_curve(navigation, group)
         self.number(navigation, group+"_spacing", "Jump spacing", "Higher values jump less often.", 1)
         if self.has_element("kb"):
             framing = self.card("Kb clip adjustments", right)
             self.number(framing, "reframe_speed", "Reframe speed", "Zoom, position, crop, opacity and rotation.", .05)
+        if self.ripple:
+            framing = self.card("Ripple clip adjustments", right)
+            self.number(framing, "ripple_reframe_speed", "Reframe speed",
+                        "Hold B to adjust the selected clip.", .05)
 
     def jog_curve(self, card, group):
         self.number(card, group+".nudge_counts", "First step (counts)", "Counts for one small move.", 1)
@@ -583,6 +592,8 @@ class PreferencesWindow:
         if self.page in self.control:
             app = "resolve" if self.page == "Grading" else "capture"
             groups.update(self.motion_groups(app).values())
+            if app == "resolve" and self.ripple:
+                fields.add("ripple_fine")
             if self.has_element("kb"):
                 fields.add(app + "_fine")
                 if app == "resolve":
@@ -593,8 +604,10 @@ class PreferencesWindow:
             navigation = "ripple_navigation" if self.ripple else "navigation"
             groups.add(navigation)
             fields.add(navigation + "_spacing")
-            if self.has_element("mf"):
+            if self.ripple or self.has_element("mf"):
                 groups.add("jog")
+            if self.ripple:
+                fields.add("ripple_reframe_speed")
             if self.has_element("kb"):
                 fields.add("reframe_speed")
         else:

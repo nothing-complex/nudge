@@ -136,6 +136,7 @@ class FocusSessionTests(unittest.TestCase):
                 self.buttons[name] = payload["buttons"]
 
         workers = SimpleNamespace(panel_names=("kb",), stop=Event(), sessions=lambda: {"kb": 0.0},
+                                  devices=lambda: {"kb"},
                                   input=SimpleNamespace(get=next_input), report_is_current=lambda *_: True,
                                   drain=lambda: None)
         screens = SimpleNamespace(buttons=masks or {}, display=lambda *_: None, connected=lambda _: None,
