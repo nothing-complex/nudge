@@ -49,11 +49,11 @@ Ripple support is in preview. Nudge detects it over USB and gives a connected El
 [Stock Capture One SVG](docs/nudge-capture-one-controls.svg)
 
 <details>
-<summary>Spektrafilm development bridge layout</summary>
+<summary>Halide development bridge layout</summary>
 
-[![Nudge’s staged Spektrafilm bridge layout, showing Capture One and Spektrafilm bank positions and the Skin Tone picker sequence](docs/nudge-spektrafilm-controls.png)](docs/nudge-spektrafilm-controls.png)
+[![Nudge’s staged Halide bridge layout, showing Capture One and Halide bank positions and the Skin Tone picker sequence](docs/nudge-spektrafilm-controls.svg)](docs/nudge-spektrafilm-controls.svg)
 
-[Spektrafilm bridge SVG](docs/nudge-spektrafilm-controls.svg)
+[Halide bridge SVG](docs/nudge-spektrafilm-controls.svg)
 
 </details>
 
