@@ -82,6 +82,10 @@ For older versions of Resolve, enable **Use clip at playhead** under **Older Res
 
 For example, choose **Edit → Ripple → Buttons** and set the left hollow dot to **Timeline · Purple**. Hold **A** to use that button’s separate clip assignment. On Kb, turning and pushing an assigned knob adjust and reset the same value. On Tk and Ripple, the default dial reset follows its dial. You can set a different reset explicitly.
 
+On Windows, choose **Global → your panel → Warp shortcut** to assign **Switch to Tangent Hub / Warp** to a button or Kb knob press. This takes over the press on every page and bank. Kb knob turns keep their existing assignments. Apply the change and close Settings before using the shortcut. Select **Default · Normal button action** to give the press back to its normal bank. [Switching between Nudge and Warp](SETUP.md#switch-between-nudge-and-tangent-hub)
+
+![Nudge Assignments with Global, Element Bt and Warp shortcut selected. Button 1 is assigned to Switch to Tangent Hub / Warp.](settings-warp.png)
+
 **Reset to defaults** restores the selected panel bank. **Reset all assignments…** restores every panel and bank. Both create a draft that takes effect when you click **Apply changes**. Profile exports include assignments and response settings.
 
 Modifier holds and Resolve’s native tool menus still use their original controls. Choose from the functions shown for each bank. The Spektrafilm development bridge has its own layout.

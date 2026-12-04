@@ -18,6 +18,9 @@ NAVIGATION = {"jog": "Frame jog", "cuts": "Cuts", "markers": "Timeline markers",
 NATIVE_MF_RING = "native"
 NATIVE_MF_LABEL = "Resolve jog/shuttle"
 FILTERS = {"filter:cuts": "Cycle cut track", "filter:markers": "Cycle marker color"}
+WARP_SHORTCUT = "warp"
+WARP_GROUP = "Warp shortcut"
+WARP_LABEL = "Switch to Tangent Hub / Warp"
 
 
 @dataclass(frozen=True)
@@ -87,6 +90,9 @@ def groups():
     add("Edit", "kb", "Knobs", slots("Knob"), reframe, {int(i): i for i in reframe})
     wheel_slots = dict(zip(DIALS, (f"{name} dial" for name in WHEEL_NAMES)))
     dot_slots = dict(zip(RESET_BUTTONS, RESET_NAMES))
+    for panel in PANELS:
+        controls = dot_slots if panel in ("tk", "ripple") else slots("Knob press" if panel == "kb" else "Button")
+        add("Global", panel, WARP_GROUP, controls, {WARP_SHORTCUT: WARP_LABEL}, {})
     reset_names = {str(i): (f"Reset {WHEEL_LABELS[(i - 1) // 2]} "
                            f"{'color' if i % 2 else 'level'}") for i in RESET_BUTTONS}
     ring_actions = dict(zip(map(str, DIALS), WHEEL_LABELS))
@@ -146,6 +152,13 @@ def validate(value):
     allowed = valid_slots()
     return {key: action for key, action in value.items()
             if key in allowed and isinstance(action, str) and (action == OFF or action in allowed[key])}
+
+
+def warp_button_masks(profile):
+    return {
+        group.panel: sum(1 << index for index in group.slots if group.selected(profile, index) == WARP_SHORTCUT)
+        for group in groups().values() if group.page == "Global"
+    }
 
 
 def selected(profile, page, panel, title, index):

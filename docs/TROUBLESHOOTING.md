@@ -6,6 +6,8 @@
 | A port or address is already in use | Exit any earlier copy of Nudge and quit Tangent Hub. Nudge listens on `127.0.0.1:64246`. |
 | Nudge seems to open without a window | Look for the blue icon in the notification area near the clock, including the hidden icons under the arrow. Right-click it for status and **Settings**. |
 | A Settings edit has no effect yet | Click **Apply changes**, then bring your editor to the front. For **Connection mode**, also exit and reopen Nudge. [Saving and testing changes](SETTINGS.md#save-reset-and-share-profiles) |
+| The Warp shortcut does nothing | Apply the assignment and close Settings. Confirm Tangent Hub is installed in its standard Windows location and check the status in the Nudge tray. [Warp setup](SETUP.md#switch-between-nudge-and-tangent-hub) |
+| **Tangent Hub active** or **Waiting for Tangent Hub to release the connection** | Quit Tangent Hub from its tray icon. Once Nudge is back, reconnect Resolve if it stays disconnected. |
 | Capture One waits for native Tangent | Enable Tangent device support in Capture One, choose **Stock Capture One** in Nudge, then reopen Capture One while Nudge runs. |
 | **Unsupported Capture One build** | Stock mode checks the complete Capture One version number. See the two targeted builds and verification scope. [Capture One compatibility](COMPATIBILITY.md#capture-one) |
 | The panels connect but controls stay paused | Bring the main project window to the foreground. Project Manager, dialogs and other apps pause input. If your installation uses a different Resolve window caption or executable path, try `--window-title` with the exact caption. |

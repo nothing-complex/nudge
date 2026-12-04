@@ -165,7 +165,7 @@ class PanelWorkers:
                 self.pending[name][key] = payload, priority, partial
                 self.condition.notify_all()
 
-    def drain(self, screens=None, *, lifetime=2.0):
+    def drain(self, screens=None, *, lifetime=2.0, input_filter=None):
         sessions = self.sessions() if screens is not None else None
         if screens is not None:
             for name in screens.buttons.keys() - sessions.keys():
@@ -177,4 +177,8 @@ class PanelWorkers:
                 break
             if screens is not None and self.report_is_current(timestamp, name, sessions):
                 now = time.monotonic()
+                if input_filter is not None:
+                    report = input_filter(name, report, sessions[name], now - timestamp)
+                    if report is None:
+                        return
                 screens.report(name, report, now, now - timestamp <= lifetime)

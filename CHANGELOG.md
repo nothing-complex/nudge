@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.2.2 · Windows
+
+- Keep Nudge in the Windows tray when switching to Tangent Hub for Warp. Nudge reconnects after you quit Tangent Hub.
+- Assign the Warp switch to a physical button on any Element module or Ripple from the Windows Settings app.
+
+The Linux download is still 1.2.0.
+
 ## v1.2.1 · Windows
 
 - Choose Resolve's native Mf jog/shuttle on Color or Edit.

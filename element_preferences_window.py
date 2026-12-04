@@ -45,12 +45,14 @@ def settings_limits(path):
 
 
 class PreferencesWindow:
-    def __init__(self, preferences, submit, app_name, icon, exiting, *, pages=PAGES, devices=frozenset):
+    def __init__(self, preferences, submit, app_name, icon, exiting, *, pages=PAGES, devices=frozenset,
+                 warp_shortcuts=False):
         self.submit = submit
         self.exiting = exiting
         self.defaults = flat_settings(Preferences())
         self.baseline = flat_settings(preferences)
         self.assignments = preferences.assignments.copy()
+        self.warp_shortcuts = warp_shortcuts
         self.assignment_choice = None
         self.results = SimpleQueue()
         self.pending = False
@@ -391,6 +393,8 @@ class PreferencesWindow:
         pages = ["Color", "Edit"]
         if "Capture One" in self.nav:
             pages.append("Capture One")
+        if self.warp_shortcuts:
+            pages.append("Global")
         if self.assignment_choice is None:
             panel = next((name for name in ("ripple", "kb", "tk", "mf", "bt") if name in self.devices), "bt")
             self.assignment_choice = "Color", panel, ""
@@ -401,7 +405,10 @@ class PreferencesWindow:
         self.assignment_choice = page, panel, group
         select = self.card()
         self.text(select, "Choose what each button or dial does.", 11, INK, PAPER, bold=True).pack(anchor="w")
-        self.text(select, "Assignments follow the active page and bank. Default uses the original layout.",
+        detail = ("A Warp shortcut replaces this button’s normal press across all pages and banks."
+                  if page == "Global" else
+                  "Assignments follow the active page and bank. Default uses the original layout.")
+        self.text(select, detail,
                   10, MUTED, PAPER, wrap=540).pack(anchor="w", pady=(3, 10))
         selectors = tk.Frame(select, bg=PAPER)
         selectors.pack(fill="x")
@@ -428,14 +435,18 @@ class PreferencesWindow:
         status = "Connected" if group.panel in self.devices else "Available to configure before connecting"
         self.text(card, status, 9, MUTED, PAPER).pack(anchor="w", pady=(0, 7))
         actions = sorted(group.actions.items(), key=lambda entry: entry[1].casefold())
-        labels = (("Disabled", OFF), *((title, action) for action, title in actions))
+        labels = {title: action for action, title in actions}
+        if group.page != "Global":
+            labels = {"Disabled": OFF, **labels}
         for index, name in group.slots.items():
-            default = f"Default · {group.name(group.defaults.get(index, DEFAULT) or DEFAULT)}"
-            options = {default: DEFAULT, **dict(labels)}
+            default = ("Default · Normal button action" if group.page == "Global"
+                       else f"Default · {group.name(group.defaults.get(index, DEFAULT) or DEFAULT)}")
+            options = {default: DEFAULT, **labels}
             row = self.row(card, name, "")
-            entry = ttk.Combobox(row, state="readonly", width=26, values=tuple(options))
+            entry = ttk.Combobox(row, state="readonly", width=32 if group.page == "Global" else 26,
+                                 values=tuple(options))
             current = group.selected(self.assignments, index)
-            entry.set(next(label for label, action in options.items() if action == current))
+            entry.set(next((label for label, action in options.items() if action == current), default))
             entry.grid(row=0, column=1, sticky="e")
             def choose(_, key=group.key(index), widget=entry, values=options):
                 self.set_assignment(key, values[widget.get()])

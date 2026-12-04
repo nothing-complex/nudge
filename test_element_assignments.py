@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import Mock, call
 
-from element_assignments import groups
+from element_assignments import groups, warp_button_masks
 from element_capture_one import Snapshot
 from element_capture_one_stock import CaptureOneStock
 from element_layout import ElementLayout, line, plain
@@ -25,6 +25,15 @@ class AssignmentTests(unittest.TestCase):
         self.assertEqual(prefs.assignments, dict(list(assignments.items())[:3]))
         self.assertEqual(apply_changes(prefs, {"assignments": {}}).assignments, {})
         self.assertEqual(Preferences().assignments, {})
+
+    def test_warp_shortcuts_are_saved_for_each_panel_and_reserved_for_button_presses(self):
+        bound = {f"Global/{panel}/Warp shortcut/{index}": "warp"
+                 for panel, index in (("bt", 0), ("mf", 11), ("kb", 5), ("tk", 1), ("ripple", 6))}
+        prefs = read_settings({"assignments": {**bound, "Edit/tk/Rings/2": "warp",
+                                              "Global/ripple/Warp shortcut/7": "warp"}})
+        self.assertEqual(prefs.assignments, bound)
+        self.assertEqual(warp_button_masks(prefs.assignments), {"bt": 1, "mf": 2048, "kb": 32, "tk": 2, "ripple": 64})
+        self.assertFalse(any(warp_button_masks(Preferences().assignments).values()))
 
     def test_color_labels_and_physical_knob_reset_track_the_assignment(self):
         self.layout.set_active(True, 1)

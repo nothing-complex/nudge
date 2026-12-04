@@ -9,6 +9,7 @@ import subprocess
 import sys
 from threading import Event, Thread
 
+from element_assignments import WARP_LABEL
 from element_hid import Guid, bind
 from element_settings import APP_NAME
 
@@ -67,7 +68,7 @@ class Tray:
     def __init__(self, preferences, *, stock=False):
         self.preferences = preferences
         self.stock = stock
-        self.status = "Waiting for Resolve"
+        self.status = "Starting Nudge"
         self.devices = frozenset()
         self.commands = SimpleQueue()
         self.exiting = Event()
@@ -78,6 +79,8 @@ class Tray:
         self.data = None
         self.settings_window = None
         self.hub_handoff = None
+        self.handoff_error = None
+        self.ready = False
 
     def __enter__(self):
         self.thread.start()
@@ -196,12 +199,15 @@ class Tray:
             return
         choice = 0
         try:
+            ready = self.ready and self.hub_handoff is None
             self.append(menu, MF_GRAYED, 0, self.status)
             devices = self.devices
-            if "ripple" in devices:
+            if self.handoff_error:
+                self.append(menu, MF_GRAYED, 0, self.handoff_error)
+            if ready and "ripple" in devices:
                 self.append(menu, MF_GRAYED, 0, "Tangent Ripple connected")
             self.append(menu, MF_SEPARATOR, 0, None)
-            if not self.stock:
+            if ready and not self.stock:
                 settings = self.preferences()
                 self.append(menu, 0, SETTINGS, "Settings…")
                 self.append(menu, MF_SEPARATOR, 0, None)
@@ -217,9 +223,8 @@ class Tray:
                             self.destroy_menu(speeds)
                 if devices != {"ripple"}:
                     self.append(menu, MF_SEPARATOR, 0, None)
-            hub = installed_tangent_hub()
-            if hub is not None:
-                self.append(menu, 0, HANDOFF, "Exit Nudge and start Tangent Hub")
+            if ready and self.settings_window is None and installed_tangent_hub() is not None:
+                self.append(menu, 0, HANDOFF, WARP_LABEL)
             self.append(menu, 0, EXIT, f"Exit {APP_NAME}")
             position = wt.POINT()
             if self.cursor(ct.byref(position)):
@@ -230,9 +235,8 @@ class Tray:
             self.destroy_menu(menu)
         if choice == EXIT:
             self.exiting.set()
-        elif choice == HANDOFF and hub is not None:
-            self.hub_handoff = hub
-            self.exiting.set()
+        elif choice == HANDOFF:
+            self.request_hub_handoff()
         elif choice == SETTINGS:
             self.open_settings()
         elif choice == SCREENSAVER:
@@ -242,7 +246,20 @@ class Tray:
         elif choice in SPEEDS:
             self.commands.put(("offset_speed", SPEEDS[choice]))
 
+    def request_hub_handoff(self):
+        if not self.ready or self.hub_handoff is not None or self.exiting.is_set() or self.settings_window is not None:
+            return False
+        hub = installed_tangent_hub()
+        if hub is None:
+            self.handoff_error = "Tangent Hub was not found"
+            return False
+        self.handoff_error = None
+        self.hub_handoff = hub
+        return True
+
     def open_settings(self):
+        if not self.ready or self.hub_handoff is not None:
+            return
         if self.settings_window is not None:
             self.settings_window.lift()
             return
@@ -250,7 +267,7 @@ class Tray:
             from element_preferences_window import PreferencesWindow
             self.settings_window = PreferencesWindow(
                 self.preferences(), lambda changes, completed: self.commands.put(("preferences", (changes, completed))),
-                APP_NAME, ICON_PATH, self.exiting, devices=lambda: self.devices,
+                APP_NAME, ICON_PATH, self.exiting, devices=lambda: self.devices, warp_shortcuts=True,
             )
             self.settings_window.root.mainloop()
         except Exception as error:

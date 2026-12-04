@@ -5,6 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack, redirect_stderr, redirect_stdout
 from dataclasses import replace
 from decimal import Decimal
+import errno
 from functools import partial
 import json
 import os
@@ -15,6 +16,7 @@ import subprocess
 import sys
 import time
 
+from element_assignments import warp_button_masks
 from element_display import DISPLAY_INTERVALS_MS, ElementPanel
 from element_edit import JOG_LIFETIME, JUMP_LIFETIME, REFRAME_LIFETIME, EditSession, ResolveEditor
 from element_focus import ResolveProjectWindow
@@ -27,6 +29,7 @@ from tangent_native import NativeTangent, open_listener
 
 
 INPUT_LIFETIME = 2.0
+WARP_BUTTON_LIFETIME = 0.25
 READBACK_INTERVAL = 0.18
 PROJECT_SETTLE = 0.2
 LINUX_PAGE_LIFETIME = 0.75
@@ -52,7 +55,8 @@ def read_control_values(reader, title, fields):
 
 def serve(connection, workers, screens, reader, title, offset_speed, stock, trace, stopping,
           toggle_screensaver=None, *, follow_project=False, mf_color_offset=False, edit_markers=False,
-          update_preferences=None, tray=None, capture_one=None, announced=False, linux_windows=None):
+          update_preferences=None, tray=None, capture_one=None, announced=False, linux_windows=None,
+          input_filter=None):
     def on_display(*args):
         layout.on_display(*args)
         if trace:
@@ -208,13 +212,17 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
                     timestamp, name, report = workers.input.get(timeout=0.05 if linux_windows else 0.01)
                 except Empty:
                     continue
-                if not host.poll():
+                if (tray is not None and tray.hub_handoff is not None) or not host.poll():
                     break
                 now = time.monotonic()
                 update_session(now)
                 now = time.monotonic()
                 if not workers.report_is_current(timestamp, name, module_sessions):
                     continue
+                if input_filter is not None:
+                    report = input_filter(name, report, module_sessions[name], now - timestamp)
+                    if report is None:
+                        break
                 if capture_one is not None and capture_one.focus is not None:
                     capture_one.input(name, report, timestamp, now)
                     # Keep only the physical button baseline for Resolve's next foreground session.
@@ -243,10 +251,21 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
             workers.drain()
 
 
-def run_bridge(args, reader, start_tray=None, *, workers_factory=PanelWorkers, linux_windows=None):
+def stop_condition(args):
     deadline = None if args.seconds is None else time.monotonic() + args.seconds
+
+    def stopping():
+        return ((deadline is not None and time.monotonic() >= deadline)
+                or (args.stop_file is not None and args.stop_file.exists()))
+
+    return stopping
+
+
+def run_bridge(args, reader, *, tray=None, should_stop=None, listener_factory=None,
+               workers_factory=PanelWorkers, linux_windows=None):
+    should_stop = should_stop or stop_condition(args)
     path = getattr(args, "settings_file", None) or settings_path()
-    preferences = load_preferences(path)
+    preferences = tray.preferences() if tray else load_preferences(path)
     preferences = replace(
         preferences,
         mf_color_offset=preferences.mf_color_offset if args.mf_color_offset is None else args.mf_color_offset,
@@ -256,18 +275,19 @@ def run_bridge(args, reader, start_tray=None, *, workers_factory=PanelWorkers, l
         "bridge" if getattr(args, "capture_one", False) else preferences.capture_mode)
     if args.stock_layout or linux_windows:
         capture_mode = "off"
-    tray = None
 
     def stopping():
-        return ((tray is not None and tray.exiting.is_set())
-                or (deadline is not None and time.monotonic() >= deadline)
-                or (args.stop_file is not None and args.stop_file.exists()))
+        return should_stop() or (tray is not None and tray.hub_handoff is not None)
 
     with ExitStack() as resources:
-        listener = resources.enter_context(open_listener())
-        if start_tray:
-            tray = resources.enter_context(start_tray(lambda: preferences, stock=args.stock_layout))
-            log(f"{APP_NAME} tray ready.")
+        listener = (listener_factory or open_listener)()
+        if listener is None:
+            return 0
+        resources.enter_context(listener)
+        if should_stop():
+            return 0
+        if tray:
+            tray.preferences = lambda: preferences
         if not args.stock_layout or tray:
             listener.settimeout(0.05)
         capture_one = None
@@ -299,6 +319,8 @@ def run_bridge(args, reader, start_tray=None, *, workers_factory=PanelWorkers, l
         applied_preferences = None
         active_devices = None
         routed_preferences = preferences
+        warp_masks = {}
+        warp_buttons = {}
 
         def apply_preferences(changes, now):
             nonlocal preferences, preferences_unsaved
@@ -327,7 +349,7 @@ def run_bridge(args, reader, start_tray=None, *, workers_factory=PanelWorkers, l
             return message
 
         def update_preferences(now):
-            nonlocal applied_preferences, active_devices, routed_preferences
+            nonlocal applied_preferences, active_devices, routed_preferences, warp_masks
             if tray:
                 while True:
                     try:
@@ -346,13 +368,33 @@ def run_bridge(args, reader, start_tray=None, *, workers_factory=PanelWorkers, l
                 routed_preferences = trackball_preferences(preferences, devices)
                 if tray:
                     tray.devices = devices
+                    if not args.stock_layout:
+                        warp_masks = warp_button_masks(preferences.assignments)
                 if capture_one is not None:
                     capture_one.apply_preferences(routed_preferences, now, ripple="ripple" in devices)
             return routed_preferences
 
+        def filter_panel_input(name, report, session, age):
+            current = report["buttons"]
+            previous_session, previous = warp_buttons.get(name, (None, 0))
+            warp_buttons[name] = session, current
+            panel = "ripple" if name == "tk" and "ripple" in active_devices else name
+            mask = warp_masks.get(panel, 0)
+            if not current & mask:
+                return report
+            if previous_session != session:
+                previous = 0  # The worker already suppressed buttons held at USB connect.
+            if current & mask & ~previous and age <= WARP_BUTTON_LIFETIME and tray.request_hub_handoff():
+                return None
+            return {**report, "buttons": current & ~mask}
+
+        input_filter = filter_panel_input if tray and not args.stock_layout else None
         screens.waiting(time.monotonic(), play_intro=True)
         log("LISTEN 127.0.0.1:64246. Waiting for Resolve or Capture One." if stock_hub
             else "LISTEN 127.0.0.1:64246. Waiting for Resolve.")
+        if tray:
+            tray.hub_handoff = None
+            tray.ready = True
         while not stopping() and not workers.stop.is_set():
             now = time.monotonic()
             update_preferences(now)
@@ -364,15 +406,21 @@ def run_bridge(args, reader, start_tray=None, *, workers_factory=PanelWorkers, l
                     except Empty:
                         break
                     if workers.report_is_current(timestamp, name, sessions):
+                        if input_filter is not None:
+                            report = input_filter(name, report, sessions[name], time.monotonic() - timestamp)
+                            if report is None:
+                                break
                         capture_one.input(name, report, timestamp, now)
                 screens.override(capture_one.rows(now), now)
                 if tray:
                     tray.status = capture_one.status_title if capture_one.snapshot else capture_one.status
             else:
                 screens.override(None, now)
-                workers.drain(screens, lifetime=INPUT_LIFETIME)
+                workers.drain(screens, lifetime=INPUT_LIFETIME, input_filter=input_filter)
                 if tray:
                     tray.status = "Waiting for Resolve or Capture One" if stock_hub else "Waiting for Resolve"
+            if stopping():
+                break
             screens.advance(now)
             if stock_hub:
                 connection = stock_hub.take_resolve()
@@ -399,7 +447,8 @@ def run_bridge(args, reader, start_tray=None, *, workers_factory=PanelWorkers, l
                           toggle_screensaver if not args.stock_layout else None,
                           follow_project=args.follow_project, mf_color_offset=preferences.mf_color_offset,
                           edit_markers=True, update_preferences=update_preferences, tray=tray,
-                          capture_one=capture_one, announced=stock_hub is not None, linux_windows=windows)
+                          capture_one=capture_one, announced=stock_hub is not None, linux_windows=windows,
+                          input_filter=input_filter)
                 except (OSError, ValueError) as error:
                     log(f"Resolve session ended: {error}")
                 finally:
@@ -409,10 +458,51 @@ def run_bridge(args, reader, start_tray=None, *, workers_factory=PanelWorkers, l
                 if tray:
                     tray.status = "Waiting for Resolve"
                 screens.waiting(time.monotonic())
-    if tray is not None and (hub := getattr(tray, "hub_handoff", None)) is not None:
-        # Leave the listener and USB resources before Tangent Hub opens them.
-        subprocess.Popen([str(hub)], cwd=hub.parent, stdin=subprocess.DEVNULL,
-                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    return 0
+
+
+def run_tray_session(args, reader, tray_factory):
+    path = args.settings_file or settings_path()
+    stop = stop_condition(args)
+    with tray_factory(lambda: load_preferences(path), stock=args.stock_layout) as tray:
+        log(f"{APP_NAME} tray ready.")
+
+        def exiting():
+            return tray.exiting.is_set() or stop()
+
+        def reacquire_listener():
+            tray.status = "Waiting for Tangent Hub to release the connection"
+            while not exiting():
+                try:
+                    return open_listener()
+                except OSError as error:
+                    # WinSock can report WSAEACCES when an exclusive listener owns the port.
+                    if error.errno != errno.EADDRINUSE and getattr(error, "winerror", None) not in (10013, 10048):
+                        raise
+                    tray.exiting.wait(0.25)
+            return None
+
+        listener_factory = open_listener
+        while not exiting():
+            run_bridge(args, reader, tray=tray, should_stop=exiting, listener_factory=listener_factory)
+            hub = tray.hub_handoff
+            if exiting() or hub is None:
+                break
+
+            # The bridge has closed its Resolve session, listener and USB handles.
+            tray.devices = frozenset()
+            tray.status = "Starting Tangent Hub"
+            try:
+                process = subprocess.Popen([str(hub)], cwd=hub.parent, stdin=subprocess.DEVNULL,
+                                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            except OSError as error:
+                tray.handoff_error = "Tangent Hub could not start"
+                log(f"{tray.handoff_error}. {error}")
+            else:
+                tray.status = "Tangent Hub active. Quit it to resume Nudge."
+                while not exiting() and process.poll() is None:
+                    tray.exiting.wait(0.25)
+            listener_factory = reacquire_listener
     return 0
 
 
@@ -463,7 +553,7 @@ def main(argv=None):
             path = (args.settings_file or settings_path()).with_name("panel-beater.log")
             path.parent.mkdir(parents=True, exist_ok=True)
             with path.open("a", encoding="utf-8") as status, redirect_stdout(status), redirect_stderr(status):
-                return run_bridge(args, str(reader_path.resolve()) if reader_path else None, Tray)
+                return run_tray_session(args, str(reader_path.resolve()) if reader_path else None, Tray)
         except (OSError, ValueError) as error:
             show_error(error)
             return 1

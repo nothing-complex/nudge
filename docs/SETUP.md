@@ -7,7 +7,7 @@ These steps are for Windows x64. Nudge works with the Tangent Element Bt, Mf, Tk
 Before updating an existing install, choose **Exit Nudge** from the tray.
 
 1. Install **Python 3.12 or newer** with Tcl/Tk support. Tcl/Tk is selected by default in the standard Python installer. [Python for Windows](https://www.python.org/downloads/windows/)
-2. Download **Nudge-1.2.1-win-x64-setup.exe** and run it. Setup installs Nudge for your Windows account and adds it to Start. The installer is unsigned. For a portable copy, extract **Nudge-1.2.1-win-x64.zip** and keep the extracted files together. [Nudge Windows downloads](https://github.com/nothing-complex/nudge/releases/tag/v1.2.1)
+2. Download **Nudge-1.2.2-win-x64-setup.exe** and run it. Setup installs Nudge for your Windows account and adds it to Start. The installer is unsigned. For a portable copy, extract **Nudge-1.2.2-win-x64.zip** and keep the extracted files together. [Nudge Windows downloads](https://github.com/nothing-complex/nudge/releases/tag/v1.2.2)
 3. Connect the panels and quit **Tangent Hub** from its tray icon. Open **Nudge** from Start or open the portable **Nudge.exe**.
 
 Nudge runs in the Windows notification area. Check the hidden icons under the arrow near the clock if you do not see its blue icon. Right-click it for status, **Settings**, and **Exit Nudge**. The Windows builds include the feedback helper and its .NET runtime.
@@ -43,7 +43,15 @@ The tray also has **Screensaver**, **Mf RGB Offset**, and **Offset speed** short
 
 To pick a screensaver, open **Settings → Displays**, choose a **Pattern**, then click **Apply changes**. **Split Pulse** is the default. [Display settings](SETTINGS.md#displays)
 
-Choose **Exit Nudge** from the tray to release the panels. With Tangent Hub installed in its standard Windows location, **Exit Nudge and start Tangent Hub** releases the USB panels and connection before opening Tangent Hub. Reconnect Resolve if needed. Tangent Hub then uses its factory layout and your existing Warp maps. To go back to Nudge, quit Tangent Hub from its tray and reopen Nudge. To uninstall an installed copy, use **Settings → Apps → Installed apps → Nudge → Uninstall**. Your preferences remain available for the next install.
+Choose **Exit Nudge** from the tray to release the panels. To uninstall an installed copy, use **Settings → Apps → Installed apps → Nudge → Uninstall**. Your preferences remain available for the next install.
+
+## Switch between Nudge and Tangent Hub
+
+In Nudge 1.2.2, with Tangent Hub installed in its standard Windows location, close the Nudge Settings window and choose **Switch to Tangent Hub / Warp** from the Nudge tray. Nudge releases the panels and starts Tangent Hub. Use your existing Warp map in Tangent Hub and reconnect Resolve if needed.
+
+To make the switch from a panel, go to **Settings → Assignments**, set **Page** to **Global**, select your panel, and set a button under **Warp shortcut** to **Switch to Tangent Hub / Warp**. Apply the change and close Settings. The shortcut replaces that button’s normal press in every bank. [Assignment walkthrough](SETTINGS.md#assignments)
+
+To switch back, quit Tangent Hub from its tray icon. Nudge stays in the tray and takes the panels back once Tangent Hub releases the connection. If Resolve has stayed disconnected, reconnect it to the panels. **Exit Nudge** still works during the handoff and leaves Tangent Hub running.
 
 ## Run from source or diagnose a connection
 
