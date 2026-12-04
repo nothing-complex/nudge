@@ -52,8 +52,8 @@ The stock connection targets Windows x64 Capture One **16.4.6.2414** and **16.9.
 | Stock Capture One | Both installed versions have matching definitions for the 36 mapped adjustments and 11 commands. Local loopback tests covered registration, routing to the foreground process, readback, resets and commands. |
 | Spektrafilm development bridge | This route requires a separate adapter. Separate bridges compiled against Spektrafilm source `bca8819` for 16.4 (.NET 8) and 16.9 (.NET 10). Launcher preflight passed on both. Isolated routing tests covered switching a docked or floating tool, discarding stale replies and restoring the previous Capture One bank. |
 
-Live Tangent input, display feedback and Undo with Spektrafilm 1.0 remain open checks.
+Live Tangent input, display feedback and Undo with the integration’s 1.0 build remain open checks.
 
-On **Capture One 16.4.6.2414**, Spektrafilm reproduced severe darkening in both the Viewer and native TIFF export with Lens active on an edited Fuji RAW.
+On **Capture One 16.4.6.2414**, the integration reproduced severe darkening in both the Viewer and native TIFF export with Lens active on an edited Fuji RAW.
 
-The Spektrafilm for Capture One Windows downloads are paused pending clearance for the product name. [Public download status](https://github.com/nothing-complex/spektrafilm-for-capture-one/releases/tag/v1.0.0)
+**Halide’s Windows downloads are paused.** Historical builds used the name Spektrafilm for Capture One. [Public download status](https://github.com/nothing-complex/spektrafilm-for-capture-one/releases/tag/v1.0.0)
