@@ -55,5 +55,3 @@ The stock connection targets Windows x64 Capture One **16.4.6.2414** and **16.9.
 Live Tangent input, display feedback and Undo with the integration’s 1.0 build remain open checks.
 
 On **Capture One 16.4.6.2414**, the integration reproduced severe darkening in both the Viewer and native TIFF export with Lens active on an edited Fuji RAW.
-
-**Halide’s Windows downloads are available.** The original builds may display the former name, Spektrafilm for Capture One. [Halide Windows download](https://github.com/nothing-complex/halide-for-capture-one/releases/tag/v1.0.0)
