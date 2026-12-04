@@ -102,13 +102,13 @@ For clip markers, select a clip that spans the playhead. The clip marker route c
 
 Select **Stock Capture One** in **Settings → Capture One** and restart Nudge. Enable **Tangent device support** in Capture One’s preferences. Nudge follows the foreground editor and restores its bank. The stock mapping targets **16.4.6.2414** and **16.9.1.3943** on Windows x64. Both builds were checked against their installed control definitions, and the protocol passed isolated tests. A full live panel check is still open. [Capture One verification](docs/COMPATIBILITY.md#capture-one)
 
-### Spektrafilm for Capture One
+### Halide for Capture One
 
-Spektrafilm brings RAW film and print looks, independent Lens and Diffuse controls, and native Capture One Export. The Windows Nudge installer includes stock Capture One support. The Spektrafilm connection requires a separate development adapter.
+Halide brings RAW film and print looks, independent Lens and Diffuse controls, and native Capture One Export. The Windows Nudge installer includes stock Capture One support. The Halide connection requires a separate development adapter.
 
-**The Spektrafilm for Capture One Windows downloads are paused** pending clearance for the product name. [Public download status](https://github.com/nothing-complex/spektrafilm-for-capture-one/releases/tag/v1.0.0)
+**Halide’s Windows downloads are paused.** Historical builds used the name Spektrafilm for Capture One. [Public download status](https://github.com/nothing-complex/spektrafilm-for-capture-one/releases/tag/v1.0.0)
 
-Spektrafilm’s Windows panels were tested on **16.9.1.3943** (.NET 10) and **16.4.6.2414** (.NET 8). On 16.4, active Lens caused severe darkening in the Viewer and native TIFF export on an edited Fuji RAW.
+Halide’s Windows panels were tested on **16.9.1.3943** (.NET 10) and **16.4.6.2414** (.NET 8). On 16.4, active Lens caused severe darkening in the Viewer and native TIFF export on an edited Fuji RAW.
 
 ## Nudge Settings
 
