@@ -44,7 +44,9 @@ Under **Fine adjustments**, **Fine multiplier** controls how slowly adjustments 
 
 ## Edit
 
-![Nudge Settings on Edit, showing separate Mf jog and Tk navigation settings alongside Kb reframe speed.](settings-edit.png)
+![Nudge 1.2.1 Edit Settings showing Maximum fast seek, Use clip at playhead, Tk navigation and Kb reframe speed.](settings-edit.png)
+
+**Maximum fast seek** and **Use clip at playhead** are available in Windows 1.2.1.
 
 The **Mf jog ring** steps through frames. The **Tk navigation rings** jump to cuts, timeline markers or the boundaries of a selected clip. Both groups have independent response settings.
 
@@ -74,8 +76,8 @@ For older versions of Resolve, enable **Use clip at playhead** under **Older Res
 
 | Page | What you can assign |
 | --- | --- |
-| **Resolve Color** | Bt Tools, Mf Shortcuts, Kb Primary A/B knobs, and the Tk/Ripple rings or dials and their reset buttons. Under **Mf → Offset**, choose **Master Offset**, **Resolve jog/shuttle** or **Disabled**. |
-| **Resolve Edit** | Bt/Mf markers and filters, Mf jog or navigation, Tk buttons and navigation rings, and Kb reframing. Ripple has separate assignments for regular buttons and dials, A/B taps, held-A marker buttons, and held-B framing dials and resets. |
+| **Resolve Color** | Bt Tools, Mf Shortcuts, Kb Primary A/B knobs, and the Tk/Ripple rings or dials and their reset buttons. Under **Mf → Offset**, choose **Master Offset** or **Disabled**. Windows 1.2.1 also offers **Resolve jog/shuttle**. |
+| **Resolve Edit** | Bt/Mf markers and filters, Mf jog or navigation, Tk buttons and navigation rings, and Kb reframing. Windows 1.2.1 adds **Resolve jog/shuttle** for the Mf ring. Ripple has separate assignments for regular buttons and dials, A/B taps, held-A marker buttons, and held-B framing dials and resets. |
 | **Stock Capture One** | On Windows, assign native buttons and bank shortcuts, Kb adjustments per bank, Mf ring adjustments, and Tk/Ripple dials and resets. An asterisk marks a control that is unavailable on the active target. |
 
 For example, choose **Edit → Ripple → Buttons** and set the left hollow dot to **Timeline · Purple**. Hold **A** to use that button’s separate clip assignment. On Kb, turning and pushing an assigned knob adjust and reset the same value. On Tk and Ripple, the default dial reset follows its dial. You can set a different reset explicitly.

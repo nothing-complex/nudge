@@ -55,7 +55,7 @@ Use **Log** on Bt Tools for the Log controls. Other Bt tools put their native kn
 
 ### Mf transport and Offset
 
-The dedicated transport buttons send their native button events to Resolve. Under **Settings → Assignments → Color → Element Mf → Offset**, choose **Resolve jog/shuttle** to give the Mf ring and its reset to Resolve. **Master Offset** is Nudge's default. The default left display has these shortcuts.
+The dedicated transport buttons send their native button events to Resolve. In **Windows 1.2.1**, use **Settings → Assignments → Color → Element Mf → Offset → Resolve jog/shuttle** to give the Mf ring and its reset to Resolve. **Master Offset** is Nudge's default. The default left display has these shortcuts.
 
 | Left | Middle | Right |
 | --- | --- | --- |
@@ -66,9 +66,9 @@ The dedicated transport buttons send their native button events to Resolve. Unde
 
 Press **Mf A** for the full timeline bank or **Mf B** for the full node and still bank. Press the active bank button again to return to shortcuts.
 
-The Mf ring and its reset control **Master Offset** in Primary A, Primary B and Log. On Primary B, Nudge briefly opens the native Primary bank while the ring is moving and then restores Primary B. The Kb and Bt labels stay in place during that switch. The Mf’s right display shows the current Offset values when Resolve exposes them.
+In the default **Master Offset** assignment, the Mf ring and its reset work in Primary A, Primary B and Log. On Primary B, Nudge briefly opens the native Primary bank while the ring is moving and then restores Primary B. The Kb and Bt labels stay in place during that switch. The Mf’s right display shows the current Offset values when Resolve exposes them.
 
-Enable **Mf RGB Offset** from the tray or in Settings to use the Mf ball for red, green and blue Offset. The ring still controls Master Offset. Hold **Kb A** for finer changes. Use the ring reset for Master Offset and the individual Kb push resets for RGB Offset. [Offset tuning](SETTINGS.md#mf-offset)
+Enable **Mf RGB Offset** from the tray or in Settings to use the Mf ball for red, green and blue Offset. The ball can adjust RGB Offset with either ring assignment. Hold **Kb A** for finer changes. With the ring assigned to **Master Offset**, its reset restores Master Offset. Use the individual Kb push resets for RGB Offset. [Offset tuning](SETTINGS.md#mf-offset)
 
 ### Bt tools
 
@@ -119,7 +119,7 @@ The **top two rows** of the Bt and Mf softkeys add timeline markers at the playh
 
 [Jog and navigation settings](SETTINGS.md#edit)
 
-With the native Tangent connection, **Settings → Assignments → Edit → Element Mf → Ring → Resolve jog/shuttle** passes the ring and its reset through to Resolve. Choose **Frame jog** to return to Nudge's curve and held-A coarse scrubbing.
+In **Windows 1.2.1**, **Settings → Assignments → Edit → Element Mf → Ring → Resolve jog/shuttle** passes the ring and its reset through to Resolve. Choose **Frame jog** to return to Nudge's curve and held-A coarse scrubbing.
 
 ### Reframe a clip with Kb
 

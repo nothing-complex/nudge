@@ -1,6 +1,6 @@
 # Compatibility and verification
 
-Nudge 1.2.0 ships Windows and Linux packages from the same source. The [Linux guide](../linux/README.md) records Rocky X11 and Fedora/KDE Wayland tests. The table below describes the Windows Element checks.
+The current release is [1.2.1 for Windows](https://github.com/nothing-complex/nudge/releases/tag/v1.2.1) and [1.2.0 for Linux](https://github.com/nothing-complex/nudge/releases/tag/v1.2.0). The [Linux guide](../linux/README.md) records Rocky X11 and Fedora/KDE Wayland tests. The table below describes the Windows Element checks.
 
 **Ripple preview for Windows and Linux.** The USB descriptor and input came from a physical Ripple under Linux. We replayed all six reset buttons and movement reports. The tester moved the trackball sensors with the balls removed. Automated tests cover Windows and Linux device selection, Tk priority, Settings changes, the Color fine adjustment, and Edit marker scope, navigation, and reframing. Live Ripple use in Resolve, physical trackball direction, and the USB access rule on a native Linux desktop await hardware acceptance. [Ripple controls](CONTROLS.md#tangent-ripple)
 
@@ -29,7 +29,7 @@ A Windows Resolve 20.3.1 report identified failures in clip markers, Kb transfor
 
 ## Settings
 
-The screenshots show the Nudge 1.2.0 Settings interface in an isolated virtual display with sample Element and Ripple profiles. Windows and Linux tests cover assignment routing, resets and profile validation. Resolve and Capture One use their usual target checks for reassigned controls. [Settings screenshots and walkthrough](SETTINGS.md)
+The Settings screenshots use an isolated virtual display with sample Element and Ripple profiles. The Edit image shows the Windows 1.2.1 controls. The Linux Ripple image shows the 1.2.0 controls. Windows and Linux tests cover assignment routing, resets and profile validation. Resolve and Capture One use their usual target checks for reassigned controls. [Settings screenshots and walkthrough](SETTINGS.md)
 
 On Windows, the updated launcher found the official Python **3.15.2** x64 runtime in its default per-user location with neither the Python launcher nor Python on PATH. The startup check loaded Tcl and Nudge's modules and reported missing Python, Tcl/Tk and the Resolve helper separately. [Startup troubleshooting](TROUBLESHOOTING.md)
 

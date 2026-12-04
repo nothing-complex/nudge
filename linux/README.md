@@ -6,7 +6,7 @@ Nudge uses the [Color and Edit layouts](../docs/CONTROLS.md) in DaVinci Resolve 
 
 Open **Assignments** to change Bt, Mf, Tk, Kb and Ripple controls. Ripple has a dedicated Edit layout and B-held Color fine control. In Nudge 1.2, **Displays** adds seven Element screensavers and the bridge prioritizes bank titles and confirmed values. [Settings guide](../docs/SETTINGS.md) · [Ripple control map](../docs/nudge-ripple-controls.png)
 
-**Nudge 1.2.0.** The current RPM passed an upgrade check, the packaged automated suite and an isolated X11 focus test on Rocky 8.10. Windows and Linux share the same [release and source](https://github.com/nothing-complex/nudge/releases/tag/v1.2.0).
+**Nudge 1.2.0 for Linux.** The current RPM passed an upgrade check, the packaged automated suite and an isolated X11 focus test on Rocky 8.10. It remains available with its [release notes and source](https://github.com/nothing-complex/nudge/releases/tag/v1.2.0). The [1.2.1 update](https://github.com/nothing-complex/nudge/releases/tag/v1.2.1) is for Windows.
 
 **Earlier installer checks.** On Rocky 8.10 we installed, reinstalled and removed the RPM through DNF, opened Settings and verified that removal preserved the test user’s preferences. On Nobara 44 the earlier RPM installed with Python 3.14.10 and found the KDE library. The Nobara test environment had no attached hardware or running KDE desktop.
 

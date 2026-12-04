@@ -16,6 +16,7 @@
 | The Edit layout stays on Color | Enable **Local** external scripting in Resolve Studio, load a timeline and bring the Edit page forward. [Resolve setup](SETUP.md#davinci-resolve) |
 | **Select a clip at playhead** or **Clip timing unsupported** | Put the playhead inside the selected clip for a clip marker. For timing the clip route cannot verify, use the timeline marker rows. [Marker positions](CONTROLS.md#add-timeline-and-clip-markers) |
 | **Select one video clip** or **Selected clip track is locked** | Select one video clip on an unlocked track before turning a Kb reframe knob. [Kb reframing](CONTROLS.md#reframe-a-clip-with-kb) |
+| An older Windows Resolve build cannot report the selected clip | In Nudge 1.2.1, enable **Settings → Edit → Older Resolve versions → Use clip at playhead** and place the playhead over one video clip on an unlocked track. [Edit settings](SETTINGS.md#edit) |
 | Mf Offset has no effect in a tool | Switch to Primary A, Primary B or Log. Enable **Mf RGB Offset** in the tray if you want the ball to adjust RGB Offset. |
 | Nudge cannot start on Windows | Open Command Prompt in Nudge's installation folder and run `Run-Nudge.cmd --check-startup`. It checks Python, Tcl/Tk and the Resolve feedback helper without connecting to Resolve or the panels. |
 | Nudge reports that Tcl/Tk cannot start | Enable **Tcl/Tk and IDLE** in the Python installer. In a new console, check that `py -3 -m tkinter` or `python -m tkinter` opens the Tk test window. |
