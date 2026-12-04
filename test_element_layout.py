@@ -82,6 +82,34 @@ class ElementLayoutTests(unittest.TestCase):
         self.layout.apply_preferences(Preferences())
         self.assertEqual(self.rows["mf", 1, 2].strip(), b"")
 
+    def test_mf_native_ring_on_both_pages_keeps_its_physical_encoder_and_reset(self):
+        self.primary()
+        self.layout.apply_preferences(Preferences(assignments={
+            "Color/mf/Offset/2": "native", "Edit/mf/Ring/2": "native",
+        }))
+        for page in ("color", "edit"):
+            self.layout.set_page(page, 0.5)
+            self.layout.set_active(True, 0.6)
+            self.host.events.clear()
+            self.report("mf", 1 << 20, (0, 0, 18))
+            self.report("mf", 0, (0, 0, 0))
+            self.assertEqual(self.host.events, [
+                ("button", "mf", 20, True), ("move", "mf", 2, 18), ("button", "mf", 20, False),
+            ])
+
+    def test_mf_transport_forwards_reverse_stop_and_forward_on_both_pages(self):
+        self.primary()
+        for page in ("color", "edit"):
+            self.layout.set_page(page, 0.5)
+            self.layout.set_active(True, 0.6)
+            self.host.events.clear()
+            for index in (15, 13, 14):
+                self.report("mf", 1 << index)
+                self.report("mf", 0)
+            self.assertEqual(self.host.events, [
+                ("button", "mf", index, pressed) for index in (15, 13, 14) for pressed in (True, False)
+            ])
+
     def test_numeric_knob_labels_expire_independently_from_the_last_turn(self):
         self.primary()
         key = "kb", 0, 1

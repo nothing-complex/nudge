@@ -536,12 +536,18 @@ class PreferencesWindow:
 
     def edit_page(self):
         left, right = self.columns()
+        if self.has_element("kb") or self.has_element("mf") or self.ripple:
+            legacy = self.card("Older Resolve versions", right)
+            self.check(legacy, "legacy_clip_at_playhead", "Use clip at playhead",
+                       "When Resolve cannot report the selection, use a single video clip under the playhead.")
         if self.ripple or self.has_element("mf"):
             card = self.card("Timeline jog" if self.ripple else "Mf jog ring", left)
             self.jog_curve(card, "jog")
             description = "Per count while holding A. Ripple jogs with the left ball." if self.ripple else (
                 "Per count while holding Mf A.")
             self.number(card, "jog.fast_seconds", "Fast step (seconds)", description, .01)
+            self.number(card, "jog.fast_max_seconds", "Maximum fast seek (seconds)",
+                        "Caps each held-A jump. Raise this for faster long scrubs.", .5)
             self.number(card, "jog.max_frames", "Maximum queued frames", "Caps a delayed Resolve seek.", 1)
         group = "ripple_navigation" if self.ripple else "navigation"
         navigation = self.card("Ripple navigation dials" if self.ripple else "Tk navigation rings",
@@ -693,7 +699,7 @@ class PreferencesWindow:
         elif self.page == "Edit":
             navigation = "ripple_navigation" if self.ripple else "navigation"
             motion_groups.add(navigation)
-            fields.add(navigation + "_spacing")
+            fields.update((navigation + "_spacing", "legacy_clip_at_playhead"))
             if self.ripple or self.has_element("mf"):
                 motion_groups.add("jog")
             if self.ripple:

@@ -4,11 +4,11 @@
 
 *Your tangent panels, but better.*
 
-**New in Nudge 1.2.** Choose from seven Element screensavers and get faster display feedback when switching banks or adjusting a control. On Windows, the launcher finds newer Python installations and gives clearer startup errors. [Release notes and downloads](https://github.com/nothing-complex/nudge/releases/tag/v1.2.0)
+**New in Nudge 1.2.1 for Windows.** Give the Mf ring back to Resolve for native jog and shuttle, tune the held-A fast seek, and switch to Tangent Hub from the tray to use your Warp maps. An opt-in recovery path helps older Resolve versions target a single clip under the playhead. [Windows release notes and downloads](https://github.com/nothing-complex/nudge/releases/tag/v1.2.1)
 
 Nudge gives the Tangent Element Bt, Mf, Tk and Kb custom Resolve Color and Edit layouts on Windows and Linux. The panels connect over USB, and their displays show control names and confirmed values where the host provides them. Windows also supports stock Capture One.
 
-[Windows installer](https://github.com/nothing-complex/nudge/releases/download/v1.2.0/Nudge-1.2.0-win-x64-setup.exe) · [Linux RPM](https://github.com/nothing-complex/nudge/releases/download/v1.2.0/nudge-element-1.2.0-1.x86_64.rpm) · [Windows setup](docs/SETUP.md) · [Linux setup](linux/INSTALL.md) · [Control maps](#control-diagrams) · [Settings](docs/SETTINGS.md) · [Compatibility](docs/COMPATIBILITY.md)
+[Windows installer](https://github.com/nothing-complex/nudge/releases/download/v1.2.1/Nudge-1.2.1-win-x64-setup.exe) · [Linux RPM](https://github.com/nothing-complex/nudge/releases/download/v1.2.0/nudge-element-1.2.0-1.x86_64.rpm) · [Windows setup](docs/SETUP.md) · [Linux setup](linux/INSTALL.md) · [Control maps](#control-diagrams) · [Settings](docs/SETTINGS.md) · [Compatibility](docs/COMPATIBILITY.md)
 
 > **Help fund Capture One development**
 >
@@ -75,7 +75,7 @@ Install the x86-64 RPM, reconnect the panels, and run `nudge-element doctor` as 
 ### Color
 
 - **Kb** gives you Primary A and B. Tap A or B to choose a bank, hold A for fine adjustment, and push a knob to reset its value.
-- **Tk** keeps the Lift, Gamma and Gain wheels and their resets. The **Mf** ring handles Master Offset in Primary A, Primary B and Log. Enable RGB Offset on the Mf ball from the tray or Settings.
+- **Tk** keeps the Lift, Gamma and Gain wheels and their resets. The **Mf** ring defaults to Master Offset in Primary A, Primary B and Log. On Windows choose **Resolve jog/shuttle** in Assignments to use the native function. Enable RGB Offset on the Mf ball from the tray or Settings.
 - **Bt** opens Curves, Qualifier, Windows, Sizing, Key, Nodes, Gallery, Log and other tools. **Last Tool** takes you back after a quick adjustment on a Primary page.
 - **Mf** softkeys give you timeline and node navigation, stills, Undo and Redo. Values read from **Primaries Color Wheels** or **Color Bars** briefly replace labels on the OLEDs. Resolve controls which values it exposes and the minimum visible Gallery Wipe step.
 

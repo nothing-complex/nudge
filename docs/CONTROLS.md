@@ -55,7 +55,7 @@ Use **Log** on Bt Tools for the Log controls. Other Bt tools put their native kn
 
 ### Mf transport and Offset
 
-The dedicated transport buttons use Resolve’s native assignments. The default left display has these shortcuts.
+The dedicated transport buttons send their native button events to Resolve. Under **Settings → Assignments → Color → Element Mf → Offset**, choose **Resolve jog/shuttle** to give the Mf ring and its reset to Resolve. **Master Offset** is Nudge's default. The default left display has these shortcuts.
 
 | Left | Middle | Right |
 | --- | --- | --- |
@@ -118,6 +118,8 @@ The **top two rows** of the Bt and Mf softkeys add timeline markers at the playh
 - **Tk right ring** jumps to the first or last frame of the selected clip. Turn left for the start and right for the end.
 
 [Jog and navigation settings](SETTINGS.md#edit)
+
+With the native Tangent connection, **Settings → Assignments → Edit → Element Mf → Ring → Resolve jog/shuttle** passes the ring and its reset through to Resolve. Choose **Frame jog** to return to Nudge's curve and held-A coarse scrubbing.
 
 ### Reframe a clip with Kb
 

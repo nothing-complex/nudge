@@ -7,6 +7,7 @@ from element_edit import EditSession, JogMotion, KnobMotion, ResolveEditor, Reso
 import element_edit
 from element_edit_controls import JogGesture
 from element_layout import KB_A, TK_A, TK_B, ElementLayout, plain
+from element_settings import JogResponse, Preferences
 from element_workflow import MENU_A
 
 
@@ -83,6 +84,39 @@ class MarkerTests(unittest.TestCase):
         self.assertEqual(self.editor.mark("clip", "Blue", self.title, self.view, 1.5), "Clip timing unsupported")
         self.timeline.AddMarker.assert_not_called()
         clip.AddMarker.assert_not_called()
+
+    def test_legacy_playhead_target_drives_markers_clip_edges_and_reframe(self):
+        clip = mock_clip("video")
+        clip.GetTrackTypeAndIndex = None
+        clip.GetSourceStartFrame = clip.GetSourceEndFrame = None
+        clip.GetLeftOffset.return_value = 12
+        clip.GetRightOffset.return_value = 38
+        clip.GetMediaPoolItem.return_value.GetClipProperty.side_effect = {"FPS": "24", "Frames": "150"}.__getitem__
+        self.timeline.GetSelectedClips = None
+        self.timeline.GetTrackCount.return_value = 1
+        self.timeline.GetIsTrackEnabled.return_value = True
+        self.timeline.GetIsTrackLocked.return_value = False
+        self.timeline.GetItemListInTrack.return_value = [clip]
+        self.assertIsNone(self.editor.page(self.title).clip_id)
+
+        self.editor.legacy_clip_at_playhead = True
+        view = self.editor.page(self.title)
+        self.assertEqual((view.clip_id, view.navigation_clip_id), ("video", "video"))
+        self.assertEqual(self.editor.mark("clip", "Cyan", self.title, view, 1.5), "Cyan clip marker added")
+        self.assertIn(32, clip.GetMarkers())
+        self.timeline.SetCurrentTimecode.return_value = True
+        self.editor.jog(self.title, view, JogMotion(1.5, destination="clip", steps=1))
+        self.timeline.SetCurrentTimecode.assert_called_once_with("01:00:05:09")
+        clip.GetProperty.side_effect = [0, 0, 0, 0.5]
+        clip.SetProperty.return_value = True
+        self.assertEqual(self.editor.reframe(self.title, view, 1, KnobMotion(1.5, ticks=0.5)), ("0.5", None))
+        clip.SetProperty.assert_called_once_with("Pan", 0.5)
+
+        self.timeline.GetItemListInTrack.return_value = [clip, mock_clip("overlay")]
+        self.assertIsNone(self.editor.page(self.title).clip_id)
+        self.timeline.GetItemListInTrack.return_value = [clip]
+        self.timeline.GetSelectedClips = lambda: []
+        self.assertIsNone(self.editor.page(self.title).clip_id)
 
     def test_page_change_and_expired_request_prevent_writes(self):
         self.resolve.GetCurrentPage.side_effect = ["edit", "color"]
@@ -418,6 +452,15 @@ class EditPageTests(unittest.TestCase):
         self.assertLess(expected, element_edit.JOG_MAX_PENDING_FRAMES)
         self.assertEqual(pages.motion.frames, expected)
         self.assertEqual(len(executor.pending), 1)
+
+    def test_configured_fast_seek_limit_applies_in_both_directions(self):
+        pages = EditSession(FakeExecutor(), Mock(), Mock())
+        pages.view = ResolveView("edit", "p", "t")
+        pages.apply_preferences(Preferences(jog=JogResponse(fast_seconds=0.5, fast_max_seconds=8)))
+        for direction in (1, -1):
+            pages.motion = None
+            pages.scrub(direction * 30, True, 1)
+            self.assertEqual(pages.motion.seconds, direction * 8)
 
     def test_tiny_ring_motion_and_direction_changes_wait_for_deliberate_input(self):
         pages = EditSession(FakeExecutor(), Mock(), Mock())

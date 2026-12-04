@@ -35,6 +35,7 @@ class JogResponse:
     acceleration: float = 1.0
     rolloff: float = 0.0
     fast_seconds: float = 0.25
+    fast_max_seconds: float = 2.0
     max_frames: int = 96
     inverted: bool = False
 
@@ -62,6 +63,7 @@ class Preferences:
     ripple_navigation_spacing: int = 8
     ripple_reframe_speed: float = 1.0
     reframe_speed: float = 1.0
+    legacy_clip_at_playhead: bool = False
     capture_mode: str = "off"
     capture_fine: float = 0.25
     capture_knobs: MotionResponse = MotionResponse()
@@ -90,7 +92,7 @@ NUMBER_LIMITS = {
 MOTION_LIMITS = {"sensitivity": (0.1, 4), "acceleration": (0, 2), "rolloff": (0, 3), "deadzone": (0, 12)}
 JOG_LIMITS = {
     "nudge_counts": (5, 90), "sweep_counts": (3, 40), "acceleration": (0, 2),
-    "rolloff": (0, 3), "fast_seconds": (0.02, 0.75), "max_frames": (8, 96),
+    "rolloff": (0, 3), "fast_seconds": (0.02, 0.75), "fast_max_seconds": (0.5, 15), "max_frames": (8, 96),
 }
 
 

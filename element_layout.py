@@ -7,7 +7,7 @@ import re
 from unicodedata import normalize
 
 from tangent_native import PANELS
-from element_assignments import DIALS, OFF, RESET_BUTTONS, groups, selected
+from element_assignments import DIALS, NATIVE_MF_LABEL, NATIVE_MF_RING, OFF, RESET_BUTTONS, groups, selected
 from element_edit_controls import REFRAME_KNOBS
 from element_readout import Readouts
 from element_motion import MotionControls
@@ -856,6 +856,8 @@ class ElementLayout:
                 if row == 1 and self.jog_timecode:
                     return line(f"Last jog: {self.jog_timecode}")
                 if row == 3:
+                    if action == NATIVE_MF_RING:
+                        return line("Ring: Resolve controls" if self.host else "Native ring unavailable")
                     if action and action != "jog":
                         return line("" if action == OFF else "Ring left: back / right: next")
                     return line("Ring: ~1/4 sec per tick" if self.edit_fast else "Ring: Variable jog")
@@ -904,6 +906,13 @@ class ElementLayout:
                             else "A Timeline   Nodes   B Back")
             return native_menu_row(native)
         if panel == "mf" and display == 1:
+            if self.configured("Color", "mf", "Offset", 2) == NATIVE_MF_RING:
+                if row == 0:
+                    return line(NATIVE_MF_LABEL.center(ROW_BYTES))
+                if row == 4:
+                    return line("Ring: Resolve controls")
+                if row != 2 or not self.mf_color_offset:
+                    return native
             if row == 0:
                 return line("Master Offset".center(ROW_BYTES))
             if (row == 2 and self.mf_color_offset and self.active
@@ -1051,8 +1060,12 @@ class ElementLayout:
         if self.page == "edit":
             input_time = now if captured_at is None else captured_at
             if panel == "mf" and len(deltas) >= 3 and deltas[2]:
-                self.navigate_edit(self.configured("Edit", "mf", "Ring", 2),
-                                   deltas[2], input_time, fast=self.edit_fast)
+                action = self.configured("Edit", "mf", "Ring", 2)
+                if action == NATIVE_MF_RING:
+                    if self.host is not None:
+                        self.send_motion(panel, 2, deltas[2])
+                else:
+                    self.navigate_edit(action, deltas[2], input_time, fast=self.edit_fast)
             elif panel == "tk":
                 for index in DIALS:
                     if index < len(deltas) and deltas[index]:
@@ -1137,7 +1150,10 @@ class ElementLayout:
                     and self.reframe_edit):
                 if (target := self.configured("Edit", "kb", "Knobs", index)) != OFF:
                     self.reframe_input(int(target), None, now)
-            elif panel == "mf" and 13 <= index <= 17 and self.host.button(panel, index, True):
+            elif (panel == "mf" and self.host is not None and
+                  (13 <= index <= 17 or (index == 20 and self.page == "edit" and
+                   self.configured("Edit", "mf", "Ring", 2) == NATIVE_MF_RING))
+                  and self.host.button(panel, index, True)):
                 self.paired[source] = source
             return
         if not self.stock:
@@ -1179,7 +1195,7 @@ class ElementLayout:
                 if len(self.mf_pending) < len(MF_SOFTKEYS):
                     self.mf_pending.append((now, index))
                 return
-            if source == ("mf", 20):
+            if source == ("mf", 20) and self.configured("Color", "mf", "Offset", 2) != NATIVE_MF_RING:
                 self.offset_input(now, None)
                 return
             if source == ("mf", 19) and self.mf_color_offset:
@@ -1205,7 +1221,11 @@ class ElementLayout:
         physical = index
         if not self.stock:
             if panel == "mf" and index == 2:
-                if self.assignment("Color", "mf", "Offset", 2) == OFF:
+                action = self.configured("Color", "mf", "Offset", 2)
+                if action == NATIVE_MF_RING:
+                    self.send_motion(panel, index, movement)
+                    return
+                if action == OFF:
                     return
                 movement = self.motion_controls.move(panel, physical, movement, now, "offset")
                 if movement:

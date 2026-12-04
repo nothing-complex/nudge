@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.2.1 · Windows
+
+- Choose Resolve's native Mf jog/shuttle on Color or Edit.
+- Set a higher maximum fast seek for coarse scrubbing while holding Mf A or Ripple A.
+- Hand the panels back to Tangent Hub from the tray to use existing Warp maps.
+- Enable the opt-in clip-at-playhead fallback for Edit transforms, clip markers and Clip Ends when Resolve cannot report the timeline selection.
+
+Resolve 20.3.1 still needs a live compatibility check. Stop and reversing during playback remain open. Linux users can continue with the 1.2.0 RPM.
+
 ## v1.2.0
 
 - Publish Windows and Linux together from the main branch. The Linux RPM installs **Nudge for Resolve** and **Nudge Settings**.

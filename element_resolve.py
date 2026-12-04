@@ -409,6 +409,10 @@ def run_bridge(args, reader, start_tray=None, *, workers_factory=PanelWorkers, l
                 if tray:
                     tray.status = "Waiting for Resolve"
                 screens.waiting(time.monotonic())
+    if tray is not None and (hub := getattr(tray, "hub_handoff", None)) is not None:
+        # Leave the listener and USB resources before Tangent Hub opens them.
+        subprocess.Popen([str(hub)], cwd=hub.parent, stdin=subprocess.DEVNULL,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     return 0
 
 

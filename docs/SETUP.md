@@ -7,7 +7,7 @@ These steps are for Windows x64. Nudge works with the Tangent Element Bt, Mf, Tk
 Before updating an existing install, choose **Exit Nudge** from the tray.
 
 1. Install **Python 3.12 or newer** with Tcl/Tk support. Tcl/Tk is selected by default in the standard Python installer. [Python for Windows](https://www.python.org/downloads/windows/)
-2. Download **Nudge-1.2.0-win-x64-setup.exe** and run it. Setup installs Nudge for your Windows account and adds it to Start. The installer is unsigned. For a portable copy, extract **Nudge-1.2.0-win-x64.zip** and keep the extracted files together. [Nudge Windows downloads](https://github.com/nothing-complex/nudge/releases/tag/v1.2.0)
+2. Download **Nudge-1.2.1-win-x64-setup.exe** and run it. Setup installs Nudge for your Windows account and adds it to Start. The installer is unsigned. For a portable copy, extract **Nudge-1.2.1-win-x64.zip** and keep the extracted files together. [Nudge Windows downloads](https://github.com/nothing-complex/nudge/releases/tag/v1.2.1)
 3. Connect the panels and quit **Tangent Hub** from its tray icon. Open **Nudge** from Start or open the portable **Nudge.exe**.
 
 Nudge runs in the Windows notification area. Check the hidden icons under the arrow near the clock if you do not see its blue icon. Right-click it for status, **Settings**, and **Exit Nudge**. The Windows builds include the feedback helper and its .NET runtime.
@@ -43,7 +43,7 @@ The tray also has **Screensaver**, **Mf RGB Offset**, and **Offset speed** short
 
 To pick a screensaver, open **Settings → Displays**, choose a **Pattern**, then click **Apply changes**. **Split Pulse** is the default. [Display settings](SETTINGS.md#displays)
 
-Choose **Exit Nudge** from the tray to release the panels. To use Tangent’s factory layout again, start Tangent Hub and reconnect or restart the editor. To uninstall an installed copy, use **Settings → Apps → Installed apps → Nudge → Uninstall**. Your preferences remain available for the next install.
+Choose **Exit Nudge** from the tray to release the panels. With Tangent Hub installed in its standard Windows location, **Exit Nudge and start Tangent Hub** releases the USB panels and connection before opening Tangent Hub. Reconnect Resolve if needed. Tangent Hub then uses its factory layout and your existing Warp maps. To go back to Nudge, quit Tangent Hub from its tray and reopen Nudge. To uninstall an installed copy, use **Settings → Apps → Installed apps → Nudge → Uninstall**. Your preferences remain available for the next install.
 
 ## Run from source or diagnose a connection
 

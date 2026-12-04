@@ -15,6 +15,8 @@ RESET_NAMES = ("Left filled dot", "Left hollow dot", "Middle filled dot",
 WHEEL_NAMES = ("Left", "Middle", "Right")
 WHEEL_LABELS = ("Lift", "Gamma", "Gain")
 NAVIGATION = {"jog": "Frame jog", "cuts": "Cuts", "markers": "Timeline markers", "clip": "Clip edges"}
+NATIVE_MF_RING = "native"
+NATIVE_MF_LABEL = "Resolve jog/shuttle"
 FILTERS = {"filter:cuts": "Cycle cut track", "filter:markers": "Cycle marker color"}
 
 
@@ -72,14 +74,14 @@ def groups():
     indexed_bank("Color", "kb", "Primary A", slots("Knob"), indexed([label for label, _ in KNOBS]))
     indexed_bank("Color", "kb", "Primary B", slots("Knob"),
                  indexed(("Highlights", "Color Boost", "Temperature", "Shadows", "Midtone Detail", "Tint")))
-    add("Color", "mf", "Offset", {2: "Ring"}, {"2": "Master Offset"}, {2: "2"})
+    add("Color", "mf", "Offset", {2: "Ring"}, {"2": "Master Offset", NATIVE_MF_RING: NATIVE_MF_LABEL}, {2: "2"})
 
     markers = {f"{scope}:{color}": f"{'Clip' if scope == 'clip' else 'Timeline'} · {color}"
                for scope in ("timeline", "clip") for color in MARKER_COLOR_ORDER}
     for panel, assignments in EDIT_MARKERS.items():
         add("Edit", panel, "Buttons", slots("Button"), {**markers, **FILTERS},
             {i: f"{scope}:{color}" for i, (scope, color) in enumerate(assignments)})
-    add("Edit", "mf", "Ring", {2: "Ring"}, NAVIGATION, {2: "jog"})
+    add("Edit", "mf", "Ring", {2: "Ring"}, {**NAVIGATION, NATIVE_MF_RING: NATIVE_MF_LABEL}, {2: "jog"})
 
     reframe = {str(i): knob.label for i, knob in enumerate(REFRAME_KNOBS) if knob}
     add("Edit", "kb", "Knobs", slots("Knob"), reframe, {int(i): i for i in reframe})

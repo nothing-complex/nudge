@@ -25,6 +25,8 @@ Nudge controls tools available through the Element profile and reads values expo
 
 Edit uses Resolve Studio’s Local scripting setting. The Windows test reached a live Edit page and read its enabled video tracks. Isolated tests cover clip and timeline markers, jog and navigation, selection changes, locked tracks, fractional reframing and reset. The Mf jog threshold and fast-turn curve were calibrated from physical ring samples. Live acceptance of the full Edit workflow, especially keyframes and Undo during reframing, remains open.
 
+A Windows Resolve 20.3.1 report identified failures in clip markers, Kb transforms and Clip Ends. Automated checks cover the opt-in fallback when the selected-clip method is unavailable, including refusal to choose between overlapping clips. Live acceptance on 20.3.1 remains open. Separate routing checks confirm that Play Forward, Play Reverse and Stop button events reach the native panel adapter on both Color and Edit. Resolve's playback response still needs a live check.
+
 ## Settings
 
 The screenshots show the Nudge 1.2.0 Settings interface in an isolated virtual display with sample Element and Ripple profiles. Windows and Linux tests cover assignment routing, resets and profile validation. Resolve and Capture One use their usual target checks for reassigned controls. [Settings screenshots and walkthrough](SETTINGS.md)

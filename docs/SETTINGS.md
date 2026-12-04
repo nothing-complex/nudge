@@ -55,11 +55,14 @@ The **Mf jog ring** steps through frames. The **Tk navigation rings** jump to cu
 | **Acceleration** / **Rolloff** | Raise acceleration to make quick, sustained turns cover more ground. Raise rolloff to soften the strongest part of that response. |
 | **Reverse direction** | Make clockwise movement go backward for that group. |
 | **Fast step (seconds)** | Sets the seconds per input count for coarse scrubbing. Hold **Mf A** while turning the Mf ring, or hold **Ripple A** while moving the left ball. |
+| **Maximum fast seek (seconds)** | Caps each coarse scrub when you hold A. Raise it if long turns still cover too little ground. |
 | **Maximum queued frames** | Caps how far the Mf or Ripple can seek from pending normal jog input while Resolve is busy. Lower it if a rapid turn can jump too far after a delay. |
 | **Jump spacing** | Higher values spread out repeated cut and marker jumps from the Tk rings or Ripple dials. |
 | **Reframe speed** | Sets how quickly Kb changes the selected clip’s zoom, position, crop, opacity and rotation. Hold **Kb A** for the fine multiplier from Grading. |
 
 To tune the Mf ring, try one small movement and one longer sweep after applying. If the small movement feels right, leave **First step** alone and tune **Sweep step** and **Acceleration** for distance. [Edit control positions and selection rules](CONTROLS.md#resolve-edit)
+
+For older versions of Resolve, enable **Use clip at playhead** under **Older Resolve versions**. If the timeline selection API is unavailable, Kb transforms, clip markers and Clip Ends use the single video clip under the playhead on enabled tracks. An overlapping clip leaves the target unavailable. Clip markers and transforms require an unlocked track. Where Resolve supplies its selection, the selected-clip workflow still applies.
 
 ## Assignments
 
@@ -71,7 +74,7 @@ To tune the Mf ring, try one small movement and one longer sweep after applying.
 
 | Page | What you can assign |
 | --- | --- |
-| **Resolve Color** | Bt Tools, Mf Shortcuts, Kb Primary A/B knobs, and the Tk/Ripple rings or dials and their reset buttons. The Mf Offset ring can also be disabled. |
+| **Resolve Color** | Bt Tools, Mf Shortcuts, Kb Primary A/B knobs, and the Tk/Ripple rings or dials and their reset buttons. Under **Mf → Offset**, choose **Master Offset**, **Resolve jog/shuttle** or **Disabled**. |
 | **Resolve Edit** | Bt/Mf markers and filters, Mf jog or navigation, Tk buttons and navigation rings, and Kb reframing. Ripple has separate assignments for regular buttons and dials, A/B taps, held-A marker buttons, and held-B framing dials and resets. |
 | **Stock Capture One** | On Windows, assign native buttons and bank shortcuts, Kb adjustments per bank, Mf ring adjustments, and Tk/Ripple dials and resets. An asterisk marks a control that is unavailable on the active target. |
 

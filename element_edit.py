@@ -27,8 +27,6 @@ JOG_RING_LIFETIME = 0.09
 JOG_MAX_PENDING_FRAMES = 96
 JOG_INTERVAL = 0.025
 JOG_GESTURE_GAP = 0.2
-JOG_FAST_SECONDS_PER_TICK = Decimal("0.25")
-JOG_MAX_FAST_BATCH_SECONDS = Decimal(2)
 JUMP_LIFETIME = 0.65
 JUMP_MAX_PENDING = 3
 REFRAME_LIFETIME = 0.35
@@ -185,8 +183,8 @@ def timeline_clock(timeline):
     return TimelineClock(timecode, rate, drop, start, offset)
 
 
-def selected_clip(timeline, playhead):
-    candidates = [item for item in (timeline.GetSelectedClips() or ())
+def selected_clip(items, playhead):
+    candidates = [item for item in items
                   if item.GetStart(True) <= playhead < item.GetEnd(True)]
     if len(candidates) == 1:
         return candidates[0]
@@ -205,31 +203,81 @@ def selected_clip(timeline, playhead):
 def clip_frame(clip, playhead, timeline_rate):
     start = clip.GetStart(True)
     duration = clip.GetDuration(True)
-    source_start = clip.GetSourceStartFrame()
-    source_end = clip.GetSourceEndFrame()
     media = clip.GetMediaPoolItem()
-    if (not media or frame_rate(media.GetClipProperty("FPS")) != timeline_rate
-            or start != int(start) or duration != int(duration) or source_start < 0
-            or source_end - source_start not in (duration, duration - 1)):
+    if (not media or frame_rate(media.GetClipProperty("FPS")) != timeline_rate or start != int(start)
+            or duration != int(duration) or duration <= 0):
         raise ValueError("Clip timing cannot be mapped")
+    source_start_frame = getattr(clip, "GetSourceStartFrame", None)
+    source_end_frame = getattr(clip, "GetSourceEndFrame", None)
+    if callable(source_start_frame) and callable(source_end_frame):
+        source_start, source_end = source_start_frame(), source_end_frame()
+        if source_start < 0 or source_end - source_start not in (duration, duration - 1):
+            raise ValueError("Clip timing cannot be mapped")
+    else:
+        # Older hosts expose trim offsets. Require the complete source length to
+        # agree with both offsets and the timeline span before using them.
+        source_start, right = clip.GetLeftOffset(True), clip.GetRightOffset(True)
+        if (min(source_start, right) < 0 or source_start != int(source_start) or right != int(right)
+                or source_start + duration + right != int(media.GetClipProperty("Frames"))):
+            raise ValueError("Clip timing cannot be mapped")
+    source_start = int(source_start)
     return source_start + playhead - int(start)
 
 
 class ResolveEditor:
     """Use the SDK from one worker, including page and target checks at dispatch."""
 
-    def __init__(self, focused, connect=script_application, clock=time.monotonic):
+    def __init__(self, focused, connect=script_application, clock=time.monotonic, *, owner=None, color=False):
         self.focused = focused
         self.connect = connect
         self.clock = clock
+        self.owner = owner
+        self.color = color
         self.resolve = None
         self.cut_cache = None
         self.observed_target = None
+        self.legacy_clip_at_playhead = False
 
-    def read(self, title):
+    def selection(self, timeline):
+        get_selected = getattr(timeline, "GetSelectedClips", None)
+        if callable(get_selected):
+            try:
+                selection = get_selected()
+            except (AttributeError, NotImplementedError):
+                selection = None
+            if selection is not None:
+                return selection, None
+        if not self.legacy_clip_at_playhead:
+            return (), None
+        playhead = timeline.GetStartFrame() + timeline_clock(timeline).offset
+        candidates = [
+            (item, index) for index in enabled_video_tracks(timeline)
+            for item in (timeline.GetItemListInTrack("video", index) or ())
+            if item.GetStart(True) <= playhead < item.GetEnd(True)
+        ]
+        if len(candidates) != 1:
+            return (), None
+        item, index = candidates[0]
+        return (item,), index
+
+    def video_target(self, timeline):
+        items, legacy_track = self.selection(timeline)
+        video = items[0] if legacy_track is not None else selected_video(timeline, items)
+        return video, ("video", legacy_track) if legacy_track is not None else (
+            video.GetTrackTypeAndIndex() if video else None)
+
+    def owns_target(self, title):
+        return self.owner is None or self.owner(title)
+
+    def can_write(self, title):
+        return self.owns_target(title) and self.focused(title)
+
+    def read(self, title, *, owner_checked=False):
         if not self.focused(title):
             return None, None
         if self.resolve is None:
+            if not owner_checked and not self.owns_target(title):
+                return None, None
             self.resolve = self.connect()
         if self.resolve is None:
             return None, None
@@ -237,7 +285,7 @@ class ResolveEditor:
         if not page:
             self.resolve = None
             return None, None
-        if page != "edit":
+        if page != "edit" and not (self.color and page == "color"):
             return ResolveView(page), None
         manager = self.resolve.GetProjectManager()
         project = manager.GetCurrentProject() if manager else None
@@ -248,21 +296,29 @@ class ResolveEditor:
 
     def page(self, title):
         try:
-            view, timeline = self.read(title)
+            view, timeline = self.read(title, owner_checked=True) if self.owns_target(title) else (None, None)
         except API_ERRORS:
             self.resolve = None
             self.observed_target = None
             return None
         self.observed_target = (title, view, timeline) if timeline else None
-        if timeline:
+        if timeline and view.page == "color":
             try:
-                items = timeline.GetSelectedClips() or ()
-                video = selected_video(timeline, items)
+                clip = timeline.GetCurrentVideoItem()
+                clip_id = clip.GetUniqueId() if clip else None
+                return replace(view, clip_id=clip_id if isinstance(clip_id, str) else None)
+            except API_ERRORS:
+                return view
+        if timeline and view.page == "edit":
+            try:
+                items, legacy_track = self.selection(timeline)
+                video = items[0] if legacy_track is not None else selected_video(timeline, items)
                 clip = selection_for_navigation(items, video)
                 name, locked = "", False
                 if video:
                     name = video.GetName()
-                    locked = timeline.GetIsTrackLocked(*video.GetTrackTypeAndIndex()) is True
+                    track = ("video", legacy_track) if legacy_track is not None else video.GetTrackTypeAndIndex()
+                    locked = timeline.GetIsTrackLocked(*track) is not False
                 return replace(view, clip_id=video.GetUniqueId() if video else None,
                                navigation_clip_id=clip.GetUniqueId() if clip else None,
                                clip_name=name if isinstance(name, str) else "", clip_locked=locked)
@@ -284,8 +340,8 @@ class ResolveEditor:
     def navigate(self, view, timeline, clock, length, motion):
         start = timeline.GetStartFrame()
         if motion.destination == "clip":
-            items = timeline.GetSelectedClips() or ()
-            clip = selection_for_navigation(items, selected_video(timeline, items))
+            items, legacy_track = self.selection(timeline)
+            clip = items[0] if legacy_track is not None else selection_for_navigation(items, selected_video(timeline, items))
             if not clip or clip.GetUniqueId() != view.navigation_clip_id:
                 return clock.offset
             position = clip.GetStart() if motion.steps < 0 else clip.GetEnd() - 1
@@ -330,13 +386,14 @@ class ResolveEditor:
             if current_view != expected or not current_timeline:
                 return None
             if motion.destination == "clip":
-                items = current_timeline.GetSelectedClips() or ()
-                clip = selection_for_navigation(items, selected_video(current_timeline, items))
+                items, legacy_track = self.selection(current_timeline)
+                clip = items[0] if legacy_track is not None else selection_for_navigation(
+                    items, selected_video(current_timeline, items))
                 if not clip or clip.GetUniqueId() != expected.navigation_clip_id:
                     return None
-            if current_timeline.GetCurrentTimecode() != clock.timecode or self.resolve.GetCurrentPage() != "edit":
+            if current_timeline.GetCurrentTimecode() != clock.timecode:
                 return None
-            if self.clock() >= motion.expires or not self.focused(title):
+            if not self.can_write(title) or self.clock() >= motion.expires or self.resolve.GetCurrentPage() != "edit":
                 return None
             if offset == clock.offset:
                 return clock.timecode
@@ -355,7 +412,7 @@ class ResolveEditor:
             view, timeline = self.read(title)
             if view != expected or not timeline:
                 return None, "Edit timeline changed"
-            clip = selected_video(timeline)
+            clip, _ = self.video_target(timeline)
             if not clip or clip.GetUniqueId() != expected.clip_id:
                 return None, "Clip selection changed"
             original = knob_values(clip, knob)
@@ -363,16 +420,14 @@ class ResolveEditor:
             current_view, current_timeline = self.read(title)
             if current_view != expected or not current_timeline:
                 return None, "Edit timeline changed"
-            target = selected_video(current_timeline)
+            target, track_index = self.video_target(current_timeline)
             if not target or target.GetUniqueId() != expected.clip_id:
                 return None, "Clip selection changed"
-            track, number = target.GetTrackTypeAndIndex()
-            if current_timeline.GetIsTrackLocked(track, number) is not False:
+            if current_timeline.GetIsTrackLocked(*track_index) is not False:
                 return None, "Selected clip track is locked"
             if knob_values(target, knob) != original:
                 return None, "Clip value changed in Resolve"
-            if (self.resolve.GetCurrentPage() != "edit" or self.clock() >= motion.expires
-                    or not self.focused(title)):
+            if not self.can_write(title) or self.clock() >= motion.expires or self.resolve.GetCurrentPage() != "edit":
                 return None, "Reframe request expired"
             try:
                 for key, value in desired.items():
@@ -417,9 +472,13 @@ class ResolveEditor:
 
         target, frame = timeline, offset
         if scope == "clip":
-            target = selected_clip(timeline, playhead)
+            items, legacy_track = self.selection(timeline)
+            target = selected_clip(items, playhead)
             if not target:
                 return "Select a clip at playhead"
+            if legacy_track is not None and (target.GetUniqueId() != expected.clip_id
+                                             or timeline.GetIsTrackLocked("video", legacy_track) is not False):
+                return "Clip target changed or locked"
             try:
                 frame = clip_frame(target, playhead, rate)
             except ValueError:
@@ -431,14 +490,24 @@ class ResolveEditor:
         if current_view != expected or not current_timeline or current_timeline.GetCurrentTimecode() != timecode:
             return "Edit position changed"
         if scope == "clip":
-            current_clip = selected_clip(current_timeline, playhead)
-            if not current_clip or current_clip.GetUniqueId() != target.GetUniqueId():
+            items, current_legacy_track = self.selection(current_timeline)
+            current_clip = selected_clip(items, playhead)
+            if (not current_clip or current_clip.GetUniqueId() != target.GetUniqueId()
+                    or current_legacy_track != legacy_track):
                 return "Clip selection changed"
-        if self.clock() >= expires or not self.focused(title) or self.resolve.GetCurrentPage() != "edit":
+            if legacy_track is not None and current_timeline.GetIsTrackLocked("video", legacy_track) is not False:
+                return "Clip target changed or locked"
+            try:
+                confirmed_frame = clip_frame(current_clip, playhead, rate)
+            except ValueError:
+                return "Clip timing changed"
+            if confirmed_frame != frame:
+                return "Clip timing changed"
+        if not self.can_write(title) or self.clock() >= expires or self.resolve.GetCurrentPage() != "edit":
             return "Marker request expired"
 
         name = "Clip Marker" if scope == "clip" else "Timeline Marker"
-        token = f"panel-beater:{uuid4()}"
+        token = f"nudge:{uuid4()}"
         if target.AddMarker(frame, color, name, "", 1, token):
             marker = (target.GetMarkers() or {}).get(frame, {})
             if marker.get("customData") == token and marker.get("color") == color:
@@ -479,9 +548,15 @@ class EditSession:
         self.assignments = {}
         self.nav_response = JogResponse()
         self.navigation_spacing = 8
-        self.fast_step = JOG_FAST_SECONDS_PER_TICK
+        self.fast_step = Decimal(str(self.jog_response.fast_seconds))
+        self.fast_limit = Decimal(str(self.jog_response.fast_max_seconds))
 
     def apply_preferences(self, preferences):
+        if self.editor.legacy_clip_at_playhead != preferences.legacy_clip_at_playhead:
+            self.editor.legacy_clip_at_playhead = preferences.legacy_clip_at_playhead
+            self.next_poll = 0.0
+            self.clear_navigation()
+            self.knobs.clear()
         if self.assignments != preferences.assignments:
             self.assignments = preferences.assignments
             self.clear_navigation()
@@ -489,6 +564,7 @@ class EditSession:
         if self.jog_response != preferences.jog:
             self.jog_response = preferences.jog
             self.fast_step = Decimal(str(preferences.jog.fast_seconds))
+            self.fast_limit = Decimal(str(preferences.jog.fast_max_seconds))
             self.ring_gesture = None
             if self.motion and self.motion.destination is None:
                 self.motion = None
@@ -621,7 +697,7 @@ class EditSession:
                     or now >= self.motion.expires):
                 self.motion = JogMotion(now + JOG_LIFETIME)
             seconds = self.motion.seconds + ticks * self.fast_step
-            limit = JOG_MAX_FAST_BATCH_SECONDS
+            limit = self.fast_limit
             self.motion.seconds = max(-limit, min(limit, seconds))
             return
 

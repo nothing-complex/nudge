@@ -2,6 +2,7 @@
 
 import ctypes as ct
 from ctypes import wintypes as wt
+import os
 from pathlib import Path
 from queue import SimpleQueue
 import subprocess
@@ -25,7 +26,7 @@ NIM_ADD, NIM_DELETE, NIM_SETVERSION = 0, 2, 4
 NIF_MESSAGE, NIF_ICON, NIF_TIP, NIF_SHOWTIP = 1, 2, 4, 0x80
 MF_GRAYED, MF_CHECKED, MF_POPUP, MF_SEPARATOR = 1, 8, 0x10, 0x800
 TPM_RIGHTBUTTON, TPM_RETURNCMD = 2, 0x100
-SCREENSAVER, MF_OFFSET, EXIT, SETTINGS = 1, 2, 3, 4
+SCREENSAVER, MF_OFFSET, EXIT, SETTINGS, HANDOFF = 1, 2, 3, 4, 5
 SPEEDS = {10: 0.1, 11: 0.25, 12: 0.5, 13: 1.0, 14: 2.0}
 
 WNDPROC = ct.WINFUNCTYPE(ct.c_ssize_t, wt.HWND, wt.UINT, wt.WPARAM, wt.LPARAM)
@@ -53,6 +54,15 @@ def show_error(message):
     ct.windll.user32.MessageBoxW(None, str(message), APP_NAME, 0x10)
 
 
+def installed_tangent_hub():
+    for location in ("ProgramW6432", "ProgramFiles", "ProgramFiles(x86)"):
+        if root := os.environ.get(location):
+            executable = Path(root) / "Tangent" / "TangentHub.exe"
+            if executable.is_file():
+                return executable
+    return None
+
+
 class Tray:
     def __init__(self, preferences, *, stock=False):
         self.preferences = preferences
@@ -67,6 +77,7 @@ class Tray:
         self.error = None
         self.data = None
         self.settings_window = None
+        self.hub_handoff = None
 
     def __enter__(self):
         self.thread.start()
@@ -206,6 +217,9 @@ class Tray:
                             self.destroy_menu(speeds)
                 if devices != {"ripple"}:
                     self.append(menu, MF_SEPARATOR, 0, None)
+            hub = installed_tangent_hub()
+            if hub is not None:
+                self.append(menu, 0, HANDOFF, "Exit Nudge and start Tangent Hub")
             self.append(menu, 0, EXIT, f"Exit {APP_NAME}")
             position = wt.POINT()
             if self.cursor(ct.byref(position)):
@@ -215,6 +229,9 @@ class Tray:
         finally:
             self.destroy_menu(menu)
         if choice == EXIT:
+            self.exiting.set()
+        elif choice == HANDOFF and hub is not None:
+            self.hub_handoff = hub
             self.exiting.set()
         elif choice == SETTINGS:
             self.open_settings()
