@@ -88,6 +88,11 @@ REFRAME_KNOBS = (
     Knob("Crop Btm", ("CropBottom",), 1, bounds=(0, math.inf)),
     None,
 )
+EDIT_TK_AXES = {3: 12, 4: 13, 5: 3, 6: 1, 7: 2, 8: 0}
+EDIT_TK_RESETS = {3: (12, 13), 4: (3,), 5: (1, 2), 6: (0,)}
+REFRAME_CONTROLS = (*REFRAME_KNOBS,
+                    Knob("Yaw", ("Yaw",), 0.005, bounds=(-1.5, 1.5)),
+                    Knob("Pitch", ("Pitch",), 0.005, bounds=(-1.5, 1.5)))
 
 
 def selected_video(timeline, selected=None):

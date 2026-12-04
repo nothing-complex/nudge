@@ -4,6 +4,7 @@ These are the default layouts. Use **Settings → Assignments** to change the fu
 
 - [DaVinci Resolve Color](#resolve-color)
 - [DaVinci Resolve Edit](#resolve-edit)
+- [Baselight-style Tk preset](#baselight-style-tk-preset)
 - [Tangent Ripple](#tangent-ripple)
 - [Stock Capture One](#stock-capture-one)
 
@@ -131,6 +132,19 @@ Select one video clip on an unlocked track. Turn a knob to adjust it, hold **Kb 
 | Rotation | Opacity | · |
 | Crop Left | Crop Top | Crop Right |
 | · | Crop Bottom | · |
+
+### Baselight-style Tk preset
+
+In **Settings → Assignments**, set **Element Tk layout** to **Baselight-style** and apply the change. The preset replaces the listed Tk controls while it is active and keeps your saved assignments for when you switch back to **Nudge default**.
+
+| Page | Left | Middle | Right |
+| --- | --- | --- | --- |
+| **Edit** | Ring navigates cuts or its assigned destination | Ring rotates. Ball adjusts Yaw and Pitch | Ring zooms. Ball adjusts Position X/Y |
+| **Color · Primary A** | Ring adjusts Contrast. Ball adjusts Lift color | Ring adjusts Pivot. Ball adjusts Gamma color | Ring adjusts Master Offset. Ball adjusts RGB Offset |
+
+On Edit, select one video clip on an unlocked track. Yaw and Pitch tilt the clip in perspective. The filled dots reset ball adjustments and the hollow dots reset ring adjustments on the middle and right wheels. Normal Kb reframing remains available.
+
+On Color, select Primary A with the Kb connected. The right ring uses Master Offset to raise or lower the image. The right ball shifts the overall RGB balance. Other Color banks use their usual Tk controls. The preset is for Element Tk.
 
 ## Stock Capture One
 

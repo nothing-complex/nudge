@@ -4,11 +4,11 @@
 
 *Your tangent panels, but better.*
 
-**New in Nudge 1.2.2 for Windows.** Switch to Tangent Hub from the tray or assign the switch to a panel button. Quit Tangent Hub and Nudge reconnects automatically. [Warp setup](docs/SETUP.md#switch-between-nudge-and-tangent-hub) · [Windows release notes and downloads](https://github.com/nothing-complex/nudge/releases/tag/v1.2.2)
+**New in Nudge 1.2.3.** The optional Baselight-style Tk preset puts clip transforms on the middle and right wheels in Edit and Contrast, Pivot and Offset on the rings in Color Primary A. [Preset controls](docs/CONTROLS.md#baselight-style-tk-preset) · [Release notes and downloads](https://github.com/nothing-complex/nudge/releases/tag/v1.2.3)
 
 Nudge gives the Tangent Element Bt, Mf, Tk and Kb custom Resolve Color and Edit layouts on Windows and Linux. The panels connect over USB, and their displays show control names and confirmed values where the host provides them. Windows also supports stock Capture One.
 
-[Windows installer](https://github.com/nothing-complex/nudge/releases/download/v1.2.2/Nudge-1.2.2-win-x64-setup.exe) · [Linux RPM](https://github.com/nothing-complex/nudge/releases/download/v1.2.0/nudge-element-1.2.0-1.x86_64.rpm) · [Windows setup](docs/SETUP.md) · [Linux setup](linux/INSTALL.md) · [Control maps](#control-diagrams) · [Settings](docs/SETTINGS.md) · [Compatibility](docs/COMPATIBILITY.md)
+[Windows installer](https://github.com/nothing-complex/nudge/releases/download/v1.2.3/Nudge-1.2.3-win-x64-setup.exe) · [Linux RPM](https://github.com/nothing-complex/nudge/releases/download/v1.2.3/nudge-element-1.2.3-1.x86_64.rpm) · [Windows setup](docs/SETUP.md) · [Linux setup](linux/INSTALL.md) · [Control maps](#control-diagrams) · [Settings](docs/SETTINGS.md) · [Compatibility](docs/COMPATIBILITY.md)
 
 > **Help fund Capture One development**
 >

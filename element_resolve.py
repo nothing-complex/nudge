@@ -234,7 +234,8 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
                         and len(report["deltas"]) >= 3 and report["deltas"][2]):
                     fresh = fresh and now - timestamp <= JOG_LIFETIME
                 if edit is not None and layout.page == "edit" and name == "tk":
-                    fresh = fresh and now - timestamp <= JUMP_LIFETIME
+                    lifetime = REFRAME_LIFETIME if layout.tk_preset else JUMP_LIFETIME
+                    fresh = fresh and now - timestamp <= lifetime
                 if edit is not None and layout.page == "edit" and name == "kb":
                     fresh = fresh and now - timestamp <= REFRAME_LIFETIME
                 screens.report(name, report, now, timely)

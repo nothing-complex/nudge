@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.2.3 · Windows and Linux
+
+- Add an optional Baselight-style Element Tk layout with Edit clip transforms and Color Primary A Contrast, Pivot and Offset.
+
 ## v1.2.2 · Windows
 
 - Keep Nudge in the Windows tray when switching to Tangent Hub for Warp. Nudge reconnects after you quit Tangent Hub.

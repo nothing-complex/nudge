@@ -410,6 +410,11 @@ class PreferencesWindow:
                   "Assignments follow the active page and bank. Default uses the original layout.")
         self.text(select, detail,
                   10, MUTED, PAPER, wrap=540).pack(anchor="w", pady=(3, 10))
+        layout = self.row(select, "Element Tk layout", "Baselight-style adds clip transforms on Edit and changes the rings on Color Primary A.")
+        preset = ttk.Combobox(layout, state="readonly", width=20, textvariable=self.variables["tk_layout"],
+                              values=tuple(SETTING_CHOICES["tk_layout"].values()))
+        preset.grid(row=0, column=1, sticky="e")
+        preset.bind("<<ComboboxSelected>>", lambda _: self.show_page("Assignments"))
         selectors = tk.Frame(select, bg=PAPER)
         selectors.pack(fill="x")
         display_panels = {shown: value for value, shown in PANELS.items()}
@@ -434,6 +439,12 @@ class PreferencesWindow:
         card = self.card(group.title)
         status = "Connected" if group.panel in self.devices else "Available to configure before connecting"
         self.text(card, status, 9, MUTED, PAPER).pack(anchor="w", pady=(0, 7))
+        if group.panel == "tk" and self.parse("tk_layout") == "baselight":
+            scope = {"Edit": "middle and right controls on Edit",
+                     "Color": "rings and the right ball on Primary A"}.get(group.page)
+            if scope:
+                self.text(card, f"The Baselight-style preset overrides the {scope}.",
+                          10, MUTED, PAPER, wrap=540).pack(anchor="w", pady=(0, 7))
         actions = sorted(group.actions.items(), key=lambda entry: entry[1].casefold())
         labels = {title: action for action, title in actions}
         if group.page != "Global":
@@ -462,10 +473,11 @@ class PreferencesWindow:
         self.draft_changed()
 
     def reset_all_assignments(self):
-        if self.assignments and messagebox.askyesno(
+        if (self.assignments or self.parse("tk_layout") != "standard") and messagebox.askyesno(
                 "Reset all assignments", "Restore the original controls for every panel and page?",
                 parent=self.root):
             self.assignments.clear()
+            self.set_value("tk_layout", "standard")
             self.show_page("Assignments")
             self.draft_changed()
 
@@ -547,7 +559,7 @@ class PreferencesWindow:
 
     def edit_page(self):
         left, right = self.columns()
-        if self.has_element("kb") or self.has_element("mf") or self.ripple:
+        if self.has_element("kb") or self.has_element("mf") or self.has_element("tk") or self.ripple:
             legacy = self.card("Older Resolve versions", right)
             self.check(legacy, "legacy_clip_at_playhead", "Use clip at playhead",
                        "When Resolve cannot report the selection, use a single video clip under the playhead.")
@@ -565,9 +577,9 @@ class PreferencesWindow:
                                right)
         self.jog_curve(navigation, group)
         self.number(navigation, group+"_spacing", "Jump spacing", "Higher values jump less often.", 1)
-        if self.has_element("kb"):
-            framing = self.card("Kb clip adjustments", right)
-            self.number(framing, "reframe_speed", "Reframe speed", "Zoom, position, crop, opacity and rotation.", .05)
+        if self.has_element("kb") or self.has_element("tk"):
+            framing = self.card("Element clip adjustments", right)
+            self.number(framing, "reframe_speed", "Reframe speed", "Applies to Kb and the Baselight-style Tk layout.", .05)
         if self.ripple:
             framing = self.card("Ripple clip adjustments", right)
             self.number(framing, "ripple_reframe_speed", "Reframe speed",
@@ -715,7 +727,7 @@ class PreferencesWindow:
                 motion_groups.add("jog")
             if self.ripple:
                 fields.add("ripple_reframe_speed")
-            if self.has_element("kb"):
+            if self.has_element("kb") or self.has_element("tk"):
                 fields.add("reframe_speed")
         elif self.page == "Assignments":
             group = groups()[self.assignment_choice]

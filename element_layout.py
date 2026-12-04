@@ -8,12 +8,12 @@ from unicodedata import normalize
 
 from tangent_native import PANELS
 from element_assignments import DIALS, NATIVE_MF_LABEL, NATIVE_MF_RING, OFF, RESET_BUTTONS, groups, selected
-from element_edit_controls import REFRAME_KNOBS
+from element_edit_controls import EDIT_TK_AXES, EDIT_TK_RESETS, REFRAME_CONTROLS, REFRAME_KNOBS
 from element_readout import Readouts
 from element_motion import MotionControls
 from element_ripple import RippleControls
 from element_settings import DEFAULT_OFFSET_SPEED, Preferences
-from element_value_map import value_target
+from element_value_map import OFFSET_FIELDS, ValueTarget, value_target
 from element_workflow import MF_SOFTKEYS, MENU_A, MENU_B, native_menu, native_menu_row, softkey_pulses
 
 
@@ -68,6 +68,8 @@ KNOBS = (
     ("Lift Y", 0), ("Gamma Y", 1), ("Gain Y", 2),
     ("R Offset", 9), ("G Offset", 10), ("B Offset", 11),
 )
+FILM_GRADE_RINGS = {2: KNOBS[0][1], 5: KNOBS[1][1], 8: KNOBS[5][1]}
+FILM_GRADE_RING_RESETS = dict(zip((2, 4, 6), FILM_GRADE_RINGS.values()))
 # Native Kb bank titles and hardware indices for frequently used precision controls.
 KNOB_SPEEDS = {
     "PowerWindow": {3: 0.5, 4: 0.5, 5: 0.5},  # Pan, Tilt, Rotate
@@ -148,6 +150,7 @@ EDIT_MARKER_ROWS = {
     for panel, colors in EDIT_MARKER_COLORS.items()
 }
 REFRAME_ROWS = tuple(grid([knob.label if knob else "" for knob in REFRAME_KNOBS]))
+TK_REFRAME_ROWS = {1: (3, 0), 2: (12, 1), 3: (13, 2)}
 MASTER_TITLES = {12: "Master Menu A", 13: "Master Menu B"}
 
 
@@ -262,10 +265,15 @@ class ElementLayout:
         self.reframe_selection, self.reframe_name, self.reframe_locked = clip_id, name, locked
         self.reframe_message = ""
         self.paint("kb", 0, 0)
+        if self.tk_preset:
+            self.paint("tk", 0, 0)
         if clip_changed:
             self.reframe_values.clear()
             for row in range(1, PANELS["kb"].rows):
                 self.paint("kb", 0, row)
+            if self.tk_preset:
+                for row in (1, 2, 3):
+                    self.paint("tk", 0, row)
 
     def show_reframe_feedback(self, index, value, message, now):
         if message:
@@ -276,6 +284,8 @@ class ElementLayout:
             self.reframe_values[index] = value, now + self.preferences.feedback_hold
             self.paint_reframe(index)
         self.paint("kb", 0, 0)
+        if self.tk_preset:
+            self.paint("tk", 0, 0)
 
     def apply_preferences(self, preferences):
         if self.stock or self.preferences == preferences:
@@ -286,7 +296,7 @@ class ElementLayout:
                              for key in ("mf_color_offset", "offset_speed", "offset_ball_speed", "resolve_fine"))
         self.mf_color_offset = preferences.mf_color_offset
         self.offset_speed = preferences.offset_speed
-        if previous.assignments != preferences.assignments:
+        if previous.assignments != preferences.assignments or previous.tk_layout != preferences.tk_layout:
             self.motion_controls.clear()
             self.mf_pending.clear()
             self.ripple_controls.clear()
@@ -295,7 +305,7 @@ class ElementLayout:
             self.clear_wipe()
             self.cancel_offset_motion()
             self.refresh_controls()
-            for row in (1, 4):
+            for row in range(PANELS["tk"].rows):
                 self.paint("tk", 0, row)
         if changed_motion or offset_changed:
             self.cancel_offset_motion()
@@ -308,6 +318,9 @@ class ElementLayout:
             self.reframe_values.clear()
             for row in range(1, PANELS["kb"].rows):
                 self.paint("kb", 0, row)
+                if self.tk_preset:
+                    for row in (1, 2, 3):
+                        self.paint("tk", 0, row)
 
     def set_active(self, active, now):
         if active == self.active:
@@ -488,6 +501,8 @@ class ElementLayout:
                 if self.reframe_message and now >= self.reframe_message_until:
                     self.reframe_message = ""
                     self.paint("kb", 0, 0)
+                    if self.tk_preset:
+                        self.paint("tk", 0, 0)
             return
         self.readouts.expire(now)
         self.advance_offset(now)
@@ -574,11 +589,14 @@ class ElementLayout:
         if not (x or y):
             return
         speed = self.preferences.offset_ball_speed * (self.preferences.resolve_fine if self.fine else 1)
+        self.offset_input(now, self.rgb_offset_delta(x, y, speed))
+
+    @staticmethod
+    def rgb_offset_delta(x, y, speed):
         # Red is above centre on Resolve's wheel. Blue is to the right and green to the left.
         # The three relative changes sum to zero before Resolve's rounding and clipping.
         sideways = x * math.sqrt(3) / 2
-        self.offset_input(now, ColorOffset(-y * speed, (y / 2 - sideways) * speed,
-                                           (y / 2 + sideways) * speed))
+        return ColorOffset(-y * speed, (y / 2 - sideways) * speed, (y / 2 + sideways) * speed)
 
     def cancel_offset_motion(self):
         if self.offset_hop is not None:
@@ -632,7 +650,7 @@ class ElementLayout:
             if self.log:
                 self.log("Resolve did not confirm the Primary Adjustments Offset switch")
 
-    def send_offset(self, index, delta, now):
+    def send_offset(self, index, delta, now, *, feedback_panel="mf"):
         if delta is None:
             self.pulse("kb", index)
             return
@@ -647,7 +665,10 @@ class ElementLayout:
         else:
             accepted = self.send_motion("kb", index, delta)
         if accepted:
-            self.record_motion("mf", 2, 2, now)
+            if feedback_panel == "tk":
+                self.readouts.move("tk", ValueTarget(1, 2, OFFSET_FIELDS), now)
+            else:
+                self.record_motion("mf", 2, 2, now)
 
     def advance_mf(self, now):
         confirmed = native_menu(self.rows.get(("mf", 0, 0), BLANK))
@@ -701,6 +722,9 @@ class ElementLayout:
         self.rows[key] = payload
         if bank_changed and self.offset_hop is None:
             self.clear_readouts()
+            if self.tk_preset:
+                for trackball_row in range(PANELS["tk"].rows):
+                    self.paint("tk", 0, trackball_row)
         if panel == "kb" and not self.pulses:
             self.grade_rows.add(row)
         self.paint(*key)
@@ -734,7 +758,7 @@ class ElementLayout:
         if self.page == "edit":
             if panel == "mf":
                 return display == 1 and row == 1
-            return panel == "kb" and bool(self.reframe_values)
+            return (panel == "kb" or panel == "tk" and self.tk_preset) and bool(self.reframe_values)
         if self.page == "color":
             if panel == "mf":
                 return display == 1 and row == 4
@@ -746,6 +770,10 @@ class ElementLayout:
         for row in {1 + i // 3 for i in group.slots
                     if group.configured(self.preferences.assignments, i) == str(target)}:
             self.paint("kb", 0, row)
+        if self.tk_preset:
+            for row, targets in TK_REFRAME_ROWS.items():
+                if target in targets:
+                    self.paint("tk", 0, row)
 
     def assignment(self, page, panel, group, index):
         return selected(self.preferences.assignments, page, panel, group, index)
@@ -758,6 +786,15 @@ class ElementLayout:
 
     def wheel_name(self):
         return "ripple" if self.ripple else "tk"
+
+    @property
+    def tk_preset(self):
+        return not self.ripple and not self.stock and self.preferences.tk_layout == "baselight"
+
+    @property
+    def tk_film_grade(self):
+        return (self.tk_preset and self.grade and "kb" in self.connected
+                and self.native_text("kb", 0) == "Primary")
 
     def color_knob_bank(self):
         if self.grade:
@@ -812,6 +849,8 @@ class ElementLayout:
             return native
         if self.page != "color":
             if self.page == "edit" and panel == "tk":
+                if self.tk_preset:
+                    return self.tk_reframe_feedback(row)
                 if row == 0:
                     return line("Edit - Navigate".center(ROW_BYTES))
                 if row == 1:
@@ -969,6 +1008,15 @@ class ElementLayout:
         return native
 
     def trackball_feedback(self, row, native):
+        if self.tk_film_grade:
+            if row == 0:
+                return line("Baselight-style | Primary A")
+            native = {
+                1: next(grid(("Contrast", "Pivot", "Offset"))),
+                2: next(grid(("Lift", "Gamma", "RGB Offset"))),
+                3: line("A Alternate            B Bypass"),
+                4: BLANK,
+            }[row]
         if not row:
             return native
         if not plain(native).strip():
@@ -978,7 +1026,7 @@ class ElementLayout:
                 native = line("A Alternate            B Bypass")
         readouts = self.readouts.visible("tk", 1)
         rgb = any(len(values) == 3 for _, values in readouts)
-        if row == 4 and not rgb:
+        if row == 4 and not rgb and not self.tk_film_grade:
             group = self.assigned_group("Color", "tk", "Rings")
             profile = self.preferences.assignments
             if any(group.selected(profile, i) for i in group.slots):
@@ -995,6 +1043,20 @@ class ElementLayout:
                 native = with_box(native, target.column, format(values[0], "f"))
         return native
 
+    def tk_reframe_feedback(self, row):
+        if row == 0:
+            title = ("Track locked" if self.reframe_locked else "Edit - Tk Reframe" if self.reframe_selection
+                     else "Select one video clip")
+            return line((self.reframe_message or title).center(ROW_BYTES))
+        if row == 4:
+            return line("Middle/Right Dots Reset")
+        first_ring = self.configured("Edit", "tk", "Rings", 2)
+        navigation = self.assigned_group("Edit", "tk", "Rings").name(first_ring)
+        labels = [navigation if row == 1 else ""]
+        labels.extend(self.reframe_values.get(index, (REFRAME_CONTROLS[index].label,))[0]
+                      for index in TK_REFRAME_ROWS[row])
+        return next(grid(labels))
+
     def refresh_controls(self):
         if self.stock:
             return
@@ -1005,6 +1067,9 @@ class ElementLayout:
         if self.mf_color_offset:
             self.paint("mf", 1, 2)
         self.paint("mf", 1, 4)
+        if self.tk_preset:
+            for row in range(PANELS["tk"].rows):
+                self.paint("tk", 0, row)
 
     def is_transitioning(self, now):
         return bool(self.pulses) or self.kb_page_target is not None or now < self.next_pulse
@@ -1067,10 +1132,17 @@ class ElementLayout:
                 else:
                     self.navigate_edit(action, deltas[2], input_time, fast=self.edit_fast)
             elif panel == "tk":
-                for index in DIALS:
-                    if index < len(deltas) and deltas[index]:
+                for index, delta in enumerate(deltas):
+                    if not delta:
+                        continue
+                    if self.tk_preset and index in EDIT_TK_AXES:
+                        if self.reframe_edit:
+                            ticks = self.motion_controls.move("tk", index, delta, now) * self.preferences.reframe_speed
+                            if ticks:
+                                self.reframe_input(EDIT_TK_AXES[index], ticks, now)
+                    elif index in DIALS:
                         self.navigate_edit(self.configured("Edit", "tk", "Rings", index),
-                                           deltas[index], input_time)
+                                           delta, input_time)
             elif panel == "kb" and self.reframe_edit:
                 for index, delta in enumerate(deltas[:len(REFRAME_KNOBS)]):
                     if delta and (target := self.configured("Edit", "kb", "Knobs", index)) != OFF:
@@ -1085,6 +1157,10 @@ class ElementLayout:
             if self.mf_color_offset and (x or y):
                 self.offset_ball(x, y, now)
             deltas = (0, 0) + deltas[2:]
+        elif panel == "tk" and self.tk_film_grade:
+            x, y = (deltas[6:] + (0, 0))[:2]
+            self.move_tk_offset(x, y, now)
+            deltas = deltas[:6] + (0, 0) + deltas[8:]
         for index, movement in enumerate(deltas):
             if movement:
                 self.move(panel, index, movement, now)
@@ -1143,7 +1219,11 @@ class ElementLayout:
         if not fresh:
             return
         if self.page != "color":
-            if self.page == "edit" and panel in ("bt", "mf", "tk") and (
+            if self.page == "edit" and panel == "tk" and self.tk_preset and index in EDIT_TK_RESETS:
+                if self.reframe_edit:
+                    for target in EDIT_TK_RESETS[index]:
+                        self.reframe_input(target, None, now)
+            elif self.page == "edit" and panel in ("bt", "mf", "tk") and (
                     panel == "tk" or index < 12):
                 self.run_edit_button(self.configured("Edit", panel, "Buttons", index), now)
             elif (self.page == "edit" and panel == "kb" and index < len(REFRAME_KNOBS)
@@ -1157,6 +1237,12 @@ class ElementLayout:
                 self.paired[source] = source
             return
         if not self.stock:
+            if panel == "tk" and self.tk_film_grade and index in (2, 4, 5, 6):
+                if not self.is_transitioning(now) and self.offset_hop is None:
+                    targets = self.native_offset_rgb_indices() if index == 5 else (FILM_GRADE_RING_RESETS[index],)
+                    for target in targets or ():
+                        self.pulse("kb", target)
+                return
             index = self.color_button_index(panel, index)
             if index is None:
                 return
@@ -1257,6 +1343,17 @@ class ElementLayout:
                 if self.fine:
                     movement *= self.preferences.resolve_fine
             elif panel == "tk":
+                if self.tk_film_grade and index in FILM_GRADE_RINGS:
+                    if not self.is_transitioning(now) and self.offset_hop is None:
+                        target = FILM_GRADE_RINGS[index]
+                        movement = self.motion_controls.move(panel, physical, movement, now) * scale
+                        movement *= self.preferences.resolve_fine if self.fine else 1
+                        if index == 8:
+                            movement *= self.offset_speed
+                        if movement and self.send_motion("kb", target, movement):
+                            value = value_target("kb", "Primary", target)
+                            self.readouts.move("tk", ValueTarget(1, physical // 3, value.fields), now)
+                    return
                 if index in DIALS:
                     target = self.assignment("Color", self.wheel_name(), "Dials" if self.ripple else "Rings", index)
                     if target == OFF:
@@ -1269,6 +1366,15 @@ class ElementLayout:
         accepted = self.send_motion(panel, index, movement * scale)
         if accepted and not self.stock and not self.is_transitioning(now):
             self.record_motion(panel, physical, index, now)
+
+    def move_tk_offset(self, x, y, now):
+        if not (x or y) or self.is_transitioning(now) or self.offset_hop is not None:
+            return
+        x = self.motion_controls.move("tk", 6, x, now)
+        y = self.motion_controls.move("tk", 7, y, now)
+        if x or y:
+            speed = self.preferences.offset_ball_speed * (self.preferences.resolve_fine if self.fine else 1)
+            self.send_offset(8, self.rgb_offset_delta(x, y, speed), now, feedback_panel="tk")
 
     def clear_wipe(self):
         self.wipe_tenths = 0

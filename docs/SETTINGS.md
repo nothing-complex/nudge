@@ -68,6 +68,10 @@ For older versions of Resolve, enable **Use clip at playhead** under **Older Res
 
 ## Assignments
 
+**Element Tk layout** defaults to **Nudge default**. Choose **Baselight-style** and apply the change to use the Tk wheels for clip transforms on Edit and Contrast, Pivot and Offset on Color Primary A. Select **Nudge default** again to restore your usual assignments. [Baselight-style control map](CONTROLS.md#baselight-style-tk-preset)
+
+![Nudge Assignments with the Baselight-style option selected in the Element Tk layout menu.](settings-tk-preset.png)
+
 ![Nudge Settings on Assignments, with Edit, Ripple and Buttons selected. The left hollow dot is assigned to a purple timeline marker.](settings-assignments.png)
 
 1. Choose **Assignments**, then select a **Page**, **Panel** and **Bank**. You can set up all five supported panel types before plugging them in.

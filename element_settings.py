@@ -15,6 +15,7 @@ APP_NAME = "Nudge"
 CAPTURE_MODES = {"off": "Resolve only", "stock": "Stock Capture One", "bridge": "Spektrafilm bridge"}
 SETTING_CHOICES = {
     "capture_mode": CAPTURE_MODES,
+    "tk_layout": {"standard": "Nudge default", "baselight": "Baselight-style"},
     "screensaver_pattern": {key: pattern.title for key, pattern in SCREENSAVER_PATTERNS.items()},
 }
 
@@ -64,6 +65,7 @@ class Preferences:
     ripple_reframe_speed: float = 1.0
     reframe_speed: float = 1.0
     legacy_clip_at_playhead: bool = False
+    tk_layout: str = "standard"
     capture_mode: str = "off"
     capture_fine: float = 0.25
     capture_knobs: MotionResponse = MotionResponse()

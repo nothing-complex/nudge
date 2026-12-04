@@ -6,17 +6,17 @@ Nudge lets Tangent Element panels and the Ripple control the **Color** and **Edi
 
 ## 1. Install the RPM
 
-[Download the Linux installer (.x86_64.rpm)](https://github.com/nothing-complex/nudge/releases/download/v1.2.0/nudge-element-1.2.0-1.x86_64.rpm) and save it in **Downloads**. The file ending in `.src.rpm` is for people rebuilding the installer.
+[Download the Linux installer (.x86_64.rpm)](https://github.com/nothing-complex/nudge/releases/download/v1.2.3/nudge-element-1.2.3-1.x86_64.rpm) and save it in **Downloads**. The file ending in `.src.rpm` is for people rebuilding the installer.
 
 Open **Terminal** from your applications menu. If you saved the installer in Downloads, paste this line and press Enter.
 
 ```sh
-sudo dnf install ~/Downloads/nudge-element-1.2.0-1.x86_64.rpm
+sudo dnf install ~/Downloads/nudge-element-1.2.3-1.x86_64.rpm
 ```
 
 Enter your usual administrator password if asked. Review the package list and confirm the installation. Your computer may download Python and its windowing tools. The RPM includes Nudge, its desktop libraries, two menu entries and a USB permission rule for Ripple and the four Element models. Resolve Studio is a separate installation.
 
-The RPM is unsigned. The [release page](https://github.com/nothing-complex/nudge/releases/tag/v1.2.0) includes SHA-256 checksums for anyone who wants to verify the download.
+The RPM is unsigned. The [release page](https://github.com/nothing-complex/nudge/releases/tag/v1.2.3) includes SHA-256 checksums for anyone who wants to verify the download.
 
 ## 2. Check your panels
 

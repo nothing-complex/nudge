@@ -1,5 +1,6 @@
 from decimal import Decimal
 import unittest
+from unittest.mock import Mock, call
 
 from element_layout import BT_A, BT_AB, BT_B, BT_LAST_TOOL, KB_A, KB_B, ElementLayout, line, plain
 from element_settings import Preferences
@@ -71,6 +72,51 @@ class ElementLayoutTests(unittest.TestCase):
             ("move", "kb", 8, -1.5),
         ])
         self.assertEqual(self.host.events[5], ("move", "tk", 2, -5))
+
+    def test_baselight_style_tk_color_uses_verified_primary_controls_and_resets(self):
+        self.primary()
+        self.layout.on_display("kb", 0, 4, line("R Offset   G Offset   B Offset"))
+        self.layout.apply_preferences(Preferences(tk_layout="baselight"))
+        self.assertIn("Contrast", plain(self.rows["tk", 0, 1]))
+        self.report("tk", 0, (0, 0, 2, 0, 0, 3, 0, 1, 4))
+        self.assertEqual(self.host.events, [
+            ("move", "kb", 9, -0.15), ("move", "kb", 10, 0.075), ("move", "kb", 11, 0.075),
+            ("move", "kb", 3, 2), ("move", "kb", 4, 3), ("move", "kb", 8, 2),
+        ])
+        self.host.events.clear()
+        self.report("tk", (1 << 2) | (1 << 4) | (1 << 5) | (1 << 6))
+        self.report("tk", 0)
+        self.assertEqual(self.host.events, [
+            ("button", "kb", index, state) for index in (3, 4, 9, 10, 11, 8) for state in (True, False)
+        ])
+        self.layout.on_display("kb", 0, 0, line("Curves"))
+        self.host.events.clear()
+        self.report("tk", 0, (0, 0, 2))
+        self.assertEqual(self.host.events, [("move", "tk", 2, 2)])
+        self.assertNotIn("Contrast", plain(self.rows["tk", 0, 1]))
+
+    def test_baselight_style_tk_edit_reframes_preserving_left_ring_and_default(self):
+        self.layout.set_page("edit", 0.5)
+        self.layout.set_active(True, 0.6)
+        self.layout.reframe_edit = Mock(return_value=None)
+        self.layout.jump_edit = Mock()
+        self.layout.apply_preferences(Preferences(tk_layout="baselight"))
+        self.assertIn("Rotation", plain(self.rows["tk", 0, 1]))
+        self.report("tk", 0, (0, 0, 4, 1, 2, 3, 4, 5, 6))
+        self.layout.jump_edit.assert_called_once_with("cuts", 4, 1)
+        self.assertEqual(self.layout.reframe_edit.call_args_list,
+                         [call(index, ticks, 1) for index, ticks in zip((12, 13, 3, 1, 2, 0), range(1, 7))])
+        self.layout.show_reframe_feedback(12, "0.12", None, 1.1)
+        self.assertIn("0.12", plain(self.rows["tk", 0, 2]))
+        self.layout.advance(5.2)
+        self.assertIn("Yaw", plain(self.rows["tk", 0, 2]))
+        self.layout.reframe_edit.reset_mock()
+        self.report("tk", (1 << 3) | (1 << 5))
+        self.assertEqual(self.layout.reframe_edit.call_args_list, [call(i, None, 1) for i in (12, 13, 1, 2)])
+        self.layout.apply_preferences(Preferences())
+        self.assertIn("Markers", plain(self.rows["tk", 0, 1]))
+        self.report("tk", 0, (0, 0, 0, 0, 0, 1))
+        self.layout.jump_edit.assert_called_with("markers", 1, 1)
 
     def test_tray_preferences_apply_to_the_current_color_layout(self):
         self.primary()

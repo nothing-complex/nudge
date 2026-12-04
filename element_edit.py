@@ -13,7 +13,7 @@ import time
 from uuid import uuid4
 
 from element_edit_controls import (
-    JogGesture, REFRAME_KNOBS, adjusted_values, cut_points, display_value, enabled_video_tracks, knob_values,
+    JogGesture, REFRAME_CONTROLS, adjusted_values, cut_points, display_value, enabled_video_tracks, knob_values,
     marker_colors, selected_video, selection_for_navigation, step_between,
 )
 from element_settings import JogResponse
@@ -405,7 +405,7 @@ class ResolveEditor:
         return None
 
     def reframe(self, title, expected, index, motion):
-        knob = REFRAME_KNOBS[index]
+        knob = REFRAME_CONTROLS[index]
         if self.clock() >= motion.expires:
             return None, "Reframe request expired"
         try:
@@ -546,12 +546,17 @@ class EditSession:
         self.filter_result = None
         self.jog_response = JogResponse()
         self.assignments = {}
+        self.tk_layout = "standard"
         self.nav_response = JogResponse()
         self.navigation_spacing = 8
         self.fast_step = Decimal(str(self.jog_response.fast_seconds))
         self.fast_limit = Decimal(str(self.jog_response.fast_max_seconds))
 
     def apply_preferences(self, preferences):
+        if self.tk_layout != preferences.tk_layout:
+            self.tk_layout = preferences.tk_layout
+            self.clear_navigation()
+            self.knobs.clear()
         if self.editor.legacy_clip_at_playhead != preferences.legacy_clip_at_playhead:
             self.editor.legacy_clip_at_playhead = preferences.legacy_clip_at_playhead
             self.next_poll = 0.0

@@ -124,6 +124,30 @@ class MarkerTests(unittest.TestCase):
         self.assertEqual(self.editor.mark("timeline", "Blue", self.title, self.view, 1.0), "Marker request expired")
         self.timeline.AddMarker.assert_not_called()
 
+    def test_tk_perspective_uses_documented_clip_properties_and_limits(self):
+        clip = mock_clip("video")
+        self.timeline.GetSelectedClips.return_value = [clip]
+        self.timeline.GetIsTrackLocked.return_value = False
+        props = {"Yaw": 1.4, "Pitch": -0.25}
+        clip.GetProperty.side_effect = props.__getitem__
+
+        def set_value(key, value):
+            props[key] = value
+            return True
+
+        clip.SetProperty.side_effect = set_value
+        target = self.editor.page(self.title)
+        self.assertEqual(self.editor.reframe(self.title, target, 12, KnobMotion(1.5, ticks=100)), ("1.5", None))
+        self.assertEqual(self.editor.reframe(self.title, target, 13, KnobMotion(1.5, reset=True)), ("0", None))
+        self.assertEqual(props, {"Yaw": 1.5, "Pitch": 0.0})
+        clip.SetProperty.reset_mock()
+        second = mock_clip("video")
+        second.GetUniqueId.return_value = "second-video"
+        self.timeline.GetSelectedClips.return_value = [clip, second]
+        self.assertEqual(self.editor.reframe(self.title, target, 12, KnobMotion(1.5, ticks=-10)),
+                         (None, "Clip selection changed"))
+        clip.SetProperty.assert_not_called()
+
     def test_no_overwrite_and_no_success_without_marker_readback(self):
         self.timeline_markers[50] = {"name": "Existing marker"}
         self.assertEqual(self.editor.mark("timeline", "Pink", self.title, self.view, 1.5),

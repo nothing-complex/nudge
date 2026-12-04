@@ -6,7 +6,7 @@ Nudge uses the [Color and Edit layouts](../docs/CONTROLS.md) in DaVinci Resolve 
 
 Open **Assignments** to change Bt, Mf, Tk, Kb and Ripple controls. Ripple has a dedicated Edit layout and B-held Color fine control. In Nudge 1.2, **Displays** adds seven Element screensavers and the bridge prioritizes bank titles and confirmed values. [Settings guide](../docs/SETTINGS.md) · [Ripple control map](../docs/nudge-ripple-controls.png)
 
-**Nudge 1.2.0 for Linux.** The current RPM passed an upgrade check, the packaged automated suite and an isolated X11 focus test on Rocky 8.10. It remains available with its [release notes and source](https://github.com/nothing-complex/nudge/releases/tag/v1.2.0). The [1.2.1 update](https://github.com/nothing-complex/nudge/releases/tag/v1.2.1) is for Windows.
+**Nudge 1.2.3 for Linux** adds the optional [Baselight-style Tk preset](../docs/CONTROLS.md#baselight-style-tk-preset). Simulated routing and Settings checks passed on Rocky 8.10. The 1.2.0 RPM also passed an upgrade check and an isolated X11 focus test. [Linux downloads](https://github.com/nothing-complex/nudge/releases/tag/v1.2.3)
 
 **Earlier installer checks.** On Rocky 8.10 we installed, reinstalled and removed the RPM through DNF, opened Settings and verified that removal preserved the test user’s preferences. On Nobara 44 the earlier RPM installed with Python 3.14.10 and found the KDE library. The Nobara test environment had no attached hardware or running KDE desktop.
 
@@ -26,7 +26,7 @@ The physical Bt, Tk and Kb, a Linux Resolve panel registration, an actual grade 
 
 ## Run from source
 
-[Download the Nudge 1.2.0 source ZIP](https://github.com/nothing-complex/nudge/archive/refs/tags/v1.2.0.zip), extract it, and open a terminal in the folder containing `nudge_linux.py`. You can also clone the main branch.
+[Download the Nudge 1.2.3 source ZIP](https://github.com/nothing-complex/nudge/archive/refs/tags/v1.2.3.zip), extract it, and open a terminal in the folder containing `nudge_linux.py`. You can also clone the main branch.
 
 ```sh
 git clone https://github.com/nothing-complex/nudge.git
@@ -86,4 +86,4 @@ To adjust sensitivity, acceleration, fine control or the idle display, stop the 
 
 ## Rebuild the RPM
 
-On Rocky 8.10 install `git rpm-build unzip python3.12 python3.12-pip desktop-file-utils` through DNF. From the repository checkout run `bash linux/rpm/build-rpm.sh` as your normal user. It packages the committed files from HEAD, verifies the four upstream Python wheels against pinned hashes, and writes the installer and source RPM to `dist/linux/`. With the build dependencies installed, `rpmbuild --rebuild nudge-element-1.2.0-1.src.rpm` also builds from the release's source RPM offline.
+On Rocky 8.10 install `git rpm-build unzip python3.12 python3.12-pip desktop-file-utils` through DNF. From the repository checkout run `bash linux/rpm/build-rpm.sh` as your normal user. It packages the committed files from HEAD, verifies the four upstream Python wheels against pinned hashes, and writes the installer and source RPM to `dist/linux/`. With the build dependencies installed, `rpmbuild --rebuild nudge-element-1.2.3-1.src.rpm` also builds from the release's source RPM offline.
