@@ -9,7 +9,7 @@
 <rect x="0" y="0" width="2000" height="1388" rx="0" fill="#F3F2EA" stroke="none" stroke-width="1"/>
 <text x="64" y="53" fill="#315E51" font-family="Segoe UI, Arial, sans-serif" font-size="23" font-weight="680" text-anchor="start" letter-spacing="0">Nudge</text>
 <text x="64" y="112" fill="#182222" font-family="Segoe UI, Arial, sans-serif" font-size="64" font-weight="800" text-anchor="start" letter-spacing="0">Capture One control map</text>
-<text x="1936" y="107" fill="#485B5A" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="520" text-anchor="end" letter-spacing="0">Spektrafilm bridge · Development build</text>
+<text x="1936" y="107" fill="#485B5A" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="520" text-anchor="end" letter-spacing="0">Halide bridge · Development build</text>
 <line x1="64" y1="135" x2="1936" y2="135" stroke="#CFD3C8" stroke-width="1.5" stroke-linecap="round"/>
 <rect x="64" y="160" width="49" height="35" rx="6" fill="#CBCDFA" stroke="none" stroke-width="1"/>
 <text x="88.5" y="184" fill="#182222" font-family="Consolas, monospace" font-size="20" font-weight="700" text-anchor="middle" letter-spacing="0">Bt</text>
@@ -232,7 +232,7 @@
 <text x="1562" y="671" fill="#485B5A" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="400" text-anchor="start" letter-spacing="0">Press a knob to reset where available.</text>
 <line x1="64" y1="694" x2="1936" y2="694" stroke="#CFD3C8" stroke-width="1.5" stroke-linecap="round"/>
 <text x="64" y="739" fill="#182222" font-family="Segoe UI, Arial, sans-serif" font-size="36" font-weight="700" text-anchor="start" letter-spacing="0">Kb knob banks</text>
-<text x="1936" y="735" fill="#485B5A" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="450" text-anchor="end" letter-spacing="0">Focus Spektrafilm to switch banks. Kb A and B change pages.</text>
+<text x="1936" y="735" fill="#485B5A" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="450" text-anchor="end" letter-spacing="0">Focus Halide to switch banks. Kb A and B change pages.</text>
 <rect x="64" y="766" width="450" height="351" rx="16" fill="#D1D4C9" stroke="none" stroke-width="1"/>
 <rect x="64" y="761" width="450" height="351" rx="16" fill="url(#metal)" stroke="#111A1C" stroke-width="1.6"/>
 <rect x="76" y="773" width="426" height="53" rx="8" fill="#111A1C" stroke="none" stroke-width="1"/>
@@ -419,7 +419,7 @@
 <rect x="1486" y="766" width="450" height="351" rx="16" fill="#D1D4C9" stroke="none" stroke-width="1"/>
 <rect x="1486" y="761" width="450" height="351" rx="16" fill="url(#metal)" stroke="#111A1C" stroke-width="1.6"/>
 <rect x="1498" y="773" width="426" height="53" rx="8" fill="#111A1C" stroke="none" stroke-width="1"/>
-<text x="1510" y="807" fill="#FFD49A" font-family="Segoe UI, Arial, sans-serif" font-size="24" font-weight="700" text-anchor="start" letter-spacing="0">Spektrafilm</text>
+<text x="1510" y="807" fill="#FFD49A" font-family="Segoe UI, Arial, sans-serif" font-size="24" font-weight="700" text-anchor="start" letter-spacing="0">Halide</text>
 <text x="1912" y="805" fill="#B9CAC6" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="480" text-anchor="end" letter-spacing="0">page 1</text>
 <rect x="1500.0" y="840" width="136.66666666666666" height="59" rx="8" fill="#10181A" stroke="none" stroke-width="1"/>
 <rect x="1500.0" y="838" width="136.66666666666666" height="59" rx="8" fill="#313F43" stroke="#4D5D60" stroke-width="1"/>
