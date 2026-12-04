@@ -106,7 +106,7 @@ Select **Stock Capture One** in **Settings → Capture One** and restart Nudge. 
 
 Halide brings RAW film and print looks, independent Lens and Diffuse controls, and native Capture One Export. The Windows Nudge installer includes stock Capture One support. The Halide connection requires a separate development adapter.
 
-**Halide’s Windows downloads are paused.** Historical builds used the name Spektrafilm for Capture One. [Public download status](https://github.com/nothing-complex/halide-for-capture-one/releases/tag/v1.0.0)
+**Halide’s Windows downloads are available.** The original builds may display the former name, Spektrafilm for Capture One. [Halide Windows download](https://github.com/nothing-complex/halide-for-capture-one/releases/tag/v1.0.0)
 
 Halide’s Windows panels were tested on **16.9.1.3943** (.NET 10) and **16.4.6.2414** (.NET 8). On 16.4, active Lens caused severe darkening in the Viewer and native TIFF export on an edited Fuji RAW.
 
