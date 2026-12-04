@@ -6,7 +6,7 @@ Nudge uses the [Color and Edit layouts](../docs/CONTROLS.md) in DaVinci Resolve 
 
 Open **Assignments** to change Bt, Mf, Tk, Kb and Ripple controls. Ripple has a dedicated Edit layout and B-held Color fine control. In Nudge 1.2, **Displays** adds seven Element screensavers and the bridge prioritizes bank titles and confirmed values. [Settings guide](../docs/SETTINGS.md) · [Ripple control map](../docs/nudge-ripple-controls.png)
 
-**Nudge 1.2.3 for Linux** adds the optional [Baselight-style Tk preset](../docs/CONTROLS.md#baselight-style-tk-preset). Simulated routing and Settings checks passed on Rocky 8.10. The 1.2.0 RPM also passed an upgrade check and an isolated X11 focus test. [Linux downloads](https://github.com/nothing-complex/nudge/releases/tag/v1.2.3)
+**Nudge 1.2.3 for Linux** adds the optional [Baselight-style Tk preset](../docs/CONTROLS.md#baselight-style-tk-preset). The RPM passed package checks and the Settings chooser was tested from its extracted payload on Rocky 8.10. Simulated routing passed. The 1.2.0 RPM also passed an upgrade check and an isolated X11 focus test. [Linux downloads](https://github.com/nothing-complex/nudge/releases/tag/v1.2.3)
 
 **Earlier installer checks.** On Rocky 8.10 we installed, reinstalled and removed the RPM through DNF, opened Settings and verified that removal preserved the test user’s preferences. On Nobara 44 the earlier RPM installed with Python 3.14.10 and found the KDE library. The Nobara test environment had no attached hardware or running KDE desktop.
 
@@ -20,7 +20,7 @@ Open **Assignments** to change Bt, Mf, Tk, Kb and Ripple controls. Ripple has a 
 
 The physical Bt, Tk and Kb, a Linux Resolve panel registration, an actual grade change and an Edit seek still need end-to-end verification.
 
-**Resolve Studio 21.0.4 build 5 on the same Rocky guest.** The official Linux build installed and opened its welcome window. Nudge found the installed Resolve executable and scripting libraries. CUDA enumerated the RTX 3090, but Resolve reported `No matched GPUs found` and selected no compute device. Its OpenGL renderer was Mesa llvmpipe (software). We did not reach a test timeline. A Rocky or Nobara desktop where Resolve already opens a project is the next end-to-end test. [Microsoft’s WSL graphics notes](https://github.com/microsoft/wslg#opengl-accelerated-rendering-in-wslg)
+**Initial Resolve Studio 21.0.4 check on the Rocky WSL guest.** Nudge found the Resolve executable and scripting libraries. That first setup used Mesa llvmpipe and Resolve could not select a compute device. Use a native Linux desktop where Resolve already opens projects for a live acceptance test. [Microsoft’s WSL graphics notes](https://github.com/microsoft/wslg#opengl-accelerated-rendering-in-wslg)
 
 **Ripple preview.** A Linux tester supplied raw USB captures of the physical Ripple (04d8:fa0f). It declares 11 input and 64 output bytes with unnumbered reports. The adapter opens it read-only and translates the reset-button pairs to the Tk indices documented by Tangent. The Ripple has no hardware display. Nudge selects Ripple automatically when a Tk is absent. The Tk takes priority when connected. The preview command `run --ripple` remains available to select Ripple explicitly. Captured input, simulated Resolve routing and package tests cover the adapter. A live Resolve test is pending. [Ripple setup and tests](INSTALL.md#try-the-tangent-ripple-preview) · [Tangent Developer Support](https://www.tangentwave.co.uk/developer_support/)
 
@@ -55,7 +55,7 @@ Run the following commands as your desktop user. The Rocky virtual environment a
 ## Check the panels before opening Resolve
 
 1. Connect the Bt, Mf, Tk and Kb. Run `python3 nudge_linux.py doctor`. Look for each panel by name and its USB permissions. An absent panel and a panel with restricted access are reported separately.
-2. If the panels are present but need access, install the supplied rule and reload it. Unplug and reconnect the panels while logged into the local desktop, then repeat **doctor**. The rule applies only to these four USB models.
+2. If the panels are present but need access, install the supplied rule and reload it. Unplug and reconnect the panels while logged into the local desktop, then repeat **doctor**. The rule covers the four Element models and Ripple.
 
    ```sh
    sudo install -m 0644 linux/70-nudge-element.rules /etc/udev/rules.d/70-nudge-element.rules
@@ -75,10 +75,10 @@ To adjust sensitivity, acceleration, fine control or the idle display, stop the 
 
 ## What to expect
 
-- The branch reuses the four-panel layouts, USB decoding, OLED labels, reconnection handling, Edit jog curve, marker banks, navigation and reframing. A Studio scripting connection and an identifiable foreground project are required. The Windows numeric Color readback helper, Windows tray and Capture One integration are outside this Linux build.
+- Nudge uses the four-panel layouts, OLED labels, reconnect handling, Edit jog, marker banks, navigation and reframing. A Studio scripting connection and an identifiable foreground project are required. Numeric Color readback, the tray and Warp handoff, and Capture One integration are Windows features.
 - Live control uses local port **127.0.0.1:64246**. Nudge checks which process owns the connecting socket, the foreground project window and the Resolve registration. If Linux hides the necessary process information, control stays paused. On KDE, Nudge loads a temporary read-only KWin script for the session and removes it on normal exit.
 - For a custom Resolve installation set `NUDGE_RESOLVE_BIN` to its absolute `bin/resolve` path. If needed, also set `RESOLVE_SCRIPT_API` to its `Developer/Scripting` folder and `RESOLVE_SCRIPT_LIB` to its `libs/Fusion/fusionscript.so`. Run **doctor** to check all three paths.
-- To return to the factory mapping, exit Nudge, start Tangent Hub and reconnect Resolve. To reverse the USB access change, remove only `/etc/udev/rules.d/70-nudge-element.rules`, reload the rules and reconnect the set.
+- To release the panels, stop Nudge with **Ctrl+C** in its terminal. To reverse a manual USB access setup, remove only the rule installed at `/etc/udev/rules.d/70-nudge-element.rules`, reload the rules and reconnect the set.
 
 **For the first tester report**, include your distro version, desktop/session type, Resolve Studio version, the output of **doctor**, and which of **monitor**, **identify**, **focus**, **Color** and **Edit** worked. A useful report can be as short as “Nobara KDE, Mf input works in both directions, both screens label correctly, focus stays paused.” Project names may appear in focus or trace output. [Report results](https://github.com/nothing-complex/nudge/issues)
 

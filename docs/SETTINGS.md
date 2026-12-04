@@ -44,9 +44,9 @@ Under **Fine adjustments**, **Fine multiplier** controls how slowly adjustments 
 
 ## Edit
 
-![Nudge 1.2.1 Edit Settings showing Maximum fast seek, Use clip at playhead, Tk navigation and Kb reframe speed.](settings-edit.png)
+![Nudge 1.2.3 Edit Settings showing Maximum fast seek, Use clip at playhead, Tk navigation and Element clip adjustments.](settings-edit.png)
 
-**Maximum fast seek** and **Use clip at playhead** are available in Windows 1.2.1.
+In Nudge 1.2.3, both Windows and Linux include **Maximum fast seek**, **Use clip at playhead**, and the Mf **Resolve jog/shuttle** assignment.
 
 The **Mf jog ring** steps through frames. The **Tk navigation rings** jump to cuts, timeline markers or the boundaries of a selected clip. Both groups have independent response settings.
 
@@ -60,15 +60,15 @@ The **Mf jog ring** steps through frames. The **Tk navigation rings** jump to cu
 | **Maximum fast seek (seconds)** | Caps each coarse scrub when you hold A. Raise it if long turns still cover too little ground. |
 | **Maximum queued frames** | Caps how far the Mf or Ripple can seek from pending normal jog input while Resolve is busy. Lower it if a rapid turn can jump too far after a delay. |
 | **Jump spacing** | Higher values spread out repeated cut and marker jumps from the Tk rings or Ripple dials. |
-| **Reframe speed** | Sets how quickly Kb changes the selected clip’s zoom, position, crop, opacity and rotation. Hold **Kb A** for the fine multiplier from Grading. |
+| **Reframe speed** | Sets how quickly Kb and the Baselight-style Tk preset adjust the selected clip. Hold **Kb A** for finer adjustments on Kb. |
 
 To tune the Mf ring, try one small movement and one longer sweep after applying. If the small movement feels right, leave **First step** alone and tune **Sweep step** and **Acceleration** for distance. [Edit control positions and selection rules](CONTROLS.md#resolve-edit)
 
-For older versions of Resolve, enable **Use clip at playhead** under **Older Resolve versions**. If the timeline selection API is unavailable, Kb transforms, clip markers and Clip Ends use the single video clip under the playhead on enabled tracks. An overlapping clip leaves the target unavailable. Clip markers and transforms require an unlocked track. Where Resolve supplies its selection, the selected-clip workflow still applies.
+For older versions of Resolve, enable **Use clip at playhead** under **Older Resolve versions**. If the timeline selection API is unavailable, Edit transforms, clip markers and Clip Ends use the single video clip under the playhead on enabled tracks. An overlapping clip leaves the target unavailable. Clip markers and transforms require an unlocked track. Where Resolve supplies its selection, the selected-clip workflow still applies.
 
 ## Assignments
 
-**Element Tk layout** defaults to **Nudge default**. Choose **Baselight-style** and apply the change to use the Tk wheels for clip transforms on Edit and Contrast, Pivot and Offset on Color Primary A. Select **Nudge default** again to restore your usual assignments. [Baselight-style control map](CONTROLS.md#baselight-style-tk-preset)
+On Windows and Linux, **Element Tk layout** defaults to **Nudge default**. Choose **Baselight-style** and apply the change to use the Tk wheels for clip transforms on Edit and Contrast, Pivot and Offset on Color Primary A. The Color controls require a connected Kb. Select **Nudge default** again to restore your usual assignments. [Baselight-style control map](CONTROLS.md#baselight-style-tk-preset)
 
 ![Nudge Assignments with the Baselight-style option selected in the Element Tk layout menu.](settings-tk-preset.png)
 
@@ -80,8 +80,8 @@ For older versions of Resolve, enable **Use clip at playhead** under **Older Res
 
 | Page | What you can assign |
 | --- | --- |
-| **Resolve Color** | Bt Tools, Mf Shortcuts, Kb Primary A/B knobs, and the Tk/Ripple rings or dials and their reset buttons. Under **Mf → Offset**, choose **Master Offset** or **Disabled**. Windows 1.2.1 also offers **Resolve jog/shuttle**. |
-| **Resolve Edit** | Bt/Mf markers and filters, Mf jog or navigation, Tk buttons and navigation rings, and Kb reframing. Windows 1.2.1 adds **Resolve jog/shuttle** for the Mf ring. Ripple has separate assignments for regular buttons and dials, A/B taps, held-A marker buttons, and held-B framing dials and resets. |
+| **Resolve Color** | Bt Tools, Mf Shortcuts, Kb Primary A/B knobs, and the Tk/Ripple rings or dials and their reset buttons. Under **Mf → Offset**, choose **Master Offset**, **Resolve jog/shuttle** or **Disabled**. |
+| **Resolve Edit** | Bt/Mf markers and filters, Mf jog or navigation, Tk buttons and navigation rings, and Kb reframing. The Mf ring can pass through **Resolve jog/shuttle**. Ripple has separate assignments for regular buttons and dials, A/B taps, held-A marker buttons, and held-B framing dials and resets. |
 | **Stock Capture One** | On Windows, assign native buttons and bank shortcuts, Kb adjustments per bank, Mf ring adjustments, and Tk/Ripple dials and resets. An asterisk marks a control that is unavailable on the active target. |
 
 For example, choose **Edit → Ripple → Buttons** and set the left hollow dot to **Timeline · Purple**. Hold **A** to use that button’s separate clip assignment. On Kb, turning and pushing an assigned knob adjust and reset the same value. On Tk and Ripple, the default dial reset follows its dial. You can set a different reset explicitly.
@@ -90,7 +90,7 @@ On Windows, choose **Global → your panel → Warp shortcut** to assign **Switc
 
 ![Nudge Assignments with Global, Element Bt and Warp shortcut selected. Button 1 is assigned to Switch to Tangent Hub / Warp.](settings-warp.png)
 
-**Reset to defaults** restores the selected panel bank. **Reset all assignments…** restores every panel and bank. Both create a draft that takes effect when you click **Apply changes**. Profile exports include assignments and response settings.
+**Reset to defaults** restores the selected panel bank. **Reset all assignments…** restores every panel and bank and returns the Tk layout to **Nudge default**. Both create a draft that takes effect when you click **Apply changes**. Profile exports include assignments, the Tk layout and response settings.
 
 Modifier holds and Resolve’s native tool menus still use their original controls. Choose from the functions shown for each bank. The Spektrafilm development bridge has its own layout.
 

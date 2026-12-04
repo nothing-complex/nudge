@@ -8,7 +8,7 @@
 
 Nudge gives the Tangent Element Bt, Mf, Tk and Kb custom Resolve Color and Edit layouts on Windows and Linux. The panels connect over USB, and their displays show control names and confirmed values where the host provides them. Windows also supports stock Capture One.
 
-[Windows installer](https://github.com/nothing-complex/nudge/releases/download/v1.2.3/Nudge-1.2.3-win-x64-setup.exe) · [Linux RPM](https://github.com/nothing-complex/nudge/releases/download/v1.2.3/nudge-element-1.2.3-1.x86_64.rpm) · [Windows setup](docs/SETUP.md) · [Linux setup](linux/INSTALL.md) · [Control maps](#control-diagrams) · [Settings](docs/SETTINGS.md) · [Compatibility](docs/COMPATIBILITY.md)
+[Windows installer](https://github.com/nothing-complex/nudge/releases/download/v1.2.3/Nudge-1.2.3-win-x64-setup.exe) · [Windows portable ZIP](https://github.com/nothing-complex/nudge/releases/download/v1.2.3/Nudge-1.2.3-win-x64.zip) · [Linux RPM](https://github.com/nothing-complex/nudge/releases/download/v1.2.3/nudge-element-1.2.3-1.x86_64.rpm) · [Windows setup](docs/SETUP.md) · [Linux setup](linux/INSTALL.md) · [Control maps](#control-diagrams) · [Settings](docs/SETTINGS.md) · [Compatibility](docs/COMPATIBILITY.md)
 
 > **Help fund Capture One development**
 >
@@ -29,6 +29,8 @@ Nudge gives the Tangent Element Bt, Mf, Tk and Kb custom Resolve Color and Edit 
 [![Nudge controls for Resolve Edit, showing the Bt and Mf marker grids, Kb clip adjustments, Tk navigation rings and Mf jog ring](docs/nudge-resolve-edit-controls.png)](docs/nudge-resolve-edit-controls.png)
 
 [Edit SVG](docs/nudge-resolve-edit-controls.svg) · [Edit control guide](docs/CONTROLS.md#resolve-edit)
+
+The diagrams show the default Resolve layouts. [See the optional Baselight-style Tk mapping](docs/CONTROLS.md#baselight-style-tk-preset).
 
 ### Tangent Ripple
 
@@ -66,6 +68,8 @@ Exit any running copy of Nudge before installing an update.
 3. Connect the Element modules over USB and quit **Tangent Hub** from its tray icon. In Resolve, select **Tangent Devices Element** in **Preferences → System → Control Panels**. If you changed the panel type, save the setting and restart Resolve.
 4. Bring your Resolve project to the front. Either app can start first. If Nudge stays on **Waiting for Resolve**, restart Resolve with Nudge running. For Capture One, follow the stock connection steps. [Full setup for both editors](docs/SETUP.md)
 
+Use the tray or an assigned panel button to hand the panels to Tangent Hub for Warp. Quit Tangent Hub to return to Nudge. [Warp setup](docs/SETUP.md#switch-between-nudge-and-tangent-hub)
+
 ### Linux
 
 Install the x86-64 RPM, reconnect the panels, and run `nudge-element doctor` as your regular user to check USB access. Open **Nudge for Resolve** from your applications menu. The guide covers X11, KDE Plasma 6 Wayland and the Resolve preferences required for Color and Edit. [Linux installation guide](linux/INSTALL.md)
@@ -75,9 +79,9 @@ Install the x86-64 RPM, reconnect the panels, and run `nudge-element doctor` as 
 ### Color
 
 - **Kb** gives you Primary A and B. Tap A or B to choose a bank, hold A for fine adjustment, and push a knob to reset its value.
-- **Tk** keeps the Lift, Gamma and Gain wheels and their resets. The **Mf** ring defaults to Master Offset in Primary A, Primary B and Log. On Windows choose **Resolve jog/shuttle** in Assignments to use the native function. Enable RGB Offset on the Mf ball from the tray or Settings.
+- **Tk** defaults to Lift, Gamma and Gain with their resets. The **Mf** ring defaults to Master Offset in Primary A, Primary B and Log. Choose **Resolve jog/shuttle** in Assignments to pass the ring through to Resolve. Enable RGB Offset on the Mf ball in Settings or from the Windows tray.
 - **Bt** opens Curves, Qualifier, Windows, Sizing, Key, Nodes, Gallery, Log and other tools. **Last Tool** takes you back after a quick adjustment on a Primary page.
-- **Mf** softkeys give you timeline and node navigation, stills, Undo and Redo. Values read from **Primaries Color Wheels** or **Color Bars** briefly replace labels on the OLEDs. Resolve controls which values it exposes and the minimum visible Gallery Wipe step.
+- **Mf** softkeys give you timeline and node navigation, stills, Undo and Redo. On Windows, values read from **Primaries Color Wheels** or **Color Bars** briefly replace labels on the OLEDs. Resolve controls which values it exposes and the minimum visible Gallery Wipe step.
 
 ### Edit
 
@@ -115,8 +119,8 @@ On Windows, right-click Nudge’s icon near the clock and choose **Settings…**
 | Page | What you can tune |
 | --- | --- |
 | [**Grading**](docs/SETTINGS.md#grading) | Tune knobs, trackballs, rings and Mf Offset separately. Pick a preset or adjust sensitivity, acceleration, rolloff, dead zone and direction. |
-| [**Edit**](docs/SETTINGS.md#edit) | Tune the first step and faster sweeps independently for Mf jog and Tk navigation, and set Kb reframe speed. |
-| [**Assignments**](docs/SETTINGS.md#assignments) | Choose button, knob and ring functions by page, panel and bank. Restore defaults for one control, one bank or the whole profile. |
+| [**Edit**](docs/SETTINGS.md#edit) | Tune the first step and faster sweeps independently for Mf jog and Tk navigation. Reframe speed applies to Kb and the optional Tk preset. |
+| [**Assignments**](docs/SETTINGS.md#assignments) | Choose button, knob and ring functions by page, panel and bank. Select the optional Tk preset or assign a Windows Warp shortcut. Restore defaults for one control, one bank or all assignments. |
 | [**Capture One**](docs/SETTINGS.md#capture-one) | Choose a connection mode and tune Capture One’s knobs, trackballs, rings and fine multiplier. |
 | [**Displays**](docs/SETTINGS.md#displays) | Choose a screensaver, starting with **Split Pulse**. Adjust value hold, startup playback and when the displays go dark. |
 

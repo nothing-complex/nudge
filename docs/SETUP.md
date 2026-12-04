@@ -39,6 +39,8 @@ Right-click the Nudge tray icon and choose **Settings…**. Adjust a control, cl
 
 Choose **Assignments** to change button and dial functions. Select a page, panel and bank, then click **Apply changes**. To undo your changes, select **Default** on one control, **Reset to defaults** for the selected bank, or **Reset all assignments…**. [Assignment walkthrough](SETTINGS.md#assignments)
 
+To try the optional **Baselight-style** Tk preset, set **Element Tk layout** in **Assignments** and click **Apply changes**. Select one video clip on an unlocked track for the Edit transforms. For Color, connect the Kb and open Primary A. [Preset controls](CONTROLS.md#baselight-style-tk-preset)
+
 The tray also has **Screensaver**, **Mf RGB Offset**, and **Offset speed** shortcuts. Quick changes from this menu apply immediately.
 
 To pick a screensaver, open **Settings → Displays**, choose a **Pattern**, then click **Apply changes**. **Split Pulse** is the default. [Display settings](SETTINGS.md#displays)

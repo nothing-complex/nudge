@@ -29,7 +29,7 @@ A Windows Resolve 20.3.1 report identified failures in clip markers, Kb transfor
 
 ## Settings
 
-The Settings screenshots use an isolated virtual display with sample Element and Ripple profiles. The Warp assignments image shows the Windows 1.2.2 controls, the Edit image shows the Windows 1.2.1 controls, and the Linux Ripple image shows the 1.2.0 controls. Windows and Linux tests cover assignment routing, resets and profile validation. Resolve and Capture One use their usual target checks for reassigned controls. [Settings screenshots and walkthrough](SETTINGS.md)
+The Settings screenshots use an isolated virtual display with sample Element and Ripple profiles. The Edit, Assignments, Warp and Tk preset examples show 1.2.3. The Linux Ripple tuning example shows 1.2.0. Windows and Linux tests cover assignment routing, resets and profile validation. Resolve and Capture One use their usual target checks for reassigned controls. [Settings screenshots and walkthrough](SETTINGS.md)
 
 Windows 1.2.2 tests simulate the Warp button press, release of the panel handles, Tangent Hub exit, and Nudge reclaiming the connection. A live round trip with Resolve, Tangent Hub and the physical panels is pending. [Warp setup](SETUP.md#switch-between-nudge-and-tangent-hub)
 
@@ -39,7 +39,7 @@ On Windows, the updated launcher found the official Python **3.15.2** x64 runtim
 
 ## Linux
 
-The 1.2.0 RPM passed its upgrade check, packaged tests and private X11 focus test on Rocky 8.10. Earlier checks covered a physical Mf over USB-forwarded WSL and a separate Fedora KDE Wayland focus test. A native Linux Resolve session with a verified grade change and timeline seek remains an open test. [Linux evidence and setup](../linux/README.md)
+The 1.2.3 RPM passed package and extracted Settings checks on Rocky 8.10. The 1.2.0 RPM passed an upgrade check and an isolated X11 focus test. Earlier checks covered a physical Mf over USB-forwarded WSL and a separate Fedora KDE Wayland focus test. Live grade changes and timeline seeking with the published build on a native Linux Resolve desktop remain open tests. [Linux evidence and setup](../linux/README.md)
 
 <a id="capture-one-development"></a>
 

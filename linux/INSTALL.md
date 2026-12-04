@@ -2,7 +2,7 @@
 
 Nudge lets Tangent Element panels and the Ripple control the **Color** and **Edit** pages in DaVinci Resolve Studio. The installer targets 64-bit Intel and AMD PCs. Start on a computer where Resolve Studio already opens a project. Use an **X11 desktop** or a **KDE Plasma 6 Wayland desktop**.
 
-**What has been tested?** The 1.2.0 RPM passed its upgrade, package and private X11 checks on Rocky 8.10. An earlier check on Rocky under WSL verified physical Mf ring input and both screens. End-to-end grading and editing on a native Linux Resolve desktop remain open checks. [Detailed test results](README.md)
+**What has been tested?** The 1.2.3 RPM passed package and Settings checks on Rocky 8.10, and the new Tk preset passed simulated Color and Edit routing. Earlier checks covered an RPM upgrade, a private X11 desktop and a physical Mf under WSL. End-to-end grading and editing on a native Linux Resolve desktop remain open checks. [Detailed test results](README.md)
 
 ## 1. Install the RPM
 
@@ -29,13 +29,13 @@ The RPM is unsigned. The [release page](https://github.com/nothing-complex/nudge
 1. Open Resolve Studio. In **Preferences → System → Control Panels**, choose **Tangent Devices Element**. In **System → General**, set **External Scripting Using** to **Local**. Save the settings and close Resolve.
 2. From your applications menu, open **Nudge for Resolve**. It opens a terminal. Leave that terminal open while you work. You can also start it by running `nudge-element run`.
 3. Open Resolve Studio normally and bring a test project to the front. On **Edit**, try the Mf jog ring. On **Color**, try a small turn on a Tk ring. Switching pages selects the corresponding layout. Switch to another application to check that the panels pause.
-4. To stop, click the Nudge terminal and press **Ctrl+C**. You can then restart Tangent Hub if you want the factory layout back.
+4. To stop and release the panels, click the Nudge terminal and press **Ctrl+C**.
 
 The Linux build covers Resolve Color and Edit. Numeric Color readouts from the Windows helper, the Windows tray and Capture One are available in the Windows release.
 
 ## Try the Tangent Ripple preview
 
-Nudge automatically uses Ripple in the Tk slot. A connected Element Tk takes priority. Ripple can be the only panel connected. The preview has been exercised with recorded Ripple reports and a simulated Resolve connection. Live grading, navigation and desktop USB permissions still need a tester.
+Nudge automatically uses Ripple in the Tk slot. A connected Element Tk takes priority. Ripple can be the only panel connected. A Fedora 44 KDE tester confirmed input in Nudge after reloading the USB rules. Live grading and navigation with the Ripple in Resolve are still open checks.
 
 1. Reconnect the Ripple after installation and run `nudge-element doctor` in your usual terminal. Look for **Tangent Ripple**, **read allowed** and **11/64 bytes**.
 2. With Resolve Studio set to **Tangent Devices Element** and local scripting as above, open **Nudge for Resolve** or run `nudge-element run`. The terminal reports when Ripple connects.
@@ -48,7 +48,9 @@ Ripple has no hardware display. Nudge reports the connection in the terminal. [R
 
 Stop Nudge with **Ctrl+C** in its terminal. Open **Nudge Settings** from your applications menu, or run `nudge-element settings`. Use **Grading** or **Edit** to tune movement, **Assignments** to choose button and dial functions by page and bank, or **Displays** to pick an Element screensaver and adjust its timing. **Split Pulse** is the default.
 
-Click **Apply changes**, close Settings and open **Nudge for Resolve** again. In Assignments, **Default** restores one control, **Reset to defaults** restores the current bank, and **Reset all assignments…** restores every bank. [Illustrated walkthrough](https://github.com/nothing-complex/nudge/blob/main/docs/SETTINGS.md)
+Click **Apply changes**, close Settings and open **Nudge for Resolve** again. In Assignments, **Default** restores one control, **Reset to defaults** restores the current bank, and **Reset all assignments…** restores every bank and the default Tk layout. [Illustrated walkthrough](https://github.com/nothing-complex/nudge/blob/main/docs/SETTINGS.md)
+
+For the optional Baselight-style preset, choose **Assignments → Element Tk layout → Baselight-style**. It adds clip transforms to the Tk on Edit and Contrast, Pivot and Offset on Color Primary A. Color requires a connected Kb. [Tk preset control map](https://github.com/nothing-complex/nudge/blob/main/docs/CONTROLS.md#baselight-style-tk-preset)
 
 ## If something doesn’t respond
 
@@ -58,7 +60,7 @@ Click **Apply changes**, close Settings and open **Nudge for Resolve** again. In
 | The terminal stays at **Waiting for Resolve** | Leave Nudge running. Restart Resolve, open the test project and check the two Resolve preferences in step 3. |
 | A ring works in diagnostics but the project stays paused | Stop Nudge and run `nudge-element focus`. Bring the open Resolve project to the front. Its title should appear. Switch away and look for **Paused**. Run this from an X11 desktop or Plasma 6 Wayland session. |
 | Nudge Settings closes immediately | Stop the running Nudge session, then type `nudge-element settings` in Terminal to see the reason. |
-| Resolve itself cannot open a project | Check Resolve and the graphics driver first. On our WSL test machine, Resolve could not select the GPU. Use a working Linux Resolve desktop for a live test. |
+| Resolve itself cannot open a project | Check Resolve and the graphics driver first. Confirm Resolve can open a project before testing Nudge. |
 
 [Report a test result](https://github.com/nothing-complex/nudge/issues) with your Linux version, desktop, Resolve version, panel model and which step worked or failed. Remove project names from any output you share.
 

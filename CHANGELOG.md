@@ -9,7 +9,7 @@
 - Keep Nudge in the Windows tray when switching to Tangent Hub for Warp. Nudge reconnects after you quit Tangent Hub.
 - Assign the Warp switch to a physical button on any Element module or Ripple from the Windows Settings app.
 
-The Linux download is still 1.2.0.
+The Linux download at the time was 1.2.0.
 
 ## v1.2.1 · Windows
 
@@ -18,7 +18,7 @@ The Linux download is still 1.2.0.
 - Hand the panels back to Tangent Hub from the tray to use existing Warp maps.
 - Enable the opt-in clip-at-playhead fallback for Edit transforms, clip markers and Clip Ends when Resolve cannot report the timeline selection.
 
-Resolve 20.3.1 still needs a live compatibility check. Stop and reversing during playback remain open. Linux users can continue with the 1.2.0 RPM.
+Resolve 20.3.1 still needs a live compatibility check. Stop and reversing during playback remain open. The Linux download at the time was 1.2.0.
 
 ## v1.2.0
 
