@@ -56,4 +56,4 @@ Live Tangent input, display feedback and Undo with the integration’s 1.0 build
 
 On **Capture One 16.4.6.2414**, the integration reproduced severe darkening in both the Viewer and native TIFF export with Lens active on an edited Fuji RAW.
 
-**Halide’s Windows downloads are paused.** Historical builds used the name Spektrafilm for Capture One. [Public download status](https://github.com/nothing-complex/spektrafilm-for-capture-one/releases/tag/v1.0.0)
+**Halide’s Windows downloads are paused.** Historical builds used the name Spektrafilm for Capture One. [Public download status](https://github.com/nothing-complex/halide-for-capture-one/releases/tag/v1.0.0)
