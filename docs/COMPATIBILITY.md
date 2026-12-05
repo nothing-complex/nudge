@@ -1,6 +1,6 @@
 # Compatibility and verification
 
-The current release is [1.2.6 for Windows and Linux](https://github.com/nothing-complex/nudge/releases/tag/v1.2.6). The [Linux guide](../linux/README.md) records Rocky X11 and Fedora/KDE Wayland tests. The table below describes the Windows Element checks.
+The table below describes the Windows Element checks. Linux 1.2.7 uses Local scripting and Remote Panel by default. Its new RPM passed automated routing on Rocky, and an earlier build of the same route moved a real Edit timeline under WSL. The full physical Ripple or Element grading pass on a native Linux desktop remains open. [Linux setup and evidence](../linux/RIPPLE-PREVIEW.md) · [Published releases](https://github.com/nothing-complex/nudge/releases)
 
 **Ripple preview for Windows and Linux.** The USB descriptor and input came from a physical Ripple under Linux. We replayed all six reset buttons and movement reports. The tester moved the trackball sensors with the balls removed. Automated tests cover Windows and Linux device selection, Tk priority, Settings changes, the Color fine adjustment, and Edit marker scope, navigation, and reframing. Live Ripple use in Resolve, physical trackball direction, and the USB access rule on a native Linux desktop await hardware acceptance. [Ripple controls](CONTROLS.md#tangent-ripple)
 
@@ -11,7 +11,7 @@ The current release is [1.2.6 for Windows and Linux](https://github.com/nothing-
 | Panel connection and OLEDs | All four physical modules connected. Resolve returned native display data. A live sweep checked 16 menu views and 83 populated label rows. |
 | Navigation | Injected button reports in live Resolve exercised A/B page changes, Log, node navigation and the Bt Last Tool route. |
 | Grading and feedback | The live test read 26 supported values in both Primaries Color Wheels and Color Bars. Physical Kb and Tk movement produced live OLED readouts in Color Wheels. |
-| Soft Clip | Both native banks reported master and RGB threshold and softness labels on Bt and Kb. Simulated Kb input in live Windows Resolve changed and reset all four master parameters. Linux routing passed simulated tests. Live Linux and physical knob checks are open. |
+| Soft Clip | Both native banks reported master and RGB threshold and softness labels on Bt and Kb. Simulated Kb input in live Windows Resolve changed and reset all four master parameters. Legacy Linux Tangent routing passed simulated tests. Remote Panel does not currently expose these controls. |
 | Mf Offset | Live tests verified the ring’s Master Offset and restore path on Primary B. A physical Mf ball test changed RGB Offset and updated the display. |
 | Project and USB recovery | The bridge connected to the foreground project in follow mode. Tests simulate switching projects and unplugging and replugging individual modules. |
 | OLED feedback and animations | Automated checks cover bank and readout priority, all seven patterns, sparse Code Rain updates, standby blanking, and restoring live labels on wake. The version card’s one-character shift, five-row fall and interruption were tested in software. Physical timing of the card and the shorter diagnostic write pauses remains open. |

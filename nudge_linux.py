@@ -168,18 +168,20 @@ def main(argv=None):
     run.add_argument("--mf-color-offset", action=argparse.BooleanOptionalAction, default=None)
     route = run.add_mutually_exclusive_group()
     route.add_argument("--script-edit", action="store_true",
-                       help="Preview Edit over Studio Local scripting without a Tangent connection")
+                       help="Use Studio Local scripting for Edit without starting a panel listener")
     route.add_argument("--remote-panel", action="store_true",
-                       help="Preview selected-node Color over localhost Remote Panel and Edit over Local scripting")
+                       help="Use the default Local scripting and Remote Panel routes")
+    route.add_argument("--native-tangent", action="store_true",
+                       help="Use the legacy bridge only on a Resolve host that registers a Tangent connection")
     run.add_argument("--remote-port", type=int, default=None,
-                     help="Local port for --remote-panel. Defaults to 20323.")
+                     help="Local port for the default Remote Panel route. Defaults to 20323.")
     run.set_defaults(stock_layout=False, offset_speed=None, seconds=None, stop_file=None, window_title=None,
                      follow_project=True)
     args = parser.parse_args(argv)
     if args.command == "run" and args.remote_port is not None and (
-        not args.remote_panel or not 1024 <= args.remote_port <= 65535
+        args.script_edit or args.native_tangent or not 1024 <= args.remote_port <= 65535
     ):
-        parser.error("--remote-port requires --remote-panel and a port from 1024 through 65535")
+        parser.error("--remote-port requires the Remote Panel route and a port from 1024 through 65535")
     try:
         if args.command == "doctor":
             return doctor(resolve_script=args.resolve_script)
@@ -219,14 +221,13 @@ def main(argv=None):
             print("Nudge for Linux. Ctrl+C releases the panels.", flush=True)
             if args.ripple:
                 print("Tangent Ripple is selected for the Tk controls.", flush=True)
-            if not (args.script_edit or args.remote_panel):
-                print("This mode requires Resolve to register a Tangent connection. "
-                      "See run --help for the experimental Linux alternatives.", flush=True)
+            if args.native_tangent:
+                print("Legacy mode. Waiting for Resolve to register a Tangent connection.", flush=True)
             panel_factory = partial(LinuxPanel, ripple=args.ripple)
             from element_linux_remote import PORT
             return run_bridge(args, None, workers_factory=partial(PanelWorkers, open_panel=panel_factory),
                               linux_windows=(project, edit_window), script_edit=args.script_edit,
-                              remote_port=(args.remote_port or PORT) if args.remote_panel else None)
+                              remote_port=None if args.script_edit or args.native_tangent else args.remote_port or PORT)
     except (OSError, ValueError) as error:
         parser.exit(1, f"{error}\n")
     except KeyboardInterrupt:

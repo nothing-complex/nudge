@@ -159,7 +159,7 @@ In **Settings → Assignments**, set **Element Tk layout** to **Baselight-style*
 
 On Edit, select one video clip on an unlocked track. Yaw and Pitch tilt the clip in perspective. The filled dots reset ball adjustments and the hollow dots reset ring adjustments on the middle and right wheels. Normal Kb reframing remains available.
 
-On Color, select Primary A with the Kb connected. The right ring uses Master Offset to raise or lower the image. The right ball shifts the overall RGB balance. Press **Tk A** on Primary A to switch between the preset and the regular Lift, Gamma and Gain wheels. This gets you back to the preset on the next press and keeps the Edit layout. Other Color banks use their usual Tk controls. The preset is for Element Tk.
+On Color, select Primary A. The native Tangent route requires a connected Kb. The right ring uses Master Offset to raise or lower the image. The right ball shifts the overall RGB balance. Press **Tk A** on Primary A to switch between the preset and the regular Lift, Gamma and Gain wheels. This gets you back to the preset on the next press and keeps the Edit layout. Other Color banks use their usual Tk controls. The preset is for Element Tk.
 
 ## Stock Capture One
 

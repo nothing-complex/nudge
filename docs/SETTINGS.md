@@ -74,7 +74,7 @@ On Windows and Linux, pressing a dedicated playback button clears queued jogs an
 
 ## Assignments
 
-On Windows and Linux, **Element Tk layout** defaults to **Nudge default**. Choose **Baselight-style** and apply the change to use the Tk wheels for clip transforms on Edit and Contrast, Pivot and Offset on Color Primary A. The Color controls require a connected Kb. Select **Nudge default** again to restore your usual assignments. [Baselight-style control map](CONTROLS.md#baselight-style-tk-preset)
+On Windows and Linux, **Element Tk layout** defaults to **Nudge default**. Choose **Baselight-style** and apply the change to use the Tk wheels for clip transforms on Edit and Contrast, Pivot and Offset on Color Primary A. The Tangent route requires a connected Kb for the Color preset. Linux Remote Panel sends those adjustments directly. Select **Nudge default** again to restore your usual assignments. [Baselight-style control map](CONTROLS.md#baselight-style-tk-preset)
 
 ![Nudge Assignments with the Baselight-style option selected in the Element Tk layout menu.](settings-tk-preset.png)
 
@@ -94,7 +94,7 @@ For example, choose **Edit → Ripple → Buttons** and set the left hollow dot 
 
 For a mixed Color layout, choose a bank and assign controls from the other bank. For example, put Temperature next to Contrast on Kb Primary A, or put Add Layer beside Undo on Mf Timeline. Kb needs Bt connected to reach the other Primary bank. On Bt, both Tools and Keys can open tools from Resolve’s two native menus. Unassigned slots in Keys follow the current Resolve tool.
 
-For Soft Clip, choose **Color → Element Bt → Tools** or **Keys** and set a button to **High Clip** or **Low Clip**. Apply the change, then use that button on the Resolve Color page. Turn the matching knobs on Kb for master or RGB clip thresholds and softness. [Kb control positions](CONTROLS.md#soft-clip)
+With the native Tangent route, choose **Color → Element Bt → Tools** or **Keys** and set a button to **High Clip** or **Low Clip**. Apply the change, then use that button on the Resolve Color page. Turn the matching knobs on Kb for master or RGB clip thresholds and softness. [Kb control positions](CONTROLS.md#soft-clip)
 
 ![Nudge Assignments with Color, Element Bt and Tools selected. The first button is set to High Clip.](settings-soft-clip.png)
 

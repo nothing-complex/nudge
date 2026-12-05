@@ -11,6 +11,28 @@ from unittest.mock import patch
 
 @unittest.skipUnless(sys.platform == "linux", "Linux adapters")
 class LinuxTests(unittest.TestCase):
+    def test_release_launcher_uses_the_workaround_by_default(self):
+        from nudge_linux import main
+
+        with (patch("nudge_linux.settings_owner") as owner,
+              patch("element_linux_focus.project_window") as window,
+              patch("element_linux_focus.desktop_backend", return_value="kwin"),
+              patch("element_resolve.run_bridge", return_value=0) as bridge,
+              patch("builtins.print")):
+            for flags, port, script_edit in (
+                ((), 20323, False),
+                (("--remote-panel",), 20323, False),
+                (("--remote-port", "53373"), 53373, False),
+                (("--script-edit",), None, True),
+                (("--native-tangent",), None, False),
+            ):
+                with self.subTest(flags=flags):
+                    self.assertEqual(main(["run", *flags]), 0)
+                    self.assertEqual(bridge.call_args.kwargs["remote_port"], port)
+                    self.assertEqual(bridge.call_args.kwargs["script_edit"], script_edit)
+            self.assertEqual(window.call_count, 5)
+            self.assertEqual(owner.call_count, 5)
+
     @unittest.skipUnless(os.environ.get("NUDGE_TEST_VIRTUAL_X11") == "1", "needs private X display with Tk")
     def test_settings_window_applies_and_persists_edit_curve(self):
         from element_preferences_window import PreferencesWindow

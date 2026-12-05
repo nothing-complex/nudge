@@ -4,8 +4,10 @@ import unittest
 from unittest.mock import Mock
 
 from element_edit import ResolveView
-from element_layout import ElementLayout, plain
+from element_layout import BT_B, TK_A, ElementLayout, plain
 from element_linux_remote import HEADER, LinuxRemoteColor, RemotePanel, state_values
+from element_settings import Preferences
+from element_workflow import MENU_A
 
 
 LIVE_LIFT = bytes.fromhex(
@@ -150,6 +152,49 @@ class RemotePanelTest(unittest.TestCase):
         color.enqueue("a", None, 1.19)
         color.input("bt", 1 << 5, 1 << 5, (), 1.2, True, 1.19)
         self.assertEqual(color.bank, "Log")
+
+    def test_remote_baselight_tk_uses_verified_primary_controls_and_can_toggle_back(self):
+        layout = ElementLayout(None, Mock())
+        layout.active = True
+        layout.apply_preferences(Preferences(tk_layout="baselight"))
+        panel = Mock()
+        panel.take_values.return_value = {4: 0.0, 8: 0.0, 12: 1.0}
+        color = LinuxRemoteColor(layout, panel, None)
+        color.update("QA", ResolveView("color", "project", "timeline", clip_id="clip"), 1.0)
+        self.assertIn("Baselight-style", plain(color.feedback("tk", 0, 0)))
+
+        color.input("tk", 1 << 2, 1 << 2, (0, 0, 12, 0, 0, 12, 12, 0, 12), 1.1, True, 1.09)
+        self.assertEqual([call.args[0] for call in panel.turn.call_args_list], [0x1151, 0x1161, 0x5155])
+        panel.reset.assert_called_once_with(0x1151)
+        panel.ball.assert_not_called()
+        panel.turn_many.assert_called_once()
+
+        color.input("tk", 1 << TK_A, 1 << TK_A, (0,) * 9, 1.12, True, 1.12)
+        self.assertIn("Native Wheels", plain(color.feedback("tk", 0, 0)))
+        color.input("tk", 0, 1 << TK_A, (0, 0, 12), 1.14, True, 1.14)
+        self.assertEqual(panel.turn.call_args.args[0], 0x1310)
+
+    def test_remote_bt_keys_and_mf_banks_use_saved_supported_assignments(self):
+        layout = ElementLayout(None, Mock(), toggle_screensaver=Mock())
+        layout.active = True
+        layout.apply_preferences(Preferences(assignments={
+            "Color/bt/Keys/0": "3", "Color/mf/Timeline/5": "menu:18:6",
+        }))
+        panel, editor, executor = Mock(), Mock(), Mock()
+        panel.take_values.return_value = {4: 0.0, 8: 0.0, 12: 1.0}
+        color = layout.remote_color = LinuxRemoteColor(layout, panel, None, editor=editor, executor=executor)
+        color.update("QA", ResolveView("color", "project", "timeline", clip_id="clip"), 1.0)
+        layout.input("bt", {"buttons": 1 << BT_B, "deltas": ()}, 1.1)
+        layout.input("bt", {"buttons": 0, "deltas": ()}, 1.11)
+        self.assertIn("Keys", plain(color.feedback("bt", 0, 0)))
+        self.assertEqual(color.tool(0), "Sizing")
+        layout.input("bt", {"buttons": 1, "deltas": ()}, 1.12)
+        self.assertEqual(color.bank, "Sizing")
+        color.input("mf", 1 << MENU_A, 1 << MENU_A, (0, 0, 0), 1.15, True, 1.14)
+        self.assertIn("Timeline", plain(color.feedback("mf", 0, 0)))
+        self.assertEqual(color.shortcut(5), "Grab Still")
+        color.input("mf", 1 << 5, 1 << 5, (0, 0, 0), 1.16, True, 1.15)
+        self.assertEqual(executor.submit.call_args.args[4], "still")
 
     def test_mf_shortcut_rechecks_focus_and_expires_before_sdk_write(self):
         layout = ElementLayout(None, Mock())

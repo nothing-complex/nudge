@@ -9,9 +9,9 @@ import struct
 from element_assignments import DIALS, OFF, RESET_BUTTONS
 from element_edit import API_ERRORS, frame_timecode, timeline_clock
 from element_layout import (
-    BLANK, BT_A, BT_LAST_TOOL, KB_A, KB_A_TAP_SECONDS, KB_B, ROW_BYTES, TOOLS, grid, line,
+    BLANK, BT_A, BT_B, BT_LAST_TOOL, KB_A, KB_A_TAP_SECONDS, KB_B, ROW_BYTES, TK_A, TOOLS, grid, line,
 )
-from element_workflow import MF_NATIVE_KEYS, MF_SOFTKEYS
+from element_workflow import MENU_A, MENU_B, MF_BANK_NAMES, MF_NATIVE_KEYS, MF_SOFTKEYS
 
 
 PORT = 20323
@@ -72,6 +72,7 @@ BANKS = {"Primary A": PRIMARY_A, "Primary B": PRIMARY_B, "Sizing": INPUT_SIZING,
 TOOL_BANKS = ("Sizing", "Log")
 GRADING_FIELDS = frozenset(field for bank in BANKS.values() for knob in bank if knob for field in knob.fields)
 WHEEL_MODES = {"Primary": (WHEELS, WHEEL_COLORS), "Log": (LOG_WHEELS, LOG_COLORS)}
+FILM_WHEELS = (PRIMARY_A[0], PRIMARY_A[1], OFFSET)
 MODE_BUTTONS = {"Primary": 0x02D1, "Log": 0x02D8}
 TIMELINE_ACTIONS = {"Prev Frame": "prev", "Next Frame": "next", "Grab Still": "still"}
 
@@ -316,7 +317,7 @@ class LinuxRemoteColor:
             self.refresh()
 
     def tool(self, index):
-        action = self.layout.configured("Color", "bt", "Tools", index)
+        action = self.layout.configured("Color", "bt", "Keys" if self.layout.tool_keys else "Tools", index)
         if action in ("primary-a", "primary-b"):
             return "Primary A" if action == "primary-a" else "Primary B"
         if not action.isdecimal():
@@ -327,10 +328,20 @@ class LinuxRemoteColor:
             return "Last Tool"
         return tool if tool in TOOL_BANKS else ""
 
+    def tool_modifier(self, index, now):
+        if not self.ready:
+            return
+        if index == BT_A:
+            self.enqueue("a", None, now)
+        else:
+            self.layout.tool_keys = not self.layout.tool_keys
+            self.refresh()
+
     def shortcut(self, index):
         if self.editor is None or self.executor is None:
             return ""
-        action = self.layout.configured("Color", "mf", "Shortcuts", index)
+        bank = MF_BANK_NAMES.get(self.layout.mf_bank, "Shortcuts")
+        action = self.layout.configured("Color", "mf", bank, index)
         shortcut = MF_SOFTKEYS[int(action)] if action.isdecimal() else MF_NATIVE_KEYS.get(action)
         label = shortcut.label if shortcut else ""
         return label if label in TIMELINE_ACTIONS else ""
@@ -373,8 +384,9 @@ class LinuxRemoteColor:
             return
         pressed = changes & buttons
         if panel == "bt":
-            if pressed & (1 << BT_A):
-                self.enqueue("a", None, captured)
+            for modifier in (BT_A, BT_B):
+                if pressed & (1 << modifier):
+                    self.tool_modifier(modifier, captured)
             for index in range(len(TOOLS)):
                 if pressed & (1 << index) and (tool := self.tool(index)):
                     self.enqueue(self.last_tool if tool == "Last Tool" else tool, None, captured)
@@ -404,6 +416,10 @@ class LinuxRemoteColor:
                 if knob and pressed & (1 << index):
                     self.reset_knob(knob, now)
         elif panel == "mf" and len(deltas) > 2:
+            for bank in (MENU_A, MENU_B):
+                if pressed & (1 << bank):
+                    self.layout.mf_bank = None if self.layout.mf_bank == bank else bank
+                    self.refresh()
             for index in range(len(MF_SOFTKEYS)):
                 if pressed & (1 << index) and (label := self.shortcut(index)):
                     self.run_shortcut(label, captured)
@@ -417,13 +433,29 @@ class LinuxRemoteColor:
         elif panel == "tk":
             self.wheel_input(buttons, pressed, deltas, now, scale, preferences)
 
+    @property
+    def film_grade_available(self):
+        return self.layout.tk_preset and self.bank == "Primary A" and self.mode == "Primary"
+
+    @property
+    def film_grade(self):
+        return self.film_grade_available and not self.layout.tk_use_standard_wheels
+
     def wheel_input(self, buttons, pressed, deltas, now, scale, preferences):
         if self.requested_mode is not None or self.mode is None:
             return
         wheels, colors = WHEEL_MODES[self.mode]
         hardware = self.layout.wheel_name()
         ripple = hardware == "ripple"
-        if scale == 1.0 and buttons & (1 << (7 if ripple else 0)):
+        preset_available = self.film_grade_available
+        if preset_available and pressed & (1 << TK_A):
+            self.layout.tk_use_standard_wheels = not self.layout.tk_use_standard_wheels
+            self.layout.motion_controls.clear()
+            self.visible.clear()
+            self.readouts.clear()
+            self.refresh()
+        film = self.film_grade
+        if not preset_available and scale == 1.0 and buttons & (1 << (7 if ripple else TK_A)):
             scale = preferences.ripple_fine if ripple else preferences.resolve_fine
         group = "Dials" if ripple else "Rings"
         for wheel, ring in enumerate(DIALS):
@@ -431,14 +463,23 @@ class LinuxRemoteColor:
                 break
             dx, dy = (self.counts("tk", axis, deltas[axis], now, scale) for axis in (ring - 2, ring - 1))
             if dx or dy:
-                self.watch(colors[wheel], now)
-                self.panel.ball(wheel, dx, dy)
+                if film and wheel == 2:
+                    self.send_rgb_offset(dx, dy, 1.0, now)
+                else:
+                    self.watch(colors[wheel], now)
+                    self.panel.ball(wheel, dx, dy)
+            if film:
+                self.move_knob(FILM_WHEELS[wheel], self.counts("tk", ring, deltas[ring], now, scale), now)
+                continue
             action = self.layout.configured("Color", hardware, group, ring)
             if action != OFF:
                 knob = wheels[DIALS.index(int(action))]
                 self.move_knob(knob, self.counts("tk", ring, deltas[ring], now, scale), now)
         for index in RESET_BUTTONS:
             if pressed & (1 << index):
+                if film and index in (2, 4, 5, 6):
+                    self.reset_knob(FILM_WHEELS[(index - 1) // 2], now)
+                    continue
                 action = self.layout.color_button_index("tk", index)
                 if action is not None:
                     wheel, level = divmod(action - 1, 2)
@@ -459,6 +500,9 @@ class LinuxRemoteColor:
 
     def offset_ball(self, deltas, now, scale):
         x, y = (self.layout.motion_controls.move("mf", axis, deltas[axis], now, "offset") for axis in (0, 1))
+        self.send_rgb_offset(x, y, scale, now)
+
+    def send_rgb_offset(self, x, y, scale, now):
         rgb = self.layout.rgb_offset_delta(x, y, scale * self.layout.preferences.offset_ball_speed)
         steps = [(knob.address, round(max(-127, min(127, value))))
                  for knob, value in zip(RGB_OFFSET, (rgb.red, rgb.green, rgb.blue))]
@@ -476,13 +520,16 @@ class LinuxRemoteColor:
     def feedback(self, panel, display, row):
         if not self.layout.active:
             return line("Paused: focus Resolve".center(ROW_BYTES)) if row == 0 else BLANK
+        film = self.film_grade
         if row == 0:
             title = ("Waiting for panel values" if not self.ready else
                      self.knob_title() if panel == "kb" else
                      ("Switching wheels" if self.requested_mode else
-                      "Log Wheels" if self.mode == "Log" else "Native Wheels") if panel == "tk" else
+                      "Log Wheels" if self.mode == "Log" else
+                      "Baselight-style" if film else "Native Wheels") if panel == "tk" else
                      "Master Offset" if panel == "mf" and display == 1 else
-                     "Tools" if panel == "bt" else "Shortcuts")
+                     ("Keys" if self.layout.tool_keys else "Tools") if panel == "bt" else
+                     MF_BANK_NAMES.get(self.layout.mf_bank, "Shortcuts"))
             return line((self.layout.screensaver_message if panel == "bt" and self.layout.screensaver_message
                          else title).center(ROW_BYTES))
         if not self.ready:
@@ -495,7 +542,12 @@ class LinuxRemoteColor:
             return next(grid(tuple(self.label(self.knob(i)) for i in range((row - 1) * 3, row * 3))))
         if panel == "tk" and self.mode and not self.requested_mode:
             wheels, wheel_colors = WHEEL_MODES[self.mode]
+            if film:
+                wheels = FILM_WHEELS
+                wheel_colors = (*WHEEL_COLORS[:2], OFFSET.fields)
             if row == 1:
+                if film:
+                    return next(grid(tuple(self.label(knob) for knob in wheels)))
                 hardware = self.layout.wheel_name()
                 group = "Dials" if hardware == "ripple" else "Rings"
                 actions = (self.layout.configured("Color", hardware, group, ring) for ring in DIALS)

@@ -248,6 +248,14 @@ class LinuxRoutingTest(unittest.TestCase):
                 thread = Thread(target=bridge, daemon=True)
                 thread.start()
                 try:
+                    if remote:
+                        page = ResolveView("edit", "project", "timeline")
+                        edit_logged = ("Edit panel layout ready.",)
+                        deadline = time.monotonic() + 2
+                        while edit_logged not in [call.args for call in logger.call_args_list]:
+                            self.assertLess(time.monotonic(), deadline, failures)
+                            time.sleep(0.01)
+                        page = None
                     with socket.create_connection(address, timeout=1) as client:
                         client.settimeout(0.05)
                         decoder = Frames()
@@ -324,6 +332,13 @@ class LinuxRoutingTest(unittest.TestCase):
                             turn(4)
                             self.assertNotIn(encoder, messages(0.25))
                             self.assertFalse(outgoing.empty())
+                    if remote:
+                        focus = ProjectWindow(1, os.getpid(), focus.title)
+                        page = ResolveView("edit", "project", "timeline")
+                        deadline = time.monotonic() + 2
+                        while [call.args for call in logger.call_args_list].count(edit_logged) < 2:
+                            self.assertLess(time.monotonic(), deadline, failures)
+                            time.sleep(0.01)
                 finally:
                     end.touch()
                     thread.join(2)

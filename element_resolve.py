@@ -56,7 +56,7 @@ def read_control_values(reader, title, fields):
 def serve(connection, workers, screens, reader, title, offset_speed, stock, trace, stopping,
           toggle_screensaver=None, *, follow_project=False, mf_color_offset=False, edit_markers=False,
           update_preferences=None, tray=None, capture_one=None, announced=False, linux_windows=None,
-          input_filter=None, script_edit=False, remote_panel=False):
+          input_filter=None, script_edit=False, remote_panel=False, waiting_for_color=False):
     def on_display(*args):
         layout.on_display(*args)
         if trace:
@@ -73,6 +73,8 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
     layout = ElementLayout(host, screens.display, offset_speed, stock, log,
                            toggle_screensaver=toggle_screensaver, mf_color_offset=mf_color_offset,
                            urgent_emit=screens.urgent if getattr(screens, "prioritize_live", False) else None)
+    if waiting_for_color:
+        layout.offline_color_status = "Waiting for Remote Panel"
     layout.ripple = "ripple" in workers.devices()
     layout.buttons.update({name: mask for name, mask in screens.buttons.items() if name in module_sessions})
     for name in workers.panel_names:
@@ -445,17 +447,69 @@ def run_bridge(args, reader, *, tray=None, should_stop=None, listener_factory=No
 
         input_filter = filter_panel_input if tray and not args.stock_layout else None
         screens.waiting(time.monotonic(), play_intro=True)
-        if script_edit:
-            log("Edit preview via Local scripting. Open an Edit timeline in Resolve Studio.")
-            serve(None, workers, screens, None, None, preferences.offset_speed, False, args.trace, stopping,
+
+        def serve_local_edit(stop, *, waiting_for_color=False):
+            serve(None, workers, screens, None, None, preferences.offset_speed, False, args.trace, stop,
                   toggle_screensaver, follow_project=True, edit_markers=True,
-                  update_preferences=update_preferences, linux_windows=linux_windows, script_edit=True)
+                  update_preferences=update_preferences, linux_windows=linux_windows, script_edit=True,
+                  waiting_for_color=waiting_for_color)
+
+        if script_edit:
+            log("Edit via Local scripting. Open an Edit timeline in Resolve Studio.")
+            serve_local_edit(stopping)
             return 0
         if remote_port is not None:
-            log(f"Remote Panel preview listening on 127.0.0.1:{remote_port}. Waiting for local Resolve Studio.")
-        else:
-            log("LISTEN 127.0.0.1:64246. Waiting for Resolve or Capture One." if stock_hub
-                else "LISTEN 127.0.0.1:64246. Waiting for Resolve.")
+            from element_linux_focus import windows_for_peer
+
+            log(f"Edit uses Local scripting. Color Remote Panel listens on 127.0.0.1:{remote_port}.")
+            listener.setblocking(False)
+            pending = None
+
+            def accepted_remote_or_stopping():
+                nonlocal pending
+                if stopping():
+                    return True
+                try:
+                    connection, _ = listener.accept()
+                except BlockingIOError:
+                    return False
+                try:
+                    windows = windows_for_peer(connection, linux_windows)
+                except OSError:
+                    windows = None
+                if windows is None:
+                    connection.close()
+                    log("Ignoring connection. Its owner could not be verified as local Resolve.")
+                    return False
+                pending = connection, windows
+                return True
+
+            try:
+                while not stopping() and not workers.stop.is_set():
+                    serve_local_edit(accepted_remote_or_stopping, waiting_for_color=True)
+                    if pending is None:
+                        break
+                    connection, windows = pending
+                    pending = None
+                    with connection:
+                        if stopping():
+                            break
+                        log("Remote Panel connected to a verified Resolve process.")
+                        try:
+                            serve(connection, workers, screens, None, None, preferences.offset_speed, False,
+                                  args.trace, stopping, toggle_screensaver, follow_project=True,
+                                  edit_markers=True, update_preferences=update_preferences, linux_windows=windows,
+                                  remote_panel=True)
+                        except (OSError, ValueError) as error:
+                            log(f"Remote Panel session ended: {error}")
+                    if not stopping():
+                        log("Remote Panel disconnected. Edit remains available through Local scripting.")
+            finally:
+                if pending is not None:
+                    pending[0].close()
+            return 0
+        log("LISTEN 127.0.0.1:64246. Waiting for Resolve or Capture One." if stock_hub
+            else "LISTEN 127.0.0.1:64246. Waiting for Resolve.")
         if tray:
             tray.hub_handoff = None
             tray.ready = True
@@ -506,15 +560,13 @@ def run_bridge(args, reader, *, tray=None, should_stop=None, listener_factory=No
                         if windows is None:
                             log("Ignoring connection. Its owner could not be verified as local Resolve.")
                             continue
-                        if remote_port is not None:
-                            log("Remote Panel connected to a verified Resolve process.")
                     serve(connection, workers, screens, reader, args.window_title, preferences.offset_speed,
                           args.stock_layout, args.trace, stopping,
                           toggle_screensaver if not args.stock_layout else None,
                           follow_project=args.follow_project, mf_color_offset=preferences.mf_color_offset,
                           edit_markers=True, update_preferences=update_preferences, tray=tray,
                           capture_one=capture_one, announced=stock_hub is not None, linux_windows=windows,
-                          input_filter=input_filter, remote_panel=remote_port is not None)
+                          input_filter=input_filter)
                 except (OSError, ValueError) as error:
                     log(f"Resolve session ended: {error}")
                 finally:

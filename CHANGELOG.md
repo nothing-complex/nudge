@@ -1,10 +1,12 @@
 # Changelog
 
-## v1.2.7 · Linux Ripple preview
+## v1.2.7 · Windows and Linux
 
-- Add opt-in Linux Ripple routes for Edit over Local scripting and selected-node Color over localhost Remote Panel.
+- Make Local scripting and selected-node Remote Panel the default Linux connection. Edit works while Color is waiting for its Remote Panel connection. Existing hosts with Tangent registration can opt into `--native-tangent`.
 - Restore the lab's Linux scan improvements, including batched X11 checks, a single HID discovery pass when opening Tk or Ripple, and faster polling for pending Edit operations.
 - Preserve the confirmed Remote Panel wheel mode when Resolve omits a duplicate state packet after a focus or page change. Clear the previous target's displayed values.
+- Carry the Baselight-style Tk Color preset, Tk A toggle and available Bt and Mf assignment banks through the Linux Remote Panel route.
+- Keep Windows on its existing Tangent route, including Soft Clip, mixed assignments, Mf playback shortcuts, and Warp handoff.
 
 ## v1.2.6 · Windows and Linux
 

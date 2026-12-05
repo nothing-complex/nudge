@@ -6,9 +6,9 @@ Nudge uses the [Color and Edit layouts](../docs/CONTROLS.md) in DaVinci Resolve 
 
 Open **Assignments** to change Bt, Mf, Tk, Kb and Ripple controls. Ripple has a dedicated Edit layout and B-held Color fine control. In Nudge 1.2, **Displays** adds seven Element screensavers and the bridge prioritizes bank titles and confirmed values. [Settings guide](../docs/SETTINGS.md) · [Ripple control map](../docs/nudge-ripple-controls.png)
 
-**Nudge 1.2.6 for Linux** clears queued timeline seeks when you press an Mf playback button. Linux uses the native Element commands for Reverse, Stop and Forward. Simulated routing passed on Rocky 8.10. Live Linux playback and [Soft Clip](../docs/CONTROLS.md#soft-clip) still need a check in Resolve. [Linux downloads](https://github.com/nothing-complex/nudge/releases/tag/v1.2.6)
+**Nudge 1.2.7 for Linux** uses Local scripting for Edit and localhost Remote Panel for selected-node Color. The app-menu launcher selects both automatically. [Linux setup](INSTALL.md) · [Supported controls and evidence](RIPPLE-PREVIEW.md)
 
-**Ripple detected but Resolve stays silent?** The released RPM waits for a native Tangent connection. Some Resolve Linux builds show the Element preference without opening that connection. The [Ripple preview](RIPPLE-PREVIEW.md) documents the separate Local scripting and Remote Panel routes in the development build.
+**Upgrading from 1.2.6?** Follow the new Resolve setup. The earlier RPM waited for a native Tangent connection that some Linux Resolve builds never open.
 
 On Element, the startup and idle animations now show the installed Nudge version. The label steps right and drops off the screen. Move a control to restore the usual labels immediately. [Display settings](../docs/SETTINGS.md#displays)
 
@@ -30,7 +30,7 @@ The physical Bt, Tk and Kb, a Linux Resolve panel registration, an actual grade 
 
 ## Run from source
 
-[Download the Nudge 1.2.6 source ZIP](https://github.com/nothing-complex/nudge/archive/refs/tags/v1.2.6.zip), extract it, and open a terminal in the folder containing `nudge_linux.py`. You can also clone the main branch.
+Download the source ZIP for your build, extract it, and open a terminal in the folder containing `nudge_linux.py`. You can also clone the main branch. [Published source archives](https://github.com/nothing-complex/nudge/releases)
 
 ```sh
 git clone https://github.com/nothing-complex/nudge.git
@@ -70,17 +70,16 @@ Run the following commands as your desktop user. The Rocky virtual environment a
 
 ## Use it in Resolve Studio
 
-1. In Resolve, set **Preferences → System → Control Panels → Tangent Devices Element** and **Preferences → System → General → External Scripting Using → Local**. Save and restart Resolve if prompted. Nudge needs to confirm the Resolve page on Linux before sending Color or Edit controls.
-2. Open a disposable project. Run `python3 nudge_linux.py focus`, bring the project to the front, then switch away. The terminal should record the project title followed by **Paused**. If it stays paused, check the desktop and executable paths printed by **doctor**.
-3. Run **`python3 nudge_linux.py run`** and leave that terminal open. Bring Resolve forward. If it was already open and the terminal stays at **Waiting for Resolve**, restart Resolve with Nudge listening so it can reconnect to the local Tangent port.
-4. On **Color**, try a small Tk ring movement and undo the change in Resolve. On **Edit**, try the Mf jog ring, then a timeline marker on Bt. Check that moving a ring with another application in front leaves the project alone. **Ctrl+C** in the terminal releases the set.
+1. Enable Resolve Studio’s Local scripting. To use Color, also configure **DaVinci Resolve Advanced Panel** and the localhost address in the [installation guide](INSTALL.md#3-connect-to-resolve-studio).
+2. Run **`python3.12 nudge_linux.py run`** and leave the terminal open. Start Resolve Studio and open a disposable project.
+3. On **Edit**, try the Mf jog ring or Ripple’s left ball, then a timeline marker. On **Color**, show **Primaries Color Wheels** and try a small Tk or Ripple ring movement. Switch to another application to check that the panels pause. **Ctrl+C** releases the panels.
 
 To adjust sensitivity, acceleration, fine control or the idle display, stop the running bridge and use **`python3 nudge_linux.py settings`**. Choose a screensaver under **Displays → Pattern**. **Split Pulse** is the default. Choose **Apply changes**, close Settings and run Nudge again. The Linux preferences live at `~/.config/nudge/settings.json` or under your `XDG_CONFIG_HOME`.
 
 ## What to expect
 
 - Nudge uses the four-panel layouts, OLED labels, reconnect handling, Edit jog, marker banks, navigation and reframing. A Studio scripting connection and an identifiable foreground project are required. The Remote Panel preview adds confirmed numeric feedback for its supported Color controls. The tray, Warp handoff and Capture One integration are Windows features.
-- The stock route uses **127.0.0.1:64246**. Nudge checks which process owns the connecting socket, the foreground project window and the Resolve registration. If Linux hides the necessary process information, control stays paused. On KDE, Nudge loads a temporary read-only KWin script for the session and removes it on normal exit.
+- Remote Panel uses **127.0.0.1:20323** by default. It checks which process owns the socket, the foreground project and the active page. Color stays paused if Linux hides the necessary process information. Legacy mode, `run --native-tangent`, listens on **127.0.0.1:64246**. On KDE, Nudge loads a temporary read-only KWin script for the session and removes it on normal exit.
 - For a custom Resolve installation set `NUDGE_RESOLVE_BIN` to its absolute `bin/resolve` path. If needed, also set `RESOLVE_SCRIPT_API` to its `Developer/Scripting` folder and `RESOLVE_SCRIPT_LIB` to its `libs/Fusion/fusionscript.so`. Run **doctor** to check all three paths.
 - To release the panels, stop Nudge with **Ctrl+C** in its terminal. To reverse a manual USB access setup, remove only the rule installed at `/etc/udev/rules.d/70-nudge-element.rules`, reload the rules and reconnect the set.
 
@@ -90,4 +89,4 @@ To adjust sensitivity, acceleration, fine control or the idle display, stop the 
 
 ## Rebuild the RPM
 
-On Rocky 8.10 install `git rpm-build unzip python3.12 python3.12-pip desktop-file-utils` through DNF. From the repository checkout run `bash linux/rpm/build-rpm.sh` as your normal user. It packages the committed files from HEAD, verifies the four upstream Python wheels against pinned hashes, and writes the installer and source RPM to `dist/linux/`. With the build dependencies installed, `rpmbuild --rebuild nudge-element-1.2.6-1.src.rpm` also builds from the release's source RPM offline.
+On Rocky 8.10 install `git rpm-build unzip python3.12 python3.12-pip desktop-file-utils` through DNF. From the repository checkout run `bash linux/rpm/build-rpm.sh` as your normal user. It packages the committed files from HEAD, verifies the four upstream Python wheels against pinned hashes, and writes the installer and source RPM to `dist/linux/`. With the build dependencies installed, `rpmbuild --rebuild nudge-element-1.2.7-1.src.rpm` also builds from the packaged source RPM offline.

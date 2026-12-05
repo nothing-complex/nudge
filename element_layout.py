@@ -218,6 +218,7 @@ class ElementLayout:
         self.playback_key = None
         self.cancel_jog = None
         self.remote_color = None
+        self.offline_color_status = "Open the Edit page"
         self.edit_fast = False
         self.edit_cut_track = None
         self.edit_marker_color = None
@@ -1058,7 +1059,7 @@ class ElementLayout:
         if self.page == "color" and self.host is None:
             if self.remote_color is not None:
                 return self.remote_color.feedback(panel, display, row)
-            title = "Open the Edit page" if self.active else "Paused: focus Resolve"
+            title = self.offline_color_status if self.active else "Paused: focus Resolve"
             return line(title.center(ROW_BYTES)) if row == 0 else BLANK
         if self.page != "color":
             if self.page == "edit" and panel == "tk":
@@ -1447,8 +1448,8 @@ class ElementLayout:
         if not fresh:
             return
         if self.page == "color" and self.host is None:
-            if self.remote_color is not None and source == ("bt", BT_A):
-                self.remote_color.enqueue("a", None, now)
+            if self.remote_color is not None and panel == "bt" and index in (BT_A, BT_B):
+                self.remote_color.tool_modifier(index, now)
             return
         if not self.stock and panel == "mf" and index in MF_PLAYBACK:
             if self.cancel_jog:

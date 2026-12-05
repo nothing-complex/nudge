@@ -4,13 +4,13 @@
 
 *Your tangent panels, but better.*
 
-**New in Nudge 1.2.6.** On Windows, the Mf Reverse and Stop buttons use Resolve’s playback shortcuts on Edit and Color. Pressing a transport button also clears queued timeline seeks on Windows and Linux. [Mf transport settings](docs/SETTINGS.md#mf-transport) · [Release notes and downloads](https://github.com/nothing-complex/nudge/releases/tag/v1.2.6)
+**New in Nudge 1.2.7.** Linux uses Resolve Studio’s Local scripting for Edit and its localhost Remote Panel connection for selected-node Color. Windows continues to use the Tangent connection, including Mf Reverse and Stop, Soft Clip and the Warp handoff. [Linux setup and supported controls](linux/INSTALL.md) · [Changelog](CHANGELOG.md)
 
 The Element displays show Nudge and its version before and after the animation plays. The label steps right one character, then drops off the screen. [Display settings](docs/SETTINGS.md#displays)
 
 Nudge gives the Tangent Element Bt, Mf, Tk and Kb custom Resolve Color and Edit layouts on Windows and Linux. The panels connect over USB, and their displays show control names and confirmed values where the host provides them. Windows also supports stock Capture One.
 
-[Windows installer](https://github.com/nothing-complex/nudge/releases/download/v1.2.6/Nudge-1.2.6-win-x64-setup.exe) · [Windows portable ZIP](https://github.com/nothing-complex/nudge/releases/download/v1.2.6/Nudge-1.2.6-win-x64.zip) · [Linux RPM](https://github.com/nothing-complex/nudge/releases/download/v1.2.6/nudge-element-1.2.6-1.x86_64.rpm) · [Windows setup](docs/SETUP.md) · [Linux setup](linux/INSTALL.md) · [Control maps](#control-diagrams) · [Settings](docs/SETTINGS.md) · [Compatibility](docs/COMPATIBILITY.md)
+[Releases and downloads](https://github.com/nothing-complex/nudge/releases) · [Windows setup](docs/SETUP.md) · [Linux setup](linux/INSTALL.md) · [Control maps](#control-diagrams) · [Settings](docs/SETTINGS.md) · [Compatibility](docs/COMPATIBILITY.md)
 
 > **Help fund Capture One development**
 >
@@ -32,7 +32,7 @@ Nudge gives the Tangent Element Bt, Mf, Tk and Kb custom Resolve Color and Edit 
 
 [Edit SVG](docs/nudge-resolve-edit-controls.svg) · [Edit control guide](docs/CONTROLS.md#resolve-edit)
 
-The diagrams show the default Resolve layouts and the optional Soft Clip and Baselight-style assignments. [Baselight-style Tk mapping](docs/CONTROLS.md#baselight-style-tk-preset)
+The diagrams show the Windows Resolve layouts. The Linux Remote Panel guide lists which tools and assignments are available there. [Linux control coverage](linux/RIPPLE-PREVIEW.md#color-via-remote-panel) · [Baselight-style Tk mapping](docs/CONTROLS.md#baselight-style-tk-preset)
 
 ### Tangent Ripple
 
@@ -79,6 +79,8 @@ Install the x86-64 RPM, reconnect the panels, and run `nudge-element doctor` as 
 ## DaVinci Resolve
 
 ### Color
+
+The full layout below uses the native Tangent route on Windows. The Linux Remote Panel route has a smaller set of available controls. [Linux controls](linux/RIPPLE-PREVIEW.md#color-via-remote-panel)
 
 - **Kb** gives you Primary A and B. Tap A or B to choose a bank, hold A for fine adjustment, and push a knob to reset its value.
 - **Tk** defaults to Lift, Gamma and Gain with their resets. The **Mf** ring defaults to Master Offset in Primary A, Primary B and Log. Choose **Resolve jog/shuttle** in Assignments to pass the ring through to Resolve. Enable RGB Offset on the Mf ball in Settings or from the Windows tray.

@@ -2,18 +2,18 @@
 
 If `nudge-element monitor ripple` shows motion but Resolve stays at **Waiting for Resolve**, the USB side is working. Nudge 1.2.6 waits for Resolve’s Tangent registration. In the inspected Linux Resolve 21.0.4 and 21.2.1 builds, the panel preference can appear even though Resolve does not open that connection. A Fedora 44 KDE report from Resolve Studio 21.0 build 47 showed the same missing registration.
 
-The 1.2.7 Linux preview adds two opt-in routes. For Fedora, Nobara, AlmaLinux or Rocky Linux on x86-64, save the preview RPM to Downloads and install it:
+Nudge 1.2.7 uses Local scripting for Edit and Remote Panel for Color. For Fedora, Nobara, AlmaLinux or Rocky Linux on x86-64, save the RPM to Downloads and install it:
 
 ```bash
-sudo dnf install ~/Downloads/nudge-element-1.2.7-0.3.ripple_preview.x86_64.rpm
+sudo dnf install ~/Downloads/nudge-element-1.2.7-1.x86_64.rpm
 ```
 
 Use a test project for the first check. Close any existing Nudge window and use your regular terminal for the commands below.
 
 ## Edit via Local scripting
 
-1. In Resolve Studio, enable **Preferences → System → General → External Scripting Using → Local**. Set **Control Panels** to **None** if you are testing Edit alone.
-2. Run `nudge-element run --script-edit --ripple`. For a source checkout, use `python3.12 nudge_linux.py run --script-edit --ripple`.
+1. In Resolve Studio, enable **Preferences → System → General → External Scripting Using → Local**.
+2. Open **Nudge for Resolve** or run `nudge-element run`. To start Edit without opening a Color listener, use `nudge-element run --script-edit`.
 3. Open an **Edit** timeline and bring it forward. The left ball jogs, the rings navigate, and the dot buttons make markers. The [Ripple Edit map](../docs/nudge-ripple-controls.png) shows the assignments.
 
 This route requires a single verified Resolve process with an open Edit timeline. You can check the Local scripting connection without opening the panels with `nudge-element doctor --resolve-script`.
@@ -26,20 +26,20 @@ This route requires a single verified Resolve process with an open Edit timeline
    Local.Panel.Remote.Address = 127.0.0.1:20323
    ~~~
 
-2. Save and quit Resolve. Start `nudge-element run --remote-panel --ripple` in your regular terminal, then reopen Resolve. The source equivalent is `python3.12 nudge_linux.py run --remote-panel --ripple`.
+2. Save and quit Resolve. Open **Nudge for Resolve** or run `nudge-element run` in your regular terminal, then reopen Resolve. The source equivalent is `python3.12 nudge_linux.py run`. Add `--ripple` to choose Ripple explicitly when a Tk is also connected.
 3. Open a test clip on **Color**, show **Primaries**, and try a small turn on the left ring. The three wheels and reset pairs control Resolve’s Lift, Gamma and Gain on the selected node. Hold **B** for finer movement. Switch to a second serial node and check that its wheel responds independently.
 4. To go back to Edit-only testing, remove the advanced address, set **Control Panels** back to **None**, and restart Resolve and Nudge.
 
-Remote Panel listens only on localhost. Nudge verifies the Resolve executable, socket owner, foreground project and current page before forwarding input. If it says the owner could not be verified, leave it paused. When no Color state has arrived, show **Primaries** in the foreground project. To use a non-default port, set the same loopback port in Resolve and pass it with `--remote-port`. The app-menu launcher still selects the stock Tangent route.
+Remote Panel listens only on localhost. Nudge verifies the Resolve executable, socket owner, foreground project and current page before forwarding input. If it says the owner could not be verified, leave Color paused. Edit remains available even when Remote Panel has disconnected. When no Color state has arrived, show **Primaries** in the foreground project. To use a non-default port, set the same loopback port in Resolve and pass it with `--remote-port`. Hosts with working stock Tangent registration can opt in using `nudge-element run --native-tangent`.
 
 | Panel | Controls in Remote Panel Color |
 | --- | --- |
-| Tk or Ripple | Lift, Gamma and Gain on the balls and rings, with their reset pairs. Hold **Tk A** or **Ripple B** for finer movement. The wheels follow Resolve into Log. |
+| Tk or Ripple | Lift, Gamma and Gain on the balls and rings, with their reset pairs. Hold **Tk A** or **Ripple B** for finer movement in the standard layout. The optional Element Tk preset gives the rings Contrast, Pivot and Master Offset and puts RGB Offset on the right ball. Tap **Tk A** on Primary A to switch back. The wheels follow Resolve into Log. |
 | Kb | **Primary A** has Contrast, Pivot, Y levels and Offset. **Primary B** has Highlights, Shadows, Color Boost, Temperature, Tint and Midtone Detail. Press a supported knob to reset it. |
-| Bt | **Sizing** opens Pan, Tilt, Zoom, Rotate and Pitch. **Log** opens Shadow, Midtone, Highlight, Low Range, High Range and Offset once Resolve confirms Log Wheels. **Last Tool** recalls Sizing or Log. |
-| Mf | Master Offset ring and reset, plus optional RGB Offset on the ball. Previous/Next Frame and Grab Still use Local scripting. |
+| Bt | **Sizing** opens Pan, Tilt, Zoom, Rotate and Pitch. **Log** opens Shadow, Midtone, Highlight, Low Range, High Range and Offset once Resolve confirms Log Wheels. **Last Tool** recalls Sizing or Log. **B** opens the saved Keys assignments for supported tools. |
+| Mf | Master Offset ring and reset, plus optional RGB Offset on the ball. The Shortcuts, Timeline and Nodes & Stills banks expose assigned Previous/Next Frame and Grab Still through Local scripting. |
 
-Element displays show values returned by Resolve. Saved assignments apply wherever the preview supports the action. Saturation, Hue, Luma Mix, Soft Clip, the Baselight-style Tk Color toggle and the other Windows Color banks are unavailable through Remote Panel. The separate named-node CDL experiment is outside this preview. If Bt does not switch Resolve into Log, select **Log Wheels** in Resolve. Grab Still still needs a live check.
+Element displays show values returned by Resolve. Saved assignments apply wherever the preview supports the action. Saturation, Hue, Luma Mix, Soft Clip, native Mf playback/jog and the other Windows Color banks are unavailable through Remote Panel. The separate named-node CDL experiment is outside this preview. If Bt does not switch Resolve into Log, select **Log Wheels** in Resolve. Grab Still still needs a live check.
 
 ## Linux scanning
 
