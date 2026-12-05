@@ -4,6 +4,7 @@ from dataclasses import asdict, replace
 import json
 from pathlib import Path
 from queue import Empty, SimpleQueue
+import sys
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
@@ -583,6 +584,10 @@ class PreferencesWindow:
             self.number(card, "jog.fast_max_seconds", "Maximum fast seek (seconds)",
                         "Caps each held-A jump. Raise this for faster long scrubs.", .5)
             self.number(card, "jog.max_frames", "Maximum queued frames", "Caps a delayed Resolve seek.", 1)
+        if sys.platform == "win32" and self.has_element("mf"):
+            transport = self.card("Mf transport", left)
+            self.check(transport, "mf_playback_shortcuts", "Use Resolve shortcuts for Reverse and Stop",
+                       "Sends J and K on Edit and Color. Turn off if you use different shortcuts in Resolve.")
         group = "ripple_navigation" if self.ripple else "navigation"
         navigation = self.card("Ripple navigation dials" if self.ripple else "Tk navigation rings",
                                right)
@@ -736,6 +741,8 @@ class PreferencesWindow:
             fields.update((navigation + "_spacing", "legacy_clip_at_playhead"))
             if self.ripple or self.has_element("mf"):
                 motion_groups.add("jog")
+            if sys.platform == "win32" and self.has_element("mf"):
+                fields.add("mf_playback_shortcuts")
             if self.ripple:
                 fields.add("ripple_reframe_speed")
             if self.has_element("kb") or self.has_element("tk"):

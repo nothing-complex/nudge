@@ -7,7 +7,7 @@ These steps are for Windows x64. Nudge works with the Tangent Element Bt, Mf, Tk
 Before updating an existing install, choose **Exit Nudge** from the tray.
 
 1. Install **Python 3.12 or newer** with Tcl/Tk support. Tcl/Tk is selected by default in the standard Python installer. [Python for Windows](https://www.python.org/downloads/windows/)
-2. Download **Nudge-1.2.5-win-x64-setup.exe** and run it. Setup installs Nudge for your Windows account and adds it to Start. The installer is unsigned. For a portable copy, extract **Nudge-1.2.5-win-x64.zip** and keep the extracted files together. [Nudge Windows downloads](https://github.com/nothing-complex/nudge/releases/tag/v1.2.5)
+2. Download **Nudge-1.2.6-win-x64-setup.exe** and run it. Setup installs Nudge for your Windows account and adds it to Start. The installer is unsigned. For a portable copy, extract **Nudge-1.2.6-win-x64.zip** and keep the extracted files together. [Nudge Windows downloads](https://github.com/nothing-complex/nudge/releases/tag/v1.2.6)
 3. Connect the panels and quit **Tangent Hub** from its tray icon. Open **Nudge** from Start or open the portable **Nudge.exe**.
 
 Nudge runs in the Windows notification area. Check the hidden icons under the arrow near the clock if you do not see its blue icon. Right-click it for status, **Settings**, and **Exit Nudge**. The Windows builds include the feedback helper and its .NET runtime.
@@ -34,6 +34,8 @@ Ripple can be the only panel connected. In **Color**, hold **B** while grading f
 Stock support targets Capture One **16.4.6.2414** and **16.9.1.3943**. The Spektrafilm connection in Settings is for use with a separate development adapter. [Capture One verification](COMPATIBILITY.md#capture-one)
 
 ## Settings and exit
+
+The Mf Reverse and Stop buttons use Resolve’s **J** and **K** shortcuts on Windows. If you use different bindings, you can switch to the native Element buttons under **Settings → Edit → Mf transport**. [Transport settings](SETTINGS.md#mf-transport)
 
 Right-click the Nudge tray icon and choose **Settings…**. Adjust a control, click **Apply changes**, then bring your editor back to the front to test it. Edits carry across pages before you apply them. Changing the Capture One connection mode also requires a Nudge restart. [Screenshots and steps for each Settings page](SETTINGS.md)
 

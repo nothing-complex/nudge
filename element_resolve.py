@@ -81,6 +81,8 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
     project_since = 0.0
     observed_project = active_project = None
     readback_title = title
+    if sys.platform == "win32" and follow_project and not stock:
+        layout.playback_key = lambda key: ready and resolve_project.playback_key(active_project, key)
 
     def sync_modules(now):
         current_sessions = workers.sessions()
@@ -191,6 +193,7 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
             layout.jump_edit = edit.jump
             layout.reframe_edit = edit.adjust
             layout.filter_edit = edit.cycle_filter
+            layout.cancel_jog = edit.cancel_jog
         try:
             while not stopping() and not workers.stop.is_set() and host.poll():
                 now = time.monotonic()

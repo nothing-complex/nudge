@@ -1,6 +1,6 @@
 # Compatibility and verification
 
-The current release is [1.2.5 for Windows and Linux](https://github.com/nothing-complex/nudge/releases/tag/v1.2.5). The [Linux guide](../linux/README.md) records Rocky X11 and Fedora/KDE Wayland tests. The table below describes the Windows Element checks.
+The current release is [1.2.6 for Windows and Linux](https://github.com/nothing-complex/nudge/releases/tag/v1.2.6). The [Linux guide](../linux/README.md) records Rocky X11 and Fedora/KDE Wayland tests. The table below describes the Windows Element checks.
 
 **Ripple preview for Windows and Linux.** The USB descriptor and input came from a physical Ripple under Linux. We replayed all six reset buttons and movement reports. The tester moved the trackball sensors with the balls removed. Automated tests cover Windows and Linux device selection, Tk priority, Settings changes, the Color fine adjustment, and Edit marker scope, navigation, and reframing. Live Ripple use in Resolve, physical trackball direction, and the USB access rule on a native Linux desktop await hardware acceptance. [Ripple controls](CONTROLS.md#tangent-ripple)
 
@@ -26,11 +26,13 @@ Nudge controls tools available through the Element profile and reads values expo
 
 Edit uses Resolve Studio’s Local scripting setting. The Windows test reached a live Edit page and read its enabled video tracks. Isolated tests cover clip and timeline markers, jog and navigation, selection changes, locked tracks, fractional reframing and reset. The Mf jog threshold and fast-turn curve were calibrated from physical ring samples. Live acceptance of the full Edit workflow, especially keyframes and Undo during reframing, remains open.
 
-A Windows Resolve 20.3.1 report identified failures in clip markers, Kb transforms and Clip Ends. Automated checks cover the opt-in fallback when the selected-clip method is unavailable, including refusal to choose between overlapping clips. Live acceptance on 20.3.1 remains open. Separate routing checks confirm that Play Forward, Play Reverse and Stop button events reach the native panel adapter on both Color and Edit. Resolve's playback response still needs a live check.
+A Windows Resolve 20.3.1 report identified failures in clip markers, Kb transforms and Clip Ends. Automated checks cover the opt-in fallback when the selected-clip method is unavailable, including refusal to choose between overlapping clips. Live acceptance on 20.3.1 remains open.
+
+Windows 1.2.6 routes Mf Reverse and Stop through the foreground project’s J and K shortcuts. Simulated Mf presses reversed a playing timeline and stopped on Color, and switched back from reverse to forward and stopped on Edit in Resolve Studio 21.0.4.5. Automated tests cover the native fallback, queued-seek cancellation and foreground checks. Physical Mf playback, Resolve 20.3.1 and live Linux transport tests remain open.
 
 ## Settings
 
-The Settings screenshots use an isolated virtual display with sample Element and Ripple profiles. The Soft Clip, Edit, Assignments, Warp and Tk preset examples show 1.2.5. Windows and Linux tests cover assignment routing, resets and profile validation. Resolve and Capture One use their usual target checks for reassigned controls. [Settings screenshots and walkthrough](SETTINGS.md)
+The Settings screenshots use an isolated virtual display with sample Element and Ripple profiles. The Edit screenshot shows the Windows 1.2.6 Mf transport option. The Soft Clip, Assignments, Warp and Tk preset examples show 1.2.5. Windows and Linux tests cover assignment routing, resets and profile validation. [Settings screenshots and walkthrough](SETTINGS.md)
 
 Windows 1.2.2 tests simulate the Warp button press, release of the panel handles, Tangent Hub exit, and Nudge reclaiming the connection. A live round trip with Resolve, Tangent Hub and the physical panels is pending. [Warp setup](SETUP.md#switch-between-nudge-and-tangent-hub)
 

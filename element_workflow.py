@@ -7,6 +7,10 @@ import re
 
 MENU_A = 12
 MENU_B = 18
+MF_PLAY_REVERSE, MF_STOP, MF_PLAY_FORWARD = 13, 14, 15
+MF_PLAYBACK = (MF_PLAY_REVERSE, MF_STOP, MF_PLAY_FORWARD)
+MF_PLAYBACK_MASK = sum(1 << button for button in MF_PLAYBACK)
+MF_PLAYBACK_KEYS = {MF_PLAY_REVERSE: ord("J"), MF_STOP: ord("K")}
 
 
 @dataclass(frozen=True)

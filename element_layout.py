@@ -15,7 +15,8 @@ from element_ripple import RippleControls
 from element_settings import DEFAULT_OFFSET_SPEED, Preferences
 from element_value_map import OFFSET_FIELDS, ValueTarget, value_target
 from element_workflow import (
-    MF_BANK_NAMES, MF_NATIVE_BANKS, MF_NATIVE_KEYS, MF_SOFTKEYS, MENU_A, MENU_B,
+    MF_BANK_NAMES, MF_NATIVE_BANKS, MF_NATIVE_KEYS, MF_PLAYBACK, MF_PLAYBACK_KEYS,
+    MF_PLAYBACK_MASK, MF_SOFTKEYS, MENU_A, MENU_B,
     native_menu, native_menu_cells, native_menu_row,
 )
 
@@ -214,6 +215,8 @@ class ElementLayout:
         self.jump_edit = jump_edit
         self.reframe_edit = reframe_edit
         self.filter_edit = filter_edit
+        self.playback_key = None
+        self.cancel_jog = None
         self.edit_fast = False
         self.edit_cut_track = None
         self.edit_marker_color = None
@@ -1326,7 +1329,7 @@ class ElementLayout:
             bit = 1 << index
             if changes & bit:
                 self.button(panel, index, bool(current & bit), now, fresh)
-        if not fresh:
+        if not fresh or (not self.stock and panel == "mf" and changes & current & MF_PLAYBACK_MASK):
             return
         deltas = report["deltas"]
         if self.page == "edit":
@@ -1425,6 +1428,15 @@ class ElementLayout:
             return
         if not fresh:
             return
+        if not self.stock and panel == "mf" and index in MF_PLAYBACK:
+            if self.cancel_jog:
+                self.cancel_jog()
+            if (self.page in ("color", "edit") and self.preferences.mf_playback_shortcuts
+                    and self.playback_key and index in MF_PLAYBACK_KEYS
+                    and self.playback_key(MF_PLAYBACK_KEYS[index])):
+                self.cancel_offset_motion()
+                self.clear_readouts()
+                return
         if self.page != "color":
             if self.page == "edit" and panel == "tk" and self.tk_preset and index in EDIT_TK_RESETS:
                 if self.reframe_edit:

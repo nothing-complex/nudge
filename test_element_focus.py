@@ -3,13 +3,35 @@ from queue import Empty
 from threading import Event
 from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, call, patch
 
 from element_focus import CaptureOneForeground, CaptureOneWindow, ProjectWindow, ResolveProjectWindow
 import element_resolve
 
 
 class ResolveWindowTests(unittest.TestCase):
+    def test_transport_key_only_posts_a_pair_to_the_verified_resolve_window(self):
+        project = ProjectWindow(10, 3, "DaVinci Resolve Studio - Cut 1")
+        window = object.__new__(ResolveProjectWindow)
+        window.foreground = Mock(return_value=10)
+        window.key_state = Mock(return_value=0)
+        window.map_virtual_key = Mock(return_value=0x25)
+        window.post_message = Mock(return_value=True)
+        with patch.object(ResolveProjectWindow, "__call__", return_value=project):
+            self.assertTrue(window.playback_key(project, ord("K")))
+            down = 1 | (0x25 << 16)
+            self.assertEqual(window.post_message.call_args_list, [
+                call(10, 0x100, ord("K"), down), call(10, 0x101, ord("K"), down | (3 << 30)),
+            ])
+            window.foreground.return_value = 11
+            self.assertFalse(window.playback_key(project, ord("K")))
+            window.foreground.return_value = 10
+            window.key_state.return_value = 0x8000
+            self.assertFalse(window.playback_key(project, ord("K")))
+        with patch.object(ResolveProjectWindow, "__call__", return_value=None):
+            self.assertFalse(window.playback_key(project, ord("K")))
+        self.assertEqual(window.post_message.call_count, 2)
+
     def test_only_accepts_project_windows_from_the_first_verified_resolve_process(self):
         window = object.__new__(ResolveProjectWindow)
         caption = "DaVinci Resolve Studio - Cut 1"

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="2000" height="2150" viewBox="0 0 2000 2150" role="img" aria-labelledby="title description">
 <title id="title">Nudge controls</title>
-<desc id="description">A position map of Bt Tools, Kb Primary pages, Mf banks, Tk and Mf wheels, and the assignable High Clip and Low Clip banks. The rows and columns match the physical controls as viewed from above.</desc>
+<desc id="description">A position map of Bt Tools, Kb Primary pages, Mf banks and playback buttons, Tk and Mf wheels, and the assignable High Clip and Low Clip banks. The rows and columns match the physical controls as viewed from above.</desc>
 <defs><radialGradient id="wheel" cx="33%" cy="25%" r="78%"><stop stop-color="#FFA69B"/><stop offset=".4" stop-color="#D46862"/><stop offset="1" stop-color="#7C3741"/></radialGradient></defs>
 <rect x="0" y="0" width="2000" height="2150" rx="0" fill="#F3F2EA"/>
 <text x="66" y="109" fill="#171F1F" font-family="Segoe UI, Arial, sans-serif" font-size="76" font-weight="800" text-anchor="start" letter-spacing="0">Nudge controls</text>
@@ -356,6 +356,26 @@
 <circle cx="1748.3333333333333" cy="1171.5" r="4" fill="#FFD396"/>
 <text x="1830.6666666666665" y="1179.5" fill="#F1F5F1" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="650" text-anchor="middle" letter-spacing="0">Base Mem</text>
 <text x="68" y="1272" fill="#4D5A57" font-family="Segoe UI, Arial, sans-serif" font-size="23" font-weight="400" text-anchor="start" letter-spacing="0">Press the active A or B again to return to Shortcuts.</text>
+<g font-family="Segoe UI, Arial, sans-serif" font-size="22" aria-label="Dedicated Mf playback buttons">
+  <rect x="701" y="1239" width="1231" height="62" rx="12" fill="#E9E0CE"/>
+  <text x="724" y="1277" fill="#171F1F" font-weight="750">Mf playback buttons</text>
+  <g fill="#293437">
+    <rect x="939" y="1250" width="157" height="39" rx="7"/>
+    <rect x="1106" y="1250" width="120" height="39" rx="7"/>
+    <rect x="1236" y="1250" width="159" height="39" rx="7"/>
+  </g>
+  <g fill="#FFCF90">
+    <path d="M967 1260l-15 9 15 9z"/>
+    <rect x="1120" y="1262" width="14" height="14" rx="1"/>
+    <path d="M1250 1260l15 9-15 9z"/>
+  </g>
+  <g fill="#F1F5F1">
+    <text x="979" y="1277">Reverse</text>
+    <text x="1147" y="1277">Stop</text>
+    <text x="1276" y="1277">Forward</text>
+  </g>
+  <text x="1908" y="1277" fill="#4D5A57" text-anchor="end">Windows · Reverse and Stop use J and K.</text>
+</g>
 <rect x="68" y="1314" width="55" height="42" rx="7" fill="#B3E3CE"/>
 <text x="95.5" y="1343" fill="#171F1F" font-family="Cascadia Mono, Consolas, monospace" font-size="24" font-weight="780" text-anchor="middle" letter-spacing="0">Tk</text>
 <text x="140" y="1345" fill="#171F1F" font-family="Segoe UI, Arial, sans-serif" font-size="35" font-weight="750" text-anchor="start" letter-spacing="0">Color wheels</text>

@@ -4,13 +4,13 @@
 
 *Your tangent panels, but better.*
 
-**New in Nudge 1.2.5.** Assign High Clip and Low Clip to Bt buttons and adjust Resolve’s Soft Clip on Kb. Mix controls across the Primary A/B and Mf transport banks, use Tk A to switch between the Baselight-style preset and regular wheels, and find the Windows Warp shortcut at the top of Assignments. [Soft Clip controls](docs/CONTROLS.md#soft-clip) · [Release notes and downloads](https://github.com/nothing-complex/nudge/releases/tag/v1.2.5)
+**New in Nudge 1.2.6.** On Windows, the Mf Reverse and Stop buttons use Resolve’s playback shortcuts on Edit and Color. Pressing a transport button also clears queued timeline seeks on Windows and Linux. [Mf transport settings](docs/SETTINGS.md#mf-transport) · [Release notes and downloads](https://github.com/nothing-complex/nudge/releases/tag/v1.2.6)
 
 The Element displays show Nudge and its version before and after the animation plays. The label steps right one character, then drops off the screen. [Display settings](docs/SETTINGS.md#displays)
 
 Nudge gives the Tangent Element Bt, Mf, Tk and Kb custom Resolve Color and Edit layouts on Windows and Linux. The panels connect over USB, and their displays show control names and confirmed values where the host provides them. Windows also supports stock Capture One.
 
-[Windows installer](https://github.com/nothing-complex/nudge/releases/download/v1.2.5/Nudge-1.2.5-win-x64-setup.exe) · [Windows portable ZIP](https://github.com/nothing-complex/nudge/releases/download/v1.2.5/Nudge-1.2.5-win-x64.zip) · [Linux RPM](https://github.com/nothing-complex/nudge/releases/download/v1.2.5/nudge-element-1.2.5-1.x86_64.rpm) · [Windows setup](docs/SETUP.md) · [Linux setup](linux/INSTALL.md) · [Control maps](#control-diagrams) · [Settings](docs/SETTINGS.md) · [Compatibility](docs/COMPATIBILITY.md)
+[Windows installer](https://github.com/nothing-complex/nudge/releases/download/v1.2.6/Nudge-1.2.6-win-x64-setup.exe) · [Windows portable ZIP](https://github.com/nothing-complex/nudge/releases/download/v1.2.6/Nudge-1.2.6-win-x64.zip) · [Linux RPM](https://github.com/nothing-complex/nudge/releases/download/v1.2.6/nudge-element-1.2.6-1.x86_64.rpm) · [Windows setup](docs/SETUP.md) · [Linux setup](linux/INSTALL.md) · [Control maps](#control-diagrams) · [Settings](docs/SETTINGS.md) · [Compatibility](docs/COMPATIBILITY.md)
 
 > **Help fund Capture One development**
 >
@@ -22,13 +22,13 @@ Nudge gives the Tangent Element Bt, Mf, Tk and Kb custom Resolve Color and Edit 
 
 ### DaVinci Resolve Color
 
-[![Nudge controls for Resolve Color, showing the Bt tools, Kb Primary and Soft Clip banks, Mf transport banks, and Tk and Mf wheels](docs/nudge-resolve-color-controls.png)](docs/nudge-resolve-color-controls.png)
+[![Nudge controls for Resolve Color, showing the Bt tools, Kb Primary and Soft Clip banks, Mf playback buttons and transport banks, and Tk and Mf wheels](docs/nudge-resolve-color-controls.png)](docs/nudge-resolve-color-controls.png)
 
 [Color SVG](docs/nudge-resolve-color-controls.svg) · [Color control guide](docs/CONTROLS.md#resolve-color)
 
 ### DaVinci Resolve Edit
 
-[![Nudge controls for Resolve Edit, showing the Bt and Mf marker grids, Kb clip adjustments, Tk and Mf navigation and the optional Baselight-style Tk layout](docs/nudge-resolve-edit-controls.png)](docs/nudge-resolve-edit-controls.png)
+[![Nudge controls for Resolve Edit, showing the Bt and Mf marker grids, Kb clip adjustments, Mf playback buttons and jog ring, and the optional Baselight-style Tk layout](docs/nudge-resolve-edit-controls.png)](docs/nudge-resolve-edit-controls.png)
 
 [Edit SVG](docs/nudge-resolve-edit-controls.svg) · [Edit control guide](docs/CONTROLS.md#resolve-edit)
 
@@ -93,7 +93,7 @@ The panels switch layouts when you move between **Edit** and **Color**. Edit use
 | Panel | Edit controls |
 | --- | --- |
 | **Bt and Mf buttons** | One press adds a coloured marker. The top two rows mark the timeline playhead and the bottom two mark the selected clip. Together they offer 12 colours for each target. |
-| **Mf ring** | A deliberate nudge steps one frame. A longer or faster turn moves farther, and holding Mf A gives a coarse step. The right display shows the last confirmed jog timecode. |
+| **Mf transport and ring** | Reverse, Stop and Forward control playback. A deliberate ring nudge steps one frame. A faster turn or holding Mf A moves farther. The right display shows the last confirmed jog timecode. |
 | **Tk rings** | Jump between cuts, timeline markers, or the boundaries of the selected clip. Tk A filters cuts by track and Tk B filters markers by colour. |
 | **Kb knobs** | Adjust zoom, position, rotation, opacity and crop for a selected video clip. Hold A for fine control and push to reset. The display shows the selected clip name and locked track status. |
 

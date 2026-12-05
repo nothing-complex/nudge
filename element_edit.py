@@ -64,6 +64,7 @@ class JogMotion:
     track: int | None = None
     color: str | None = None
     start_deadline: float = float("inf")
+    cancelled: bool = False
 
 
 @dataclass
@@ -360,7 +361,8 @@ class ResolveEditor:
         return step_between(points, clock.offset, motion.steps)
 
     def jog(self, title, expected, motion):
-        if self.clock() >= min(motion.expires, motion.start_deadline) or not self.focused(title):
+        if (motion.cancelled or self.clock() >= min(motion.expires, motion.start_deadline)
+                or not self.focused(title)):
             return None
         try:
             observed = self.observed_target
@@ -398,7 +400,7 @@ class ResolveEditor:
             if offset == clock.offset:
                 return clock.timecode
             timecode = frame_timecode(clock.start + offset, clock.rate, clock.drop)
-            if current_timeline.SetCurrentTimecode(timecode):
+            if not motion.cancelled and current_timeline.SetCurrentTimecode(timecode):
                 return current_timeline.GetCurrentTimecode()
         except API_ERRORS:
             return None
@@ -590,6 +592,13 @@ class EditSession:
             self.motion = None
         self.knobs.clear()
 
+    def cancel_jog(self):
+        self.motion = None
+        self.ring_gesture = None
+        self.navigation_gestures.clear()
+        if self.jog_result:
+            self.jog_result[3].cancelled = True
+
     @property
     def page(self):
         if self.view is not None:
@@ -640,9 +649,9 @@ class EditSession:
                 self.observed_page = self.observed_page or self.view is not None
                 self.next_poll = now + (PAGE_POLL if self.view else RETRY_POLL)
         if self.jog_result and self.jog_result[2].done():
-            epoch, view, seek = self.jog_result
+            epoch, view, seek, motion = self.jog_result
             self.jog_result = None
-            if epoch == self.epoch and view == self.view:
+            if epoch == self.epoch and view == self.view and not motion.cancelled:
                 result = seek.result()
                 if isinstance(result, str) and TIMECODE.fullmatch(result):
                     self.jog_timecode = result
@@ -756,7 +765,7 @@ class EditSession:
             return
         self.jog_result = self.epoch, self.view, self.executor.submit(
             self.editor.jog, self.title, self.view, motion,
-        )
+        ), motion
         self.next_jog = now + JOG_INTERVAL
 
     def adjust(self, index, ticks, now):

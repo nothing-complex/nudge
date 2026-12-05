@@ -477,6 +477,28 @@ class EditPageTests(unittest.TestCase):
         self.assertEqual(pages.motion.frames, expected)
         self.assertEqual(len(executor.pending), 1)
 
+    def test_transport_cancels_the_submitted_seek_and_remaining_ring_motion(self):
+        executor = FakeExecutor()
+        editor = Mock()
+        editor.jog.return_value = "01:00:03:07"
+        pages = EditSession(executor, editor, Mock())
+        pages.title = "Example"
+        pages.next_poll = 100
+        pages.view = ResolveView("edit", "p", "t")
+        pages.scrub(29, False, 1)
+        pages.submit_jog(1)
+        pages.scrub(29, False, 1.03)
+        self.assertIsNotNone(pages.motion)
+        submitted = pages.jog_result[3]
+        pages.cancel_jog()
+        self.assertTrue(submitted.cancelled)
+        self.assertIsNone(pages.motion)
+        self.assertIsNone(pages.ring_gesture)
+        executor.complete_next()
+        pages.update("Example", 1.1)
+        self.assertIsNone(pages.jog_timecode)
+        self.assertIsNone(pages.jog_result)
+
     def test_configured_fast_seek_limit_applies_in_both_directions(self):
         pages = EditSession(FakeExecutor(), Mock(), Mock())
         pages.view = ResolveView("edit", "p", "t")

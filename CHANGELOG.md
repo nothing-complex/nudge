@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.2.6 · Windows and Linux
+
+- On Windows, let the Mf Reverse and Stop buttons use Resolve’s playback shortcuts on Edit and Color. Transport presses cancel queued timeline seeks on both platforms.
+- Show the dedicated Mf playback buttons in both Resolve control maps and document the new Windows setting.
+
 ## v1.2.5 · Windows and Linux
 
 - Add assignable High Clip and Low Clip shortcuts on Element Bt for Resolve’s native Soft Clip banks on Kb.
@@ -27,7 +32,7 @@ The Linux download at the time was 1.2.0.
 - Hand the panels back to Tangent Hub from the tray to use existing Warp maps.
 - Enable the opt-in clip-at-playhead fallback for Edit transforms, clip markers and Clip Ends when Resolve cannot report the timeline selection.
 
-Resolve 20.3.1 still needs a live compatibility check. Stop and reversing during playback remain open. The Linux download at the time was 1.2.0.
+At the time, Resolve 20.3.1 and playback direction changes still needed a live check. The Linux download was 1.2.0.
 
 ## v1.2.0
 

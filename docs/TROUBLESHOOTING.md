@@ -16,6 +16,7 @@
 | The screens are dark after a break | Move a control to wake them. To change the timeout, adjust **Blank after** under Displays. [Standby settings](SETTINGS.md#displays) |
 | The Displays page is hidden | With Ripple alone, Nudge hides Displays because Ripple has no OLED. Connect an Element module to show the page. [Ripple Settings](SETTINGS.md#linux-with-ripple) |
 | The Edit layout stays on Color | Enable **Local** external scripting in Resolve Studio, load a timeline and bring the Edit page forward. [Resolve setup](SETUP.md#davinci-resolve) |
+| Mf Reverse or Stop does not respond on Windows | Check that Resolve uses **J** for Play Reverse and **K** for Stop. If you use different bindings, turn off the shortcut route under **Settings → Edit → Mf transport** and apply the change. [Mf transport settings](SETTINGS.md#mf-transport) |
 | **Select a clip at playhead** or **Clip timing unsupported** | Put the playhead inside the selected clip for a clip marker. For timing the clip route cannot verify, use the timeline marker rows. [Marker positions](CONTROLS.md#add-timeline-and-clip-markers) |
 | **Select one video clip** or **Selected clip track is locked** | Select one video clip on an unlocked track before turning a Kb reframe knob. [Kb reframing](CONTROLS.md#reframe-a-clip-with-kb) |
 | An older Resolve build cannot report the selected clip | Enable **Settings → Edit → Older Resolve versions → Use clip at playhead** and place the playhead over one video clip on an unlocked track. [Edit settings](SETTINGS.md#edit) |

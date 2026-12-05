@@ -15,6 +15,9 @@ CAPTURE_ONE_16_9 = (16, 9, 1, 3943)
 CAPTURE_ONE_VERSIONS = frozenset((CAPTURE_ONE_16_4, CAPTURE_ONE_16_9))
 GA_ROOTOWNER = 3
 PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
+WM_KEYDOWN = 0x0100
+WM_KEYUP = 0x0101
+PLAYBACK_MODIFIERS = (0x10, 0x11, 0x12, 0x5B, 0x5C)
 
 
 @dataclass(frozen=True)
@@ -54,7 +57,25 @@ class ResolveProjectWindow:
         self.process_image = bind(kernel, "QueryFullProcessImageNameW", wt.BOOL,
                                   wt.HANDLE, wt.DWORD, wt.LPWSTR, dword_pointer)
         self.close_handle = bind(kernel, "CloseHandle", wt.BOOL, wt.HANDLE)
+        self.post_message = bind(user, "PostMessageW", wt.BOOL, wt.HWND, wt.UINT, wt.WPARAM, wt.LPARAM)
+        self.map_virtual_key = bind(user, "MapVirtualKeyW", wt.UINT, wt.UINT, wt.UINT)
+        self.key_state = bind(user, "GetAsyncKeyState", ct.c_short, ct.c_int)
         self.process_id = None
+
+    def playback_key(self, project, key):
+        """Post one Resolve transport key to the verified project HWND."""
+        if project is None or self() != project:
+            return False
+        if any(self.key_state(modifier) & 0x8000 for modifier in PLAYBACK_MODIFIERS):
+            return False
+        scancode = self.map_virtual_key(key, 0)
+        if not scancode or self.foreground() != project.handle:
+            return False
+        event = 1 | (scancode << 16)
+        if not self.post_message(project.handle, WM_KEYDOWN, key, event):
+            return False
+        self.post_message(project.handle, WM_KEYUP, key, event | (3 << 30))
+        return True
 
     def is_resolve_process(self, process_id):
         return self.image_matches(process_id, RESOLVE_IMAGE)

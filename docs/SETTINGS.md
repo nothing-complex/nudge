@@ -44,7 +44,7 @@ Under **Fine adjustments**, **Fine multiplier** controls how slowly adjustments 
 
 ## Edit
 
-![Nudge Edit Settings showing Maximum fast seek, Use clip at playhead, Tk navigation and Element clip adjustments.](settings-edit.png)
+![Nudge Edit Settings showing the Mf jog ring, Reverse and Stop shortcut option, Tk navigation and clip adjustments.](settings-edit.png)
 
 Windows and Linux include **Maximum fast seek**, **Use clip at playhead**, and the Mf **Resolve jog/shuttle** assignment.
 
@@ -65,6 +65,12 @@ The **Mf jog ring** steps through frames. The **Tk navigation rings** jump to cu
 To tune the Mf ring, try one small movement and one longer sweep after applying. If the small movement feels right, leave **First step** alone and tune **Sweep step** and **Acceleration** for distance. [Edit control positions and selection rules](CONTROLS.md#resolve-edit)
 
 For older versions of Resolve, enable **Use clip at playhead** under **Older Resolve versions**. If the timeline selection API is unavailable, Edit transforms, clip markers and Clip Ends use the single video clip under the playhead on enabled tracks. An overlapping clip leaves the target unavailable. Clip markers and transforms require an unlocked track. Where Resolve supplies its selection, the selected-clip workflow still applies.
+
+### Mf transport
+
+On Windows, the Mf Reverse and Stop buttons use the foreground Resolve project’s **J** and **K** shortcuts on Edit and Color. If you use different bindings, turn off **Settings → Edit → Mf transport → Use Resolve shortcuts for Reverse and Stop** and click **Apply changes** to use the native Element buttons. Mf Forward uses the native panel command.
+
+On Windows and Linux, pressing a dedicated playback button clears queued jogs and jumps so an earlier ring movement won’t move the playhead afterwards.
 
 ## Assignments
 

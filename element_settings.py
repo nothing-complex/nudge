@@ -12,7 +12,7 @@ from element_patterns import DEFAULT_PATTERN, SCREENSAVER_PATTERNS
 
 DEFAULT_OFFSET_SPEED = 0.5
 APP_NAME = "Nudge"
-APP_VERSION = "1.2.5"
+APP_VERSION = "1.2.6"
 CAPTURE_MODES = {"off": "Resolve only", "stock": "Stock Capture One", "bridge": "Spektrafilm bridge"}
 SETTING_CHOICES = {
     "capture_mode": CAPTURE_MODES,
@@ -66,6 +66,7 @@ class Preferences:
     ripple_reframe_speed: float = 1.0
     reframe_speed: float = 1.0
     legacy_clip_at_playhead: bool = False
+    mf_playback_shortcuts: bool = True
     tk_layout: str = "standard"
     capture_mode: str = "off"
     capture_fine: float = 0.25
