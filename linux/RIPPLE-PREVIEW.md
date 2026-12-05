@@ -5,7 +5,7 @@ If `nudge-element monitor ripple` shows motion but Resolve stays at **Waiting fo
 The 1.2.7 Linux preview adds two opt-in routes. For Fedora, Nobara, AlmaLinux or Rocky Linux on x86-64, save the preview RPM to Downloads and install it:
 
 ```bash
-sudo dnf install ~/Downloads/nudge-element-1.2.7-0.2.ripple_preview.x86_64.rpm
+sudo dnf install ~/Downloads/nudge-element-1.2.7-0.3.ripple_preview.x86_64.rpm
 ```
 
 Use a test project for the first check. Close any existing Nudge window and use your regular terminal for the commands below.
@@ -45,4 +45,6 @@ Element displays show values returned by Resolve. Saved assignments apply wherev
 
 The bridge batches X11 queries and checks the desktop once per input report or idle tick. A single HID inventory selects and opens Tk or Ripple, then Nudge verifies the opened descriptor. Pending Edit results are polled every 10 ms, with a 50 ms default idle wait for Edit alone. On the same Rocky test fixtures, the 1,200-entry process scan took 0.75 ms versus 5.55 ms in the previous preview. The 96-entry HID scan took 0.28 ms versus 0.84 ms. These are scan timings.
 
-The prior Rocky WSL lab verified native grading and returned values on two unnamed nodes in Resolve Studio 21.2.1 build 7. A replay changed Contrast from 1.000 to 1.013, showed 1.013 on simulated Kb output and reset to 1.000. Replayed Mf input moved one frame each way on Color. A separate Edit replay jogged a timeline and added a marker. The lab attested the Resolve process and socket separately because WSL restricted access to its process information. The current preview passed simulated Ripple routing, reset and focus-pause checks. A physical Ripple on a native Linux desktop and the tester’s exact Studio 21.0 build 47 still await verification.
+The prior Rocky WSL lab verified native grading and returned values on two unnamed nodes in Resolve Studio 21.2.1 build 7. A replay changed Contrast from 1.000 to 1.013, showed 1.013 on simulated Kb output and reset to 1.000. Replayed Mf input moved one frame each way on Color. A separate Edit replay jogged a timeline and added a marker. The lab attested the Resolve process and socket separately because WSL restricted access to its process information.
+
+The new Rocky run connected the preview to the same Resolve version. Replayed Mf input moved the real Edit playhead from 01:00:00:05 to 01:00:00:06, then the test restored it. Recurring WSL GPU warnings interrupted the fresh Color acceptance check. Automated tests cover resumed wheel mode, cleared value feedback, Ripple routing, resets and focus loss. A physical Ripple on a native Linux desktop and the tester’s exact Studio 21.0 build 47 still await verification.

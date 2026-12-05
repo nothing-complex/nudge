@@ -4,6 +4,7 @@
 
 - Add opt-in Linux Ripple routes for Edit over Local scripting and selected-node Color over localhost Remote Panel.
 - Restore the lab's Linux scan improvements, including batched X11 checks, a single HID discovery pass when opening Tk or Ripple, and faster polling for pending Edit operations.
+- Preserve the confirmed Remote Panel wheel mode when Resolve omits a duplicate state packet after a focus or page change. Clear the previous target's displayed values.
 
 ## v1.2.6 · Windows and Linux
 

@@ -206,6 +206,7 @@ class LinuxRemoteColor:
         self.bank = "Primary A"
         self.project_id = self.last_tool = None
         self.mode = self.requested_mode = None
+        self.confirmed_mode = None
         self.mode_deadline = 0.0
         self.a_pressed = None
         self.ready = False
@@ -222,7 +223,6 @@ class LinuxRemoteColor:
         self.a_pressed = None
         self.mode = self.requested_mode = None
         self.visible.clear()
-        self.panel.take_values()
         self.readouts.clear()
         self.until = 0.0
 
@@ -241,8 +241,14 @@ class LinuxRemoteColor:
                 self.layout.paint(panel, display, row)
 
     def update(self, title, view, now):
+        values = self.panel.take_values()
+        mode = ("Log" if all(channels[0] in values for channels in LOG_COLORS) else
+                "Primary" if all(wheel.fields[0] in values for wheel in WHEELS) else None)
+        if mode:
+            self.confirmed_mode = mode
         context = (title, view.project_id, view.timeline_id, view.clip_id) if (
             title and view and view.page == "color" and view.clip_id) else None
+        redraw = False
         if context != self.context:
             self.clear()
             self.context = context
@@ -252,22 +258,25 @@ class LinuxRemoteColor:
                     self.project_id = view.project_id
                     self.last_tool = None
                     self.bank = "Primary A"
+                # Resolve can suppress an identical state packet after a focus or
+                # page change. Remember the mode for this connection only. A new
+                # target never inherits adjustment values from the old target.
+                self.mode = self.confirmed_mode
                 self.panel.request_state()
-            self.refresh()
+            values = {}
+            redraw = True
         if not context:
+            if redraw:
+                self.refresh()
             return
         self.view = view
-        values = self.panel.take_values()
-        redraw = False
-        mode = ("Log" if all(channels[0] in values for channels in LOG_COLORS) else
-                "Primary" if all(wheel.fields[0] in values for wheel in WHEELS) else None)
         if mode and mode != self.mode:
             self.mode = mode
             redraw = True
         if self.requested_mode and (mode == self.requested_mode or now >= self.mode_deadline):
             self.requested_mode = None
             redraw = True
-        if not self.ready and GRADING_FIELDS.intersection(values):
+        if not self.ready and (self.mode is not None or GRADING_FIELDS.intersection(values)):
             self.ready = redraw = True
             if self.log:
                 self.log("Remote Panel Color ready. Use the wheels on the selected node.")
@@ -296,6 +305,7 @@ class LinuxRemoteColor:
         mode = bank if bank == "Log" else "Primary" if bank.startswith("Primary") else None
         if mode is not None and (mode != self.mode or self.requested_mode is not None):
             self.panel.take_values()
+            self.confirmed_mode = None
             self.visible.clear()
             self.readouts.clear()
             self.requested_mode = mode

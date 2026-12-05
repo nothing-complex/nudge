@@ -87,10 +87,12 @@ class RemotePanelTest(unittest.TestCase):
         layout = ElementLayout(None, Mock())
         layout.active = True
         panel = Mock()
-        panel.take_values.return_value = {140: 0.0}
+        panel.take_values.return_value = {}
         color = LinuxRemoteColor(layout, panel, None)
         view = ResolveView("color", "project", "timeline", clip_id="clip")
         color.update("QA", view, 1.0)
+        panel.take_values.return_value = {140: 0.0}
+        color.update("QA", view, 1.05)
         self.assertIn("Sizing", plain(color.feedback("bt", 0, 2)))
         color.input("bt", 1 << 3, 1 << 3, (), 1.1, True, 1.09)
         self.assertIn("Sizing", plain(color.feedback("kb", 0, 0)))
@@ -100,6 +102,31 @@ class RemotePanelTest(unittest.TestCase):
         panel.reset.assert_called_once_with(0x710B)
         color.input("mf", 0, 0, (0, 0, 16), 1.14, True, 1.13)
         self.assertEqual(panel.turn.call_args.args[0], 0x5155)
+
+    def test_confirmed_connection_mode_survives_focus_loss_without_reusing_values(self):
+        layout = ElementLayout(None, Mock())
+        layout.active = True
+        panel = Mock()
+        color = LinuxRemoteColor(layout, panel, None)
+        view = ResolveView("color", "project", "timeline", clip_id="clip")
+        panel.take_values.return_value = {4: 0.008, 8: 0.0, 12: 1.0}
+        color.update(None, None, 1.0)
+        panel.take_values.return_value = {}
+        color.update("QA", view, 1.2)
+        self.assertIn("Lift", plain(color.feedback("tk", 0, 1)))
+        self.assertEqual(color.readouts, {})
+        color.input("tk", 0, 0, (0, 0, 12), 1.3, True, 1.1)
+        panel.turn.assert_not_called()
+        color.input("tk", 0, 0, (0, 0, 12), 1.3, True, 1.29)
+        self.assertEqual(panel.turn.call_args.args[0], 0x1310)
+        panel.take_values.return_value = {4: 0.012}
+        color.update("QA", view, 1.31)
+        self.assertIn("0.012", plain(color.feedback("tk", 0, 1)))
+        panel.take_values.return_value = {}
+        color.update(None, None, 1.4)
+        color.update("QA", view, 1.5)
+        self.assertIn("Lift", plain(color.feedback("tk", 0, 1)))
+        self.assertEqual(color.readouts, {})
 
     def test_log_wheels_wait_for_confirmed_mode_and_last_tool_recalls_log(self):
         layout = ElementLayout(None, Mock())
