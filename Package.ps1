@@ -2,7 +2,7 @@
 [CmdletBinding()]
 param(
     [ValidatePattern('^\d+\.\d+\.\d+$')]
-    [string]$Version = '1.2.6',
+    [string]$Version = '1.2.7',
     [string]$OutDirectory = (Join-Path $PSScriptRoot 'dist'),
     [Parameter(Mandatory)]
     [string]$NsisDirectory,
@@ -99,7 +99,7 @@ foreach ($framework in $runtimeFrameworks) {
 $sourceFiles = @(
     'README.md', 'LICENSE', 'CHANGELOG.md', 'THIRD_PARTY_NOTICES.md', 'Run-Nudge.cmd', 'Nudge.ico',
     'Run-Nudge-Display-Preview.cmd', 'display_playthrough.py', 'screensaver_playthrough.py',
-    'linux/INSTALL.md', 'linux/README.md',
+    'linux/INSTALL.md', 'linux/README.md', 'linux/RIPPLE-PREVIEW.md',
     'eclipse_probe.py', 'element_capture_one.py', 'element_capture_one_stock.py', 'element_display.py',
     'element_edit.py', 'element_edit_controls.py', 'element_focus.py', 'element_hid.py',
     'element_idle.py', 'element_layout.py', 'element_motion.py', 'element_patterns.py', 'element_preferences_window.py',
@@ -126,7 +126,7 @@ function Copy-ReleaseFiles([string]$destination, [string[]]$files) {
 Copy-ReleaseFiles $binary $sourceFiles
 $sourceFiles += @('Package.ps1', '.gitignore', '.github/FUNDING.yml',
     'installer/Nudge.nsi', 'launcher/CMakeLists.txt', 'launcher/Main.cpp', 'launcher/PanelBeater.rc.in',
-    'nudge_linux.py', 'element_linux_focus.py', 'element_linux_hid.py', 'element_linux_kwin.py',
+    'nudge_linux.py', 'element_linux_focus.py', 'element_linux_hid.py', 'element_linux_kwin.py', 'element_linux_remote.py',
     'linux/70-nudge-element.rules', 'linux/check_x11.py', 'linux/check_kwin.py',
     'linux/rpm/build-rpm.sh', 'linux/rpm/nudge-element.spec', 'linux/rpm/runtime-libraries.txt',
     'linux/rpm/nudge-element.desktop', 'linux/rpm/nudge-element-settings.desktop', 'linux/rpm/nudge-element',

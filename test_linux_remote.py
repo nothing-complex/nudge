@@ -1,0 +1,144 @@
+import socket
+import struct
+import unittest
+from unittest.mock import Mock
+
+from element_edit import ResolveView
+from element_layout import ElementLayout, plain
+from element_linux_remote import HEADER, LinuxRemoteColor, RemotePanel, state_values
+
+
+LIVE_LIFT = bytes.fromhex(
+    "01000000002400000001000000036f12033c02000000036f12033c"
+    "03000000036f12033c04000000036f12033c00000000"
+)
+
+
+class RemotePanelTest(unittest.TestCase):
+    def test_native_value_tables(self):
+        self.assertAlmostEqual(state_values(LIVE_LIFT)[4], 0.008)
+        self.assertAlmostEqual(state_values(LIVE_LIFT[:5] + struct.pack("<I", 9) + LIVE_LIFT[9:18])[1], 0.008)
+        self.assertEqual(state_values(LIVE_LIFT[:16]), {})
+        neutral = LIVE_LIFT[:13] + bytes(5) + LIVE_LIFT[18:]
+        self.assertEqual(state_values(neutral)[1], 0.0)
+        populated = bytes.fromhex("01000000220900000001000000016f1283bb") + b"appended state"
+        self.assertAlmostEqual(state_values(populated)[1], -0.004)
+        invalid = LIVE_LIFT[:14] + struct.pack("<f", float("nan")) + LIVE_LIFT[18:]
+        self.assertNotIn(1, state_values(invalid))
+
+    def test_fragmented_state_and_legacy_lift_encoder(self):
+        server, resolve = socket.socketpair()
+        with server, resolve:
+            resolve.settimeout(1)
+            panel = RemotePanel(server)
+            self.assertEqual(resolve.recv(20), bytes.fromhex("0000000400000000080000000100000001000000"))
+            packet = HEADER.pack(4, 0x0400, 0x4FFF, 0, len(LIVE_LIFT)) + LIVE_LIFT
+            resolve.sendall(packet[:17])
+            self.assertTrue(panel.poll())
+            self.assertEqual(panel.take_values(), {})
+            resolve.sendall(packet[17:])
+            self.assertTrue(panel.poll())
+            self.assertAlmostEqual(panel.take_values()[4], 0.008)
+            panel.turn(0x1310, -12)
+            self.assertEqual(resolve.recv(14), bytes.fromhex("000004001013000002000000f4ff"))
+            panel.ball(1, 12, -8)
+            self.assertEqual(resolve.recv(16), bytes.fromhex("0000050001130000040000000c00f8ff"))
+            panel.reset(0x5155)
+            self.assertEqual(resolve.recv(14), bytes.fromhex("0000060055510000020000000100"))
+            panel.select_mode("Log")
+            self.assertEqual(resolve.recv(48), bytes.fromhex(
+                "00000300a502000002000000010000000300d8020000020000000100"
+                "0000000400000000080000000100000001000000"))
+
+    def test_input_and_feedback_require_fresh_color_context(self):
+        view = ResolveView("color", "project", "timeline", clip_id="clip")
+        layout = ElementLayout(None, Mock())
+        layout.active = True
+        panel = Mock()
+        panel.take_values.return_value = {}
+        color = LinuxRemoteColor(layout, panel, None)
+
+        def move(captured, buttons=0):
+            color.input("tk", buttons, 0, (0, 0, 24), 1.1, True, captured)
+
+        color.update("QA", view, 1.0)
+        move(1.09)
+        panel.turn.assert_not_called()
+        panel.take_values.return_value = {4: 0.0, 8: 0.0, 12: 1.0}
+        color.update("QA", view, 1.05)
+        move(0.99)
+        panel.turn.assert_not_called()
+        move(1.09, buttons=1)
+        panel.turn.assert_called_once_with(0x1310, 2)
+        panel.take_values.return_value = {4: 0.008}
+        color.update("QA", view, 1.15)
+        self.assertIn("0.008", plain(color.feedback("tk", 0, 1)))
+        panel.take_values.return_value = {4: -0.004}
+        color.update("QA", view, 1.2)
+        self.assertIn("-0.004", plain(color.feedback("tk", 0, 1)))
+        panel.take_values.return_value = {}
+        color.update("QA", view, 5.3)
+        self.assertIn("Lift", plain(color.feedback("tk", 0, 1)))
+        color.update(None, None, 5.4)
+        move(1.09)
+        panel.turn.assert_called_once()
+
+    def test_sizing_bank_follows_bt_and_keeps_mf_offset(self):
+        layout = ElementLayout(None, Mock())
+        layout.active = True
+        panel = Mock()
+        panel.take_values.return_value = {140: 0.0}
+        color = LinuxRemoteColor(layout, panel, None)
+        view = ResolveView("color", "project", "timeline", clip_id="clip")
+        color.update("QA", view, 1.0)
+        self.assertIn("Sizing", plain(color.feedback("bt", 0, 2)))
+        color.input("bt", 1 << 3, 1 << 3, (), 1.1, True, 1.09)
+        self.assertIn("Sizing", plain(color.feedback("kb", 0, 0)))
+        color.input("kb", 0, 0, (8,) + (0,) * 11, 1.12, True, 1.11)
+        self.assertEqual(panel.turn.call_args.args[0], 0x710B)
+        color.input("kb", 1, 1, (0,) * 12, 1.13, True, 1.12)
+        panel.reset.assert_called_once_with(0x710B)
+        color.input("mf", 0, 0, (0, 0, 16), 1.14, True, 1.13)
+        self.assertEqual(panel.turn.call_args.args[0], 0x5155)
+
+    def test_log_wheels_wait_for_confirmed_mode_and_last_tool_recalls_log(self):
+        layout = ElementLayout(None, Mock())
+        layout.active = True
+        panel = Mock()
+        panel.take_values.return_value = {4: 0.0, 8: 0.0, 12: 1.0}
+        color = LinuxRemoteColor(layout, panel, None)
+        view = ResolveView("color", "project", "timeline", clip_id="clip")
+        color.update("QA", view, 1.0)
+        color.input("bt", 1 << 8, 1 << 8, (), 1.1, True, 1.09)
+        panel.select_mode.assert_called_once_with("Log")
+        color.input("tk", 0, 0, (0, 0, 12), 1.12, True, 1.11)
+        panel.turn.assert_not_called()
+        panel.take_values.return_value = {25: 0.0, 28: 0.0, 31: 0.0}
+        color.update("QA", view, 1.14)
+        color.input("tk", 0, 0, (0, 0, 12), 1.16, True, 1.15)
+        self.assertEqual(color.visible, {25, 26, 27})
+        panel.take_values.return_value = {25: 0.01, 26: 0.01, 27: 0.01}
+        color.update("QA", view, 1.18)
+        self.assertIn("0.010", plain(color.feedback("tk", 0, 1)))
+        color.enqueue("a", None, 1.19)
+        color.input("bt", 1 << 5, 1 << 5, (), 1.2, True, 1.19)
+        self.assertEqual(color.bank, "Log")
+
+    def test_mf_shortcut_rechecks_focus_and_expires_before_sdk_write(self):
+        layout = ElementLayout(None, Mock())
+        layout.active = True
+        panel, editor, executor = Mock(), Mock(), Mock()
+        panel.take_values.return_value = {4: 0.0, 8: 0.0, 12: 1.0}
+        editor.clock.return_value = 1.1
+        color = LinuxRemoteColor(layout, panel, None, editor=editor, executor=executor)
+        view = ResolveView("color", "project", "timeline", clip_id="clip")
+        color.update("QA", view, 1.0)
+        color.input("mf", 2, 2, (0, 0, 0), 1.1, True, 1.09)
+        _, _, title, target, action, allowed = executor.submit.call_args.args
+        self.assertEqual((title, target, action), ("QA", view, "next"))
+        self.assertTrue(allowed())
+        editor.clock.return_value = 1.25
+        self.assertFalse(allowed())
+        editor.clock.return_value = 1.1
+        color.update(None, None, 1.12)
+        self.assertFalse(allowed())

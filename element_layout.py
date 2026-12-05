@@ -217,6 +217,7 @@ class ElementLayout:
         self.filter_edit = filter_edit
         self.playback_key = None
         self.cancel_jog = None
+        self.remote_color = None
         self.edit_fast = False
         self.edit_cut_track = None
         self.edit_marker_color = None
@@ -468,7 +469,7 @@ class ElementLayout:
         self.refresh_controls()
 
     def resume_tool_selection(self, now):
-        if not self.active or self.stock or self.page != "color" or "bt" not in self.connected:
+        if self.host is None or not self.active or self.stock or self.page != "color" or "bt" not in self.connected:
             return
         if self.selection_interrupted and "kb" not in self.connected:
             return
@@ -627,6 +628,8 @@ class ElementLayout:
                     self.paint("kb", 0, 0)
                     if self.tk_preset:
                         self.paint("tk", 0, 0)
+            return
+        if self.host is None:
             return
         self.readouts.expire(now)
         self.advance_offset(now)
@@ -956,6 +959,8 @@ class ElementLayout:
                 return display == 1 and row == 1
             return (panel == "kb" or panel == "tk" and self.tk_preset) and bool(self.reframe_values)
         if self.page == "color":
+            if self.remote_color is not None:
+                return bool(self.remote_color.readouts)
             if panel == "mf":
                 return display == 1 and row == 4
             return bool(self.readouts.visible(panel, 1 if panel == "tk" else row))
@@ -1050,6 +1055,11 @@ class ElementLayout:
         native = self.rows.get((panel, display, row), BLANK)
         if self.stock:
             return native
+        if self.page == "color" and self.host is None:
+            if self.remote_color is not None:
+                return self.remote_color.feedback(panel, display, row)
+            title = "Open the Edit page" if self.active else "Paused: focus Resolve"
+            return line(title.center(ROW_BYTES)) if row == 0 else BLANK
         if self.page != "color":
             if self.page == "edit" and panel == "tk":
                 if self.tk_preset:
@@ -1304,6 +1314,14 @@ class ElementLayout:
         if not self.active:
             return
         changes = old ^ current
+        if self.page == "color" and self.host is None:
+            if panel == "bt" and self.toggle_screensaver is not None:
+                self.bt_gesture(old & BT_AB, current & BT_AB, now, fresh)
+                changes &= ~BT_AB
+            if self.remote_color is not None:
+                captured = now if captured_at is None else captured_at
+                self.remote_color.input(panel, current, changes, report["deltas"], now, fresh, captured)
+            return
         if panel == "tk" and self.ripple and not self.stock:
             self.ripple_controls.input(current, changes, report["deltas"], now, fresh,
                                        now if captured_at is None else captured_at)
@@ -1427,6 +1445,10 @@ class ElementLayout:
                 self.host.button(*target, False)
             return
         if not fresh:
+            return
+        if self.page == "color" and self.host is None:
+            if self.remote_color is not None and source == ("bt", BT_A):
+                self.remote_color.enqueue("a", None, now)
             return
         if not self.stock and panel == "mf" and index in MF_PLAYBACK:
             if self.cancel_jog:

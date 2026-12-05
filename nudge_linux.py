@@ -11,7 +11,7 @@ import sys
 import time
 
 
-def doctor():
+def doctor(*, resolve_script=False):
     from importlib.util import find_spec
     from element_linux_focus import desktop_backend, resolve_executable
     from element_linux_hid import interfaces, report_lengths, SYS_HIDRAW
@@ -47,6 +47,14 @@ def doctor():
         allowed = "read allowed" if module == "ripple" else "read/write allowed"
         access = allowed if os.access(path, mode) else "check USB permissions"
         print(f"{label}: {path}, {access}, {descriptor}")
+    if resolve_script:
+        from element_edit import API_ERRORS, script_application
+        try:
+            resolve = script_application()
+            page = resolve.GetCurrentPage() if resolve else None
+        except API_ERRORS:
+            page = None
+        print(f"Resolve Local scripting: {'connected; page ' + page if isinstance(page, str) else 'not connected'}")
     return 0
 
 
@@ -143,7 +151,8 @@ def main(argv=None):
     if sys.platform != "linux" or platform.machine() != "x86_64" or sys.version_info < (3, 12):
         parser.exit(1, "Nudge requires x86-64 Linux with Python 3.12 or newer.\n")
     sub = parser.add_subparsers(dest="command", required=True)
-    sub.add_parser("doctor", help="Report the desktop, Resolve paths and visible panels")
+    diagnostic = sub.add_parser("doctor", help="Report the desktop, Resolve paths and visible panels")
+    diagnostic.add_argument("--resolve-script", action="store_true", help="Also test the Local scripting connection")
     sub.add_parser("settings", help="Adjust and save the Linux layout settings before running Nudge")
     capture = sub.add_parser("monitor", help="Read one panel without sending anything to Resolve or the OLEDs")
     capture.add_argument("panel", choices=("bt", "mf", "tk", "kb", "ripple"))
@@ -157,12 +166,23 @@ def main(argv=None):
     run.add_argument("--ripple", action=argparse.BooleanOptionalAction, default=None,
                      help="Choose Ripple or Tk explicitly. The default detects both and gives Tk priority.")
     run.add_argument("--mf-color-offset", action=argparse.BooleanOptionalAction, default=None)
+    route = run.add_mutually_exclusive_group()
+    route.add_argument("--script-edit", action="store_true",
+                       help="Preview Edit over Studio Local scripting without a Tangent connection")
+    route.add_argument("--remote-panel", action="store_true",
+                       help="Preview selected-node Color over localhost Remote Panel and Edit over Local scripting")
+    run.add_argument("--remote-port", type=int, default=None,
+                     help="Local port for --remote-panel. Defaults to 20323.")
     run.set_defaults(stock_layout=False, offset_speed=None, seconds=None, stop_file=None, window_title=None,
                      follow_project=True)
     args = parser.parse_args(argv)
+    if args.command == "run" and args.remote_port is not None and (
+        not args.remote_panel or not 1024 <= args.remote_port <= 65535
+    ):
+        parser.error("--remote-port requires --remote-panel and a port from 1024 through 65535")
     try:
         if args.command == "doctor":
-            return doctor()
+            return doctor(resolve_script=args.resolve_script)
         if args.command == "monitor":
             return monitor(args.panel, args.seconds)
         if args.command == "identify":
@@ -199,9 +219,14 @@ def main(argv=None):
             print("Nudge for Linux. Ctrl+C releases the panels.", flush=True)
             if args.ripple:
                 print("Tangent Ripple is selected for the Tk controls.", flush=True)
+            if not (args.script_edit or args.remote_panel):
+                print("This mode requires Resolve to register a Tangent connection. "
+                      "See run --help for the experimental Linux alternatives.", flush=True)
             panel_factory = partial(LinuxPanel, ripple=args.ripple)
+            from element_linux_remote import PORT
             return run_bridge(args, None, workers_factory=partial(PanelWorkers, open_panel=panel_factory),
-                              linux_windows=(project, edit_window))
+                              linux_windows=(project, edit_window), script_edit=args.script_edit,
+                              remote_port=(args.remote_port or PORT) if args.remote_panel else None)
     except (OSError, ValueError) as error:
         parser.exit(1, f"{error}\n")
     except KeyboardInterrupt:

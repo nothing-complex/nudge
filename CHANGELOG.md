@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.2.7 · Linux Ripple preview
+
+- Add opt-in Linux Ripple routes for Edit over Local scripting and selected-node Color over localhost Remote Panel.
+
 ## v1.2.6 · Windows and Linux
 
 - On Windows, let the Mf Reverse and Stop buttons use Resolve’s playback shortcuts on Edit and Color. Transport presses cancel queued timeline seeks on both platforms.

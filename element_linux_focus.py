@@ -92,6 +92,33 @@ def windows_for_peer(connection, windows):
     return tuple(partial(current, probe) for probe in windows)
 
 
+def only_resolve_process(project, proc=Path("/proc")):
+    """Local scripting cannot select a PID. Refuse ambiguous Resolve sessions."""
+    expected = resolve_executable()
+    try:
+        if (proc / str(project.process_id) / "exe").readlink() != expected:
+            return False
+        for process in proc.iterdir():
+            if not process.name.isdecimal() or int(process.name) == project.process_id:
+                continue
+            try:
+                executable = (process / "exe").readlink()
+            except OSError:
+                executable = None
+            if executable is not None:
+                if executable.name == expected.name:
+                    return False
+                continue
+            try:
+                if (process / "comm").read_text().strip() == "resolve":
+                    return False
+            except FileNotFoundError:
+                continue
+    except OSError:
+        return False
+    return True
+
+
 class ScreenLock:
     """Query the desktop locker even when an X11 keyboard grab leaves window focus unchanged."""
     def __init__(self):

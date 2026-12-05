@@ -8,6 +8,8 @@ Open **Assignments** to change Bt, Mf, Tk, Kb and Ripple controls. Ripple has a 
 
 **Nudge 1.2.6 for Linux** clears queued timeline seeks when you press an Mf playback button. Linux uses the native Element commands for Reverse, Stop and Forward. Simulated routing passed on Rocky 8.10. Live Linux playback and [Soft Clip](../docs/CONTROLS.md#soft-clip) still need a check in Resolve. [Linux downloads](https://github.com/nothing-complex/nudge/releases/tag/v1.2.6)
 
+**Ripple detected but Resolve stays silent?** The released RPM waits for a native Tangent connection. Some Resolve Linux builds show the Element preference without opening that connection. The [Ripple preview](RIPPLE-PREVIEW.md) documents the separate Local scripting and Remote Panel routes in the development build.
+
 On Element, the startup and idle animations now show the installed Nudge version. The label steps right and drops off the screen. Move a control to restore the usual labels immediately. [Display settings](../docs/SETTINGS.md#displays)
 
 **Earlier installer checks.** On Rocky 8.10 we installed, reinstalled and removed the RPM through DNF, opened Settings and verified that removal preserved the test user’s preferences. On Nobara 44 the earlier RPM installed with Python 3.14.10 and found the KDE library. The Nobara test environment had no attached hardware or running KDE desktop.

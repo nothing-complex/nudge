@@ -211,3 +211,26 @@ class LinuxTests(unittest.TestCase):
             self.assertEqual(verified_project(9, 10, title, executable, proc).title, title)
             for pid, candidate in ((15, title), (10, "DaVinci Resolve - Project Manager"), (10, "Preferences")):
                 self.assertIsNone(verified_project(9, pid, candidate, executable, proc))
+
+    def test_local_scripting_rejects_a_second_resolve_with_a_renamed_process(self):
+        from element_focus import ProjectWindow
+        from element_linux_focus import only_resolve_process
+
+        executable = Path("/opt/resolve/bin/resolve")
+        with (tempfile.TemporaryDirectory() as temp,
+              patch("element_linux_focus.resolve_executable", return_value=executable)):
+            proc = Path(temp)
+            (proc / "10").mkdir()
+            (proc / "10/exe").symlink_to(executable)
+            primary = ProjectWindow(9, 10, "DaVinci Resolve Studio - Demo")
+            self.assertTrue(only_resolve_process(primary, proc))
+
+            other = proc / "20"
+            other.mkdir()
+            (other / "comm").write_text("GUI Thread\n")
+            (other / "exe").symlink_to(Path("/other/resolve/bin/resolve"))
+            self.assertFalse(only_resolve_process(primary, proc))
+
+            (other / "exe").unlink()
+            (other / "comm").write_text("resolve\n")
+            self.assertFalse(only_resolve_process(primary, proc))

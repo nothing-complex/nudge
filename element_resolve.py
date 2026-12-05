@@ -56,7 +56,7 @@ def read_control_values(reader, title, fields):
 def serve(connection, workers, screens, reader, title, offset_speed, stock, trace, stopping,
           toggle_screensaver=None, *, follow_project=False, mf_color_offset=False, edit_markers=False,
           update_preferences=None, tray=None, capture_one=None, announced=False, linux_windows=None,
-          input_filter=None):
+          input_filter=None, script_edit=False, remote_panel=False):
     def on_display(*args):
         layout.on_display(*args)
         if trace:
@@ -64,7 +64,12 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
             log(f"OLED {name} {display}/{row}: {plain(payload).rstrip()}")
 
     module_sessions = workers.sessions()
-    host = NativeTangent(connection, connected=module_sessions, on_display=on_display, log=log, announce=not announced)
+    remote = None
+    if remote_panel:
+        from element_linux_remote import LinuxRemoteColor, RemotePanel
+        remote = RemotePanel(connection)
+    host = None if script_edit or remote_panel else NativeTangent(
+        connection, connected=module_sessions, on_display=on_display, log=log, announce=not announced)
     layout = ElementLayout(host, screens.display, offset_speed, stock, log,
                            toggle_screensaver=toggle_screensaver, mf_color_offset=mf_color_offset,
                            urgent_emit=screens.urgent if getattr(screens, "prioritize_live", False) else None)
@@ -81,8 +86,14 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
     project_since = 0.0
     observed_project = active_project = None
     readback_title = title
+    color = None
     if sys.platform == "win32" and follow_project and not stock:
         layout.playback_key = lambda key: ready and resolve_project.playback_key(active_project, key)
+
+    def poll():
+        if host is not None:
+            return host.poll()
+        return remote is None or remote.poll()
 
     def sync_modules(now):
         current_sessions = workers.sessions()
@@ -93,6 +104,8 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
             current = current_sessions.get(name)
             if previous == current:
                 continue
+            if color is not None:
+                color.clear()
             if name == "tk":
                 layout.motion_controls.clear()
                 layout.clear_readouts()
@@ -103,9 +116,11 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
             if previous is not None:
                 screens.buttons.pop(name, None)
                 layout.module_connection_changed(name, False, now)
-                host.set_connected(name, False)
+                if host is not None:
+                    host.set_connected(name, False)
             if current is not None:
-                host.set_connected(name, True)
+                if host is not None:
+                    host.set_connected(name, True)
                 layout.module_connection_changed(name, True, now)
         module_sessions.clear()
         module_sessions.update(current_sessions)
@@ -113,11 +128,11 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
     def update_session(now):
         nonlocal ready, focus_since, project_since, observed_project, active_project, readback_title
         sync_modules(now)
-        if host.ready and not ready:
+        if host is not None and host.ready and not ready:
             screens.connected(now)
             if tray:
                 tray.status = "Resolve connected"
-        ready = host.ready
+        ready = host is None or host.ready
         if update_preferences:
             preferences = update_preferences(now)
             layout.apply_preferences(preferences)
@@ -137,7 +152,8 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
             active = project is not None and now - project_since >= PROJECT_SETTLE
             if active and project != active_project:
                 if active_project is not None and not stock:
-                    host.rows.clear()
+                    if host is not None:
+                        host.rows.clear()
                     layout.reset_project()
                 active_project = project
                 readback_title = project.title
@@ -148,7 +164,8 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
             if linux_windows and (edit.page_sampled_at is None or now - edit.page_sampled_at > LINUX_PAGE_LIFETIME):
                 page = "paused"
             if active and layout.page != page:
-                host.rows.clear()
+                if host is not None:
+                    host.rows.clear()
                 layout.set_page(page, now)
                 if layout.page == "edit":
                     log("Edit panel layout ready.")
@@ -165,6 +182,8 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
             focus_since = time.monotonic()
             screens.focused(now)
         layout.set_active(active, now)
+        if color is not None:
+            color.update(readback_title if active and layout.page == "color" else None, edit.view, now)
         layout.advance(now)
         if capture_one is not None:
             screens.override(capture_one.rows(now) if captures else None, now)
@@ -185,9 +204,20 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
 
             def focused_edit_window(expected_title):
                 project = edit_window()
-                return project is not None and project.title == expected_title
+                return (project is not None and project.title == expected_title
+                        and (host is not None or project == active_project))
 
-            edit = EditSession(edit_worker, ResolveEditor(focused_edit_window), log)
+            def owns_script_target(expected_title):
+                from element_linux_focus import only_resolve_process
+                project = active_project
+                return project is not None and project.title == expected_title and only_resolve_process(project)
+
+            editor = ResolveEditor(focused_edit_window, owner=owns_script_target if host is None else None,
+                                    color=remote_panel)
+            edit = EditSession(edit_worker, editor, log)
+            if remote is not None:
+                color = layout.remote_color = LinuxRemoteColor(layout, remote, log, editor=editor,
+                                                               executor=edit_worker, trace=trace)
             layout.mark_edit = edit.request
             layout.jog_edit = edit.scrub
             layout.jump_edit = edit.jump
@@ -195,7 +225,7 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
             layout.filter_edit = edit.cycle_filter
             layout.cancel_jog = edit.cancel_jog
         try:
-            while not stopping() and not workers.stop.is_set() and host.poll():
+            while not stopping() and not workers.stop.is_set() and poll():
                 now = time.monotonic()
                 active = update_session(now)
                 if sample is not None and sample.done():
@@ -212,10 +242,11 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
                         sample = sampler.submit(read_control_values, reader, readback_title, fields)
                         next_readback = now + READBACK_INTERVAL
                 try:
-                    timestamp, name, report = workers.input.get(timeout=0.05 if linux_windows else 0.01)
+                    timeout = 0.02 if remote_panel else 0.05 if linux_windows else 0.01
+                    timestamp, name, report = workers.input.get(timeout=timeout)
                 except Empty:
                     continue
-                if (tray is not None and tray.hub_handoff is not None) or not host.poll():
+                if (tray is not None and tray.hub_handoff is not None) or not poll():
                     break
                 now = time.monotonic()
                 update_session(now)
@@ -247,7 +278,7 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
                     log(f"INPUT {name} {report['buttons']:#x} {report['deltas']} {state}")
                 layout.input(name, report, now, fresh, captured_at=timestamp)
         finally:
-            if host.ready:
+            if host is None or host.ready:
                 try:
                     layout.set_active(False, time.monotonic())
                 except OSError:
@@ -266,7 +297,12 @@ def stop_condition(args):
 
 
 def run_bridge(args, reader, *, tray=None, should_stop=None, listener_factory=None,
-               workers_factory=PanelWorkers, linux_windows=None):
+               workers_factory=PanelWorkers, linux_windows=None, script_edit=False, remote_port=None):
+    if (script_edit or remote_port is not None) and not linux_windows:
+        raise ValueError("The Linux preview requires verified desktop focus")
+    if remote_port is not None:
+        from element_linux_remote import open_listener as open_remote_listener
+        listener_factory = listener_factory or partial(open_remote_listener, remote_port)
     should_stop = should_stop or stop_condition(args)
     path = getattr(args, "settings_file", None) or settings_path()
     preferences = tray.preferences() if tray else load_preferences(path)
@@ -284,15 +320,16 @@ def run_bridge(args, reader, *, tray=None, should_stop=None, listener_factory=No
         return should_stop() or (tray is not None and tray.hub_handoff is not None)
 
     with ExitStack() as resources:
-        listener = (listener_factory or open_listener)()
-        if listener is None:
+        listener = None if script_edit else (listener_factory or open_listener)()
+        if listener is not None:
+            resources.enter_context(listener)
+        elif not script_edit:
             return 0
-        resources.enter_context(listener)
         if should_stop():
             return 0
         if tray:
             tray.preferences = lambda: preferences
-        if not args.stock_layout or tray:
+        if listener is not None and (not args.stock_layout or tray):
             listener.settimeout(0.05)
         capture_one = None
         stock_hub = None
@@ -394,8 +431,17 @@ def run_bridge(args, reader, *, tray=None, should_stop=None, listener_factory=No
 
         input_filter = filter_panel_input if tray and not args.stock_layout else None
         screens.waiting(time.monotonic(), play_intro=True)
-        log("LISTEN 127.0.0.1:64246. Waiting for Resolve or Capture One." if stock_hub
-            else "LISTEN 127.0.0.1:64246. Waiting for Resolve.")
+        if script_edit:
+            log("Edit preview via Local scripting. Open an Edit timeline in Resolve Studio.")
+            serve(None, workers, screens, None, None, preferences.offset_speed, False, args.trace, stopping,
+                  toggle_screensaver, follow_project=True, edit_markers=True,
+                  update_preferences=update_preferences, linux_windows=linux_windows, script_edit=True)
+            return 0
+        if remote_port is not None:
+            log(f"Remote Panel preview listening on 127.0.0.1:{remote_port}. Waiting for local Resolve Studio.")
+        else:
+            log("LISTEN 127.0.0.1:64246. Waiting for Resolve or Capture One." if stock_hub
+                else "LISTEN 127.0.0.1:64246. Waiting for Resolve.")
         if tray:
             tray.hub_handoff = None
             tray.ready = True
@@ -446,13 +492,15 @@ def run_bridge(args, reader, *, tray=None, should_stop=None, listener_factory=No
                         if windows is None:
                             log("Ignoring connection. Its owner could not be verified as local Resolve.")
                             continue
+                        if remote_port is not None:
+                            log("Remote Panel connected to a verified Resolve process.")
                     serve(connection, workers, screens, reader, args.window_title, preferences.offset_speed,
                           args.stock_layout, args.trace, stopping,
                           toggle_screensaver if not args.stock_layout else None,
                           follow_project=args.follow_project, mf_color_offset=preferences.mf_color_offset,
                           edit_markers=True, update_preferences=update_preferences, tray=tray,
                           capture_one=capture_one, announced=stock_hub is not None, linux_windows=windows,
-                          input_filter=input_filter)
+                          input_filter=input_filter, remote_panel=remote_port is not None)
                 except (OSError, ValueError) as error:
                     log(f"Resolve session ended: {error}")
                 finally:

@@ -35,6 +35,8 @@ The Linux build covers Resolve Color and Edit. Numeric Color readouts from the W
 
 ## Try the Tangent Ripple preview
 
+If **monitor** sees the Ripple and **run** never reports a Resolve registration, see the [Linux Ripple connection preview](RIPPLE-PREVIEW.md). The 1.2.6 RPM waits for a Tangent connection that some Linux Resolve builds do not open.
+
 Nudge automatically uses Ripple in the Tk slot. A connected Element Tk takes priority. Ripple can be the only panel connected. A Fedora 44 KDE tester confirmed input in Nudge after reloading the USB rules. Live grading and navigation with the Ripple in Resolve are still open checks.
 
 1. Reconnect the Ripple after installation and run `nudge-element doctor` in your usual terminal. Look for **Tangent Ripple**, **read allowed** and **11/64 bytes**.

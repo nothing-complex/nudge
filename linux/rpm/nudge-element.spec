@@ -1,6 +1,6 @@
 Name:           nudge-element
-Version:        1.2.6
-Release:        1
+Version:        1.2.7
+Release:        0.1.ripple_preview
 Summary:        Tangent Element controls for DaVinci Resolve Studio
 License:        GPL-3.0-or-later AND LGPL-2.1-or-later AND MIT
 URL:            https://github.com/nothing-complex/nudge
@@ -51,12 +51,15 @@ install -d %{buildroot}%{_datadir}/applications
 install -m 0644 linux/rpm/*.desktop %{buildroot}%{_datadir}/applications/
 install -Dm0644 linux/INSTALL.md %{buildroot}%{_docdir}/%{name}/linux/INSTALL.md
 install -Dm0644 linux/README.md %{buildroot}%{_docdir}/%{name}/linux/README.md
+install -Dm0644 linux/RIPPLE-PREVIEW.md %{buildroot}%{_docdir}/%{name}/linux/RIPPLE-PREVIEW.md
 
 %check
 desktop-file-validate %{buildroot}%{_datadir}/applications/*.desktop
 cd %{buildroot}%{appdir}
 python3.12 -B -c 'import element_resolve, element_linux_hid, element_linux_kwin, Xlib.display, jeepney, dbus_next.aio, six'
 python3.12 -B -c 'from element_settings import APP_VERSION; assert APP_VERSION == "%{version}"'
+python3.12 -B nudge_linux.py run --help | grep -q -e '--script-edit'
+python3.12 -B nudge_linux.py run --help | grep -q -e '--remote-panel'
 python3.12 -B nudge_linux.py doctor
 
 %files

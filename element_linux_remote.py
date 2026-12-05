@@ -1,0 +1,521 @@
+"""Native Resolve Remote Panel controls for Linux."""
+
+from dataclasses import dataclass
+import math
+import select
+import socket
+import struct
+
+from element_assignments import DIALS, OFF, RESET_BUTTONS
+from element_edit import API_ERRORS, frame_timecode, timeline_clock
+from element_layout import (
+    BLANK, BT_A, BT_LAST_TOOL, KB_A, KB_A_TAP_SECONDS, KB_B, ROW_BYTES, TOOLS, grid, line,
+)
+from element_workflow import MF_NATIVE_KEYS, MF_SOFTKEYS
+
+
+PORT = 20323
+HEADER = struct.Struct("<HHHHI")
+STATE_FIELD = struct.Struct("<IBf")
+MAX_BODY = 65_536
+MAX_INPUT_AGE = 0.15
+LIFT_RING = 0x1310
+STATUS = 0x000A
+DATA = 0x0400
+PRESS = 3
+TURN = 4
+BALL = 5
+RESET = 6
+MODE_RESPONSE_TIMEOUT = 0.6
+
+
+@dataclass(frozen=True)
+class Knob:
+    label: str
+    address: int
+    fields: tuple[int, ...]
+    reset_command: int = PRESS
+
+
+WHEELS = (
+    Knob("Lift", LIFT_RING, (4,)),
+    Knob("Gamma", 0x1311, (8,)),
+    Knob("Gain", 0x1312, (12,)),
+)
+WHEEL_COLORS = ((1, 2, 3), (5, 6, 7), (9, 10, 11))
+LOG_COLORS = ((25, 26, 27), (28, 29, 30), (31, 32, 33))
+LOG_WHEELS = tuple(Knob(label, wheel.address, fields) for label, wheel, fields in zip(
+    ("Shadow", "Midtone", "Highlight"), WHEELS, LOG_COLORS))
+OFFSET = Knob("Offset", 0x5155, (13, 14, 15), RESET)
+RGB_OFFSET = (Knob("R Offset", 0x01E8, (13,)), Knob("G Offset", 0x01E9, (14,)), Knob("B Offset", 0x01EA, (15,)))
+PRIMARY_A = (
+    Knob("Contrast", 0x1151, (19,), RESET), Knob("Pivot", 0x1161, (20,), RESET), None,
+    None, None, OFFSET,
+    Knob("Lift Y", 0x01DF, (4,)), Knob("Gamma Y", 0x01E3, (8,)), Knob("Gain Y", 0x01E7, (12,)),
+    *RGB_OFFSET,
+)
+PRIMARY_B = (
+    Knob("Highlights", 0x01D6, (24,)), Knob("Col Boost", 0x01D8, (22,)), Knob("Temp", 0x01DA, (17,)),
+    Knob("Shadows", 0x01D7, (23,)), Knob("Mid Detail", 0x01D9, (21,)), Knob("Tint", 0x01DB, (18,)),
+)
+INPUT_SIZING = (
+    Knob("Pan", 0x710B, (140,), RESET), Knob("Tilt", 0x710C, (141,), RESET),
+    Knob("Zoom", 0x710D, (142,), RESET), Knob("Rotate", 0x710E, (143,), RESET),
+    None, None, Knob("Pitch", 0x813A, (146,), RESET),
+)
+LOG_BANK = (
+    Knob("Shadow", 0x5152, LOG_COLORS[0], RESET), Knob("Midtone", 0x5153, LOG_COLORS[1], RESET),
+    Knob("Highlight", 0x5154, LOG_COLORS[2], RESET),
+    Knob("Low Range", 0x614E, (34,), RESET), Knob("High Range", 0x614D, (35,), RESET), OFFSET,
+)
+BANKS = {"Primary A": PRIMARY_A, "Primary B": PRIMARY_B, "Sizing": INPUT_SIZING, "Log": LOG_BANK}
+TOOL_BANKS = ("Sizing", "Log")
+GRADING_FIELDS = frozenset(field for bank in BANKS.values() for knob in bank if knob for field in knob.fields)
+WHEEL_MODES = {"Primary": (WHEELS, WHEEL_COLORS), "Log": (LOG_WHEELS, LOG_COLORS)}
+MODE_BUTTONS = {"Primary": 0x02D1, "Log": 0x02D8}
+TIMELINE_ACTIONS = {"Prev Frame": "prev", "Next Frame": "next", "Grab Still": "still"}
+
+
+def color_timeline_command(editor, title, view, action, allowed):
+    try:
+        current, timeline = editor.read(title)
+        if current != view or not timeline or not allowed() or not editor.can_write(title):
+            return False
+        if action == "still":
+            return bool(timeline.GrabStill())
+        clock = timeline_clock(timeline)
+        length = timeline.GetEndFrame() - timeline.GetStartFrame() - 1
+        if length < 0 or not allowed() or not editor.can_write(title) or editor.resolve.GetCurrentPage() != "color":
+            return False
+        offset = max(0, min(clock.offset + (-1 if action == "prev" else 1), length))
+        return timeline.SetCurrentTimecode(frame_timecode(clock.start + offset, clock.rate, clock.drop)) is True
+    except API_ERRORS:
+        return False
+
+
+def frame(command, target, body):
+    return HEADER.pack(0, command, target, 0, len(body)) + body
+
+
+def open_listener(port):
+    listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    try:
+        listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        listener.bind(("127.0.0.1", port))
+        listener.listen(4)
+        listener.settimeout(0.05)
+        return listener
+    except BaseException:
+        listener.close()
+        raise
+
+
+def state_values(body):
+    # Resolve sends both incremental values and a full state block. The latter
+    # can include other data after the fixed-width value table.
+    if len(body) < 9 or body[:4] != b"\x01\0\0\0" or body[4] not in (0x00, 0x22):
+        return {}
+    size = int.from_bytes(body[5:9], "little")
+    if size > len(body) - 9 or size % STATE_FIELD.size:
+        return {}
+    return {field: value for field, flags, value in STATE_FIELD.iter_unpack(body[9:9 + size])
+            if flags <= 3 and math.isfinite(value)}
+
+
+class RemotePanel:
+    """Consume native state and send a relative turn without naming a target."""
+
+    def __init__(self, connection):
+        self.connection = connection
+        self.connection.settimeout(0.1)
+        self.buffer = bytearray()
+        self.alive = True
+        self.pending_values = {}
+        self.request_state()
+
+    def request_state(self):
+        self.connection.sendall(frame(DATA, 0, struct.pack("<II", 1, 1)))
+
+    def take_values(self):
+        values, self.pending_values = self.pending_values, {}
+        return values
+
+    def turn(self, address, counts):
+        self.turn_many(((address, counts),))
+
+    def turn_many(self, steps):
+        body = b"".join(frame(TURN, address, struct.pack("<h", counts)) for address, counts in steps if counts)
+        if body:
+            self.connection.sendall(body)
+
+    def ball(self, index, dx, dy):
+        if dx or dy:
+            self.connection.sendall(frame(BALL, 0x1300 + index, struct.pack("<hh", dx, dy)))
+
+    def press(self, address):
+        self.connection.sendall(frame(PRESS, address, b"\x01\0"))
+
+    def select_mode(self, mode):
+        self.press(0x02A5)
+        self.press(MODE_BUTTONS[mode])
+        self.request_state()
+
+    def reset(self, address):
+        self.connection.sendall(frame(RESET, address, b"\x01\0"))
+
+    def poll(self):
+        for _ in range(16):
+            if not self.alive or not select.select([self.connection], [], [], 0)[0]:
+                break
+            data = self.connection.recv(8192)
+            if not data:
+                self.alive = False
+                self.pending_values.clear()
+                break
+            self.buffer.extend(data)
+            while len(self.buffer) >= HEADER.size:
+                source, command, target, reserved, size = HEADER.unpack_from(self.buffer)
+                if size > MAX_BODY:
+                    raise ValueError(f"Invalid Remote Panel frame size {size}")
+                end = HEADER.size + size
+                if len(self.buffer) < end:
+                    break
+                body = bytes(self.buffer[HEADER.size:end])
+                del self.buffer[:end]
+                if not reserved:
+                    self.handle(source, command, target, body)
+        return self.alive
+
+    def handle(self, source, command, target, body):
+        if command == STATUS and target in (0x0FFF, 0x1FFF, 0x2FFF) and len(body) == 8:
+            # The legacy main (trackball) module is present. Both side modules
+            # are absent and no panel image pages are provided.
+            status = 0 if target == 0x1FFF else 1
+            self.connection.sendall(frame(STATUS, 0x3000, struct.pack("<4H", status, 0, 0, 0)))
+        elif (source, command, target) == (4, DATA, 0x4FFF):
+            self.pending_values.update(state_values(body))
+
+
+class LinuxRemoteColor:
+    def __init__(self, layout, panel, log, *, editor=None, executor=None, trace=False):
+        self.layout, self.panel, self.log = layout, panel, log
+        self.editor, self.executor = editor, executor
+        self.trace = trace
+        self.context = self.view = self.timeline_job = None
+        self.since = 0.0
+        self.bank = "Primary A"
+        self.project_id = self.last_tool = None
+        self.mode = self.requested_mode = None
+        self.mode_deadline = 0.0
+        self.a_pressed = None
+        self.ready = False
+        self.visible = set()
+        self.readouts = {}
+        self.until = 0.0
+
+    def clear(self):
+        self.context = None
+        self.view = None
+        if self.timeline_job is not None:
+            self.timeline_job.cancel()
+        self.ready = False
+        self.a_pressed = None
+        self.mode = self.requested_mode = None
+        self.visible.clear()
+        self.panel.take_values()
+        self.readouts.clear()
+        self.until = 0.0
+
+    def module_changed(self):
+        # A fresh module should not inherit the previous device's feedback.
+        self.clear()
+
+    def input_wait(self, now, idle):
+        return min(idle, 0.02)
+
+    def refresh(self):
+        for panel in ("bt", "mf", "kb", "tk"):
+            self.layout.paint(panel, 0, 0)
+        for panel, display, rows in (
+            ("bt", 0, range(1, 5)), ("kb", 0, range(1, 5)), ("tk", 0, range(1, 5)),
+            ("mf", 0, range(1, 5)), ("mf", 1, range(5)),
+        ):
+            for row in rows:
+                self.layout.paint(panel, display, row)
+
+    def update(self, title, view, now):
+        context = (title, view.project_id, view.timeline_id, view.clip_id) if (
+            title and view and view.page == "color" and view.clip_id) else None
+        if context != self.context:
+            self.clear()
+            self.context = context
+            self.since = now
+            if context:
+                if self.project_id != view.project_id:
+                    self.project_id = view.project_id
+                    self.last_tool = None
+                    self.bank = "Primary A"
+                self.panel.request_state()
+            self.refresh()
+        if not context:
+            return
+        self.view = view
+        values = self.panel.take_values()
+        redraw = False
+        mode = ("Log" if all(channels[0] in values for channels in LOG_COLORS) else
+                "Primary" if all(wheel.fields[0] in values for wheel in WHEELS) else None)
+        if mode and mode != self.mode:
+            self.mode = mode
+            redraw = True
+        if self.requested_mode and (mode == self.requested_mode or now >= self.mode_deadline):
+            self.requested_mode = None
+            redraw = True
+        if not self.ready and GRADING_FIELDS.intersection(values):
+            self.ready = redraw = True
+            if self.log:
+                self.log("Remote Panel Color ready. Use the wheels on the selected node.")
+        confirmed = {field: values[field] for field in self.visible.intersection(values)}
+        if confirmed:
+            self.readouts.update(confirmed)
+            self.until = now + self.layout.preferences.feedback_hold
+            redraw = True
+            if self.log and self.trace:
+                details = ", ".join(f"{field}={value:.4f}" for field, value in confirmed.items())
+                self.log(f"Remote Panel values {details}")
+        if self.visible and now >= self.until:
+            self.visible.clear()
+            self.readouts.clear()
+            redraw = True
+        if redraw:
+            self.refresh()
+
+    def enqueue(self, action, amount, captured):
+        bank = {"a": "Primary A", "b": "Primary B", "Primary A": "Primary A", "Primary B": "Primary B",
+                "Sizing": "Sizing", "Log": "Log"}.get(action)
+        if not self.ready or bank is None:
+            return
+        if bank in TOOL_BANKS:
+            self.last_tool = bank
+        mode = bank if bank == "Log" else "Primary" if bank.startswith("Primary") else None
+        if mode is not None and (mode != self.mode or self.requested_mode is not None):
+            self.panel.take_values()
+            self.visible.clear()
+            self.readouts.clear()
+            self.requested_mode = mode
+            self.mode_deadline = captured + MODE_RESPONSE_TIMEOUT
+            self.panel.select_mode(mode)
+        if bank != self.bank or self.requested_mode is not None:
+            self.bank = bank
+            self.refresh()
+
+    def tool(self, index):
+        action = self.layout.configured("Color", "bt", "Tools", index)
+        if action in ("primary-a", "primary-b"):
+            return "Primary A" if action == "primary-a" else "Primary B"
+        if not action.isdecimal():
+            return ""
+        slot = int(action)
+        tool = TOOLS[slot].label
+        if slot == BT_LAST_TOOL and self.last_tool:
+            return "Last Tool"
+        return tool if tool in TOOL_BANKS else ""
+
+    def shortcut(self, index):
+        if self.editor is None or self.executor is None:
+            return ""
+        action = self.layout.configured("Color", "mf", "Shortcuts", index)
+        shortcut = MF_SOFTKEYS[int(action)] if action.isdecimal() else MF_NATIVE_KEYS.get(action)
+        label = shortcut.label if shortcut else ""
+        return label if label in TIMELINE_ACTIONS else ""
+
+    def run_shortcut(self, label, captured):
+        if self.timeline_job is not None and not self.timeline_job.done():
+            return
+        context, view = self.context, self.view
+        if context is None or view is None:
+            return
+
+        def allowed():
+            return self.context is context and self.layout.active and self.editor.clock() - captured < MAX_INPUT_AGE
+
+        self.timeline_job = self.executor.submit(color_timeline_command, self.editor, context[0], view,
+                                                 TIMELINE_ACTIONS[label], allowed)
+
+    def knob(self, index):
+        action = (self.layout.configured("Color", "kb", self.bank, index)
+                  if self.bank.startswith("Primary") else str(index))
+        if action == OFF:
+            return None
+        prefix, separator, hardware = action.partition(":")
+        knobs = BANKS["Primary A" if prefix == "a" else "Primary B"] if separator else BANKS[self.bank]
+        hardware = int(hardware or prefix)
+        return knobs[hardware] if hardware < len(knobs) else None
+
+    def watch(self, fields, now):
+        self.visible.update(fields)
+        self.until = now + self.layout.preferences.feedback_hold
+
+    def counts(self, panel, index, delta, now, scale):
+        movement = self.layout.motion_controls.move(panel, index, delta, now) * scale
+        # Send only this report's motion. Resolve may select a new node between
+        # reports, so a rounded-off fraction is not carried into the next one.
+        return round(max(-127, min(127, movement)))
+
+    def input(self, panel, buttons, changes, deltas, now, fresh, captured):
+        if not self.ready or not fresh or captured < self.since or now - captured >= MAX_INPUT_AGE:
+            return
+        pressed = changes & buttons
+        if panel == "bt":
+            if pressed & (1 << BT_A):
+                self.enqueue("a", None, captured)
+            for index in range(len(TOOLS)):
+                if pressed & (1 << index) and (tool := self.tool(index)):
+                    self.enqueue(self.last_tool if tool == "Last Tool" else tool, None, captured)
+        if panel == "kb":
+            if changes & (1 << KB_A):
+                if pressed & (1 << KB_A):
+                    self.a_pressed = now
+                else:
+                    if self.a_pressed is not None and now - self.a_pressed < KB_A_TAP_SECONDS:
+                        self.enqueue("a", None, captured)
+                    self.a_pressed = None
+            if pressed & (1 << KB_B):
+                self.enqueue("b", None, captured)
+        fine = bool(self.layout.buttons.get("kb", 0) & (1 << KB_A))
+        preferences = self.layout.preferences
+        scale = preferences.resolve_fine if fine else 1.0
+        if fine and any(deltas):
+            self.a_pressed = None
+        if panel == "kb":
+            needed_mode = "Log" if self.bank == "Log" else "Primary" if self.bank.startswith("Primary") else None
+            if self.bank != "Sizing" and (self.requested_mode is not None or self.mode != needed_mode):
+                return
+            for index, delta in enumerate(deltas):
+                knob = self.knob(index)
+                if knob and delta:
+                    self.move_knob(knob, self.counts(panel, index, delta, now, scale), now)
+                if knob and pressed & (1 << index):
+                    self.reset_knob(knob, now)
+        elif panel == "mf" and len(deltas) > 2:
+            for index in range(len(MF_SOFTKEYS)):
+                if pressed & (1 << index) and (label := self.shortcut(index)):
+                    self.run_shortcut(label, captured)
+            if preferences.mf_color_offset:
+                self.offset_ball(deltas, now, scale)
+            if self.layout.configured("Color", "mf", "Offset", 2) == "2":
+                amount = self.layout.motion_controls.move("mf", 2, deltas[2], now, "offset")
+                self.move_knob(OFFSET, round(max(-127, min(127, amount * scale * preferences.offset_speed))), now)
+                if pressed & (1 << 20):
+                    self.reset_knob(OFFSET, now)
+        elif panel == "tk":
+            self.wheel_input(buttons, pressed, deltas, now, scale, preferences)
+
+    def wheel_input(self, buttons, pressed, deltas, now, scale, preferences):
+        if self.requested_mode is not None or self.mode is None:
+            return
+        wheels, colors = WHEEL_MODES[self.mode]
+        hardware = self.layout.wheel_name()
+        ripple = hardware == "ripple"
+        if scale == 1.0 and buttons & (1 << (7 if ripple else 0)):
+            scale = preferences.ripple_fine if ripple else preferences.resolve_fine
+        group = "Dials" if ripple else "Rings"
+        for wheel, ring in enumerate(DIALS):
+            if ring >= len(deltas):
+                break
+            dx, dy = (self.counts("tk", axis, deltas[axis], now, scale) for axis in (ring - 2, ring - 1))
+            if dx or dy:
+                self.watch(colors[wheel], now)
+                self.panel.ball(wheel, dx, dy)
+            action = self.layout.configured("Color", hardware, group, ring)
+            if action != OFF:
+                knob = wheels[DIALS.index(int(action))]
+                self.move_knob(knob, self.counts("tk", ring, deltas[ring], now, scale), now)
+        for index in RESET_BUTTONS:
+            if pressed & (1 << index):
+                action = self.layout.color_button_index("tk", index)
+                if action is not None:
+                    wheel, level = divmod(action - 1, 2)
+                    self.watch(wheels[wheel].fields if level else colors[wheel], now)
+                    self.panel.press(0x1210 + wheel * 3 + level)
+
+    def move_knob(self, knob, amount, now):
+        if amount:
+            self.watch(knob.fields, now)
+            self.panel.turn(knob.address, amount)
+
+    def reset_knob(self, knob, now):
+        self.watch(knob.fields, now)
+        if knob.reset_command == RESET:
+            self.panel.reset(knob.address)
+        else:
+            self.panel.press((knob.address & 0xF0FF) | 0x0200)
+
+    def offset_ball(self, deltas, now, scale):
+        x, y = (self.layout.motion_controls.move("mf", axis, deltas[axis], now, "offset") for axis in (0, 1))
+        rgb = self.layout.rgb_offset_delta(x, y, scale * self.layout.preferences.offset_ball_speed)
+        steps = [(knob.address, round(max(-127, min(127, value))))
+                 for knob, value in zip(RGB_OFFSET, (rgb.red, rgb.green, rgb.blue))]
+        if any(value for _, value in steps):
+            self.watch(OFFSET.fields, now)
+            self.panel.turn_many(steps)
+
+    def label(self, knob):
+        if knob is None:
+            return ""
+        if all(field in self.readouts for field in knob.fields):
+            return f"{sum(self.readouts[field] for field in knob.fields) / len(knob.fields):.3f}"
+        return knob.label
+
+    def feedback(self, panel, display, row):
+        if not self.layout.active:
+            return line("Paused: focus Resolve".center(ROW_BYTES)) if row == 0 else BLANK
+        if row == 0:
+            title = ("Waiting for panel values" if not self.ready else
+                     self.knob_title() if panel == "kb" else
+                     ("Switching wheels" if self.requested_mode else
+                      "Log Wheels" if self.mode == "Log" else "Native Wheels") if panel == "tk" else
+                     "Master Offset" if panel == "mf" and display == 1 else
+                     "Tools" if panel == "bt" else "Shortcuts")
+            return line((self.layout.screensaver_message if panel == "bt" and self.layout.screensaver_message
+                         else title).center(ROW_BYTES))
+        if not self.ready:
+            return BLANK
+        if panel == "bt":
+            return next(grid(tuple(self.tool(i) for i in range((row - 1) * 3, row * 3))))
+        if panel == "mf" and display == 0:
+            return next(grid(tuple(self.shortcut(i) for i in range((row - 1) * 3, row * 3))))
+        if panel == "kb":
+            return next(grid(tuple(self.label(self.knob(i)) for i in range((row - 1) * 3, row * 3))))
+        if panel == "tk" and self.mode and not self.requested_mode:
+            wheels, wheel_colors = WHEEL_MODES[self.mode]
+            if row == 1:
+                hardware = self.layout.wheel_name()
+                group = "Dials" if hardware == "ripple" else "Rings"
+                actions = (self.layout.configured("Color", hardware, group, ring) for ring in DIALS)
+                return next(grid(tuple(self.label(None if action == OFF else wheels[DIALS.index(int(action))])
+                                       for action in actions)))
+            if 2 <= row <= 4:
+                colors = wheel_colors[row - 2]
+                if all(field in self.readouts for field in colors):
+                    return next(grid(tuple(f"{self.readouts[field]:.4f}" for field in colors)))
+        if panel == "mf" and display == 1:
+            if row == 1 and self.layout.preferences.mf_color_offset:
+                return line("Ball: RGB Offset")
+            if row == 2:
+                if self.layout.configured("Color", "mf", "Offset", 2) != "2":
+                    return line("Ring unavailable")
+                return line(f"Ring: {self.label(OFFSET)}")
+            if row == 3 and self.readouts.keys() & set(OFFSET.fields):
+                return next(grid(tuple(self.label(knob) for knob in RGB_OFFSET)))
+        return BLANK
+
+    def knob_title(self):
+        if self.bank == "Sizing":
+            return self.bank
+        if self.requested_mode:
+            return "Switching to " + self.bank
+        if self.bank == "Log" and self.mode != "Log":
+            return "Open Log in Resolve"
+        if self.bank.startswith("Primary") and self.mode != "Primary":
+            return "Open Primaries in Resolve"
+        return self.bank
