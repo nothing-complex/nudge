@@ -3,11 +3,12 @@
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack, redirect_stderr, redirect_stdout
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from decimal import Decimal
 import errno
 from functools import partial
 import json
+import math
 import os
 from pathlib import Path
 from queue import Empty
@@ -19,7 +20,7 @@ import time
 from element_assignments import warp_button_masks
 from element_display import DISPLAY_INTERVALS_MS, ElementPanel
 from element_edit import JOG_LIFETIME, JUMP_LIFETIME, REFRAME_LIFETIME, EditSession, ResolveEditor
-from element_focus import ResolveProjectWindow
+from element_focus import ProjectWindow, ResolveProjectWindow
 from element_idle import PanelScreens
 from element_layout import DEFAULT_OFFSET_SPEED, ElementLayout, plain
 from element_settings import APP_NAME, apply_changes, load_preferences, save_preferences, settings_path, trackball_preferences
@@ -33,6 +34,9 @@ WARP_BUTTON_LIFETIME = 0.25
 READBACK_INTERVAL = 0.18
 PROJECT_SETTLE = 0.2
 LINUX_PAGE_LIFETIME = 0.75
+HDR_LIFETIME = 0.35
+HDR_BATCH_TIME = 0.025
+HDR_STEP = 0.001
 DEFAULT_READER = (Path(__file__).resolve().parent / "offset_feedback" / "bin" / "Release"
                   / "net10.0-windows" / "ResolveOffsetFeedback.exe")
 
@@ -53,10 +57,56 @@ def read_control_values(reader, title, fields):
         return {}
 
 
+@dataclass(frozen=True)
+class HdrAdjustment:
+    project: ProjectWindow
+    epoch: int
+    index: int
+    movement: float | None
+    started: float
+
+    @property
+    def deadline(self):
+        return self.started + HDR_LIFETIME
+
+
+def adjust_black_offset(reader, adjustment):
+    remaining = adjustment.deadline - time.monotonic()
+    if remaining <= 0:
+        return None, "Turn again"
+    delta = "reset" if adjustment.movement is None else f"{adjustment.movement * HDR_STEP:.9f}"
+    if delta != "reset" and not float(delta):
+        return None, "Turn again"
+    deadline = int((time.time() + remaining) * 1000)
+    project = adjustment.project
+    try:
+        result = subprocess.run(
+            [reader, "--window-title", project.title, "--hdr-black-offset", delta,
+             "--project-handle", str(project.handle), "--deadline-unix-ms", str(deadline)],
+            capture_output=True, text=True, timeout=0.6,
+            creationflags=subprocess.CREATE_NO_WINDOW, check=False,
+        )
+        if result.returncode:
+            return None, {
+                "hdr_unavailable": "Open HDR",
+                "hdr_read_only": "Read only",
+                "hdr_expired": "Turn again",
+                "hdr_no_change": "No change",
+                "hdr_editing": "Close edit",
+            }.get(result.stderr.strip(), "Unavailable")
+        value = json.loads(result.stdout, parse_float=Decimal, parse_int=Decimal).get("hdr_black_offset")
+        if isinstance(value, Decimal) and value.is_finite():
+            return value, ""
+    except (OSError, subprocess.TimeoutExpired, ValueError, TypeError, AttributeError):
+        pass
+    return None, "Unavailable"
+
+
 def serve(connection, workers, screens, reader, title, offset_speed, stock, trace, stopping,
           toggle_screensaver=None, *, follow_project=False, mf_color_offset=False, edit_markers=False,
           update_preferences=None, tray=None, capture_one=None, announced=False, linux_windows=None,
-          input_filter=None, script_edit=False, remote_panel=False, waiting_for_color=False):
+          input_filter=None, script_edit=False, remote_panel=False, waiting_for_color=False, linux_transport=None,
+          linux_hdr=None):
     def on_display(*args):
         layout.on_display(*args)
         if trace:
@@ -89,8 +139,57 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
     observed_project = active_project = None
     readback_title = title
     color = None
+    pending_hdr = None
+    hdr_job = None
+
+    def queue_hdr(index, movement, captured_at):
+        nonlocal pending_hdr
+        if (active_project is None or time.monotonic() - captured_at >= HDR_LIFETIME
+                or movement is not None and not math.isfinite(movement)):
+            return
+        epoch = layout.feedback_epoch
+        request = HdrAdjustment(active_project, epoch, index, movement, captured_at)
+        if (pending_hdr and pending_hdr.project == active_project and pending_hdr.epoch == epoch
+                and captured_at - pending_hdr.started < HDR_LIFETIME
+                and movement is not None):
+            if pending_hdr.movement is None:
+                return
+            request = replace(request, started=pending_hdr.started,
+                              movement=max(-1000, min(1000, pending_hdr.movement + movement)))
+        elif movement is not None:
+            request = replace(request, movement=max(-1000, min(1000, movement)))
+        pending_hdr = request
+
+    def hdr_current(request):
+        return (layout.active and layout.page == "color" and active_project == request.project
+                and layout.feedback_epoch == request.epoch)
+
+    def write_hdr(request):
+        if linux_hdr is not None:
+            return linux_hdr.adjust(request, lambda: hdr_current(request))
+        return adjust_black_offset(reader, request)
+
     if sys.platform == "win32" and follow_project and not stock:
-        layout.playback_key = lambda key: ready and resolve_project.playback_key(active_project, key)
+        def playback_key(key):
+            queued = ready and resolve_project.playback_key(active_project, key)
+            if trace:
+                log(f"MF TRANSPORT {chr(key)}: {'shortcut queued' if queued else 'using native command'}")
+            return queued
+
+        layout.playback_key = playback_key
+        if reader:
+            layout.set_hdr_black_offset = queue_hdr
+    elif linux_transport is not None and host is None:
+        def script_playback_key(key, captured):
+            delivered = time.monotonic() - captured < 0.15 and linux_transport.playback_key(
+                active_project, key, resolve_project)
+            if trace:
+                log(f"MF TRANSPORT {chr(key)}: {'X11 shortcut queued' if delivered else 'unavailable'}")
+            return delivered
+
+        layout.script_playback_key = script_playback_key
+    if linux_hdr is not None:
+        layout.set_hdr_black_offset = queue_hdr
 
     def poll():
         if host is not None:
@@ -204,7 +303,7 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
     next_readback = 0.0
     sample = None
     sample_epoch = sample_time = None
-    with (ThreadPoolExecutor(max_workers=1) as sampler,
+    with (ThreadPoolExecutor(max_workers=1) as sampler, ThreadPoolExecutor(max_workers=1) as hdr_writer,
           ThreadPoolExecutor(max_workers=1) as edit_worker):
         edit = None
         if edit_markers and not stock:
@@ -244,6 +343,21 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
                     break
                 now = time.monotonic()
                 active = update_session(now)
+                if hdr_job is not None and hdr_job[1].done():
+                    adjustment, result = hdr_job
+                    if active and hdr_current(adjustment):
+                        value, status = result.result()
+                        layout.show_hdr_feedback(adjustment.index, value, status, now)
+                        if trace:
+                            log(f"HDR BLACK OFFSET: {value if value is not None else status}")
+                    hdr_job = None
+                if pending_hdr is not None:
+                    age = now - pending_hdr.started
+                    if not active or not hdr_current(pending_hdr) or age >= HDR_LIFETIME:
+                        pending_hdr = None
+                    elif hdr_job is None and (pending_hdr.movement is None or age >= HDR_BATCH_TIME):
+                        hdr_job = pending_hdr, hdr_writer.submit(write_hdr, pending_hdr)
+                        pending_hdr = None
                 if sample is not None and sample.done():
                     if active and sample_epoch == layout.feedback_epoch:
                         values = sample.result()
@@ -336,6 +450,21 @@ def run_bridge(args, reader, *, tray=None, should_stop=None, listener_factory=No
         return should_stop() or (tray is not None and tray.hub_handoff is not None)
 
     with ExitStack() as resources:
+        linux_transport = None
+        linux_hdr = None
+        if sys.platform.startswith("linux") and linux_windows and (script_edit or remote_port is not None):
+            try:
+                from element_linux_transport import X11Transport
+                linux_transport = X11Transport()
+            except (ImportError, OSError) as exc:
+                if args.trace:
+                    log(f"Mf transport unavailable: {exc}")
+            else:
+                resources.callback(linux_transport.close)
+            if remote_port is not None:
+                from element_linux_hdr import LinuxBlackOffset
+                linux_hdr = LinuxBlackOffset()
+                resources.callback(linux_hdr.close)
         listener = None if script_edit else (listener_factory or open_listener)()
         if listener is not None:
             resources.enter_context(listener)
@@ -452,7 +581,7 @@ def run_bridge(args, reader, *, tray=None, should_stop=None, listener_factory=No
             serve(None, workers, screens, None, None, preferences.offset_speed, False, args.trace, stop,
                   toggle_screensaver, follow_project=True, edit_markers=True,
                   update_preferences=update_preferences, linux_windows=linux_windows, script_edit=True,
-                  waiting_for_color=waiting_for_color)
+                  waiting_for_color=waiting_for_color, linux_transport=linux_transport)
 
         if script_edit:
             log("Edit via Local scripting. Open an Edit timeline in Resolve Studio.")
@@ -499,7 +628,7 @@ def run_bridge(args, reader, *, tray=None, should_stop=None, listener_factory=No
                             serve(connection, workers, screens, None, None, preferences.offset_speed, False,
                                   args.trace, stopping, toggle_screensaver, follow_project=True,
                                   edit_markers=True, update_preferences=update_preferences, linux_windows=windows,
-                                  remote_panel=True)
+                                  remote_panel=True, linux_transport=linux_transport, linux_hdr=linux_hdr)
                         except (OSError, ValueError) as error:
                             log(f"Remote Panel session ended: {error}")
                     if not stopping():

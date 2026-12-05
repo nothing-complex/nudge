@@ -1,5 +1,5 @@
 Name:           nudge-element
-Version:        1.2.7
+Version:        1.2.8
 Release:        1
 Summary:        Tangent Element controls for DaVinci Resolve Studio
 License:        GPL-3.0-or-later AND LGPL-2.1-or-later AND MIT
@@ -57,7 +57,7 @@ install -Dm0644 linux/RIPPLE-PREVIEW.md %{buildroot}%{_docdir}/%{name}/linux/RIP
 %check
 desktop-file-validate %{buildroot}%{_datadir}/applications/*.desktop
 cd %{buildroot}%{appdir}
-python3.12 -B -c 'import element_resolve, element_linux_hid, element_linux_kwin, element_linux_remote, Xlib.display, jeepney, dbus_next.aio, six'
+python3.12 -B -c 'import element_resolve, element_linux_hdr, element_linux_hid, element_linux_kwin, element_linux_remote, element_linux_transport, Xlib.display, jeepney, dbus_next.aio, six'
 python3.12 -B -c 'from element_settings import APP_VERSION; assert APP_VERSION == "%{version}"'
 python3.12 -B nudge_linux.py run --help | grep -q -e '--script-edit'
 python3.12 -B nudge_linux.py run --help | grep -q -e '--native-tangent'
@@ -65,6 +65,7 @@ python3.12 -B nudge_linux.py doctor
 grep -qx 'Exec=nudge-element run' %{buildroot}%{_datadir}/applications/nudge-element.desktop
 PYTHONPATH="%{_builddir}/nudge-element" python3.12 -B -m unittest \
     test_linux.LinuxTests.test_release_launcher_uses_the_workaround_by_default \
+    test_linux_hdr \
     test_linux_routing.LinuxRoutingTest.test_remote_preview_routes_raw_ripple_input_only_for_the_verified_color_project
 
 %files

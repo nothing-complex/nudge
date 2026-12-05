@@ -68,11 +68,15 @@ For older versions of Resolve, enable **Use clip at playhead** under **Older Res
 
 ### Mf transport
 
-On Windows, the Mf Reverse and Stop buttons use the foreground Resolve project’s **J** and **K** shortcuts on Edit and Color. If you use different bindings, turn off **Settings → Edit → Mf transport → Use Resolve shortcuts for Reverse and Stop** and click **Apply changes** to use the native Element buttons. Mf Forward uses the native panel command.
+On Windows, the Mf Reverse and Stop buttons send **J** and **K** to the focused control in the foreground Resolve project on Edit and Color. If you use different bindings, turn off **Settings → Edit → Mf transport → Use Resolve shortcuts for Reverse and Stop** and click **Apply changes** to use the native Element buttons. Mf Forward uses the native panel command.
 
 On Windows and Linux, pressing a dedicated playback button clears queued jogs and jumps so an earlier ring movement won’t move the playhead afterwards.
 
+On Linux, the experimental desktop route needs Resolve’s stock **J/K/L** bindings and a verified X11 or XWayland window. If the Mf shows **Transport unavailable**, bring the Resolve project forward and dismiss any open dialog.
+
 ## Assignments
+
+To reserve a Kb knob for HDR **B/Ofs**, choose **Color → Element Kb → HDR shortcut** and select **HDR Black Offset**. Keep HDR Wheels visible when using it. Linux support is experimental. [Black Offset controls](CONTROLS.md#hdr-black-offset)
 
 On Windows and Linux, **Element Tk layout** defaults to **Nudge default**. Choose **Baselight-style** and apply the change to use the Tk wheels for clip transforms on Edit and Contrast, Pivot and Offset on Color Primary A. The Tangent route requires a connected Kb for the Color preset. Linux Remote Panel sends those adjustments directly. Select **Nudge default** again to restore your usual assignments. [Baselight-style control map](CONTROLS.md#baselight-style-tk-preset)
 

@@ -56,7 +56,7 @@ Use **Log** on Bt Tools for the Log controls. Other Bt tools put their native kn
 
 ### Mf transport and Offset
 
-The Mf’s dedicated **Reverse**, **Stop** and **Forward** buttons control playback on Edit and Color. On Windows, Reverse and Stop use the foreground Resolve project’s **J** and **K** shortcuts. Forward uses the native panel command. Linux uses native commands for all three. [Mf transport settings](SETTINGS.md#mf-transport)
+The Mf’s dedicated **Reverse**, **Stop** and **Forward** buttons control playback on Edit and Color. On Windows, Reverse and Stop use the foreground Resolve project’s **J** and **K** shortcuts. Forward uses the native panel command. On Linux, the experimental Local scripting and Remote Panel routes send Resolve’s stock **J**, **K** and **L** to its focused X11 or XWayland window. The legacy Tangent route passes through the native buttons. [Mf transport settings](SETTINGS.md#mf-transport)
 
 Use **Settings → Assignments → Color → Element Mf → Offset → Resolve jog/shuttle** to give the Mf ring and its reset to Resolve. **Master Offset** is Nudge’s default. The default left display has these shortcuts.
 
@@ -100,6 +100,14 @@ With Element Bt and Kb connected, open **Settings → Assignments** and select *
 You can assign both shortcuts or use **Bt B** to open the native **Keys** view and switch sides when Resolve shows **Low Clip >** or **High Clip >**. **Last Tool** returns to the last confirmed side from Primary A or B. These shortcuts depend on Resolve exposing the native Element Soft Clip banks.
 
 Gallery **Wipe Position** collects small turns into visible steps. Reversing direction clears queued steps. Resolve determines the minimum movement you can see. Power Window Pan, Tilt and Rotate and HSL Qualifier Centre, Width and Symmetry use half-speed defaults. Hold **Kb A** to slow the adjustment further.
+
+### HDR Black Offset
+
+Choose **Assignments → Color → Element Kb → HDR shortcut** and assign **HDR Black Offset** to any Kb knob. That knob takes over in every Color bank. Open **HDR Wheels** in Resolve and select the node you want to grade. Turn the knob to adjust **B/Ofs**, hold **Kb A** for finer movement, or press the knob to reset to zero. Nudge displays the value it reads back from Resolve.
+
+The shortcut needs a visible Black Offset field. When its accessibility value is read-only, Nudge finds the exact named field, briefly uses the pointer to adjust it, and restores the cursor. If Kb shows **Open HDR**, open the HDR Wheels palette. **Read only** means Nudge could not safely adjust the field. Select **Default · Normal knob action** in the HDR shortcut bank to return the knob to its usual assignments.
+
+On Linux, this is experimental. It requires Nudge’s Remote Panel mode, Resolve running in X11 or XWayland, and a desktop accessibility service that exposes the HDR field. [Linux requirements and verification](../linux/INSTALL.md#experimental-mf-transport-and-hdr-black-offset)
 
 ### OLED feedback
 

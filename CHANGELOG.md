@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.2.8 · Windows and Linux
+
+- Add an optional HDR Black Offset shortcut on the Windows Element Kb. It adjusts the visible HDR Wheels control and shows the value returned by Resolve.
+- Send Mf Reverse and Stop shortcuts to the verified focused control in the Resolve project window. Keep the native fallback and queued-jog cancellation.
+- Add experimental Linux Mf Reverse, Stop and Forward shortcuts on the Local scripting and Remote Panel routes. Target the focused Resolve X11 window, including under XWayland.
+- Add an experimental Linux HDR Black Offset assignment through the visible Resolve accessibility field. The shortcut reports unavailable when it cannot verify the field or the target window.
+
 ## v1.2.7 · Windows and Linux
 
 - Make Local scripting and selected-node Remote Panel the default Linux connection. Edit works while Color is waiting for its Remote Panel connection. Existing hosts with Tangent registration can opt into `--native-tangent`.

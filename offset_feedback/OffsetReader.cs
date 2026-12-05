@@ -8,6 +8,7 @@ using System.Windows.Automation;
 namespace ResolveOffsetFeedback;
 
 internal readonly record struct OffsetValues(decimal Red, decimal Green, decimal Blue);
+internal readonly record struct HdrEdit(IntPtr Window, long Deadline, decimal? Delta);
 
 internal sealed record ReadResult(IReadOnlyDictionary<string, decimal>? Values, string? Reason = null);
 
@@ -17,6 +18,11 @@ internal static class OffsetReader
         "stackedWidget.colorWheelsTab.colorWheelsMainContainer.colorWheelsSplitter.colorWheelsStackedWidget.";
     private const string ColorWheelPath = PrimaryStackPath + "threeWayColorWidget";
     private const string ColorBarPath = PrimaryStackPath + "primaryWidget";
+    private const string BlackOffsetPath = "UiMainWindow.bigBossWidget.widgetStack_Panel.WStackPage_Color."
+        + "m_pColorPanel.frameVerticalContainer.frameColorBottom.frameColorBottomToolsContainer.m_pFrameBottomMain."
+        + "UiPrimaryWidgetContainer.BorderFrame.frameTabWidgetBorder.stackedWidget.colorHDRTab.frameWidgetContainer."
+        + "stackedWidget.stackedColorWheelsWidgetContainer.colorWheelsWidget.frameBottomToolbar."
+        + "frameBlackOffsetSliderContainer.sliderBlackOffset";
 
     private static readonly PropertyCondition Onscreen = new(AutomationElement.IsOffscreenProperty, false);
     private static readonly Condition CustomElements = new AndCondition(Onscreen,
@@ -110,6 +116,118 @@ internal static class OffsetReader
         {
             return new(null, "automation_unavailable");
         }
+    }
+
+    internal static ReadResult ReadBlackOffset(string title, HdrEdit? edit = null)
+    {
+        try
+        {
+            IntPtr handle = GetForegroundWindow();
+            if ((edit is { } request && request.Window != handle)
+                || !MatchesForegroundWindow(handle, title, out int processId))
+                return new(null, "wrong_foreground_window");
+
+            using var process = Process.GetProcessById(processId);
+            if (!process.ProcessName.Equals("Resolve", StringComparison.OrdinalIgnoreCase))
+                return new(null, "wrong_foreground_window");
+
+            AutomationElement window = AutomationElement.FromHandle(handle);
+            if (window.Current.ProcessId != processId)
+                return new(null, "wrong_foreground_window");
+            AutomationElementCollection exact = window.FindAll(TreeScope.Descendants, new AndCondition(Onscreen,
+                new PropertyCondition(AutomationElement.AutomationIdProperty, BlackOffsetPath)));
+            AutomationElement? slider = FindUnique(exact.Count > 0 ? exact :
+                window.FindAll(TreeScope.Descendants, CustomElements), "sliderBlackOffset", processId);
+            if (slider is null || !slider.Current.IsEnabled)
+                return new(null, "hdr_unavailable");
+            if (edit is not null && slider.FindFirst(TreeScope.Children, new AndCondition(Onscreen,
+                    new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Edit))) is not null)
+                return new(null, "hdr_editing");
+
+            AutomationElement? number = FindNumericChild(slider, processId);
+            ReadResult baseline = ReadBlackOffsetValue(slider, number);
+            if (edit is not { } change || baseline.Values is null)
+                return baseline;
+            decimal before = baseline.Values["hdr_black_offset"];
+            if (change.Delta is null && before == 0)
+                return baseline;
+            if (!CanChangeBlackOffset(slider, title, processId, change))
+                return new(null, "hdr_expired");
+
+            if (slider.TryGetCurrentPattern(RangeValuePattern.Pattern, out object rangeObject)
+                && rangeObject is RangeValuePattern range && !range.Current.IsReadOnly)
+            {
+                var current = range.Current;
+                double requested = change.Delta is decimal delta ? current.Value + (double)delta : 0;
+                double value = Math.Clamp(requested, current.Minimum, current.Maximum);
+                if (!double.IsFinite(value) || !CanChangeBlackOffset(slider, title, processId, change))
+                    return new(null, "hdr_unavailable");
+                range.SetValue(value);
+            }
+            else if (slider.TryGetCurrentPattern(ValuePattern.Pattern, out object valueObject)
+                     && valueObject is ValuePattern valuePattern && !valuePattern.Current.IsReadOnly
+                     && TryParseValue(valuePattern.Current.Value, out decimal current))
+            {
+                decimal value = change.Delta is decimal delta ? current + delta : 0;
+                if (!CanChangeBlackOffset(slider, title, processId, change))
+                    return new(null, "hdr_unavailable");
+                valuePattern.SetValue(value.ToString(CultureInfo.InvariantCulture));
+            }
+            else
+            {
+                // Double-clicking the number edits its text. Double-clicking the label resets it.
+                AutomationElement? target = number;
+                if (change.Delta is null)
+                {
+                    AutomationElement? parent = TreeWalker.RawViewWalker.GetParent(slider);
+                    target = parent is null ? null : FindUnique(parent.FindAll(TreeScope.Children, TextElements),
+                        "lblBlackOffset", processId);
+                }
+                if (target is null || !CanChangeBlackOffset(slider, title, processId, change)
+                    || !HdrPointer.Adjust(target.Current.BoundingRectangle, change))
+                    return new(null, "hdr_read_only");
+            }
+
+            long confirmBy = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + 100;
+            do
+            {
+                if (!MatchesForegroundWindow(handle, title, out int confirmedId) || confirmedId != processId
+                    || !IsVisible(slider))
+                    return new(null, "hdr_unavailable");
+                ReadResult observed = ReadBlackOffsetValue(slider, FindNumericChild(slider, processId));
+                if (observed.Values is { } values && (change.Delta is null
+                    ? values["hdr_black_offset"] == 0 : values["hdr_black_offset"] != before))
+                    return observed;
+                Thread.Sleep(10);
+            } while (DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() < confirmBy);
+            return new(null, "hdr_no_change");
+        }
+        catch (Exception ex) when (ex is ElementNotAvailableException or COMException or InvalidOperationException
+            or ArgumentException or Win32Exception or UnauthorizedAccessException or OverflowException)
+        {
+            return new(null, "automation_unavailable");
+        }
+    }
+
+    private static bool CanChangeBlackOffset(AutomationElement slider, string title, int processId, HdrEdit edit) =>
+        slider.Current.IsEnabled && IsVisible(slider) && slider.Current.ProcessId == processId
+        && MatchesForegroundWindow(edit.Window, title, out int currentProcessId) && currentProcessId == processId
+        && DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() < edit.Deadline;
+
+    private static ReadResult ReadBlackOffsetValue(AutomationElement slider, AutomationElement? text)
+    {
+        decimal value;
+        if (text is not null && TryReadValue(text, out value))
+        {
+            // Prefer the exact decimal displayed by Resolve.
+        }
+        else if (slider.TryGetCurrentPattern(RangeValuePattern.Pattern, out object rangeObject)
+                 && rangeObject is RangeValuePattern range && double.IsFinite(range.Current.Value))
+            value = (decimal)range.Current.Value;
+        else if (!slider.TryGetCurrentPattern(ValuePattern.Pattern, out object valueObject)
+                 || valueObject is not ValuePattern valuePattern || !TryParseValue(valuePattern.Current.Value, out value))
+            return new(null, "hdr_value_unavailable");
+        return new(new Dictionary<string, decimal> { ["hdr_black_offset"] = value });
     }
 
     private static ReadResult ReadOffset(AutomationElement window, int processId, IReadOnlySet<string>? fields = null)

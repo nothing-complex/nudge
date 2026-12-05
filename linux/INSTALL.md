@@ -6,12 +6,12 @@ Nudge lets Tangent Element panels and the Ripple control the **Color** and **Edi
 
 ## 1. Install the RPM
 
-Save **nudge-element-1.2.7-1.x86_64.rpm** in **Downloads**. The file ending in `.src.rpm` is for people rebuilding the installer. [Published downloads](https://github.com/nothing-complex/nudge/releases)
+Save **nudge-element-1.2.8-1.x86_64.rpm** in **Downloads**. The file ending in `.src.rpm` is for people rebuilding the installer. [Published downloads](https://github.com/nothing-complex/nudge/releases)
 
 Open **Terminal** from your applications menu. If you saved the installer in Downloads, paste this line and press Enter.
 
 ```sh
-sudo dnf install ~/Downloads/nudge-element-1.2.7-1.x86_64.rpm
+sudo dnf install ~/Downloads/nudge-element-1.2.8-1.x86_64.rpm
 ```
 
 Enter your usual administrator password if asked. Review the package list and confirm the installation. Your computer may download Python and its windowing tools. The RPM includes Nudge, its desktop libraries, two menu entries and a USB permission rule for Ripple and the four Element models. Resolve Studio is a separate installation.
@@ -41,7 +41,7 @@ Color follows the selected node and shows confirmed values for the supported con
 
 ## Try the Tangent Ripple preview
 
-If you’re upgrading from 1.2.6, follow the new Resolve preferences above. The old setup expected stock Tangent registration.
+If you’re upgrading from 1.2.6 or earlier, follow the Resolve preferences above. Those builds expected stock Tangent registration.
 
 Nudge automatically uses Ripple in the Tk slot. A connected Element Tk takes priority. Ripple can be the only panel connected. A Fedora 44 KDE tester confirmed input in Nudge after reloading the USB rules. Live grading and navigation with the Ripple in Resolve are still open checks.
 
@@ -54,7 +54,13 @@ Ripple has no hardware display. Nudge reports the connection in the terminal. [R
 
 ## Adjust the controls
 
-On Edit, the Mf’s dedicated playback buttons clear queued jogs and jumps. The playback commands themselves need the Windows or legacy Tangent route. [Mf transport and jog](../docs/CONTROLS.md#mf-transport-and-offset)
+### Experimental Mf transport and HDR Black Offset
+
+Nudge 1.2.8 for Linux sends stock **J**, **K** and **L** from the Mf’s dedicated Reverse, Stop and Forward buttons on Edit and Color. Resolve must have focus in X11 or XWayland. The buttons clear pending jogs and jumps first. [Mf transport and jog](../docs/CONTROLS.md#mf-transport-and-offset)
+
+For Black Offset, use the normal Remote Panel mode. In **Nudge Settings**, choose **Assignments → Color → Element Kb → HDR shortcut**. Assign **HDR Black Offset** to a knob, save, and reopen Nudge. Open **HDR Wheels** in Resolve. Turn the knob to adjust the selected node or press it to reset.
+
+Nudge uses the desktop’s AT-SPI accessibility service to find and read the HDR field. If Resolve does not appear on the accessibility bus, enable your desktop’s accessibility support before launching Resolve. Qt builds that support `QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1` can also enable accessibility for the Resolve process. Nudge leaves the grade alone when it cannot verify the field or focus. [Qt accessibility documentation](https://doc.qt.io/qt-6/qaccessible.html)
 
 Stop Nudge with **Ctrl+C** in its terminal. Open **Nudge Settings** from your applications menu, or run `nudge-element settings`. Use **Grading** or **Edit** to tune movement, **Assignments** to choose button and dial functions by page and bank, or **Displays** to pick an Element screensaver and adjust its timing. **Split Pulse** is the default.
 

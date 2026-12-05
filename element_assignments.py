@@ -21,6 +21,8 @@ FILTERS = {"filter:cuts": "Cycle cut track", "filter:markers": "Cycle marker col
 WARP_SHORTCUT = "warp"
 WARP_GROUP = "Warp shortcut"
 WARP_LABEL = "Switch to Tangent Hub / Warp"
+HDR_GROUP = "HDR shortcut"
+HDR_BLACK_OFFSET = "hdr-black-offset"
 
 
 @dataclass(frozen=True)
@@ -90,6 +92,7 @@ def groups():
         add("Color", "kb", title, slots("Knob"),
             {**own, **{f"{prefix}:{key}": label for key, label in other.items()}},
             {int(key): key for key in own})
+    add("Color", "kb", HDR_GROUP, slots("Knob"), {HDR_BLACK_OFFSET: "HDR Black Offset"}, {})
     add("Color", "mf", "Offset", {2: "Ring"}, {"2": "Master Offset", NATIVE_MF_RING: NATIVE_MF_LABEL}, {2: "2"})
 
     markers = {f"{scope}:{color}": f"{'Clip' if scope == 'clip' else 'Timeline'} · {color}"

@@ -4,7 +4,7 @@
 
 *Your tangent panels, but better.*
 
-**New in Nudge 1.2.7.** Linux uses Resolve Studio’s Local scripting for Edit and its localhost Remote Panel connection for selected-node Color. Windows continues to use the Tangent connection, including Mf Reverse and Stop, Soft Clip and the Warp handoff. [Linux setup and supported controls](linux/INSTALL.md) · [Changelog](CHANGELOG.md)
+**New in Nudge 1.2.8.** Assign HDR Black Offset to an Element Kb knob on Windows. The Mf Reverse and Stop shortcuts now target Resolve’s focused control. Linux adds experimental Mf playback and HDR Black Offset alongside its Local scripting and Remote Panel routes. [Black Offset controls](docs/CONTROLS.md#hdr-black-offset) · [Linux setup](linux/INSTALL.md) · [Changelog](CHANGELOG.md)
 
 The Element displays show Nudge and its version before and after the animation plays. The label steps right one character, then drops off the screen. [Display settings](docs/SETTINGS.md#displays)
 
@@ -32,7 +32,7 @@ Nudge gives the Tangent Element Bt, Mf, Tk and Kb custom Resolve Color and Edit 
 
 [Edit SVG](docs/nudge-resolve-edit-controls.svg) · [Edit control guide](docs/CONTROLS.md#resolve-edit)
 
-The diagrams show the Windows Resolve layouts. The Linux Remote Panel guide lists which tools and assignments are available there. [Linux control coverage](linux/RIPPLE-PREVIEW.md#color-via-remote-panel) · [Baselight-style Tk mapping](docs/CONTROLS.md#baselight-style-tk-preset)
+The diagrams show the Windows Resolve layouts. You can reserve any Kb knob for HDR Black Offset in Assignments. The Linux Remote Panel guide lists which tools and assignments are available there. [Black Offset controls](docs/CONTROLS.md#hdr-black-offset) · [Linux control coverage](linux/RIPPLE-PREVIEW.md#color-via-remote-panel) · [Baselight-style Tk mapping](docs/CONTROLS.md#baselight-style-tk-preset)
 
 ### Tangent Ripple
 

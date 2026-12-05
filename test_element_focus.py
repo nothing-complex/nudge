@@ -17,12 +17,33 @@ class ResolveWindowTests(unittest.TestCase):
         window.key_state = Mock(return_value=0)
         window.map_virtual_key = Mock(return_value=0x25)
         window.post_message = Mock(return_value=True)
+        window.is_child = Mock(side_effect=lambda root, child: root == 10 and child in (12, 20))
+
+        def thread_for_window(handle, process_id):
+            process_id._obj.value = 3 if handle != 20 else 4
+            return 5
+
+        def gui_info(thread, info):
+            self.assertEqual(thread, 5)
+            info._obj.active = 10
+            info._obj.focus = focus
+            info._obj.flags = flags
+            return True
+
+        window.window_process = thread_for_window
+        window.gui_thread_info = gui_info
+        focus, flags = 12, 0
         with patch.object(ResolveProjectWindow, "__call__", return_value=project):
             self.assertTrue(window.playback_key(project, ord("K")))
             down = 1 | (0x25 << 16)
             self.assertEqual(window.post_message.call_args_list, [
-                call(10, 0x100, ord("K"), down), call(10, 0x101, ord("K"), down | (3 << 30)),
+                call(12, 0x100, ord("K"), down), call(12, 0x101, ord("K"), down | (3 << 30)),
             ])
+            focus = 20
+            self.assertFalse(window.playback_key(project, ord("K")))
+            focus, flags = 12, 4
+            self.assertFalse(window.playback_key(project, ord("K")))
+            flags = 0
             window.foreground.return_value = 11
             self.assertFalse(window.playback_key(project, ord("K")))
             window.foreground.return_value = 10
@@ -31,6 +52,19 @@ class ResolveWindowTests(unittest.TestCase):
         with patch.object(ResolveProjectWindow, "__call__", return_value=None):
             self.assertFalse(window.playback_key(project, ord("K")))
         self.assertEqual(window.post_message.call_count, 2)
+
+    def test_transport_falls_back_only_before_a_key_down_is_queued(self):
+        project = ProjectWindow(10, 3, "DaVinci Resolve Studio - Cut 1")
+        window = object.__new__(ResolveProjectWindow)
+        window.foreground = Mock(return_value=10)
+        window.key_state = Mock(return_value=0)
+        window.map_virtual_key = Mock(return_value=0x25)
+        window.playback_target = Mock(return_value=10)
+        window.post_message = Mock(side_effect=[False, True, False])
+        with patch.object(ResolveProjectWindow, "__call__", return_value=project):
+            self.assertFalse(window.playback_key(project, ord("J")))
+            self.assertTrue(window.playback_key(project, ord("J")))
+        self.assertEqual(window.post_message.call_count, 3)
 
     def test_only_accepts_project_windows_from_the_first_verified_resolve_process(self):
         window = object.__new__(ResolveProjectWindow)

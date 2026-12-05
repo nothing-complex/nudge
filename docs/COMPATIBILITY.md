@@ -1,6 +1,6 @@
 # Compatibility and verification
 
-The table below describes the Windows Element checks. Linux 1.2.7 uses Local scripting and Remote Panel by default. Its new RPM passed automated routing on Rocky, and an earlier build of the same route moved a real Edit timeline under WSL. The full physical Ripple or Element grading pass on a native Linux desktop remains open. [Linux setup and evidence](../linux/RIPPLE-PREVIEW.md) · [Published releases](https://github.com/nothing-complex/nudge/releases)
+The table below describes the Windows Element checks. Linux uses Local scripting and Remote Panel by default. This route passed automated routing on Rocky and earlier replay moved a real Edit timeline under WSL. The full physical Ripple or Element grading pass on a native Linux desktop remains open. [Linux setup and evidence](../linux/RIPPLE-PREVIEW.md) · [Published releases](https://github.com/nothing-complex/nudge/releases)
 
 **Ripple preview for Windows and Linux.** The USB descriptor and input came from a physical Ripple under Linux. We replayed all six reset buttons and movement reports. The tester moved the trackball sensors with the balls removed. Automated tests cover Windows and Linux device selection, Tk priority, Settings changes, the Color fine adjustment, and Edit marker scope, navigation, and reframing. Live Ripple use in Resolve, physical trackball direction, and the USB access rule on a native Linux desktop await hardware acceptance. [Ripple controls](CONTROLS.md#tangent-ripple)
 
@@ -12,6 +12,7 @@ The table below describes the Windows Element checks. Linux 1.2.7 uses Local scr
 | Navigation | Injected button reports in live Resolve exercised A/B page changes, Log, node navigation and the Bt Last Tool route. |
 | Grading and feedback | The live test read 26 supported values in both Primaries Color Wheels and Color Bars. Physical Kb and Tk movement produced live OLED readouts in Color Wheels. |
 | Soft Clip | Both native banks reported master and RGB threshold and softness labels on Bt and Kb. Simulated Kb input in live Windows Resolve changed and reset all four master parameters. Legacy Linux Tangent routing passed simulated tests. Remote Panel does not currently expose these controls. |
+| HDR Black Offset shortcut | On Windows Studio 21.0.4.5, the helper found the visible HDR field through accessibility. Direct value entry had no effect. The field-targeted drag changed one node from 0.000 to 0.015 and a second from 0.000 to −0.011. The first held its value while the second was edited, and both reset to 0.000. Automated tests cover Kb routing, OLED feedback and focus loss. Physical Kb use still needs verification. |
 | Mf Offset | Live tests verified the ring’s Master Offset and restore path on Primary B. A physical Mf ball test changed RGB Offset and updated the display. |
 | Project and USB recovery | The bridge connected to the foreground project in follow mode. Tests simulate switching projects and unplugging and replugging individual modules. |
 | OLED feedback and animations | Automated checks cover bank and readout priority, all seven patterns, sparse Code Rain updates, standby blanking, and restoring live labels on wake. The version card’s one-character shift, five-row fall and interruption were tested in software. Physical timing of the card and the shorter diagnostic write pauses remains open. |
@@ -29,6 +30,8 @@ Edit uses Resolve Studio’s Local scripting setting. The Windows test reached a
 A Windows Resolve 20.3.1 report identified failures in clip markers, Kb transforms and Clip Ends. Automated checks cover the opt-in fallback when the selected-clip method is unavailable, including refusal to choose between overlapping clips. Live acceptance on 20.3.1 remains open.
 
 Windows 1.2.6 routes Mf Reverse and Stop through the foreground project’s J and K shortcuts. Simulated Mf presses reversed a playing timeline and stopped on Color, and switched back from reverse to forward and stopped on Edit in Resolve Studio 21.0.4.5. Automated tests cover the native fallback, queued-seek cancellation and foreground checks. Physical Mf playback, Resolve 20.3.1 and live Linux transport tests remain open.
+
+Windows 1.2.8 targets the verified focused control within Resolve. Replayed Mf button input through the new route moved and stopped the live playhead on Color and switched direction during playback and stopped on Edit in Studio 21.0.4.5. Automated tests cover child-window delivery, menu and modifier guards, failed key-down fallback and avoiding double dispatch after a queued key-down. Physical Mf playback and the reported Resolve 20.3.1 setup still need verification.
 
 ## Settings
 

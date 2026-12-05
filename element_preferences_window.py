@@ -9,7 +9,7 @@ import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
 from element_motion import response_gain
-from element_assignments import DEFAULT, OFF, PANELS, groups
+from element_assignments import DEFAULT, HDR_GROUP, OFF, PANELS, groups
 from element_settings import (
     CAPTURE_MODES, JOG_LIMITS, MOTION_LIMITS, NUMBER_LIMITS, SETTING_CHOICES, MotionResponse, Preferences,
     apply_changes, read_settings, save_preferences,
@@ -449,6 +449,12 @@ class PreferencesWindow:
         card = self.card(group.title)
         status = "Connected" if group.panel in self.devices else "Available to configure before connecting"
         self.text(card, status, 9, MUTED, PAPER).pack(anchor="w", pady=(0, 7))
+        if group.title == HDR_GROUP:
+            self.text(card, "The assigned knob takes over in every Color bank. Keep Resolve’s HDR Wheels visible. "
+                      "Turn to adjust Black Offset and press to reset."
+                      + (" Requires the Remote Panel route and desktop accessibility on Linux."
+                         if sys.platform.startswith("linux") else ""),
+                      10, MUTED, PAPER, wrap=540).pack(anchor="w", pady=(0, 7))
         if group.panel == "tk" and self.parse("tk_layout") == "baselight":
             scope = {"Edit": "middle and right controls on Edit",
                      "Color": "rings and the right ball on Primary A"}.get(group.page)
@@ -457,13 +463,15 @@ class PreferencesWindow:
                           10, MUTED, PAPER, wrap=540).pack(anchor="w", pady=(0, 7))
         actions = sorted(group.actions.items(), key=lambda entry: entry[1].casefold())
         labels = {title: action for action, title in actions}
-        if group.page != "Global":
+        if group.page != "Global" and group.title != HDR_GROUP:
             labels = {"Disabled": OFF, **labels}
         for index, name in group.slots.items():
             default = ("Default · Normal button action" if group.page == "Global"
                        else f"Default · {group.name(group.defaults.get(index, DEFAULT) or DEFAULT)}")
             if (group.page, group.panel, group.title) == ("Color", "bt", "Keys"):
                 default = "Default · Resolve key"
+            if group.title == HDR_GROUP:
+                default = "Default · Normal knob action"
             options = {default: DEFAULT, **labels}
             row = self.row(card, name, "")
             entry = ttk.Combobox(row, state="readonly", width=32 if group.page == "Global" else 26,

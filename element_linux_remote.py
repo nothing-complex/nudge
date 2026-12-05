@@ -203,6 +203,7 @@ class LinuxRemoteColor:
         self.editor, self.executor = editor, executor
         self.trace = trace
         self.context = self.view = self.timeline_job = None
+        self.timeline_generation = 0
         self.since = 0.0
         self.bank = "Primary A"
         self.project_id = self.last_tool = None
@@ -218,14 +219,19 @@ class LinuxRemoteColor:
     def clear(self):
         self.context = None
         self.view = None
-        if self.timeline_job is not None:
-            self.timeline_job.cancel()
+        self.cancel_timeline()
         self.ready = False
         self.a_pressed = None
         self.mode = self.requested_mode = None
         self.visible.clear()
         self.readouts.clear()
         self.until = 0.0
+        self.layout.clear_readouts()
+
+    def cancel_timeline(self):
+        self.timeline_generation += 1
+        if self.timeline_job is not None:
+            self.timeline_job.cancel()
 
     def module_changed(self):
         # A fresh module should not inherit the previous device's feedback.
@@ -349,12 +355,13 @@ class LinuxRemoteColor:
     def run_shortcut(self, label, captured):
         if self.timeline_job is not None and not self.timeline_job.done():
             return
-        context, view = self.context, self.view
+        context, view, generation = self.context, self.view, self.timeline_generation
         if context is None or view is None:
             return
 
         def allowed():
-            return self.context is context and self.layout.active and self.editor.clock() - captured < MAX_INPUT_AGE
+            return (self.context is context and self.timeline_generation == generation and self.layout.active
+                    and self.editor.clock() - captured < MAX_INPUT_AGE)
 
         self.timeline_job = self.executor.submit(color_timeline_command, self.editor, context[0], view,
                                                  TIMELINE_ACTIONS[label], allowed)
@@ -380,9 +387,18 @@ class LinuxRemoteColor:
         return round(max(-127, min(127, movement)))
 
     def input(self, panel, buttons, changes, deltas, now, fresh, captured):
-        if not self.ready or not fresh or captured < self.since or now - captured >= MAX_INPUT_AGE:
+        if not fresh or captured < self.since or now - captured >= MAX_INPUT_AGE:
             return
         pressed = changes & buttons
+        if panel == "kb" and self.context is not None:
+            for index in range(12):
+                if self.layout.hdr_knob(index):
+                    if pressed & (1 << index):
+                        self.layout.hdr_input(index, None, now, captured)
+                    elif index < len(deltas) and deltas[index]:
+                        self.layout.hdr_input(index, deltas[index], now, captured)
+        if not self.ready:
+            return
         if panel == "bt":
             for modifier in (BT_A, BT_B):
                 if pressed & (1 << modifier):
@@ -410,6 +426,8 @@ class LinuxRemoteColor:
             if self.bank != "Sizing" and (self.requested_mode is not None or self.mode != needed_mode):
                 return
             for index, delta in enumerate(deltas):
+                if self.layout.hdr_knob(index):
+                    continue
                 knob = self.knob(index)
                 if knob and delta:
                     self.move_knob(knob, self.counts(panel, index, delta, now, scale), now)
@@ -522,6 +540,8 @@ class LinuxRemoteColor:
             return line("Paused: focus Resolve".center(ROW_BYTES)) if row == 0 else BLANK
         film = self.film_grade
         if row == 0:
+            if panel == "mf" and display == 0 and self.layout.marker_status:
+                return line(self.layout.marker_status.center(ROW_BYTES))
             title = ("Waiting for panel values" if not self.ready else
                      self.knob_title() if panel == "kb" else
                      ("Switching wheels" if self.requested_mode else
@@ -532,14 +552,17 @@ class LinuxRemoteColor:
                      MF_BANK_NAMES.get(self.layout.mf_bank, "Shortcuts"))
             return line((self.layout.screensaver_message if panel == "bt" and self.layout.screensaver_message
                          else title).center(ROW_BYTES))
+        if panel == "kb":
+            indices = range((row - 1) * 3, row * 3)
+            return next(grid(tuple(
+                self.layout.hdr_label(i) if self.layout.hdr_knob(i)
+                else self.label(self.knob(i)) if self.ready else "" for i in indices)))
         if not self.ready:
             return BLANK
         if panel == "bt":
             return next(grid(tuple(self.tool(i) for i in range((row - 1) * 3, row * 3))))
         if panel == "mf" and display == 0:
             return next(grid(tuple(self.shortcut(i) for i in range((row - 1) * 3, row * 3))))
-        if panel == "kb":
-            return next(grid(tuple(self.label(self.knob(i)) for i in range((row - 1) * 3, row * 3))))
         if panel == "tk" and self.mode and not self.requested_mode:
             wheels, wheel_colors = WHEEL_MODES[self.mode]
             if film:

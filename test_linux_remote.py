@@ -1,7 +1,7 @@
 import socket
 import struct
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, call
 
 from element_edit import ResolveView
 from element_layout import BT_B, TK_A, ElementLayout, plain
@@ -17,6 +17,41 @@ LIVE_LIFT = bytes.fromhex(
 
 
 class RemotePanelTest(unittest.TestCase):
+    def test_hdr_knob_uses_accessibility_only_for_fresh_input_on_the_color_target(self):
+        layout = ElementLayout(None, Mock())
+        layout.active = True
+        layout.set_hdr_black_offset = Mock()
+        layout.apply_preferences(Preferences(assignments={"Color/kb/HDR shortcut/0": "hdr-black-offset"}))
+        panel = Mock()
+        panel.take_values.return_value = {}
+        color = layout.remote_color = LinuxRemoteColor(layout, panel, None)
+        view = ResolveView("color", "project", "timeline", clip_id="clip")
+        color.update("QA", view, 1)
+        self.assertIn("Black Ofs", plain(color.feedback("kb", 0, 1)))
+        color.input("kb", 0, 0, (16,), 1.1, True, 0.9)
+        color.input("kb", 0, 0, (16,), 1.1, True, 1.09)
+        color.input("kb", 1, 1, (0,), 1.15, True, 1.14)
+        color.update(None, None, 1.16)
+        color.input("kb", 0, 0, (16,), 1.17, True, 1.17)
+        self.assertEqual(layout.set_hdr_black_offset.call_args_list, [call(0, 16, 1.09), call(0, None, 1.14)])
+        panel.turn.assert_not_called()
+        panel.reset.assert_not_called()
+
+    def test_script_transport_cancels_jog_and_color_seek_without_forwarding_other_motion(self):
+        layout = ElementLayout(None, Mock())
+        layout.active = True
+        layout.cancel_jog = Mock()
+        layout.remote_color = Mock()
+        layout.script_playback_key = Mock(return_value=True)
+        for page, index, key in (("edit", 13, "J"), ("color", 14, "K"), ("edit", 15, "L")):
+            layout.page = page
+            layout.buttons["mf"] = 0
+            layout.input("mf", {"buttons": 1 << index, "deltas": (0, 0, 30)}, 1.1, captured_at=1.09)
+            layout.script_playback_key.assert_called_with(ord(key), 1.09)
+        self.assertEqual(layout.cancel_jog.call_count, 3)
+        self.assertEqual(layout.remote_color.cancel_timeline.call_count, 3)
+        layout.remote_color.input.assert_not_called()
+
     def test_native_value_tables(self):
         self.assertAlmostEqual(state_values(LIVE_LIFT)[4], 0.008)
         self.assertAlmostEqual(state_values(LIVE_LIFT[:5] + struct.pack("<I", 9) + LIVE_LIFT[9:18])[1], 0.008)

@@ -73,6 +73,31 @@ class ElementLayoutTests(unittest.TestCase):
         ])
         self.assertEqual(self.host.events[5], ("move", "tk", 2, -5))
 
+    def test_hdr_knob_replaces_only_the_assigned_color_slot_and_shows_confirmed_value(self):
+        self.primary()
+        self.layout.set_hdr_black_offset = Mock()
+        self.layout.apply_preferences(Preferences(assignments={
+            "Color/kb/HDR shortcut/0": "hdr-black-offset",
+        }))
+        self.assertIn("Black Ofs", plain(self.layout.feedback("kb", 0, 1)))
+        self.layout.input("kb", {"buttons": 0, "deltas": (2, -3)}, 1.1, captured_at=1.05)
+        self.report("kb", 1, now=1.2)
+        self.report("kb", 0, now=1.3)
+        self.assertEqual(self.layout.set_hdr_black_offset.call_args_list, [
+            call(0, 2, 1.05), call(0, None, 1.2),
+        ])
+        self.assertEqual(self.host.events, [("move", "kb", 4, -3)])
+        self.layout.show_hdr_feedback(0, Decimal("-0.013"), "", 1.4)
+        self.assertIn("-0.013", plain(self.layout.feedback("kb", 0, 1)))
+        self.layout.advance(5.41)
+        self.assertIn("Black Ofs", plain(self.layout.feedback("kb", 0, 1)))
+        self.layout.show_hdr_feedback(0, None, "Open HDR", 5.5)
+        self.assertIn("Open HDR", plain(self.layout.feedback("kb", 0, 1)))
+        self.layout.set_active(False, 6)
+        self.assertEqual(self.layout.hdr_feedback, {})
+        self.report("kb", 1, (4,), now=6.1)
+        self.assertEqual(self.layout.set_hdr_black_offset.call_count, 2)
+
     def test_soft_clip_finds_the_native_key_and_waits_for_both_panels(self):
         self.primary()
         self.layout.apply_preferences(Preferences(assignments={

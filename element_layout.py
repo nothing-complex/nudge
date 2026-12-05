@@ -7,7 +7,8 @@ import re
 from unicodedata import normalize
 
 from tangent_native import PANELS
-from element_assignments import DIALS, NATIVE_MF_LABEL, NATIVE_MF_RING, OFF, RESET_BUTTONS, groups, selected
+from element_assignments import (DIALS, HDR_BLACK_OFFSET, HDR_GROUP, NATIVE_MF_LABEL, NATIVE_MF_RING,
+                                 OFF, RESET_BUTTONS, groups, selected)
 from element_edit_controls import EDIT_TK_AXES, EDIT_TK_RESETS, REFRAME_CONTROLS, REFRAME_KNOBS
 from element_readout import Readouts
 from element_motion import MotionControls
@@ -16,7 +17,7 @@ from element_settings import DEFAULT_OFFSET_SPEED, Preferences
 from element_value_map import OFFSET_FIELDS, ValueTarget, value_target
 from element_workflow import (
     MF_BANK_NAMES, MF_NATIVE_BANKS, MF_NATIVE_KEYS, MF_PLAYBACK, MF_PLAYBACK_KEYS,
-    MF_PLAYBACK_MASK, MF_SOFTKEYS, MENU_A, MENU_B,
+    MF_PLAYBACK_MASK, MF_PLAY_FORWARD, MF_SOFTKEYS, MENU_A, MENU_B,
     native_menu, native_menu_cells, native_menu_row,
 )
 
@@ -216,7 +217,10 @@ class ElementLayout:
         self.reframe_edit = reframe_edit
         self.filter_edit = filter_edit
         self.playback_key = None
+        self.script_playback_key = None
         self.cancel_jog = None
+        self.set_hdr_black_offset = None
+        self.hdr_feedback = {}
         self.remote_color = None
         self.offline_color_status = "Open the Edit page"
         self.edit_fast = False
@@ -630,6 +634,10 @@ class ElementLayout:
                     if self.tk_preset:
                         self.paint("tk", 0, 0)
             return
+        for index, (_, expires) in tuple(self.hdr_feedback.items()):
+            if now >= expires:
+                del self.hdr_feedback[index]
+                self.paint("kb", 0, index // 3 + 1)
         if self.host is None:
             return
         self.readouts.expire(now)
@@ -939,6 +947,35 @@ class ElementLayout:
     def clear_readouts(self):
         self.feedback_epoch += 1
         self.readouts.clear()
+        rows = {index // 3 + 1 for index in self.hdr_feedback}
+        self.hdr_feedback.clear()
+        for row in rows:
+            self.paint("kb", 0, row)
+
+    def hdr_knob(self, index):
+        return (self.set_hdr_black_offset is not None
+                and self.assignment("Color", "kb", HDR_GROUP, index) == HDR_BLACK_OFFSET)
+
+    def hdr_label(self, index):
+        return self.hdr_feedback.get(index, ("Black Ofs", 0))[0]
+
+    def hdr_input(self, index, movement, now, captured_at):
+        if self.is_transitioning(now) or self.offset_hop is not None:
+            return
+        if movement is not None:
+            movement = self.motion_controls.move("kb", index, movement, now)
+            if self.fine or (self.host is None and self.buttons.get("kb", 0) & (1 << KB_A)):
+                movement *= self.preferences.resolve_fine
+            if not movement:
+                return
+        self.set_hdr_black_offset(index, movement, now if captured_at is None else captured_at)
+
+    def show_hdr_feedback(self, index, value, status, now):
+        hold = self.preferences.feedback_hold if value is not None else 1.5
+        if hold:
+            label = format(value, "f") if value is not None else status
+            self.hdr_feedback[index] = label, now + hold
+            self.paint("kb", 0, index // 3 + 1)
 
     def record_motion(self, panel, physical, native, now):
         bank = self.native_text("kb", 0)
@@ -1224,6 +1261,10 @@ class ElementLayout:
             native = self.assigned_labels(native, "Color", "kb", bank, row)
         for target, values in readouts:
             native = with_box(native, target.column, "RGB" if len(values) == 3 else format(values[0], "f"))
+        for column in range(3):
+            index = (row - 1) * 3 + column
+            if self.hdr_knob(index):
+                native = with_box(native, column, self.hdr_label(index))
         return native
 
     def trackball_feedback(self, row, native):
@@ -1315,6 +1356,20 @@ class ElementLayout:
         if not self.active:
             return
         changes = old ^ current
+        if (not self.stock and self.host is None and panel == "mf" and self.page in ("color", "edit")
+                and fresh and changes & current & MF_PLAYBACK_MASK):
+            captured = now if captured_at is None else captured_at
+            if self.cancel_jog:
+                self.cancel_jog()
+            if self.remote_color is not None:
+                self.remote_color.cancel_timeline()
+            for index in MF_PLAYBACK:
+                if changes & current & (1 << index):
+                    key = ord("L") if index == MF_PLAY_FORWARD else MF_PLAYBACK_KEYS[index]
+                    if not self.script_playback_key or not self.script_playback_key(key, captured):
+                        self.show_marker_status("Transport unavailable", now)
+                    break
+            return
         if self.page == "color" and self.host is None:
             if panel == "bt" and self.toggle_screensaver is not None:
                 self.bt_gesture(old & BT_AB, current & BT_AB, now, fresh)
@@ -1347,7 +1402,7 @@ class ElementLayout:
         for index in range(PANELS[panel].buttons):
             bit = 1 << index
             if changes & bit:
-                self.button(panel, index, bool(current & bit), now, fresh)
+                self.button(panel, index, bool(current & bit), now, fresh, captured_at=captured_at)
         if not fresh or (not self.stock and panel == "mf" and changes & current & MF_PLAYBACK_MASK):
             return
         deltas = report["deltas"]
@@ -1392,7 +1447,7 @@ class ElementLayout:
             deltas = deltas[:6] + (0, 0) + deltas[8:]
         for index, movement in enumerate(deltas):
             if movement:
-                self.move(panel, index, movement, now)
+                self.move(panel, index, movement, now, captured_at=captured_at)
 
     def kb_a_input(self, pressed, now, fresh, alone):
         if pressed:
@@ -1438,7 +1493,7 @@ class ElementLayout:
                 self.button("bt", self.bt_tap, True, now, True)
             self.bt_tap = BT_A if buttons == 1 << BT_A else BT_B
 
-    def button(self, panel, index, pressed, now, fresh):
+    def button(self, panel, index, pressed, now, fresh, *, captured_at=None):
         source = panel, index
         if not pressed:
             target = self.paired.pop(source, None)
@@ -1479,6 +1534,9 @@ class ElementLayout:
                 self.paired[source] = source
             return
         if not self.stock:
+            if panel == "kb" and self.hdr_knob(index):
+                self.hdr_input(index, None, now, captured_at)
+                return
             if panel == "kb" and self.mixed_primary_knob(index, None, now):
                 return
             if panel == "bt" and index < len(TOOLS):
@@ -1567,7 +1625,7 @@ class ElementLayout:
             tool = BT_NAMED_TOOLS[action] if action in BT_NAMED_TOOLS else TOOLS[int(action)]
             self.select_tool(tool, now, keep_keys=self.tool_keys)
 
-    def move(self, panel, index, movement, now, *, scale=1.0):
+    def move(self, panel, index, movement, now, *, scale=1.0, captured_at=None):
         physical = index
         if not self.stock:
             if panel == "mf" and index == 2:
@@ -1582,6 +1640,9 @@ class ElementLayout:
                     self.offset_input(now, movement * self.offset_speed * (self.preferences.resolve_fine if self.fine else 1))
                 return
             if panel == "kb":
+                if self.hdr_knob(index):
+                    self.hdr_input(index, movement, now, captured_at)
+                    return
                 if self.mixed_primary_knob(index, movement, now):
                     return
                 if self.is_transitioning(now) or self.offset_hop is not None:
