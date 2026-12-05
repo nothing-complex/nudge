@@ -4,11 +4,13 @@
 
 *Your tangent panels, but better.*
 
-**New in Nudge 1.2.4.** Assign High Clip and Low Clip to Bt buttons and adjust Resolve’s Soft Clip on Kb. Mix controls across the Primary A/B and Mf transport banks, use Tk A to switch between the Baselight-style preset and regular wheels, and find the Windows Warp shortcut at the top of Assignments. [Soft Clip controls](docs/CONTROLS.md#soft-clip) · [Release notes and downloads](https://github.com/nothing-complex/nudge/releases/tag/v1.2.4)
+**New in Nudge 1.2.5.** Assign High Clip and Low Clip to Bt buttons and adjust Resolve’s Soft Clip on Kb. Mix controls across the Primary A/B and Mf transport banks, use Tk A to switch between the Baselight-style preset and regular wheels, and find the Windows Warp shortcut at the top of Assignments. [Soft Clip controls](docs/CONTROLS.md#soft-clip) · [Release notes and downloads](https://github.com/nothing-complex/nudge/releases/tag/v1.2.5)
+
+The Element displays show Nudge and its version before and after the animation plays. The label steps right one character, then drops off the screen. [Display settings](docs/SETTINGS.md#displays)
 
 Nudge gives the Tangent Element Bt, Mf, Tk and Kb custom Resolve Color and Edit layouts on Windows and Linux. The panels connect over USB, and their displays show control names and confirmed values where the host provides them. Windows also supports stock Capture One.
 
-[Windows installer](https://github.com/nothing-complex/nudge/releases/download/v1.2.4/Nudge-1.2.4-win-x64-setup.exe) · [Windows portable ZIP](https://github.com/nothing-complex/nudge/releases/download/v1.2.4/Nudge-1.2.4-win-x64.zip) · [Linux RPM](https://github.com/nothing-complex/nudge/releases/download/v1.2.4/nudge-element-1.2.4-1.x86_64.rpm) · [Windows setup](docs/SETUP.md) · [Linux setup](linux/INSTALL.md) · [Control maps](#control-diagrams) · [Settings](docs/SETTINGS.md) · [Compatibility](docs/COMPATIBILITY.md)
+[Windows installer](https://github.com/nothing-complex/nudge/releases/download/v1.2.5/Nudge-1.2.5-win-x64-setup.exe) · [Windows portable ZIP](https://github.com/nothing-complex/nudge/releases/download/v1.2.5/Nudge-1.2.5-win-x64.zip) · [Linux RPM](https://github.com/nothing-complex/nudge/releases/download/v1.2.5/nudge-element-1.2.5-1.x86_64.rpm) · [Windows setup](docs/SETUP.md) · [Linux setup](linux/INSTALL.md) · [Control maps](#control-diagrams) · [Settings](docs/SETTINGS.md) · [Compatibility](docs/COMPATIBILITY.md)
 
 > **Help fund Capture One development**
 >

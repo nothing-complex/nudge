@@ -1,5 +1,5 @@
 Name:           nudge-element
-Version:        1.2.4
+Version:        1.2.5
 Release:        1
 Summary:        Tangent Element controls for DaVinci Resolve Studio
 License:        GPL-3.0-or-later AND LGPL-2.1-or-later AND MIT
@@ -56,6 +56,7 @@ install -Dm0644 linux/README.md %{buildroot}%{_docdir}/%{name}/linux/README.md
 desktop-file-validate %{buildroot}%{_datadir}/applications/*.desktop
 cd %{buildroot}%{appdir}
 python3.12 -B -c 'import element_resolve, element_linux_hid, element_linux_kwin, Xlib.display, jeepney, dbus_next.aio, six'
+python3.12 -B -c 'from element_settings import APP_VERSION; assert APP_VERSION == "%{version}"'
 python3.12 -B nudge_linux.py doctor
 
 %files

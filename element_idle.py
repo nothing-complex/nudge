@@ -6,11 +6,16 @@ from element_patterns import (
     CODE_SETTLE_SECONDS, DEFAULT_PATTERN, DISPLAY_ROUTE, GAP_FRAMES, MIN_FRAME_SECONDS,
     SCREENSAVER_PATTERNS,
 )
+from element_settings import APP_NAME, APP_VERSION
 from tangent_native import PANELS
 
 
 IDLE_SECONDS = 120.0
 STANDBY_SECONDS = 15 * 60
+VERSION_HOLD_SECONDS = 0.9
+VERSION_FALL_STEP = 0.32
+VERSION_CARD_SECONDS = VERSION_HOLD_SECONDS + 5 * VERSION_FALL_STEP
+VERSION_LABEL = f"{APP_NAME} {APP_VERSION}".encode("ascii")
 
 
 class PanelScreens:
@@ -66,9 +71,9 @@ class PanelScreens:
         return tuple(frames(self.surfaces, gap_frames=self.gap_frames))
 
     def start_intro(self, now):
-        self.reset_animation(now)
+        self.reset_animation(now + VERSION_CARD_SECONDS)
         self.animation_frames = self.make_animation(startup=True)
-        self.intro_until = now + len(self.animation_frames) * self.animation_interval()
+        self.intro_until = self.started + len(self.animation_frames) * self.animation_interval() + VERSION_CARD_SECONDS
 
     def apply_preferences(self, preferences, now):
         self.startup_animation = preferences.startup_animation
@@ -168,7 +173,9 @@ class PanelScreens:
                 mode = "standby" if inactivity >= self.standby_seconds else "idle"
         if mode != self.mode:
             self.mode = mode
-            if mode != "startup":
+            if mode == "idle":
+                self.reset_animation(now + VERSION_CARD_SECONDS)
+            elif mode != "startup":
                 self.reset_animation(now)
             if self.trace:
                 self.trace(f"PANEL DISPLAYS {mode or 'normal'}")
@@ -176,8 +183,28 @@ class PanelScreens:
                 self.draw(self.base_rows)
             elif mode == "standby":
                 self.draw(self.blank_rows)
-        if mode in ("startup", "idle") and self.surfaces:
+        if mode not in ("startup", "idle") or not self.surfaces:
+            return
+        closing = (self.intro_until if mode == "startup" else self.last_activity + self.standby_seconds)
+        closing -= VERSION_CARD_SECONDS
+        if now >= closing:
+            self.draw_version(now - closing)
+        elif now < self.started:
+            self.draw_version(now - (self.started - VERSION_CARD_SECONDS))
+        else:
             self.draw_animation(now, startup=mode == "startup")
+
+    def draw_version(self, elapsed):
+        falling = elapsed >= VERSION_HOLD_SECONDS
+        row = int((elapsed - VERSION_HOLD_SECONDS) / VERSION_FALL_STEP) if falling else 0
+        rows = self.blank_rows.copy()
+        for panel, display in self.surfaces:
+            key = panel, display, row
+            if key in rows:
+                width = len(rows[key])
+                column = (width - len(VERSION_LABEL)) // 2 + int(falling)
+                rows[key] = (b" " * column + VERSION_LABEL).ljust(width)
+        self.draw(rows)
 
     def draw_animation(self, now, *, startup):
         if not self.animation_frames:

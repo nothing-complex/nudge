@@ -7,7 +7,7 @@ These steps are for Windows x64. Nudge works with the Tangent Element Bt, Mf, Tk
 Before updating an existing install, choose **Exit Nudge** from the tray.
 
 1. Install **Python 3.12 or newer** with Tcl/Tk support. Tcl/Tk is selected by default in the standard Python installer. [Python for Windows](https://www.python.org/downloads/windows/)
-2. Download **Nudge-1.2.4-win-x64-setup.exe** and run it. Setup installs Nudge for your Windows account and adds it to Start. The installer is unsigned. For a portable copy, extract **Nudge-1.2.4-win-x64.zip** and keep the extracted files together. [Nudge Windows downloads](https://github.com/nothing-complex/nudge/releases/tag/v1.2.4)
+2. Download **Nudge-1.2.5-win-x64-setup.exe** and run it. Setup installs Nudge for your Windows account and adds it to Start. The installer is unsigned. For a portable copy, extract **Nudge-1.2.5-win-x64.zip** and keep the extracted files together. [Nudge Windows downloads](https://github.com/nothing-complex/nudge/releases/tag/v1.2.5)
 3. Connect the panels and quit **Tangent Hub** from its tray icon. Open **Nudge** from Start or open the portable **Nudge.exe**.
 
 Nudge runs in the Windows notification area. Check the hidden icons under the arrow near the clock if you do not see its blue icon. Right-click it for status, **Settings**, and **Exit Nudge**. The Windows builds include the feedback helper and its .NET runtime.

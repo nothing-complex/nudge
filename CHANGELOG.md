@@ -1,12 +1,13 @@
 # Changelog
 
-## v1.2.4 · Windows and Linux
+## v1.2.5 · Windows and Linux
 
 - Add assignable High Clip and Low Clip shortcuts on Element Bt for Resolve’s native Soft Clip banks on Kb.
 - Use Tk A on Color Primary A to switch between the Baselight-style preset and the regular grading wheels.
 - Mix Primary A/B on Kb, Timeline and Nodes & Stills on Mf, and tool shortcuts in either Bt view.
 - Find the Windows Warp shortcut directly from the top of Assignments.
 - Update the Resolve Color and Edit maps with the optional Soft Clip and Baselight-style controls.
+- Show the Nudge version on Element OLEDs around startup playback and the idle screensaver. The label moves one character right, then falls off the display.
 
 ## v1.2.3 · Windows and Linux
 

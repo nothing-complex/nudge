@@ -1,6 +1,6 @@
 # Compatibility and verification
 
-The current release is [1.2.4 for Windows and Linux](https://github.com/nothing-complex/nudge/releases/tag/v1.2.4). The [Linux guide](../linux/README.md) records Rocky X11 and Fedora/KDE Wayland tests. The table below describes the Windows Element checks.
+The current release is [1.2.5 for Windows and Linux](https://github.com/nothing-complex/nudge/releases/tag/v1.2.5). The [Linux guide](../linux/README.md) records Rocky X11 and Fedora/KDE Wayland tests. The table below describes the Windows Element checks.
 
 **Ripple preview for Windows and Linux.** The USB descriptor and input came from a physical Ripple under Linux. We replayed all six reset buttons and movement reports. The tester moved the trackball sensors with the balls removed. Automated tests cover Windows and Linux device selection, Tk priority, Settings changes, the Color fine adjustment, and Edit marker scope, navigation, and reframing. Live Ripple use in Resolve, physical trackball direction, and the USB access rule on a native Linux desktop await hardware acceptance. [Ripple controls](CONTROLS.md#tangent-ripple)
 
@@ -14,7 +14,7 @@ The current release is [1.2.4 for Windows and Linux](https://github.com/nothing-
 | Soft Clip | Both native banks reported master and RGB threshold and softness labels on Bt and Kb. Simulated Kb input in live Windows Resolve changed and reset all four master parameters. Linux routing passed simulated tests. Live Linux and physical knob checks are open. |
 | Mf Offset | Live tests verified the ring’s Master Offset and restore path on Primary B. A physical Mf ball test changed RGB Offset and updated the display. |
 | Project and USB recovery | The bridge connected to the foreground project in follow mode. Tests simulate switching projects and unplugging and replugging individual modules. |
-| OLED feedback and animations | Automated checks cover priority for new bank labels and readouts, replacing pending rows, all seven pattern choices, settings persistence, sparse Code Rain updates, standby blanking and restoring live labels on wake. The integrated build and the shorter diagnostic write pauses still await a physical panel check. |
+| OLED feedback and animations | Automated checks cover bank and readout priority, all seven patterns, sparse Code Rain updates, standby blanking, and restoring live labels on wake. The version card’s one-character shift, five-row fall and interruption were tested in software. Physical timing of the card and the shorter diagnostic write pauses remains open. |
 
 Live switching between two projects, physical USB replug, and a full press and turn sweep of every physical button and knob are open checks. The Windows results apply to the tested Resolve Studio build and Element set.
 
@@ -30,7 +30,7 @@ A Windows Resolve 20.3.1 report identified failures in clip markers, Kb transfor
 
 ## Settings
 
-The Settings screenshots use an isolated virtual display with sample Element and Ripple profiles. The Soft Clip, Edit, Assignments, Warp and Tk preset examples show 1.2.4. Windows and Linux tests cover assignment routing, resets and profile validation. Resolve and Capture One use their usual target checks for reassigned controls. [Settings screenshots and walkthrough](SETTINGS.md)
+The Settings screenshots use an isolated virtual display with sample Element and Ripple profiles. The Soft Clip, Edit, Assignments, Warp and Tk preset examples show 1.2.5. Windows and Linux tests cover assignment routing, resets and profile validation. Resolve and Capture One use their usual target checks for reassigned controls. [Settings screenshots and walkthrough](SETTINGS.md)
 
 Windows 1.2.2 tests simulate the Warp button press, release of the panel handles, Tangent Hub exit, and Nudge reclaiming the connection. A live round trip with Resolve, Tangent Hub and the physical panels is pending. [Warp setup](SETUP.md#switch-between-nudge-and-tangent-hub)
 

@@ -118,6 +118,8 @@ This page is available on Windows.
 
 Open **Displays → Panel animation → Pattern**, choose a screensaver, then click **Apply changes**. The choice applies to both idle and startup playback. **Reset page** returns the Displays settings to their defaults.
 
+The Element displays show **Nudge** and the installed version before and after startup playback. The same label introduces the idle screensaver and closes it before the displays go dark. It steps right one character, then drops off the bottom. Move any panel control to bring back the live labels immediately.
+
 | Setting | What it changes |
 | --- | --- |
 | **Value hold (seconds)** | How long supported live values replace labels after you move a control. The default is **4 seconds**. Set it to **0** for labels only. The separate Edit jog timecode stays visible after Resolve reports it. |

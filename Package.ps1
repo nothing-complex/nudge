@@ -2,7 +2,7 @@
 [CmdletBinding()]
 param(
     [ValidatePattern('^\d+\.\d+\.\d+$')]
-    [string]$Version = '1.2.4',
+    [string]$Version = '1.2.5',
     [string]$OutDirectory = (Join-Path $PSScriptRoot 'dist'),
     [Parameter(Mandatory)]
     [string]$NsisDirectory,
@@ -37,6 +37,10 @@ $launcherSource = Join-Path $PSScriptRoot 'launcher'
 $launcherVersion = Select-String -LiteralPath (Join-Path $launcherSource 'CMakeLists.txt') -Pattern '^project\(NudgeLauncher VERSION (\d+\.\d+\.\d+) '
 if ($launcherVersion.Matches[0].Groups[1].Value -ne $Version) {
     throw 'The package and launcher versions differ.'
+}
+$displayVersion = Select-String -LiteralPath (Join-Path $PSScriptRoot 'element_settings.py') -Pattern '^APP_VERSION = "(\d+\.\d+\.\d+)"$'
+if ($displayVersion.Matches[0].Groups[1].Value -ne $Version) {
+    throw 'The package and OLED display versions differ.'
 }
 
 $OutDirectory = [IO.Path]::GetFullPath($OutDirectory)
