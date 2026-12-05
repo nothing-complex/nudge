@@ -11,7 +11,13 @@ internal static class HdrPointer
     private const uint RootWindow = 2;
     private static readonly int[] HeldKeys = [1, 2, 4, 5, 6, 0x10, 0x11, 0x12, 0x5B, 0x5C];
 
-    internal static bool Adjust(Rect valueBounds, HdrEdit edit)
+    internal static bool Adjust(Rect valueBounds, HdrEdit edit) =>
+        Send(valueBounds, edit.Window, edit.Deadline, edit.Delta, false);
+
+    internal static bool Click(System.Windows.Point point, IntPtr window, long deadline) =>
+        Send(new Rect(point, new Size(1, 1)), window, deadline, null, true);
+
+    private static bool Send(Rect valueBounds, IntPtr window, long deadline, decimal? delta, bool singleClick)
     {
         if (valueBounds.IsEmpty || valueBounds.Width < 1 || valueBounds.Height < 1
             || HeldKeys.Any(key => (GetAsyncKeyState(key) & 0x8000) != 0)
@@ -20,16 +26,16 @@ internal static class HdrPointer
 
         Point start = new((int)(valueBounds.X + valueBounds.Width / 2),
                           (int)(valueBounds.Y + valueBounds.Height / 2));
-        int pixels = edit.Delta is decimal delta
-            ? Math.Clamp((int)Math.Round(delta * 1000, MidpointRounding.AwayFromZero), -96, 96) : 0;
-        if (pixels == 0 && edit.Delta is not null)
+        int pixels = delta is decimal movement
+            ? Math.Clamp((int)Math.Round(movement * 1000, MidpointRounding.AwayFromZero), -96, 96) : 0;
+        if (pixels == 0 && delta is not null)
             return false;
         Point end = new(start.X + pixels, start.Y);
 
         IntPtr previousDpi = SetThreadDpiAwarenessContext(new IntPtr(-4));
         try
         {
-            if (!BelongsTo(start, edit.Window) || !BelongsTo(end, edit.Window))
+            if (!BelongsTo(start, window) || !BelongsTo(end, window))
                 return false;
 
             var desktop = new Desktop(GetSystemMetrics(76), GetSystemMetrics(77),
@@ -41,11 +47,11 @@ internal static class HdrPointer
             Input down = new(LeftDown);
             Input up = new(LeftUp);
             Input restore = desktop.Move(original);
-            Input[] sequence = edit.Delta is null
+            Input[] sequence = singleClick ? [move, down, up, restore] : delta is null
                 ? [move, down, up, down, up, restore]
                 : [move, down, desktop.Move(end), up, restore];
-            if (GetForegroundWindow() != edit.Window
-                || DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() >= edit.Deadline
+            if (GetForegroundWindow() != window
+                || DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() >= deadline
                 || !GetPhysicalCursorPos(out Point confirmed) || !confirmed.Equals(original))
                 return false;
             uint sent = SendInput((uint)sequence.Length, sequence, Marshal.SizeOf<Input>());
@@ -53,7 +59,7 @@ internal static class HdrPointer
                 return true;
             if (sent > 0)
             {
-                bool buttonStillDown = edit.Delta is null ? sent is 2 or 4 : sent is 2 or 3;
+                bool buttonStillDown = singleClick ? sent == 2 : delta is null ? sent is 2 or 4 : sent is 2 or 3;
                 Input[] recovery = buttonStillDown ? [up, restore] : [restore];
                 SendInput((uint)recovery.Length, recovery, Marshal.SizeOf<Input>());
             }

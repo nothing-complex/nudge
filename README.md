@@ -4,7 +4,7 @@
 
 *Your tangent panels, but better.*
 
-**New in Nudge 1.2.8.** Assign HDR Black Offset to an Element Kb knob on Windows. The Mf Reverse and Stop shortcuts now target Resolve’s focused control. Linux adds experimental Mf playback and HDR Black Offset alongside its Local scripting and Remote Panel routes. [Black Offset controls](docs/CONTROLS.md#hdr-black-offset) · [Linux setup](linux/INSTALL.md) · [Changelog](CHANGELOG.md)
+**New in Nudge 1.2.9.** Assign **HDR Wheels** to an Element Bt button to open the palette with one press. Pair it with a Kb knob assigned to **HDR Black Offset**. Windows support was checked in Resolve Studio. The Linux shortcut is experimental. [HDR controls](docs/CONTROLS.md#hdr-wheels-and-black-offset) · [Linux setup](linux/INSTALL.md) · [Changelog](CHANGELOG.md)
 
 The Element displays show Nudge and its version before and after the animation plays. The label steps right one character, then drops off the screen. [Display settings](docs/SETTINGS.md#displays)
 
@@ -32,7 +32,7 @@ Nudge gives the Tangent Element Bt, Mf, Tk and Kb custom Resolve Color and Edit 
 
 [Edit SVG](docs/nudge-resolve-edit-controls.svg) · [Edit control guide](docs/CONTROLS.md#resolve-edit)
 
-The diagrams show the Windows Resolve layouts. You can reserve any Kb knob for HDR Black Offset in Assignments. The Linux Remote Panel guide lists which tools and assignments are available there. [Black Offset controls](docs/CONTROLS.md#hdr-black-offset) · [Linux control coverage](linux/RIPPLE-PREVIEW.md#color-via-remote-panel) · [Baselight-style Tk mapping](docs/CONTROLS.md#baselight-style-tk-preset)
+The diagrams show the Windows Resolve layouts. Use Assignments to add HDR Wheels to Bt and HDR Black Offset to Kb. The Linux Remote Panel guide lists the tools and assignments available there. [HDR controls](docs/CONTROLS.md#hdr-wheels-and-black-offset) · [Linux control coverage](linux/RIPPLE-PREVIEW.md#color-via-remote-panel) · [Baselight-style Tk mapping](docs/CONTROLS.md#baselight-style-tk-preset)
 
 ### Tangent Ripple
 

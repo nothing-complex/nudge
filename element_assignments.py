@@ -23,6 +23,7 @@ WARP_GROUP = "Warp shortcut"
 WARP_LABEL = "Switch to Tangent Hub / Warp"
 HDR_GROUP = "HDR shortcut"
 HDR_BLACK_OFFSET = "hdr-black-offset"
+HDR_WHEELS = "hdr-wheels"
 
 
 @dataclass(frozen=True)
@@ -74,7 +75,8 @@ def groups():
         add(page, panel, title, controls, actions, {i: str(i) for i in controls if str(i) in actions})
 
     bt_tools = indexed(["Last Tool" if i == BT_LAST_TOOL else tool.label for i, tool in enumerate(TOOLS)])
-    bt_actions = {**bt_tools, **{key: tool.label for key, tool in BT_NAMED_TOOLS.items()}}
+    bt_actions = {**bt_tools, **{key: tool.label for key, tool in BT_NAMED_TOOLS.items()},
+                  HDR_WHEELS: "HDR Wheels"}
     add("Color", "bt", "Tools", slots("Button"), bt_actions, {int(key): key for key in bt_tools})
     add("Color", "bt", "Keys", slots("Button"), bt_actions, {})
     shortcuts = indexed([key.label for key in MF_SOFTKEYS])

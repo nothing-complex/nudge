@@ -4,11 +4,60 @@ import unittest
 from unittest.mock import Mock
 
 from element_focus import ProjectWindow
-from element_linux_hdr import ACCESSIBLE, COMPONENT, LinuxBlackOffset, VALUE
-from element_resolve import HdrAdjustment
+from element_linux_hdr import ACCESSIBLE, ACTION, CHECKED_OR_SELECTED, COMPONENT, LinuxBlackOffset, SHOWING_VISIBLE, VALUE
+from element_resolve import HdrAdjustment, HdrOpen
 
 
 class BlackOffsetTest(unittest.TestCase):
+    def test_palette_action_checks_focus_confirms_state_and_is_idempotent(self):
+        reader, project = self.fixture(True)
+        hdr = (":1.2", "/HDR")
+        window = (":1.2", "/window")
+        reader.project_window = Mock(return_value=window)
+        reader.children = Mock(side_effect=lambda ref: (hdr,) if ref == window else ())
+        reader.property = Mock(side_effect=lambda ref, iface, name: "HDR" if name == "Name" else "")
+        checked = False
+
+        def action(ref, interface, method, signature="", body=(), **kwargs):
+            nonlocal checked
+            if method == "GetRoleName":
+                return ("toggle button",)
+            if method == "GetState":
+                return ([SHOWING_VISIBLE | (CHECKED_OR_SELECTED if checked else 0)],)
+            if method == "GetActions":
+                return ([("click", "", "")],)
+            if method == "DoAction":
+                self.assertEqual((ref, interface, signature, body), (hdr, ACTION, "i", (0,)))
+                checked = True
+                return (True,)
+            return ()
+
+        reader.call = Mock(side_effect=action)
+        reader.pointer.owns_focus.return_value = False
+        self.assertEqual(reader.open_palette(HdrOpen(project, 0, time.monotonic()), lambda: True),
+                         "HDR unavailable")
+        self.assertFalse(checked)
+        reader.pointer.owns_focus.return_value = True
+        for _ in range(2):
+            self.assertEqual(reader.open_palette(HdrOpen(project, 0, time.monotonic()), lambda: True),
+                             "HDR Wheels open")
+        writes = [call for call in reader.call.call_args_list if call.args[2] == "DoAction"]
+        self.assertEqual(len(writes), 1)
+
+    def test_palette_pointer_requires_the_identified_atspi_button_at_the_click_point(self):
+        reader, project = self.fixture(True)
+        window, button = (":1.2", "/window"), (":1.2", "/hdr")
+        focus = lambda: True
+        reader.call.side_effect = lambda ref, iface, method, *args: (
+            ((10, 10, 20, 10),) if method == "GetExtents" else ((":1.2", "/other"),))
+        self.assertFalse(reader.click_palette_button(project, window, button, focus))
+        reader.pointer.click_at.assert_not_called()
+        reader.call.side_effect = lambda ref, iface, method, *args: (
+            ((10, 10, 20, 10),) if method == "GetExtents" else (button,))
+        reader.pointer.click_at.return_value = True
+        self.assertTrue(reader.click_palette_button(project, window, button, focus))
+        reader.pointer.click_at.assert_called_once_with(project, (10, 10, 20, 10), focus)
+
     def fixture(self, writable):
         reader = LinuxBlackOffset()
         project = ProjectWindow(1, 2, "DaVinci Resolve Studio - QA")

@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.2.9 · Windows and Linux
+
+- Add **HDR Wheels** as an optional Element Bt assignment in the Color Tools and Keys banks. It opens the palette in the foreground Resolve project and leaves an already open palette alone. Default layouts are unchanged.
+- Add the experimental Linux palette opener through desktop accessibility in Remote Panel mode. It is separate from the Kb Black Offset assignment.
+
 ## v1.2.8 · Windows and Linux
 
 - Add an optional HDR Black Offset shortcut on the Windows Element Kb. It adjusts the visible HDR Wheels control and shows the value returned by Resolve.

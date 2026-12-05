@@ -37,6 +37,7 @@ LINUX_PAGE_LIFETIME = 0.75
 HDR_LIFETIME = 0.35
 HDR_BATCH_TIME = 0.025
 HDR_STEP = 0.001
+HDR_OPEN_LIFETIME = 0.9
 DEFAULT_READER = (Path(__file__).resolve().parent / "offset_feedback" / "bin" / "Release"
                   / "net10.0-windows" / "ResolveOffsetFeedback.exe")
 
@@ -70,6 +71,17 @@ class HdrAdjustment:
         return self.started + HDR_LIFETIME
 
 
+@dataclass(frozen=True)
+class HdrOpen:
+    project: ProjectWindow
+    epoch: int
+    started: float
+
+    @property
+    def deadline(self):
+        return self.started + HDR_OPEN_LIFETIME
+
+
 def adjust_black_offset(reader, adjustment):
     remaining = adjustment.deadline - time.monotonic()
     if remaining <= 0:
@@ -100,6 +112,26 @@ def adjust_black_offset(reader, adjustment):
     except (OSError, subprocess.TimeoutExpired, ValueError, TypeError, AttributeError):
         pass
     return None, "Unavailable"
+
+
+def open_hdr_palette(reader, request):
+    remaining = request.deadline - time.monotonic()
+    if remaining <= 0:
+        return "Try HDR again"
+    project = request.project
+    deadline = int((time.time() + remaining) * 1000)
+    try:
+        result = subprocess.run(
+            [reader, "--window-title", project.title, "--open-hdr-wheels",
+             "--project-handle", str(project.handle), "--deadline-unix-ms", str(deadline)],
+            capture_output=True, text=True, timeout=1.1,
+            creationflags=subprocess.CREATE_NO_WINDOW, check=False,
+        )
+        if result.returncode == 0:
+            return "HDR Wheels open"
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+    return "HDR unavailable"
 
 
 def serve(connection, workers, screens, reader, title, offset_speed, stock, trace, stopping,
@@ -140,6 +172,7 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
     readback_title = title
     color = None
     pending_hdr = None
+    pending_hdr_open = None
     hdr_job = None
 
     def queue_hdr(index, movement, captured_at):
@@ -164,7 +197,18 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
         return (layout.active and layout.page == "color" and active_project == request.project
                 and layout.feedback_epoch == request.epoch)
 
+    def queue_hdr_open(captured_at):
+        nonlocal pending_hdr_open
+        if active_project is not None and time.monotonic() - captured_at < HDR_OPEN_LIFETIME:
+            pending_hdr_open = HdrOpen(active_project, layout.feedback_epoch, captured_at)
+
     def write_hdr(request):
+        if isinstance(request, HdrOpen):
+            if not hdr_current(request):
+                return "HDR unavailable"
+            if linux_hdr is not None:
+                return linux_hdr.open_palette(request, lambda: hdr_current(request))
+            return open_hdr_palette(reader, request)
         if linux_hdr is not None:
             return linux_hdr.adjust(request, lambda: hdr_current(request))
         return adjust_black_offset(reader, request)
@@ -179,6 +223,7 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
         layout.playback_key = playback_key
         if reader:
             layout.set_hdr_black_offset = queue_hdr
+            layout.open_hdr_wheels = queue_hdr_open
     elif linux_transport is not None and host is None:
         def script_playback_key(key, captured):
             delivered = time.monotonic() - captured < 0.15 and linux_transport.playback_key(
@@ -190,6 +235,7 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
         layout.script_playback_key = script_playback_key
     if linux_hdr is not None:
         layout.set_hdr_black_offset = queue_hdr
+        layout.open_hdr_wheels = queue_hdr_open
 
     def poll():
         if host is not None:
@@ -344,13 +390,25 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
                 now = time.monotonic()
                 active = update_session(now)
                 if hdr_job is not None and hdr_job[1].done():
-                    adjustment, result = hdr_job
-                    if active and hdr_current(adjustment):
-                        value, status = result.result()
-                        layout.show_hdr_feedback(adjustment.index, value, status, now)
-                        if trace:
-                            log(f"HDR BLACK OFFSET: {value if value is not None else status}")
+                    request, result = hdr_job
+                    if active and hdr_current(request):
+                        if isinstance(request, HdrOpen):
+                            status = result.result()
+                            layout.show_hdr_tool_notice(status, now)
+                            if trace:
+                                log(f"HDR WHEELS: {status}")
+                        else:
+                            value, status = result.result()
+                            layout.show_hdr_feedback(request.index, value, status, now)
+                            if trace:
+                                log(f"HDR BLACK OFFSET: {value if value is not None else status}")
                     hdr_job = None
+                if pending_hdr_open is not None:
+                    if not active or not hdr_current(pending_hdr_open) or now >= pending_hdr_open.deadline:
+                        pending_hdr_open = None
+                    elif hdr_job is None:
+                        hdr_job = pending_hdr_open, hdr_writer.submit(write_hdr, pending_hdr_open)
+                        pending_hdr_open = None
                 if pending_hdr is not None:
                     age = now - pending_hdr.started
                     if not active or not hdr_current(pending_hdr) or age >= HDR_LIFETIME:

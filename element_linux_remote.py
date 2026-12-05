@@ -6,7 +6,7 @@ import select
 import socket
 import struct
 
-from element_assignments import DIALS, OFF, RESET_BUTTONS
+from element_assignments import DIALS, HDR_WHEELS, OFF, RESET_BUTTONS
 from element_edit import API_ERRORS, frame_timecode, timeline_clock
 from element_layout import (
     BLANK, BT_A, BT_B, BT_LAST_TOOL, KB_A, KB_A_TAP_SECONDS, KB_B, ROW_BYTES, TK_A, TOOLS, grid, line,
@@ -324,6 +324,8 @@ class LinuxRemoteColor:
 
     def tool(self, index):
         action = self.layout.configured("Color", "bt", "Keys" if self.layout.tool_keys else "Tools", index)
+        if action == HDR_WHEELS:
+            return "HDR Wheels"
         if action in ("primary-a", "primary-b"):
             return "Primary A" if action == "primary-a" else "Primary B"
         if not action.isdecimal():
@@ -405,7 +407,10 @@ class LinuxRemoteColor:
                     self.tool_modifier(modifier, captured)
             for index in range(len(TOOLS)):
                 if pressed & (1 << index) and (tool := self.tool(index)):
-                    self.enqueue(self.last_tool if tool == "Last Tool" else tool, None, captured)
+                    if tool == "HDR Wheels":
+                        self.layout.open_bt_tool(HDR_WHEELS, now, captured_at=captured)
+                    else:
+                        self.enqueue(self.last_tool if tool == "Last Tool" else tool, None, captured)
         if panel == "kb":
             if changes & (1 << KB_A):
                 if pressed & (1 << KB_A):
@@ -551,6 +556,7 @@ class LinuxRemoteColor:
                      ("Keys" if self.layout.tool_keys else "Tools") if panel == "bt" else
                      MF_BANK_NAMES.get(self.layout.mf_bank, "Shortcuts"))
             return line((self.layout.screensaver_message if panel == "bt" and self.layout.screensaver_message
+                         else self.layout.hdr_tool_notice[0] if panel == "bt" and self.layout.hdr_tool_notice
                          else title).center(ROW_BYTES))
         if panel == "kb":
             indices = range((row - 1) * 3, row * 3)

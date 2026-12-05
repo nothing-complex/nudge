@@ -17,6 +17,22 @@ LIVE_LIFT = bytes.fromhex(
 
 
 class RemotePanelTest(unittest.TestCase):
+    def test_assigned_hdr_button_uses_desktop_route_on_the_remote_color_page(self):
+        layout = ElementLayout(None, Mock())
+        layout.active = True
+        layout.open_hdr_wheels = Mock()
+        layout.apply_preferences(Preferences(assignments={"Color/bt/Tools/0": "hdr-wheels"}))
+        panel = Mock()
+        panel.take_values.return_value = {0x70: 1.0}
+        color = layout.remote_color = LinuxRemoteColor(layout, panel, None)
+        color.update("QA", ResolveView("color", "project", "timeline", clip_id="clip"), 1)
+        color.ready = True
+        self.assertIn("HDR Wheels", plain(color.feedback("bt", 0, 1)))
+        color.input("bt", 1, 1, (), 1.1, True, 1.08)
+        color.input("bt", 1, 1, (), 1.5, True, 1.08)
+        layout.open_hdr_wheels.assert_called_once_with(1.08)
+        panel.select_mode.assert_not_called()
+
     def test_hdr_knob_uses_accessibility_only_for_fresh_input_on_the_color_target(self):
         layout = ElementLayout(None, Mock())
         layout.active = True

@@ -1,4 +1,4 @@
-"""Black Offset through the visible Resolve HDR field on the Linux accessibility bus."""
+"""Resolve HDR controls through the Linux accessibility bus."""
 
 from collections import deque
 from decimal import Decimal, InvalidOperation
@@ -10,7 +10,11 @@ REGISTRY = ("org.a11y.atspi.Registry", ROOT)
 ACCESSIBLE = "org.a11y.atspi.Accessible"
 VALUE = "org.a11y.atspi.Value"
 COMPONENT = "org.a11y.atspi.Component"
+ACTION = "org.a11y.atspi.Action"
 LABELS = frozenset({"blk/offset", "b/ofs", "black offset"})
+PALETTE_LABELS = frozenset({"hdr", "hdr wheels", "high dynamic range", "high dynamic range wheels"})
+PALETTE_ROLES = frozenset({"check box", "radio button", "toggle button"})
+CHECKED_OR_SELECTED = (1 << 4) | (1 << 23)
 SHOWING_VISIBLE = (1 << 25) | (1 << 30)
 
 
@@ -69,10 +73,13 @@ class LinuxBlackOffset:
         return body[0][1] if body else None
 
     def visible(self, ref):
-        body = self.call(ref, ACCESSIBLE, "GetState")
-        return bool(body and body[0] and body[0][0] & SHOWING_VISIBLE == SHOWING_VISIBLE)
+        return self.state(ref) & SHOWING_VISIBLE == SHOWING_VISIBLE
 
-    def find_field(self, project, deadline, valid):
+    def state(self, ref):
+        body = self.call(ref, ACCESSIBLE, "GetState")
+        return body[0][0] if body and body[0] else 0
+
+    def project_window(self, project):
         dbus = ("org.freedesktop.DBus", "/org/freedesktop/DBus")
         windows = []
         for app in self.children(REGISTRY):
@@ -80,10 +87,104 @@ class LinuxBlackOffset:
             if pid and pid[0] == project.process_id:
                 windows.extend(child for child in self.children(app)
                                if self.property(child, ACCESSIBLE, "Name") == project.title and self.visible(child))
-        if len(windows) != 1:
+        return windows[0] if len(windows) == 1 else None
+
+    def find_palette_button(self, project, deadline, valid):
+        window = self.project_window(project)
+        if window is None:
+            return None
+        pending = deque(self.children(window))
+        visited = set()
+        match = None
+        while pending and len(visited) < 1200 and time.monotonic() < deadline and valid():
+            item = pending.popleft()
+            if item in visited:
+                continue
+            visited.add(item)
+            if not self.visible(item):
+                continue
+            role = self.call(item, ACCESSIBLE, "GetRoleName")
+            if role and role[0] in PALETTE_ROLES:
+                label = self.property(item, ACCESSIBLE, "Name") or ""
+                description = self.property(item, ACCESSIBLE, "Description") or ""
+                object_id = self.property(item, ACCESSIBLE, "AccessibleId") or ""
+                if (object_id.split(".")[-1] == "btnHdr" or label.casefold().strip() in PALETTE_LABELS
+                        or description.casefold().strip() in PALETTE_LABELS):
+                    if match is not None:
+                        return None
+                    match = item
+            pending.extend(self.children(item))
+        return (window, match) if match is not None and not pending else None
+
+    def click_palette_button(self, project, window, button, current):
+        extents = self.call(button, COMPONENT, "GetExtents", "u", (0,))
+        if not extents or len(extents[0]) != 4:
+            return False
+        x, y, width, height = extents[0]
+        point = (x + width // 2, y + height // 2, 0)
+        hit = window
+        for _ in range(16):
+            if not current():
+                break
+            child = self.call(hit, COMPONENT, "GetAccessibleAtPoint", "iiu", point)
+            if not child or child[0][0] != button[0] or tuple(child[0]) == hit:
+                break
+            hit = tuple(child[0])
+            if hit == button:
+                return self.pointer.click_at(project, extents[0], current)
+        return False
+
+    def open_palette(self, request, valid):
+        deadline = request.deadline
+        project = request.project
+        try:
+            if not valid() or time.monotonic() >= deadline:
+                return "Try HDR again"
+            if self.bus is None:
+                self.connect()
+            target = self.find_palette_button(project, deadline, valid)
+            if target is None:
+                return "HDR unavailable"
+            window, button = target
+            if self.pointer is None:
+                from element_linux_transport import X11Transport
+                self.pointer = X11Transport()
+
+            def current():
+                return time.monotonic() < deadline and valid() and self.pointer.owns_focus(project)
+
+            if not current():
+                return "HDR unavailable"
+            state = self.state(button)
+            if state & SHOWING_VISIBLE != SHOWING_VISIBLE:
+                return "HDR unavailable"
+            if state & CHECKED_OR_SELECTED:
+                return "HDR Wheels open"
+            actions = self.call(button, ACTION, "GetActions")
+            candidates = [i for i, action in enumerate(actions[0] if actions else ())
+                          if action and action[0].casefold() in ("press", "click")]
+            if len(candidates) == 1 and current():
+                self.call(button, ACTION, "DoAction", "i", (candidates[0],),
+                          timeout=min(0.08, max(0.001, deadline - time.monotonic())))
+            # Qt's generic toggle action may change only the checkmark.
+            elif not self.click_palette_button(project, window, button, current):
+                return "HDR unavailable"
+            self.cached_field = None
+            while current():
+                if self.state(button) & CHECKED_OR_SELECTED and current():
+                    return "HDR Wheels open"
+                time.sleep(0.012)
+            return "HDR unavailable"
+        except (ImportError, OSError, EOFError, TimeoutError, ValueError, TypeError, KeyError):
+            self.close()
+            return "HDR unavailable"
+
+    def find_field(self, project, deadline, valid):
+        window = self.project_window(project)
+        if window is None:
             return None
 
-        pending = deque((item, windows[0]) for item in self.children(windows[0]))
+        pending = deque((item, window) for item in self.children(window))
         visited = set()
         while pending and len(visited) < 1200 and time.monotonic() < deadline and valid():
             item, parent = pending.popleft()

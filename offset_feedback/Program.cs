@@ -9,6 +9,8 @@ internal static class Program
     private const string Usage = "ResolveOffsetFeedback --window-title <exact title> [--timeout-ms <100-10000>] "
         + "[--controls [--fields <comma-separated keys>] | --probe-black-offset]\n"
         + "ResolveOffsetFeedback --window-title <exact title> --hdr-black-offset <delta|reset> "
+        + "--project-handle <handle> --deadline-unix-ms <timestamp>\n"
+        + "ResolveOffsetFeedback --window-title <exact title> --open-hdr-wheels "
         + "--project-handle <handle> --deadline-unix-ms <timestamp>";
 
     private static int Main(string[] args)
@@ -36,6 +38,20 @@ internal static class Program
             read = () => OffsetReader.ReadBlackOffset(hdrTitle, new HdrEdit(new IntPtr(handle), deadline, delta));
             controls = true;
             timeoutMs = 500;
+        }
+        else if (args is ["--window-title", var openTitle, "--open-hdr-wheels",
+                     "--project-handle", var openHandleText, "--deadline-unix-ms", var openDeadlineText]
+                 && !string.IsNullOrWhiteSpace(openTitle)
+                 && long.TryParse(openHandleText, NumberStyles.None, CultureInfo.InvariantCulture, out long openHandle)
+                 && openHandle > 0
+                 && long.TryParse(openDeadlineText, NumberStyles.None, CultureInfo.InvariantCulture, out long openDeadline))
+        {
+            long now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            if (openDeadline <= now || openDeadline - now > 950)
+                return Unavailable("hdr_expired");
+            read = () => OffsetReader.OpenHdrWheels(openTitle, new IntPtr(openHandle), openDeadline);
+            controls = true;
+            timeoutMs = 950;
         }
         else if (args is ["--window-title", var probeTitle, "--probe-black-offset"]
                  && !string.IsNullOrWhiteSpace(probeTitle))

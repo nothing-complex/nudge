@@ -23,6 +23,9 @@ internal static class OffsetReader
         + "UiPrimaryWidgetContainer.BorderFrame.frameTabWidgetBorder.stackedWidget.colorHDRTab.frameWidgetContainer."
         + "stackedWidget.stackedColorWheelsWidgetContainer.colorWheelsWidget.frameBottomToolbar."
         + "frameBlackOffsetSliderContainer.sliderBlackOffset";
+    private const string HdrButtonPath = "UiMainWindow.bigBossWidget.widgetStack_Panel.WStackPage_Color."
+        + "m_pColorPanel.frameVerticalContainer.frameColorBottom.frameColorBottomToolbar."
+        + "frameColorBottomToolbarButtons.btnHdr";
 
     private static readonly PropertyCondition Onscreen = new(AutomationElement.IsOffscreenProperty, false);
     private static readonly Condition CustomElements = new AndCondition(Onscreen,
@@ -116,6 +119,72 @@ internal static class OffsetReader
         {
             return new(null, "automation_unavailable");
         }
+    }
+
+    internal static ReadResult OpenHdrWheels(string title, IntPtr handle, long deadline)
+    {
+        try
+        {
+            if (!MatchesForegroundWindow(handle, title, out int processId))
+                return new(null, "wrong_foreground_window");
+            using var process = Process.GetProcessById(processId);
+            if (!process.ProcessName.Equals("Resolve", StringComparison.OrdinalIgnoreCase))
+                return new(null, "wrong_foreground_window");
+
+            var window = AutomationElement.FromHandle(handle);
+            var button = FindExact(window, HdrButtonPath, "btnHdr", processId);
+            if (button is null || !button.Current.IsEnabled)
+                return new(null, "hdr_button_unavailable");
+
+            bool Current() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() < deadline
+                && MatchesForegroundWindow(handle, title, out int pid) && pid == processId;
+
+            if (!Current())
+                return new(null, "hdr_expired");
+            if (FindExact(window, BlackOffsetPath, "sliderBlackOffset", processId) is not null && Current())
+                return HdrOpened();
+            // Qt's TogglePattern can set a checked state without opening the palette.
+            if (!TryClickHdrButton(button, handle, deadline, Current))
+                return new(null, "hdr_button_unavailable");
+
+            while (Current())
+            {
+                if (FindExact(window, BlackOffsetPath, "sliderBlackOffset", processId) is not null && Current())
+                    return HdrOpened();
+                Thread.Sleep(12);
+            }
+            return new(null, "hdr_not_confirmed");
+        }
+        catch (Exception ex) when (ex is ElementNotAvailableException or COMException or InvalidOperationException
+            or ArgumentException or Win32Exception or UnauthorizedAccessException or OverflowException)
+        {
+            return new(null, "automation_unavailable");
+        }
+    }
+
+    private static ReadResult HdrOpened() => new(new Dictionary<string, decimal> { ["hdr_wheels"] = 1 });
+
+    private static AutomationElement? FindExact(AutomationElement window, string path, string id, int processId) =>
+        FindUnique(window.FindAll(TreeScope.Descendants, new AndCondition(Onscreen,
+            new PropertyCondition(AutomationElement.AutomationIdProperty, path))), id, processId);
+
+    private static bool TryClickHdrButton(AutomationElement button, IntPtr handle, long deadline, Func<bool> current)
+    {
+        if (!button.TryGetClickablePoint(out var point))
+        {
+            var bounds = button.Current.BoundingRectangle;
+            if (bounds.IsEmpty)
+                return false;
+            point = new(bounds.X + bounds.Width / 2, bounds.Y + bounds.Height / 2);
+        }
+        var hit = AutomationElement.FromPoint(point);
+        for (int level = 0; level < 8 && hit is not null; level++, hit = TreeWalker.RawViewWalker.GetParent(hit))
+        {
+            if (Automation.Compare(hit, button))
+                return button.Current.IsEnabled && IsVisible(button)
+                    && current() && HdrPointer.Click(point, handle, deadline);
+        }
+        return false;
     }
 
     internal static ReadResult ReadBlackOffset(string title, HdrEdit? edit = null)

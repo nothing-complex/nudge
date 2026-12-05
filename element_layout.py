@@ -7,7 +7,7 @@ import re
 from unicodedata import normalize
 
 from tangent_native import PANELS
-from element_assignments import (DIALS, HDR_BLACK_OFFSET, HDR_GROUP, NATIVE_MF_LABEL, NATIVE_MF_RING,
+from element_assignments import (DIALS, HDR_BLACK_OFFSET, HDR_GROUP, HDR_WHEELS, NATIVE_MF_LABEL, NATIVE_MF_RING,
                                  OFF, RESET_BUTTONS, groups, selected)
 from element_edit_controls import EDIT_TK_AXES, EDIT_TK_RESETS, REFRAME_CONTROLS, REFRAME_KNOBS
 from element_readout import Readouts
@@ -221,6 +221,8 @@ class ElementLayout:
         self.cancel_jog = None
         self.set_hdr_black_offset = None
         self.hdr_feedback = {}
+        self.open_hdr_wheels = None
+        self.hdr_tool_notice = None
         self.remote_color = None
         self.offline_color_status = "Open the Edit page"
         self.edit_fast = False
@@ -634,6 +636,9 @@ class ElementLayout:
                     if self.tk_preset:
                         self.paint("tk", 0, 0)
             return
+        if self.hdr_tool_notice is not None and now >= self.hdr_tool_notice[1]:
+            self.hdr_tool_notice = None
+            self.paint("bt", 0, 0)
         for index, (_, expires) in tuple(self.hdr_feedback.items()):
             if now >= expires:
                 del self.hdr_feedback[index]
@@ -947,6 +952,9 @@ class ElementLayout:
     def clear_readouts(self):
         self.feedback_epoch += 1
         self.readouts.clear()
+        if self.hdr_tool_notice is not None:
+            self.hdr_tool_notice = None
+            self.paint("bt", 0, 0)
         rows = {index // 3 + 1 for index in self.hdr_feedback}
         self.hdr_feedback.clear()
         for row in rows:
@@ -976,6 +984,10 @@ class ElementLayout:
             label = format(value, "f") if value is not None else status
             self.hdr_feedback[index] = label, now + hold
             self.paint("kb", 0, index // 3 + 1)
+
+    def show_hdr_tool_notice(self, message, now):
+        self.hdr_tool_notice = (message, now + 1.5)
+        self.paint("bt", 0, 0)
 
     def record_motion(self, panel, physical, native, now):
         bank = self.native_text("kb", 0)
@@ -1173,6 +1185,8 @@ class ElementLayout:
             if row == 0:
                 if self.screensaver_message:
                     return line(self.screensaver_message.center(ROW_BYTES))
+                if self.hdr_tool_notice is not None:
+                    return line(self.hdr_tool_notice[0].center(ROW_BYTES))
                 if self.tool_keys:
                     title = plain(native).strip()
                     tool = NATIVE_GRADING_TOOLS.get(title)
@@ -1545,7 +1559,7 @@ class ElementLayout:
                 if chosen == OFF:
                     return
                 if chosen or not self.tool_keys:
-                    self.open_bt_tool(chosen or str(index), now)
+                    self.open_bt_tool(chosen or str(index), now, captured_at=captured_at)
                     return
             if panel == "mf" and index < len(MF_SOFTKEYS):
                 group = MF_BANK_NAMES.get(self.mf_bank, "Shortcuts")
@@ -1615,7 +1629,11 @@ class ElementLayout:
         if target in self.paired.values() or self.host.button(*target, True):
             self.paired[source] = target
 
-    def open_bt_tool(self, action, now):
+    def open_bt_tool(self, action, now, *, captured_at=None):
+        if action == HDR_WHEELS:
+            if self.open_hdr_wheels is not None and not self.is_transitioning(now) and self.offset_hop is None:
+                self.open_hdr_wheels(now if captured_at is None else captured_at)
+            return
         if action == str(BT_LAST_TOOL):
             rows = self.offset_hop.rows if self.offset_hop is not None else self.rows
             if (self.last_tool is not None and not self.is_transitioning(now)

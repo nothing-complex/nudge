@@ -45,7 +45,7 @@ To try the optional **Baselight-style** Tk preset, set **Element Tk layout** in 
 
 To add Soft Clip, connect Bt and Kb. In **Assignments**, set **Page** to **Color**, **Panel** to **Element Bt** and **Bank** to **Tools** or **Keys**. Assign **High Clip** or **Low Clip** to a button, then apply. Tap the button in Resolve Color and use Kb for the master and RGB controls. [Soft Clip positions](CONTROLS.md#soft-clip)
 
-On Windows, choose **Assignments → Color → Element Kb → HDR shortcut** and assign **HDR Black Offset** to a knob. Keep **HDR Wheels** open while you grade. Turn the knob to adjust or press it to reset. [Black Offset controls](CONTROLS.md#hdr-black-offset)
+Assign **HDR Wheels** from **Assignments → Color → Element Bt → Tools** or **Keys**. Press that Bt button from the Color page to open the palette. To adjust Black Offset, assign **HDR Black Offset** under **Color → Element Kb → HDR shortcut**. Turn that knob while HDR Wheels is visible, or press it to reset. [HDR controls](CONTROLS.md#hdr-wheels-and-black-offset)
 
 The tray also has **Screensaver**, **Mf RGB Offset**, and **Offset speed** shortcuts. Quick changes from this menu apply immediately.
 

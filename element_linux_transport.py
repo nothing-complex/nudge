@@ -71,8 +71,20 @@ class X11Transport:
         except self.errors:
             return False
 
+    def owns_focus(self, project):
+        try:
+            return self.target(project) is not None
+        except self.errors:
+            return False
+
     def adjust_at(self, project, bounds, pixels, valid):
         """Adjust a field whose live AT-SPI bounds were verified by the caller."""
+        return self.pointer_action(project, bounds, pixels, 2 if pixels is None else 1, valid)
+
+    def click_at(self, project, bounds, valid):
+        return self.pointer_action(project, bounds, None, 1, valid)
+
+    def pointer_action(self, project, bounds, pixels, clicks, valid):
         from Xlib.ext import xtest
 
         try:
@@ -106,7 +118,7 @@ class X11Transport:
 
             try:
                 move(start)
-                for _ in range(2 if pixels is None else 1):
+                for _ in range(clicks):
                     xtest.fake_input(self.display, self.X.ButtonPress, detail=1)
                     if pixels:
                         move(end)

@@ -98,6 +98,27 @@ class ElementLayoutTests(unittest.TestCase):
         self.report("kb", 1, (4,), now=6.1)
         self.assertEqual(self.layout.set_hdr_black_offset.call_count, 2)
 
+    def test_assigned_hdr_button_opens_palette_without_forwarding_native_press(self):
+        self.primary()
+        self.layout.open_hdr_wheels = Mock()
+        self.layout.apply_preferences(Preferences(assignments={
+            "Color/bt/Tools/0": "hdr-wheels", "Color/bt/Keys/0": "hdr-wheels",
+        }))
+        for keys in (False, True):
+            self.layout.tool_keys = keys
+            self.assertIn("HDR Wheels", plain(self.layout.feedback("bt", 0, 1)))
+            self.layout.input("bt", {"buttons": 1, "deltas": ()}, 1.1, captured_at=1.05)
+            self.report("bt", 0, now=1.2)
+        self.assertEqual(self.layout.open_hdr_wheels.call_args_list, [call(1.05), call(1.05)])
+        self.assertEqual(self.host.events, [])
+        self.layout.show_hdr_tool_notice("HDR Wheels open", 1.3)
+        self.assertIn("HDR Wheels open", plain(self.layout.feedback("bt", 0, 0)))
+        self.layout.advance(2.81)
+        self.assertNotIn("HDR Wheels open", plain(self.layout.feedback("bt", 0, 0)))
+        self.layout.set_active(False, 3)
+        self.report("bt", 1, now=3.1)
+        self.assertEqual(self.layout.open_hdr_wheels.call_count, 2)
+
     def test_soft_clip_finds_the_native_key_and_waits_for_both_panels(self):
         self.primary()
         self.layout.apply_preferences(Preferences(assignments={

@@ -101,13 +101,17 @@ You can assign both shortcuts or use **Bt B** to open the native **Keys** view a
 
 Gallery **Wipe Position** collects small turns into visible steps. Reversing direction clears queued steps. Resolve determines the minimum movement you can see. Power Window Pan, Tilt and Rotate and HSL Qualifier Centre, Width and Symmetry use half-speed defaults. Hold **Kb A** to slow the adjustment further.
 
-### HDR Black Offset
+<a id="hdr-black-offset"></a>
 
-Choose **Assignments → Color → Element Kb → HDR shortcut** and assign **HDR Black Offset** to any Kb knob. That knob takes over in every Color bank. Open **HDR Wheels** in Resolve and select the node you want to grade. Turn the knob to adjust **B/Ofs**, hold **Kb A** for finer movement, or press the knob to reset to zero. Nudge displays the value it reads back from Resolve.
+### HDR Wheels and Black Offset
+
+In **Assignments → Color → Element Bt → Tools** or **Keys**, assign **HDR Wheels** to a button and save. On the Color page, press that button to open the palette for the selected node. Pressing it again leaves the palette open. The assignment is optional. Bt shows **HDR unavailable** if Nudge cannot confirm the palette.
+
+To adjust **B/Ofs**, choose **Assignments → Color → Element Kb → HDR shortcut** and assign **HDR Black Offset** to any Kb knob. It takes over that slot in every Color bank. Open HDR Wheels with your Bt assignment or Resolve’s toolbar. Turn the knob to adjust, hold **Kb A** for finer movement, or press the knob to reset to zero. Nudge displays the value it reads back from Resolve.
 
 The shortcut needs a visible Black Offset field. When its accessibility value is read-only, Nudge finds the exact named field, briefly uses the pointer to adjust it, and restores the cursor. If Kb shows **Open HDR**, open the HDR Wheels palette. **Read only** means Nudge could not safely adjust the field. Select **Default · Normal knob action** in the HDR shortcut bank to return the knob to its usual assignments.
 
-On Linux, this is experimental. It requires Nudge’s Remote Panel mode, Resolve running in X11 or XWayland, and a desktop accessibility service that exposes the HDR field. [Linux requirements and verification](../linux/INSTALL.md#experimental-mf-transport-and-hdr-black-offset)
+Both HDR assignments are experimental on Linux. They require Nudge’s Remote Panel mode, Resolve running in X11 or XWayland, and desktop accessibility that exposes the corresponding toolbar button or field. [Linux requirements and verification](../linux/INSTALL.md#experimental-mf-transport-and-hdr-black-offset)
 
 ### OLED feedback
 
