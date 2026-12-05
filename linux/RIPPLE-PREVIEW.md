@@ -5,7 +5,7 @@ If `nudge-element monitor ripple` shows motion but Resolve stays at **Waiting fo
 The 1.2.7 Linux preview adds two opt-in routes. For Fedora, Nobara, AlmaLinux or Rocky Linux on x86-64, save the preview RPM to Downloads and install it:
 
 ```bash
-sudo dnf install ~/Downloads/nudge-element-1.2.7-0.1.ripple_preview.x86_64.rpm
+sudo dnf install ~/Downloads/nudge-element-1.2.7-0.2.ripple_preview.x86_64.rpm
 ```
 
 Use a test project for the first check. Close any existing Nudge window and use your regular terminal for the commands below.
@@ -30,6 +30,19 @@ This route requires a single verified Resolve process with an open Edit timeline
 3. Open a test clip on **Color**, show **Primaries**, and try a small turn on the left ring. The three wheels and reset pairs control Resolve’s Lift, Gamma and Gain on the selected node. Hold **B** for finer movement. Switch to a second serial node and check that its wheel responds independently.
 4. To go back to Edit-only testing, remove the advanced address, set **Control Panels** back to **None**, and restart Resolve and Nudge.
 
-Remote Panel listens only on localhost. Nudge verifies the Resolve executable, socket owner, foreground project and current page before forwarding input. If it says the owner could not be verified, leave it paused. When no Color state has arrived, show **Primaries** in the foreground project. To use a non-default port, set the same loopback port in Resolve and pass it with `--remote-port`.
+Remote Panel listens only on localhost. Nudge verifies the Resolve executable, socket owner, foreground project and current page before forwarding input. If it says the owner could not be verified, leave it paused. When no Color state has arrived, show **Primaries** in the foreground project. To use a non-default port, set the same loopback port in Resolve and pass it with `--remote-port`. The app-menu launcher still selects the stock Tangent route.
 
-The prior Rocky WSL lab verified native grading and returned values on two unnamed nodes in Resolve Studio 21.2.1, and Edit jog and markers with replayed Ripple reports. The current preview also passed simulated Ripple-to-Remote Panel routing, reset and focus-pause checks. A physical Ripple on a native Linux desktop and the tester’s exact Studio 21.0 build 47 still await verification.
+| Panel | Controls in Remote Panel Color |
+| --- | --- |
+| Tk or Ripple | Lift, Gamma and Gain on the balls and rings, with their reset pairs. Hold **Tk A** or **Ripple B** for finer movement. The wheels follow Resolve into Log. |
+| Kb | **Primary A** has Contrast, Pivot, Y levels and Offset. **Primary B** has Highlights, Shadows, Color Boost, Temperature, Tint and Midtone Detail. Press a supported knob to reset it. |
+| Bt | **Sizing** opens Pan, Tilt, Zoom, Rotate and Pitch. **Log** opens Shadow, Midtone, Highlight, Low Range, High Range and Offset once Resolve confirms Log Wheels. **Last Tool** recalls Sizing or Log. |
+| Mf | Master Offset ring and reset, plus optional RGB Offset on the ball. Previous/Next Frame and Grab Still use Local scripting. |
+
+Element displays show values returned by Resolve. Saved assignments apply wherever the preview supports the action. Saturation, Hue, Luma Mix, Soft Clip, the Baselight-style Tk Color toggle and the other Windows Color banks are unavailable through Remote Panel. The separate named-node CDL experiment is outside this preview. If Bt does not switch Resolve into Log, select **Log Wheels** in Resolve. Grab Still still needs a live check.
+
+## Linux scanning
+
+The bridge batches X11 queries and checks the desktop once per input report or idle tick. A single HID inventory selects and opens Tk or Ripple, then Nudge verifies the opened descriptor. Pending Edit results are polled every 10 ms, with a 50 ms default idle wait for Edit alone. On the same Rocky test fixtures, the 1,200-entry process scan took 0.75 ms versus 5.55 ms in the previous preview. The 96-entry HID scan took 0.28 ms versus 0.84 ms. These are scan timings.
+
+The prior Rocky WSL lab verified native grading and returned values on two unnamed nodes in Resolve Studio 21.2.1 build 7. A replay changed Contrast from 1.000 to 1.013, showed 1.013 on simulated Kb output and reset to 1.000. Replayed Mf input moved one frame each way on Color. A separate Edit replay jogged a timeline and added a marker. The lab attested the Resolve process and socket separately because WSL restricted access to its process information. The current preview passed simulated Ripple routing, reset and focus-pause checks. A physical Ripple on a native Linux desktop and the tester’s exact Studio 21.0 build 47 still await verification.

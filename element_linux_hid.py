@@ -24,16 +24,22 @@ HIDIOCGRDESC = 0x90044802
 
 def interfaces(root=SYS_HIDRAW, dev=Path("/dev")):
     found = []
-    for entry in sorted(root.glob("hidraw[0-9]*")):
-        try:
-            attrs = dict(line.split("=", 1) for line in
-                         (entry / "device/uevent").read_text().splitlines() if "=" in line)
-            bus, vendor, product = (int(value, 16) for value in attrs["HID_ID"].split(":"))
-        except (OSError, KeyError, ValueError):
-            continue
-        if bus == 3 and vendor == VENDOR_ID and product in USB_PANELS:
-            found.append((USB_PANELS[product], dev / entry.name))
-    return found
+    try:
+        with os.scandir(root) as entries:
+            for entry in entries:
+                if not entry.name.startswith("hidraw") or not entry.name[6:].isdecimal():
+                    continue
+                try:
+                    with open(entry.path + "/device/uevent", "rb") as attrs:
+                        hardware_id = next((line[7:] for line in attrs if line.startswith(b"HID_ID=")), b"")
+                    bus, vendor, product = (int(value, 16) for value in hardware_id.split(b":"))
+                except (OSError, ValueError):
+                    continue
+                if bus == 3 and vendor == VENDOR_ID and product in USB_PANELS:
+                    found.append((USB_PANELS[product], dev / entry.name))
+    except OSError:
+        return []
+    return sorted(found, key=lambda match: match[1].name)
 
 
 def report_lengths(descriptor):
@@ -71,12 +77,12 @@ def report_lengths(descriptor):
     return tuple((n + 7) // 8 for n in bits.values())
 
 
-def open_panel(name, *, writable):
+def open_panel(name, *, writable, inventory=None):
     ripple = name == "ripple"
     label = "Tangent Ripple" if ripple else f"Element-{name}"
     pid = RIPPLE_PID if ripple else ELEMENT_GEOMETRY[name].pid
     expected_input = (RIPPLE_INPUT_BYTES if ripple else INPUT_BYTES) - 1
-    devices = [path for panel, path in interfaces() if name == panel]
+    devices = [path for panel, path in (interfaces() if inventory is None else inventory) if name == panel]
     if len(devices) != 1:
         raise OSError(f"Expected one {label} interface, found {len(devices)}")
     path = devices[0]
@@ -148,8 +154,11 @@ class LinuxPanel(ElementPanel):
         if self.handle is not None:
             raise OSError("Element panel is already open")
         if self.auto_ripple:
-            self.device = self.available_trackball()
-        self.handle = open_panel(self.device, writable=self.device != "ripple")
+            inventory = interfaces()
+            self.device = trackball_device(name for name, _ in inventory)
+            self.handle = open_panel(self.device, writable=self.device != "ripple", inventory=inventory)
+        else:
+            self.handle = open_panel(self.device, writable=self.device != "ripple")
         self.last_rows.clear()
         self.next_write = 0.0
         self.next_device_check = 0.0

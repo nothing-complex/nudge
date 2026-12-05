@@ -165,16 +165,17 @@ class LinuxTests(unittest.TestCase):
         from element_linux_hid import LinuxPanel
         present = [("ripple", Path("/dev/hidraw7"))]
         left, right = socket.socketpair(type=socket.SOCK_SEQPACKET)
-        with (left, right, patch("element_linux_hid.interfaces", return_value=present),
+        with (left, right, patch("element_linux_hid.interfaces", return_value=present) as scan,
               patch("element_linux_hid.open_panel", side_effect=lambda *a, **k: os.dup(left.fileno())) as opened):
             with LinuxPanel("tk") as panel:
-                opened.assert_called_with("ripple", writable=False)
+                opened.assert_called_with("ripple", writable=False, inventory=present)
+                scan.assert_called_once_with()
                 present.insert(0, ("tk", Path("/dev/hidraw8")))
                 with self.assertRaisesRegex(OSError, "Switching"):
                     panel.read_input()
             with LinuxPanel("tk") as panel:
                 self.assertEqual(panel.device, "tk")
-                opened.assert_called_with("tk", writable=True)
+                opened.assert_called_with("tk", writable=True, inventory=present)
 
     def test_session_type_never_uses_xwayland_as_desktop_focus(self):
         from element_linux_focus import desktop_backend
@@ -233,4 +234,11 @@ class LinuxTests(unittest.TestCase):
 
             (other / "exe").unlink()
             (other / "comm").write_text("resolve\n")
+            self.assertFalse(only_resolve_process(primary, proc))
+
+            (other / "exe").symlink_to(executable)
+            (other / "comm").write_text("resolve monitor\n")
+            (other / "status").write_text("PPid:\t10\n")
+            self.assertTrue(only_resolve_process(primary, proc))
+            (other / "status").write_text("PPid:\t15\n")
             self.assertFalse(only_resolve_process(primary, proc))

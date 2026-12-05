@@ -79,8 +79,8 @@ To adjust sensitivity, acceleration, fine control or the idle display, stop the 
 
 ## What to expect
 
-- Nudge uses the four-panel layouts, OLED labels, reconnect handling, Edit jog, marker banks, navigation and reframing. A Studio scripting connection and an identifiable foreground project are required. Numeric Color readback, the tray and Warp handoff, and Capture One integration are Windows features.
-- Live control uses local port **127.0.0.1:64246**. Nudge checks which process owns the connecting socket, the foreground project window and the Resolve registration. If Linux hides the necessary process information, control stays paused. On KDE, Nudge loads a temporary read-only KWin script for the session and removes it on normal exit.
+- Nudge uses the four-panel layouts, OLED labels, reconnect handling, Edit jog, marker banks, navigation and reframing. A Studio scripting connection and an identifiable foreground project are required. The Remote Panel preview adds confirmed numeric feedback for its supported Color controls. The tray, Warp handoff and Capture One integration are Windows features.
+- The stock route uses **127.0.0.1:64246**. Nudge checks which process owns the connecting socket, the foreground project window and the Resolve registration. If Linux hides the necessary process information, control stays paused. On KDE, Nudge loads a temporary read-only KWin script for the session and removes it on normal exit.
 - For a custom Resolve installation set `NUDGE_RESOLVE_BIN` to its absolute `bin/resolve` path. If needed, also set `RESOLVE_SCRIPT_API` to its `Developer/Scripting` folder and `RESOLVE_SCRIPT_LIB` to its `libs/Fusion/fusionscript.so`. Run **doctor** to check all three paths.
 - To release the panels, stop Nudge with **Ctrl+C** in its terminal. To reverse a manual USB access setup, remove only the rule installed at `/etc/udev/rules.d/70-nudge-element.rules`, reload the rules and reconnect the set.
 

@@ -51,18 +51,22 @@ def resolve_peer(connection, proc=Path("/proc")):
             return None
         target = f"socket:[{inodes[0]}]"
         expected = resolve_executable()
-        for entry in proc.glob("[0-9]*"):
-            try:
-                if (entry / "exe").readlink() != expected:
+        with os.scandir(proc) as entries:
+            for entry in entries:
+                if not entry.name.isdecimal():
                     continue
-                for fd in (entry / "fd").iterdir():
-                    try:
-                        if os.readlink(fd) == target:
-                            return int(entry.name)
-                    except FileNotFoundError:
+                try:
+                    if os.readlink(entry.path + "/exe") != str(expected):
                         continue
-            except OSError:
-                continue
+                    with os.scandir(entry.path + "/fd") as descriptors:
+                        for fd in descriptors:
+                            try:
+                                if os.readlink(fd.path) == target:
+                                    return int(entry.name)
+                            except FileNotFoundError:
+                                continue
+                except OSError:
+                    continue
     except OSError:
         pass
     return None
@@ -94,26 +98,34 @@ def windows_for_peer(connection, windows):
 
 def only_resolve_process(project, proc=Path("/proc")):
     """Local scripting cannot select a PID. Refuse ambiguous Resolve sessions."""
-    expected = resolve_executable()
+    expected = str(resolve_executable())
+    target = str(project.process_id)
     try:
-        if (proc / str(project.process_id) / "exe").readlink() != expected:
+        if os.readlink(proc / target / "exe") != expected:
             return False
-        for process in proc.iterdir():
-            if not process.name.isdecimal() or int(process.name) == project.process_id:
-                continue
-            try:
-                executable = (process / "exe").readlink()
-            except OSError:
-                executable = None
-            if executable is not None:
-                if executable.name == expected.name:
-                    return False
-                continue
-            try:
-                if (process / "comm").read_text().strip() == "resolve":
-                    return False
-            except FileNotFoundError:
-                continue
+        with os.scandir(proc) as entries:
+            for process in entries:
+                if process.name == target or not process.name.isdecimal():
+                    continue
+                try:
+                    executable = os.readlink(process.path + "/exe")
+                except OSError:
+                    executable = None
+                if executable is not None and executable.rsplit("/", 1)[-1] not in ("resolve", "resolve (deleted)"):
+                    continue
+                try:
+                    with open(process.path + "/comm") as name:
+                        command = name.read().strip()
+                    if executable == expected and command == "resolve monitor":
+                        # Resolve forks its monitor from the same binary. A monitor
+                        # for another process still makes the scripting target ambiguous.
+                        with open(process.path + "/status") as status:
+                            if any(line.startswith("PPid:") and line.split()[1:] == [target] for line in status):
+                                continue
+                    if executable is not None or command in ("resolve", "resolve monitor"):
+                        return False
+                except FileNotFoundError:
+                    continue
     except OSError:
         return False
     return True
@@ -159,6 +171,7 @@ class X11Project:
     def __init__(self):
         try:
             from Xlib import Xatom, display, error
+            from Xlib.protocol import request
         except ImportError as exc:
             raise OSError("X11 requires python-xlib for the Python running Nudge") from exc
         self.errors = (error.XError, error.ConnectionClosedError, OSError, UnicodeError, ValueError)
@@ -168,9 +181,11 @@ class X11Project:
             raise OSError(f"Cannot open the X11 desktop: {exc}") from exc
         self.root = self.display.screen().root
         self.atom = Xatom
+        self.request = request
         self.atoms = {key: self.display.intern_atom(key) for key in
                       ("_NET_ACTIVE_WINDOW", "_NET_WM_PID", "_NET_WM_NAME", "UTF8_STRING",
-                       "_NET_WM_WINDOW_TYPE", "_NET_WM_WINDOW_TYPE_NORMAL", "_NET_SHOWING_DESKTOP")}
+                       "_NET_WM_WINDOW_TYPE", "_NET_WM_WINDOW_TYPE_NORMAL", "_NET_SHOWING_DESKTOP",
+                       "WM_TRANSIENT_FOR")}
         self.executable = resolve_executable()
         try:
             self.locker = ScreenLock()
@@ -182,20 +197,40 @@ class X11Project:
         data = window.get_full_property(self.atoms[name], kind)
         return () if data is None else data.value
 
+    def request_property(self, window, name, kind):
+        return self.request.GetProperty(window.display, defer=True, window=window.id, delete=False,
+                                        property=self.atoms[name], type=kind, long_offset=0, long_length=64)
+
+    def property_value(self, window, name, kind, query):
+        query.reply()
+        if query.property_type != kind:
+            return ()
+        return self.property(window, name, kind) if query.bytes_after else query.value[1]
+
     def active_id(self):
         value = self.property(self.root, "_NET_ACTIVE_WINDOW", self.atom.WINDOW)
         return value[0] if len(value) == 1 else 0
 
     def __call__(self):
         try:
-            handle = self.active_id()
-            if not handle or any(self.property(self.root, "_NET_SHOWING_DESKTOP", self.atom.CARDINAL)):
+            active = self.request_property(self.root, "_NET_ACTIVE_WINDOW", self.atom.WINDOW)
+            hiding = self.request_property(self.root, "_NET_SHOWING_DESKTOP", self.atom.CARDINAL)
+            active_ids = self.property_value(self.root, "_NET_ACTIVE_WINDOW", self.atom.WINDOW, active)
+            shown = self.property_value(self.root, "_NET_SHOWING_DESKTOP", self.atom.CARDINAL, hiding)
+            if len(active_ids) != 1 or not active_ids[0] or any(shown):
                 return None
+            handle = active_ids[0]
             window = self.display.create_resource_object("window", handle)
-            kind = self.property(window, "_NET_WM_WINDOW_TYPE", self.atom.ATOM)
-            if list(kind) != [self.atoms["_NET_WM_WINDOW_TYPE_NORMAL"]] or window.get_wm_transient_for():
+            fields = (("_NET_WM_WINDOW_TYPE", self.atom.ATOM), ("WM_TRANSIENT_FOR", self.atom.WINDOW),
+                      ("_NET_WM_PID", self.atom.CARDINAL), ("_NET_WM_NAME", self.atoms["UTF8_STRING"]))
+            pending = [self.request_property(window, name, kind) for name, kind in fields]
+            focus_query = self.request.GetInputFocus(window.display, defer=True)
+            kind, transient, pid, title = (self.property_value(window, name, kind, query)
+                                          for (name, kind), query in zip(fields, pending))
+            focus_query.reply()
+            if list(kind) != [self.atoms["_NET_WM_WINDOW_TYPE_NORMAL"]] or transient:
                 return None
-            focus = self.display.get_input_focus().focus
+            focus = focus_query.focus
             # A dialog or locker can have input while the WM still names the project active.
             for _ in range(32):
                 if not hasattr(focus, "id") or focus == self.root:
@@ -205,8 +240,6 @@ class X11Project:
                 focus = focus.query_tree().parent
             else:
                 return None
-            pid = self.property(window, "_NET_WM_PID", self.atom.CARDINAL)
-            title = self.property(window, "_NET_WM_NAME", self.atoms["UTF8_STRING"])
             if len(pid) == 1 and isinstance(title, bytes):
                 project = verified_project(handle, int(pid[0]), title.decode("utf-8"), self.executable)
                 if project and self.locker.unlocked() and self.active_id() == handle:

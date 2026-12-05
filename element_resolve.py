@@ -95,6 +95,12 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
             return host.poll()
         return remote is None or remote.poll()
 
+    def next_report(timeout):
+        try:
+            return workers.input.get(timeout=timeout)
+        except Empty:
+            return None
+
     def sync_modules(now):
         current_sessions = workers.sessions()
         was_ripple = layout.ripple
@@ -225,7 +231,15 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
             layout.filter_edit = edit.cycle_filter
             layout.cancel_jog = edit.cancel_jog
         try:
-            while not stopping() and not workers.stop.is_set() and poll():
+            while not stopping() and not workers.stop.is_set():
+                if linux_windows:
+                    # Check desktop focus after waking, once per report or idle tick.
+                    timeout = edit.input_wait(time.monotonic(), 0.05) if edit is not None else 0.05
+                    if color is not None:
+                        timeout = min(timeout, 0.02)
+                    report_event = next_report(timeout)
+                if not poll():
+                    break
                 now = time.monotonic()
                 active = update_session(now)
                 if sample is not None and sample.done():
@@ -241,15 +255,15 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
                         sample_epoch, sample_time = layout.feedback_epoch, now
                         sample = sampler.submit(read_control_values, reader, readback_title, fields)
                         next_readback = now + READBACK_INTERVAL
-                try:
-                    timeout = 0.02 if remote_panel else 0.05 if linux_windows else 0.01
-                    timestamp, name, report = workers.input.get(timeout=timeout)
-                except Empty:
+                if not linux_windows:
+                    report_event = next_report(0.01)
+                    if report_event is not None:
+                        if (tray is not None and tray.hub_handoff is not None) or not poll():
+                            break
+                        update_session(time.monotonic())
+                if report_event is None:
                     continue
-                if (tray is not None and tray.hub_handoff is not None) or not poll():
-                    break
-                now = time.monotonic()
-                update_session(now)
+                timestamp, name, report = report_event
                 now = time.monotonic()
                 if not workers.report_is_current(timestamp, name, module_sessions):
                     continue

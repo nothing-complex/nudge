@@ -30,6 +30,7 @@ JOG_GESTURE_GAP = 0.2
 JUMP_LIFETIME = 0.65
 JUMP_MAX_PENDING = 3
 REFRAME_LIFETIME = 0.35
+EDIT_RESULT_POLL = 0.01
 TIMECODE = re.compile(r"(\d{2}):(\d{2}):(\d{2})([:;])(\d{2,3})")
 API_ERRORS = (AttributeError, ImportError, OSError, RuntimeError, SystemError, TypeError, ValueError)
 
@@ -692,6 +693,13 @@ class EditSession:
         if not self.reframe_result and not self.marker and not self.jog_result:
             self.submit_reframe(now)
         return message
+
+    def input_wait(self, now, idle):
+        if self.jog_result or self.reframe_result or self.marker:
+            return min(idle, EDIT_RESULT_POLL)
+        if self.motion is not None:
+            return min(idle, max(0, self.next_jog - now))
+        return idle
 
     def cycle_filter(self, destination):
         if self.page != "edit" or self.view.timeline_id is None:

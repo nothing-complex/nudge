@@ -230,9 +230,6 @@ class LinuxRemoteColor:
         # A fresh module should not inherit the previous device's feedback.
         self.clear()
 
-    def input_wait(self, now, idle):
-        return min(idle, 0.02)
-
     def refresh(self):
         for panel in ("bt", "mf", "kb", "tk"):
             self.layout.paint(panel, 0, 0)
