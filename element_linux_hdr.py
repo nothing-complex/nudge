@@ -12,7 +12,9 @@ VALUE = "org.a11y.atspi.Value"
 COMPONENT = "org.a11y.atspi.Component"
 ACTION = "org.a11y.atspi.Action"
 LABELS = frozenset({"blk/offset", "b/ofs", "black offset"})
-PALETTE_LABELS = frozenset({"hdr", "hdr wheels", "high dynamic range", "high dynamic range wheels"})
+PALETTE_LABELS = frozenset({"hdr", "hdr wheels", "hdr color wheels", "high dynamic range",
+                            "high dynamic range wheels", "high dynamic range (hdr)",
+                            "high dynamic range - color wheels"})
 PALETTE_ROLES = frozenset({"check box", "radio button", "toggle button"})
 CHECKED_OR_SELECTED = (1 << 4) | (1 << 23)
 SHOWING_VISIBLE = (1 << 25) | (1 << 30)
@@ -160,9 +162,16 @@ class LinuxBlackOffset:
                 return "HDR unavailable"
             if state & CHECKED_OR_SELECTED:
                 return "HDR Wheels open"
-            actions = self.call(button, ACTION, "GetActions")
-            candidates = [i for i, action in enumerate(actions[0] if actions else ())
-                          if action and action[0].casefold() in ("press", "click")]
+            # Some older AT-SPI providers fail to marshal the bulk GetActions reply.
+            count = self.property(button, ACTION, "NActions")
+            candidates = []
+            if isinstance(count, int) and 0 < count <= 12:
+                for index in range(count):
+                    if not current():
+                        return "HDR unavailable"
+                    action = self.call(button, ACTION, "GetName", "i", (index,))
+                    if action and action[0].casefold() in ("press", "click"):
+                        candidates.append(index)
             if len(candidates) == 1 and current():
                 self.call(button, ACTION, "DoAction", "i", (candidates[0],),
                           timeout=min(0.08, max(0.001, deadline - time.monotonic())))

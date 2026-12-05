@@ -43,7 +43,7 @@ Element displays show values returned by Resolve. Saved assignments apply wherev
 
 Linux 1.2.8 adds desktop routes for Mf playback and an opt-in Kb HDR Black Offset shortcut. X11 event delivery, reset gestures and routing were verified on an isolated Rocky display. Recurring GPU-memory dialogs blocked the live Rocky/WSL Resolve checks for these new features. Live Resolve, KDE XWayland and physical-panel checks remain open for both additions. [Requirements](INSTALL.md#experimental-mf-transport-and-hdr-black-offset)
 
-The 1.2.9 HDR Wheels button passed simulated Bt routing and desktop action checks. Its behavior in live Linux Resolve and with physical panels still needs verification. [HDR setup](INSTALL.md#experimental-mf-transport-and-hdr-black-offset)
+The 1.2.9 HDR Wheels button passed simulated Bt routing. On an isolated Rocky X11 desktop, both the AT-SPI action and the pointer route activated a real GTK test button once and left it selected on a repeat press. The WSL GPU-memory dialog still blocked a live Resolve check. Native KDE XWayland and physical-panel testing remain open. [HDR setup](INSTALL.md#experimental-mf-transport-and-hdr-black-offset)
 
 ## Linux scanning
 

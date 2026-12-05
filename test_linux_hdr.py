@@ -15,7 +15,7 @@ class BlackOffsetTest(unittest.TestCase):
         window = (":1.2", "/window")
         reader.project_window = Mock(return_value=window)
         reader.children = Mock(side_effect=lambda ref: (hdr,) if ref == window else ())
-        reader.property = Mock(side_effect=lambda ref, iface, name: "HDR" if name == "Name" else "")
+        reader.property = Mock(side_effect=lambda ref, iface, name: {"Name": "HDR", "NActions": 1}.get(name))
         checked = False
 
         def action(ref, interface, method, signature="", body=(), **kwargs):
@@ -24,8 +24,8 @@ class BlackOffsetTest(unittest.TestCase):
                 return ("toggle button",)
             if method == "GetState":
                 return ([SHOWING_VISIBLE | (CHECKED_OR_SELECTED if checked else 0)],)
-            if method == "GetActions":
-                return ([("click", "", "")],)
+            if method == "GetName":
+                return ("click",)
             if method == "DoAction":
                 self.assertEqual((ref, interface, signature, body), (hdr, ACTION, "i", (0,)))
                 checked = True
