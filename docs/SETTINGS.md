@@ -44,9 +44,9 @@ Under **Fine adjustments**, **Fine multiplier** controls how slowly adjustments 
 
 ## Edit
 
-![Nudge 1.2.3 Edit Settings showing Maximum fast seek, Use clip at playhead, Tk navigation and Element clip adjustments.](settings-edit.png)
+![Nudge Edit Settings showing Maximum fast seek, Use clip at playhead, Tk navigation and Element clip adjustments.](settings-edit.png)
 
-In Nudge 1.2.3, both Windows and Linux include **Maximum fast seek**, **Use clip at playhead**, and the Mf **Resolve jog/shuttle** assignment.
+Windows and Linux include **Maximum fast seek**, **Use clip at playhead**, and the Mf **Resolve jog/shuttle** assignment.
 
 The **Mf jog ring** steps through frames. The **Tk navigation rings** jump to cuts, timeline markers or the boundaries of a selected clip. Both groups have independent response settings.
 
@@ -80,13 +80,19 @@ On Windows and Linux, **Element Tk layout** defaults to **Nudge default**. Choos
 
 | Page | What you can assign |
 | --- | --- |
-| **Resolve Color** | Bt Tools, Mf Shortcuts, Kb Primary A/B knobs, and the Tk/Ripple rings or dials and their reset buttons. Under **Mf → Offset**, choose **Master Offset**, **Resolve jog/shuttle** or **Disabled**. |
+| **Resolve Color** | Bt Tools and Keys, Mf Shortcuts, Timeline and Nodes & Stills, Kb Primary A/B knobs, and the Tk/Ripple rings or dials and their reset buttons. Under **Mf → Offset**, choose **Master Offset**, **Resolve jog/shuttle** or **Disabled**. |
 | **Resolve Edit** | Bt/Mf markers and filters, Mf jog or navigation, Tk buttons and navigation rings, and Kb reframing. The Mf ring can pass through **Resolve jog/shuttle**. Ripple has separate assignments for regular buttons and dials, A/B taps, held-A marker buttons, and held-B framing dials and resets. |
 | **Stock Capture One** | On Windows, assign native buttons and bank shortcuts, Kb adjustments per bank, Mf ring adjustments, and Tk/Ripple dials and resets. An asterisk marks a control that is unavailable on the active target. |
 
 For example, choose **Edit → Ripple → Buttons** and set the left hollow dot to **Timeline · Purple**. Hold **A** to use that button’s separate clip assignment. On Kb, turning and pushing an assigned knob adjust and reset the same value. On Tk and Ripple, the default dial reset follows its dial. You can set a different reset explicitly.
 
-On Windows, choose **Global → your panel → Warp shortcut** to assign **Switch to Tangent Hub / Warp** to a button or Kb knob press. This takes over the press on every page and bank. Kb knob turns keep their existing assignments. Apply the change and close Settings before using the shortcut. Select **Default · Normal button action** to give the press back to its normal bank. [Switching between Nudge and Warp](SETUP.md#switch-between-nudge-and-tangent-hub)
+For a mixed Color layout, choose a bank and assign controls from the other bank. For example, put Temperature next to Contrast on Kb Primary A, or put Add Layer beside Undo on Mf Timeline. Kb needs Bt connected to reach the other Primary bank. On Bt, both Tools and Keys can open tools from Resolve’s two native menus. Unassigned slots in Keys follow the current Resolve tool.
+
+For Soft Clip, choose **Color → Element Bt → Tools** or **Keys** and set a button to **High Clip** or **Low Clip**. Apply the change, then use that button on the Resolve Color page. Turn the matching knobs on Kb for master or RGB clip thresholds and softness. [Kb control positions](CONTROLS.md#soft-clip)
+
+![Nudge Assignments with Color, Element Bt and Tools selected. The first button is set to High Clip.](settings-soft-clip.png)
+
+On Windows, select **Warp shortcut** at the top of **Assignments**, or choose **Global → your panel → Warp shortcut**. Assign **Switch to Tangent Hub / Warp** to a button or Kb knob press. This takes over the press on every page and bank. Kb knob turns keep their existing assignments. Apply the change and close Settings before using the shortcut. Select **Default · Normal button action** to give the press back to its normal bank. [Switching between Nudge and Warp](SETUP.md#switch-between-nudge-and-tangent-hub)
 
 ![Nudge Assignments with Global, Element Bt and Warp shortcut selected. Button 1 is assigned to Switch to Tangent Hub / Warp.](settings-warp.png)
 

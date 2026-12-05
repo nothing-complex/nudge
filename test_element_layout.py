@@ -73,6 +73,79 @@ class ElementLayoutTests(unittest.TestCase):
         ])
         self.assertEqual(self.host.events[5], ("move", "tk", 2, -5))
 
+    def test_soft_clip_finds_the_native_key_and_waits_for_both_panels(self):
+        self.primary()
+        self.layout.apply_preferences(Preferences(assignments={
+            "Color/bt/Tools/0": "high-clip", "Color/bt/Tools/1": "low-clip",
+        }))
+        self.layout.button("bt", 0, True, 1, True)
+        self.layout.advance(1)
+        self.layout.on_display("bt", 0, 0, line("Master Menu A"))
+        self.layout.on_display("bt", 0, 2, line("             Primary"))
+        self.layout.advance(2.6)
+        self.layout.on_display("bt", 0, 0, line("Master Menu B"))
+        self.layout.on_display("bt", 0, 3, line("  H Clip               Blur"))
+        self.layout.advance(2.8)
+        self.layout.on_display("bt", 0, 0, line("H Clip"))
+        self.layout.advance(3)
+        self.layout.move("kb", 3, 0.5, 3)
+        self.layout.button("kb", 3, True, 3, True)
+        self.assertEqual(self.host.events, [
+            ("button", "bt", index, state) for index in (12, 13, 6) for state in (True, False)
+        ])
+        self.layout.on_display("kb", 0, 0, line("High Clip"))
+        self.layout.on_display("kb", 0, 2, line("             H Soft"))
+        self.layout.on_display("bt", 0, 3, line("           Low Clip >"))
+        self.layout.advance(3.1)
+        self.layout.move("kb", 3, 0.5, 3.2)
+        self.layout.button("kb", 3, True, 3.2, True)
+        self.layout.button("kb", 3, False, 3.2, True)
+        self.assertEqual(self.host.events[-3:], [
+            ("move", "kb", 3, 0.5), ("button", "kb", 3, True), ("button", "kb", 3, False),
+        ])
+        self.assertEqual(self.layout.last_tool.label, "High Clip")
+        self.layout.button("bt", 1, True, 3.3, True)
+        self.layout.advance(3.3)
+        self.assertEqual(self.host.events[-2:], [("button", "bt", 7, True), ("button", "bt", 7, False)])
+        self.layout.on_display("kb", 0, 0, line("L Clip"))
+        self.layout.on_display("bt", 0, 0, line("Low Clip"))
+        self.layout.advance(3.5)
+        self.assertEqual(self.layout.last_tool.label, "Low Clip")
+        self.layout.on_display("kb", 0, 0, line("Primary"))
+        self.layout.on_display("bt", 0, 0, line("Primary"))
+        self.layout.open_bt_tool(str(BT_LAST_TOOL), 4)
+        self.assertEqual(self.layout.tool.label, "Low Clip")
+
+    def test_soft_clip_ignores_stale_and_duplicate_matches(self):
+        self.primary()
+        self.layout.on_display("bt", 0, 2, line("  H Clip"))
+        self.layout.open_bt_tool("high-clip", 1)
+        self.layout.advance(1)
+        self.layout.on_display("bt", 0, 0, line("Master Menu A"))
+        self.layout.advance(1.2)
+        self.assertEqual(len(self.host.events), 2)
+        self.layout.advance(2.6)
+        self.layout.on_display("bt", 0, 0, line("Master Menu B"))
+        self.layout.on_display("bt", 0, 1, line("  H Clip     High Clip"))
+        self.layout.advance(2.8)
+        self.layout.advance(4.2)
+        self.assertEqual(self.host.events, [
+            ("button", "bt", index, state) for index in (12, 13) for state in (True, False)
+        ])
+        self.assertEqual(self.layout.tool.label, "Primary A")
+        self.assertIsNone(self.layout.clip_selection)
+
+    def test_soft_clip_wait_is_cancelled_on_focus_loss(self):
+        self.primary()
+        self.layout.open_bt_tool("low-clip", 1)
+        self.layout.advance(1)
+        self.layout.set_active(False, 1.1)
+        self.layout.on_display("bt", 0, 0, line("Master Menu A"))
+        self.layout.on_display("bt", 0, 1, line("  L Clip"))
+        self.layout.advance(1.3)
+        self.assertEqual(self.host.events, [("button", "bt", 12, True), ("button", "bt", 12, False)])
+        self.assertIsNone(self.layout.clip_selection)
+
     def test_baselight_style_tk_color_uses_verified_primary_controls_and_resets(self):
         self.primary()
         self.layout.on_display("kb", 0, 4, line("R Offset   G Offset   B Offset"))
@@ -94,6 +167,65 @@ class ElementLayoutTests(unittest.TestCase):
         self.report("tk", 0, (0, 0, 2))
         self.assertEqual(self.host.events, [("move", "tk", 2, 2)])
         self.assertNotIn("Contrast", plain(self.rows["tk", 0, 1]))
+
+    def test_tk_a_switches_the_baselight_style_color_wheels_in_place(self):
+        self.primary()
+        self.layout.apply_preferences(Preferences(tk_layout="baselight"))
+        self.report("tk", 1, now=1)
+        self.report("tk", 0, (0, 0, 4), now=1.1)
+        self.assertIn("A Baselight-style", plain(self.rows["tk", 0, 3]))
+        self.assertEqual(self.host.events, [("move", "tk", 2, 4)])
+        self.report("tk", 1, now=1.2)
+        self.report("tk", 0, (0, 0, 5), now=1.3)
+        self.assertIn("Contrast", plain(self.rows["tk", 0, 1]))
+        self.assertEqual(self.host.events[-1], ("move", "kb", 3, 5))
+
+    def test_mixed_kb_knobs_wait_for_the_destination_and_restore_the_visible_bank(self):
+        self.primary()
+        self.offset_mode()
+        self.layout.apply_preferences(Preferences(assignments={"Color/kb/Primary A/4": "b:2"}))
+        self.layout.move("kb", 4, 3, 1)
+        self.layout.button("kb", 4, True, 1.05, True)
+        self.layout.move("kb", 0, 2, 1.06)
+        self.assertIn("Temperatur", plain(self.rows["kb", 0, 2]))
+        self.layout.advance(1.1)
+        self.assertEqual(self.host.events, [("button", "bt", 11, True), ("button", "bt", 11, False)])
+        self.primary_adjustments()
+        self.layout.advance(1.2)
+        self.assertIn("Primary A", plain(self.rows["kb", 0, 0]))
+        self.assertEqual(self.host.events[2:], [
+            ("move", "kb", 2, 3), ("button", "kb", 2, True), ("button", "kb", 2, False),
+            ("button", "bt", 8, True), ("button", "bt", 8, False),
+        ])
+        self.offset_mode()
+        self.layout.advance(1.3)
+        self.assertEqual(self.host.events[-1], ("move", "kb", 3, 2))
+        self.assertIsNone(self.layout.offset_hop)
+
+    def test_mixed_kb_input_expires_if_resolve_never_confirms_the_other_primary_bank(self):
+        self.primary()
+        self.primary_adjustments()
+        self.layout.advance(0.5)
+        self.layout.apply_preferences(Preferences(assignments={"Color/kb/Primary B/9": "a:0"}))
+        self.layout.move("kb", 9, 6, 1)
+        self.layout.advance(2.6)
+        self.offset_mode()
+        self.layout.advance(2.7)
+        self.assertEqual(self.host.events, [("button", "bt", 8, True), ("button", "bt", 8, False)])
+        self.assertIsNone(self.layout.offset_hop)
+
+    def test_mixed_kb_borrow_does_not_send_the_tk_preset_ring_as_lift(self):
+        self.primary()
+        self.offset_mode()
+        self.layout.apply_preferences(Preferences(tk_layout="baselight", assignments={
+            "Color/kb/Primary A/4": "b:2",
+        }))
+        self.layout.move("kb", 4, 3, 1)
+        self.primary_adjustments()
+        self.layout.advance(1.1)
+        self.assertIn("Contrast", plain(self.rows["tk", 0, 1]))
+        self.report("tk", 0, (0, 0, 6), now=1.15)
+        self.assertNotIn(("move", "tk", 2, 6), self.host.events)
 
     def test_baselight_style_tk_edit_reframes_preserving_left_ring_and_default(self):
         self.layout.set_page("edit", 0.5)
@@ -649,6 +781,39 @@ class ElementLayoutTests(unittest.TestCase):
         self.assertEqual(self.host.events, [
             ("button", "mf", 18, True), ("button", "mf", 18, False),
         ])
+
+    def test_mf_timeline_slot_can_borrow_a_nodes_command_and_restore_timeline(self):
+        self.primary()
+        self.layout.apply_preferences(Preferences(assignments={"Color/mf/Timeline/0": "menu:18:2"}))
+        self.report("mf", 1 << 12, now=1)
+        self.layout.on_display("mf", 0, 0, line("Menu A"))
+        self.layout.advance(1.1)
+        self.report("mf", 0, now=1.2)
+        self.host.events.clear()
+        self.report("mf", 1, now=1.3)
+        self.layout.advance(1.3)
+        self.assertEqual(self.host.events, [("button", "mf", 18, True), ("button", "mf", 18, False)])
+        self.layout.on_display("mf", 0, 0, line("Menu B"))
+        self.layout.advance(1.4)
+        self.assertIn("Add Layer", plain(self.rows["mf", 0, 1]))
+        self.assertEqual(self.host.events[-4:], [
+            ("button", "mf", 2, True), ("button", "mf", 2, False),
+            ("button", "mf", 12, True), ("button", "mf", 12, False),
+        ])
+
+    def test_bt_keys_can_put_a_tool_next_to_a_native_button(self):
+        self.primary()
+        self.layout.apply_preferences(Preferences(assignments={"Color/bt/Keys/1": "primary-b"}))
+        self.report("bt", 1 << BT_B, now=1)
+        self.report("bt", 0, now=1.1)
+        self.assertIn("Primary B", plain(self.rows["bt", 0, 1]))
+        self.host.events.clear()
+        self.report("bt", 1, now=1.2)
+        self.report("bt", 0, now=1.3)
+        self.assertEqual(self.host.events, [("button", "bt", 0, True), ("button", "bt", 0, False)])
+        self.report("bt", 2, now=1.4)
+        self.assertEqual(self.layout.tool.label, "Primary B")
+        self.assertTrue(self.layout.tool_keys)
 
     def test_custom_display_labels_use_three_equal_boxes(self):
         self.primary()

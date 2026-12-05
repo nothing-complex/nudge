@@ -14,15 +14,27 @@ from element_motion import MotionControls
 from element_ripple import RippleControls
 from element_settings import DEFAULT_OFFSET_SPEED, Preferences
 from element_value_map import OFFSET_FIELDS, ValueTarget, value_target
-from element_workflow import MF_SOFTKEYS, MENU_A, MENU_B, native_menu, native_menu_row, softkey_pulses
+from element_workflow import (
+    MF_BANK_NAMES, MF_NATIVE_BANKS, MF_NATIVE_KEYS, MF_SOFTKEYS, MENU_A, MENU_B,
+    native_menu, native_menu_cells, native_menu_row,
+)
 
 
 @dataclass(frozen=True)
 class Tool:
     label: str
-    menu: int
-    key: int
+    menu: int | None
+    key: int | None
     native_bank: str
+
+
+@dataclass
+class ClipSelection:
+    menus: deque
+    rows: set
+    menu: int | None = None
+    deadline: float = 0.0
+    confirming: bool = False
 
 
 @dataclass
@@ -30,8 +42,13 @@ class OffsetHop:
     rows: dict
     pending: deque
     deadline: float
+    source: str = "Primary Adj"
     restore_at: float = 0.0
     restoring: bool = False
+
+    @property
+    def destination(self):
+        return "Primary Adj" if self.source == "Primary" else "Primary"
 
 
 @dataclass(frozen=True)
@@ -39,6 +56,14 @@ class ColorOffset:
     red: float
     green: float
     blue: float
+
+
+@dataclass(frozen=True)
+class PrimaryKnob:
+    bank: str
+    physical: int
+    native: int
+    delta: float | None
 
 
 WIPE_BANK = "Gallery/Wipe Position"
@@ -55,6 +80,17 @@ TOOLS = (
     Tool("HSL Fine", 13, 1, "HSL Qualifier 2"),
 )
 BT_LAST_TOOL = TOOLS.index(PRIMARY_ADJ)
+HIGH_CLIP = Tool("High Clip", None, None, "H Clip")
+LOW_CLIP = Tool("Low Clip", None, None, "L Clip")
+CLIP_TOOLS = (HIGH_CLIP, LOW_CLIP)
+BT_NAMED_TOOLS = {
+    "primary-a": GRADE, "primary-b": PRIMARY_ADJ, "high-clip": HIGH_CLIP, "low-clip": LOW_CLIP,
+}
+CLIP_TITLES = {
+    title.casefold(): tool
+    for tool in CLIP_TOOLS
+    for title in (tool.native_bank, tool.label, f"Primary {tool.label}", f"Curves {tool.label}")
+}
 # Resolve leaves the Kb title empty in the top-level Node bank.
 LAST_TOOL_BANKS = {
     ("" if tool.native_bank == "Node" else tool.native_bank, tool.native_bank): tool
@@ -68,6 +104,7 @@ KNOBS = (
     ("Lift Y", 0), ("Gamma Y", 1), ("Gain Y", 2),
     ("R Offset", 9), ("G Offset", 10), ("B Offset", 11),
 )
+PRIMARY_B_KNOBS = ("Highlights", "Color Boost", "Temperature", "Shadows", "Midtone Detail", "Tint")
 FILM_GRADE_RINGS = {2: KNOBS[0][1], 5: KNOBS[1][1], 8: KNOBS[5][1]}
 FILM_GRADE_RING_RESETS = dict(zip((2, 4, 6), FILM_GRADE_RINGS.values()))
 # Native Kb bank titles and hardware indices for frequently used precision controls.
@@ -135,6 +172,7 @@ NATIVE_READOUT_ROWS = {
     "Primary Adj": tuple(grid(("Highlights", "Col Boost", "Temp", "Shadows", "Mid Detail", "Tint"))),
 }
 MF_ROWS = tuple(grid([shortcut.label for shortcut in MF_SOFTKEYS]))
+MF_NATIVE_ROWS = {bank: tuple(grid(labels)) for bank, labels in MF_NATIVE_BANKS.items()}
 EDIT_MARKER_COLORS = {
     "bt": ("Blue", "Green", "Red", "Yellow", "Cyan", "Pink"),
     "mf": ("Purple", "Fuchsia", "Rose", "Sky", "Mint", "Sand"),
@@ -166,6 +204,7 @@ class ElementLayout:
         self.preferences = Preferences(offset_speed=offset_speed, mf_color_offset=mf_color_offset)
         self.motion_controls = MotionControls("resolve")
         self.ripple = False
+        self.tk_use_standard_wheels = False
         self.ripple_controls = RippleControls(self)
         self.mf_color_offset = mf_color_offset and not stock
         self.log = log
@@ -199,6 +238,7 @@ class ElementLayout:
         self.buttons = {}
         self.paired = {}
         self.pulses = deque()
+        self.clip_selection = None
         self.mf_pending = deque()
         self.mf_bank = None
         self.mf_switch = None
@@ -291,6 +331,8 @@ class ElementLayout:
         if self.stock or self.preferences == preferences:
             return
         previous, self.preferences = self.preferences, preferences
+        if previous.tk_layout != preferences.tk_layout:
+            self.tk_use_standard_wheels = False
         changed_motion = self.motion_controls.apply_preferences(preferences)
         offset_changed = any(getattr(previous, key) != getattr(preferences, key)
                              for key in ("mf_color_offset", "offset_speed", "offset_ball_speed", "resolve_fine"))
@@ -344,6 +386,7 @@ class ElementLayout:
             self.paired.clear()
             self.selection_interrupted = self.selection_interrupted or self.is_transitioning(now)
             self.pulses.clear()
+            self.clip_selection = None
             self.kb_page_target = None
             self.kb_a_tap_at = None
             self.mf_pending.clear()
@@ -363,6 +406,7 @@ class ElementLayout:
         """Clear native aliases and labels before attaching to a different project."""
         self.rows.clear()
         self.offset_hop = None
+        self.clip_selection = None
         self.tool = GRADE
         self.last_tool = None
         self.tool_keys = False
@@ -392,6 +436,7 @@ class ElementLayout:
                 if self.is_transitioning(now) or self.offset_hop is not None:
                     self.selection_interrupted = True
                 self.pulses.clear()
+                self.clip_selection = None
                 self.next_pulse = 0.0
                 self.kb_page_target = None
                 self.offset_hop = None
@@ -432,6 +477,10 @@ class ElementLayout:
     def select_tool(self, tool, now, *, keep_keys=False):
         if "bt" not in self.connected:
             return
+        if tool in CLIP_TOOLS and "kb" not in self.connected:
+            if self.log:
+                self.log("Soft Clip requires both Element Bt and Kb")
+            return
         self.selection_interrupted = False
         self.offset_hop = None
         self.kb_page_target = None
@@ -444,10 +493,82 @@ class ElementLayout:
         self.grade_rows.clear()
         self.clear_readouts()
         self.pulses.clear()
-        self.pulses.extend((tool.menu, tool.key))
+        self.clip_selection = None
+        if tool in CLIP_TOOLS:
+            self.clip_selection = ClipSelection(deque(MASTER_TITLES), set())
+        else:
+            self.pulses.extend((tool.menu, tool.key))
         self.next_pulse = now
         self.menu_deadline = now + MENU_TIMEOUT
         self.refresh_controls()
+
+    def confirmed_clip_tool(self):
+        kb = CLIP_TITLES.get(self.native_text("kb", 0).casefold())
+        bt = CLIP_TITLES.get(self.native_text("bt", 0).casefold())
+        return kb if kb == bt else None
+
+    def clip_menu_key(self, rows):
+        """Find a single physical key carrying the requested native label."""
+        names = {self.tool.native_bank.casefold(), self.tool.label.casefold()}
+        matches = []
+        for row in rows:
+            cells = native_menu_cells(self.rows.get(("bt", 0, row), BLANK))
+            if cells is None:
+                continue
+            labels, _ = cells
+            matches.extend((row - 1) * 3 + slot for slot, label in enumerate(labels)
+                           if label.rstrip(" >").casefold() in names)
+        if len(matches) == 1:
+            return matches[0]
+        return None
+
+    def advance_clip_selection(self, now):
+        request = self.clip_selection
+        if self.confirmed_clip_tool() == self.tool:
+            self.clip_selection = None
+            self.last_tool = self.tool
+            self.refresh_controls()
+            return
+        if not request.confirming:
+            title = self.native_text("bt", 0)
+            if request.menu is None:
+                # The two verified clip banks expose shortcuts to each other on Bt.
+                if self.confirmed_clip_tool() is not None:
+                    key = self.clip_menu_key(range(1, PANELS["bt"].rows))
+                    if key is not None:
+                        self.pulse("bt", key)
+                        request.confirming = True
+                        request.deadline = now + MENU_TIMEOUT
+                        return
+                # Inspect the current master first when its rows are already visible.
+                for menu, label in MASTER_TITLES.items():
+                    if title == label:
+                        request.menus.remove(menu)
+                        request.menus.appendleft(menu)
+                        break
+            elif title == MASTER_TITLES[request.menu]:
+                key = self.clip_menu_key(request.rows)
+                if key is not None:
+                    self.pulse("bt", key)
+                    request.confirming = True
+                    request.deadline = now + MENU_TIMEOUT
+                    return
+            if request.menu is not None and now < request.deadline:
+                return
+            if request.menus:
+                request.menu = request.menus.popleft()
+                request.rows.clear()
+                if title == MASTER_TITLES[request.menu]:
+                    request.rows.update(range(1, PANELS["bt"].rows))
+                else:
+                    self.pulse("bt", request.menu)
+                request.deadline = now + MENU_TIMEOUT
+                self.next_pulse = now + PULSE_DELAY
+                return
+        if now >= request.deadline:
+            if self.log:
+                self.log(f"Resolve did not confirm {self.tool.label}. Returning to Primary A.")
+            self.select_tool(GRADE, now, keep_keys=self.tool_keys)
 
     def confirmed_grading_tool(self, rows=None):
         rows = self.rows if rows is None else rows
@@ -509,6 +630,9 @@ class ElementLayout:
         self.advance_mf(now)
         if now < self.next_pulse:
             return
+        if self.clip_selection is not None:
+            self.advance_clip_selection(now)
+            return
         if self.pulses:
             if len(self.pulses) == 1:
                 native = plain(self.rows.get(("bt", 0, 0), BLANK)).strip()
@@ -547,7 +671,9 @@ class ElementLayout:
             else:
                 return
         self.confirm_grade()
-        visible_tool = LAST_TOOL_BANKS.get((self.native_text("kb", 0), self.native_text("bt", 0)))
+        visible_tool = self.confirmed_clip_tool() or LAST_TOOL_BANKS.get(
+            (self.native_text("kb", 0), self.native_text("bt", 0))
+        )
         if visible_tool is not None:
             self.last_tool = visible_tool
         if self.native_text("kb", 0) == WIPE_BANK:
@@ -613,42 +739,104 @@ class ElementLayout:
                 return
             if not self.primary_adjustments():
                 return
-            self.release_tool_buttons()
-            self.offset_hop = OffsetHop(self.rows.copy(), deque(maxlen=128), now + MENU_TIMEOUT)
-            self.pulse("bt", 8)  # Primary > on the verified Primary Adj bank.
+            self.begin_primary_hop("Primary Adj", now)
         self.offset_hop.pending.append((now, delta))
+
+    def primary_menu_ready(self, title):
+        if title == "Primary Adj":
+            return self.primary_adjustments()
+        return ({"kb", "bt"} <= self.connected and self.native_offset_index() == 8
+                and self.native_text("bt", 0) == "Primary"
+                and self.native_text("bt", 4).endswith("Primary Adj >"))
+
+    def begin_primary_hop(self, source, now):
+        self.release_tool_buttons()
+        self.offset_hop = OffsetHop(self.rows.copy(), deque(maxlen=128), now + MENU_TIMEOUT, source)
+        self.pulse("bt", 11 if source == "Primary" else 8)
 
     def advance_offset(self, now):
         hop = self.offset_hop
         if hop is None:
             return
-        if hop.restoring and self.primary_adjustments():
+        if hop.restoring and self.primary_menu_ready(hop.source):
             self.offset_hop = None
             self.refresh_controls()
-            for timestamp, delta in hop.pending:
+            for timestamp, change in hop.pending:
                 if now - timestamp < MENU_TIMEOUT:
-                    self.offset_input(now, delta)
+                    if isinstance(change, PrimaryKnob):
+                        self.primary_knob_input(now, change)
+                    else:
+                        self.offset_input(now, change)
             return
 
-        primary = (self.native_offset_index() == 8 and self.native_text("bt", 0) == "Primary"
-                   and self.native_text("bt", 4).endswith("Primary Adj >"))
-        if not hop.restoring and primary:
+        if not hop.restoring and self.primary_menu_ready(hop.destination):
             while hop.pending:
-                timestamp, delta = hop.pending.popleft()
-                if now - timestamp < MENU_TIMEOUT:
-                    self.send_offset(8, delta, now)
-                    hop.restore_at = now + OFFSET_IDLE
+                timestamp, change = hop.pending[0]
+                if now - timestamp >= MENU_TIMEOUT:
+                    hop.pending.popleft()
+                    continue
+                target = change.bank if isinstance(change, PrimaryKnob) else "Primary"
+                if target != hop.destination:
+                    hop.restore_at = now
+                    break
+                hop.pending.popleft()
+                if isinstance(change, PrimaryKnob):
+                    self.send_primary_knob(change, now)
+                else:
+                    self.send_offset(8, change, now)
+                hop.restore_at = now + OFFSET_IDLE
             if now >= hop.restore_at:
                 hop.restoring = True
                 hop.deadline = now + MENU_TIMEOUT
-                self.pulse("bt", 11)  # Primary Adj > on the verified Primary bank.
+                self.pulse("bt", 11 if hop.destination == "Primary" else 8)
             return
 
         if now >= hop.deadline:
             self.offset_hop = None
             self.refresh_controls()
             if self.log:
-                self.log("Resolve did not confirm the Primary Adjustments Offset switch")
+                self.log("Resolve did not confirm the temporary Primary bank switch")
+
+    def primary_knob_input(self, now, change):
+        if self.offset_hop is None:
+            source = self.native_text("kb", 0)
+            if source not in ("Primary", "Primary Adj") or not self.primary_menu_ready(source):
+                return
+            if source == change.bank:
+                self.send_primary_knob(change, now)
+                return
+            self.begin_primary_hop(source, now)
+        self.offset_hop.pending.append((now, change))
+
+    def send_primary_knob(self, change, now):
+        if change.delta is None:
+            self.pulse("kb", change.native)
+        elif self.send_motion("kb", change.native, change.delta):
+            self.readouts.move("kb", value_target("kb", change.bank, change.physical, change.native), now)
+
+    def mixed_primary_knob(self, index, movement, now):
+        bank = self.color_knob_bank()
+        if bank is None or index >= len(KNOBS):
+            return False
+        group = self.assigned_group("Color", "kb", bank)
+        action = group.configured(self.preferences.assignments, index)
+        cross = action.startswith(("a:", "b:"))
+        if not cross and self.offset_hop is None:
+            return False
+        if action == OFF or self.is_transitioning(now):
+            return True
+        primary_a = action.startswith("a:") if cross else bank == "Primary A"
+        target = int(action.split(":")[-1])
+        native = KNOBS[target][1] if primary_a else target
+        if movement is not None:
+            movement = self.motion_controls.move("kb", index, movement, now)
+            if self.fine:
+                movement *= self.preferences.resolve_fine
+            if not movement:
+                return True
+        change = PrimaryKnob("Primary" if primary_a else "Primary Adj", index, native, movement)
+        self.primary_knob_input(now, change)
+        return True
 
     def send_offset(self, index, delta, now, *, feedback_panel="mf"):
         if delta is None:
@@ -683,20 +871,23 @@ class ElementLayout:
             self.mf_switch = None
 
         while self.mf_pending:
-            timestamp, index = self.mf_pending[0]
+            timestamp, shortcut = self.mf_pending[0]
             if now - timestamp >= MENU_TIMEOUT:
                 self.mf_pending.popleft()
                 continue
-            if self.mf_bank is not None and confirmed != self.mf_bank:
+            if confirmed != shortcut.menu_button:
+                self.pulse("mf", shortcut.menu_button)
+                self.mf_switch = shortcut.menu_button, timestamp + MENU_TIMEOUT
                 return
-            pulses = softkey_pulses(index, confirmed, stock=self.mf_bank is not None)
-            self.pulse("mf", pulses[0])
-            if len(pulses) == 2:
-                self.mf_switch = pulses[0], timestamp + MENU_TIMEOUT
-                return
+            self.pulse("mf", shortcut.native_key)
             self.mf_pending.popleft()
+            if not self.mf_pending and self.mf_bank is not None and confirmed != self.mf_bank:
+                self.pulse("mf", self.mf_bank)
+                self.mf_switch = self.mf_bank, now + MENU_TIMEOUT
 
     def confirm_grade(self):
+        if self.offset_hop is not None:
+            return
         # Grade aliases are enabled only after Resolve has shown its Primary bank.
         title = plain(self.rows.get(("kb", 0, 0), BLANK)).strip()
         labels = " ".join(plain(self.rows.get(("kb", 0, row), BLANK)).lower()
@@ -720,6 +911,8 @@ class ElementLayout:
         if bank_changed:
             self.clear_wipe()
         self.rows[key] = payload
+        if panel == "bt" and display == 0 and row and self.clip_selection is not None:
+            self.clip_selection.rows.add(row)
         if bank_changed and self.offset_hop is None:
             self.clear_readouts()
             if self.tk_preset:
@@ -793,10 +986,17 @@ class ElementLayout:
 
     @property
     def tk_film_grade(self):
+        return self.tk_film_grade_available and not self.tk_use_standard_wheels
+
+    @property
+    def tk_film_grade_available(self):
+        title = self.offset_hop.source if self.offset_hop is not None else self.native_text("kb", 0)
         return (self.tk_preset and self.grade and "kb" in self.connected
-                and self.native_text("kb", 0) == "Primary")
+                and title == "Primary")
 
     def color_knob_bank(self):
+        if self.offset_hop is not None:
+            return "Primary A" if self.offset_hop.source == "Primary" else "Primary B"
         if self.grade:
             return "Primary A"
         if self.native_text("kb", 0) == "Primary Adj":
@@ -804,10 +1004,6 @@ class ElementLayout:
         return None
 
     def color_button_group(self, panel, index):
-        if panel == "bt" and index < len(TOOLS) and not self.tool_keys:
-            return panel, "Tools"
-        if panel == "mf" and index < len(MF_SOFTKEYS) and self.mf_bank is None:
-            return panel, "Shortcuts"
         if panel == "tk" and index in RESET_BUTTONS:
             return self.wheel_name(), "Reset buttons"
         if panel == "kb" and index < len(KNOBS) and (bank := self.color_knob_bank()):
@@ -840,6 +1036,10 @@ class ElementLayout:
                 kind, _, color = action.partition(":")
                 if kind in ("timeline", "clip"):
                     label = ("TL " if kind == "timeline" else "Clip ") + CLIP_COLOR_LABELS.get(color, color)
+                if action in MF_NATIVE_KEYS:
+                    label = MF_NATIVE_KEYS[action].label[:LABEL_WIDTH]
+                if action.startswith(("a:", "b:")):
+                    label = label[:LABEL_WIDTH]
                 row_bytes = with_box(row_bytes, column, "-" if action == OFF else label)
         return row_bytes
 
@@ -932,7 +1132,7 @@ class ElementLayout:
                 return line(f"A Prim A {title:^13} B Keys")
             if not self.tool_keys:
                 return self.assigned_labels(TOOL_ROWS[row - 1], "Color", "bt", "Tools", row)
-            return native_menu_row(native)
+            return self.assigned_labels(native_menu_row(native), "Color", "bt", "Keys", row)
         if panel == "kb":
             return self.knob_feedback(row, native)
         if panel == "mf" and display == 0 and self.mf_bank is None:
@@ -943,7 +1143,10 @@ class ElementLayout:
             if row == 0:
                 return line("A Back   Timeline   B Nodes" if self.mf_bank == MENU_A
                             else "A Timeline   Nodes   B Back")
-            return native_menu_row(native)
+            rows = MF_NATIVE_ROWS[self.mf_bank]
+            menu = native_menu(self.rows.get(("mf", 0, 0), BLANK))
+            formatted = native_menu_row(native) if menu == self.mf_bank else rows[row - 1]
+            return self.assigned_labels(formatted, "Color", "mf", MF_BANK_NAMES[self.mf_bank], row)
         if panel == "mf" and display == 1:
             if self.configured("Color", "mf", "Offset", 2) == NATIVE_MF_RING:
                 if row == 0:
@@ -963,7 +1166,7 @@ class ElementLayout:
                     return line("Ring: Disabled")
                 if not self.active:
                     return line("Paused: focus Resolve")
-                if self.pulses or self.kb_page_target:
+                if self.pulses or self.kb_page_target or self.clip_selection:
                     return line("Switching bank...")
                 if not self.offset_available:
                     return line("Offset: Primary A/B or Log")
@@ -984,6 +1187,8 @@ class ElementLayout:
                         labels = tuple(f"{name} {value:f}" for name, value in zip("RGB", values))
                         if all(len(label) <= LABEL_WIDTH for label in labels):
                             return next(grid(labels))
+            if self.clip_selection:
+                return line(f"Opening {self.tool.label}")
             if self.kb_page_target:
                 return line(f"Switching to {NATIVE_GRADING_TOOLS[self.kb_page_target].label}")
             page = self.confirmed_grading_tool(self.offset_hop.rows if self.offset_hop is not None else None)
@@ -1014,7 +1219,7 @@ class ElementLayout:
             native = {
                 1: next(grid(("Contrast", "Pivot", "Offset"))),
                 2: next(grid(("Lift", "Gamma", "RGB Offset"))),
-                3: line("A Alternate            B Bypass"),
+                3: line("A Lift/Gam/Gain        B Bypass"),
                 4: BLANK,
             }[row]
         if not row:
@@ -1024,6 +1229,8 @@ class ElementLayout:
                 native = next(grid(("Lift", "Gamma", "Gain")))
             elif row == 3:
                 native = line("A Alternate            B Bypass")
+        if row == 3 and self.tk_film_grade_available and self.tk_use_standard_wheels:
+            native = line("A Baselight-style      B Bypass")
         readouts = self.readouts.visible("tk", 1)
         rgb = any(len(values) == 3 for _, values in readouts)
         if row == 4 and not rgb and not self.tk_film_grade:
@@ -1072,7 +1279,7 @@ class ElementLayout:
                 self.paint("tk", 0, row)
 
     def is_transitioning(self, now):
-        return bool(self.pulses) or self.kb_page_target is not None or now < self.next_pulse
+        return bool(self.pulses or self.kb_page_target or self.clip_selection) or now < self.next_pulse
 
     def navigate_edit(self, action, delta, timestamp, *, fast=False):
         if action == "jog" and self.jog_edit:
@@ -1237,6 +1444,34 @@ class ElementLayout:
                 self.paired[source] = source
             return
         if not self.stock:
+            if panel == "kb" and self.mixed_primary_knob(index, None, now):
+                return
+            if panel == "bt" and index < len(TOOLS):
+                group = "Keys" if self.tool_keys else "Tools"
+                chosen = self.assignment("Color", "bt", group, index)
+                if chosen == OFF:
+                    return
+                if chosen or not self.tool_keys:
+                    self.open_bt_tool(chosen or str(index), now)
+                    return
+            if panel == "mf" and index < len(MF_SOFTKEYS):
+                group = MF_BANK_NAMES.get(self.mf_bank, "Shortcuts")
+                action = self.configured("Color", "mf", group, index)
+                if action != OFF:
+                    shortcut = MF_SOFTKEYS[int(action)] if action.isdecimal() else MF_NATIVE_KEYS[action]
+                    self.cancel_offset_motion()
+                    if self.mf_bank is not None or shortcut.menu_button == MENU_B:
+                        self.clear_readouts()
+                    if len(self.mf_pending) < len(MF_SOFTKEYS):
+                        self.mf_pending.append((now, shortcut))
+                return
+            if source == ("tk", TK_A) and self.tk_film_grade_available:
+                self.tk_use_standard_wheels = not self.tk_use_standard_wheels
+                self.motion_controls.clear()
+                self.clear_readouts()
+                for row in range(PANELS["tk"].rows):
+                    self.paint("tk", 0, row)
+                return
             if panel == "tk" and self.tk_film_grade and index in (2, 4, 5, 6):
                 if not self.is_transitioning(now) and self.offset_hop is None:
                     targets = self.native_offset_rgb_indices() if index == 5 else (FILM_GRADE_RING_RESETS[index],)
@@ -1256,15 +1491,6 @@ class ElementLayout:
                 self.tool_keys = not self.tool_keys
                 self.refresh_controls()
                 return
-            if panel == "bt" and index < len(TOOLS) and not self.tool_keys:
-                if index == BT_LAST_TOOL:
-                    primary_rows = self.offset_hop.rows if self.offset_hop is not None else self.rows
-                    if (self.last_tool is not None and not self.is_transitioning(now)
-                            and self.confirmed_grading_tool(primary_rows) in (GRADE, PRIMARY_ADJ)):
-                        self.select_tool(self.last_tool, now)
-                else:
-                    self.select_tool(TOOLS[index], now)
-                return
             if panel == "mf" and index in (MENU_A, MENU_B):
                 self.mf_pending.clear()
                 self.mf_switch = None
@@ -1273,13 +1499,6 @@ class ElementLayout:
                     self.pulse("mf", index)
                     self.mf_switch = index, now + MENU_TIMEOUT
                 self.refresh_controls()
-                return
-            if panel == "mf" and index < len(MF_SOFTKEYS):
-                self.cancel_offset_motion()
-                if self.mf_bank is not None or index in (3, 4, 6, 7, 8, 9, 10):
-                    self.clear_readouts()
-                if len(self.mf_pending) < len(MF_SOFTKEYS):
-                    self.mf_pending.append((now, index))
                 return
             if source == ("mf", 20) and self.configured("Color", "mf", "Offset", 2) != NATIVE_MF_RING:
                 self.offset_input(now, None)
@@ -1303,6 +1522,16 @@ class ElementLayout:
         if target in self.paired.values() or self.host.button(*target, True):
             self.paired[source] = target
 
+    def open_bt_tool(self, action, now):
+        if action == str(BT_LAST_TOOL):
+            rows = self.offset_hop.rows if self.offset_hop is not None else self.rows
+            if (self.last_tool is not None and not self.is_transitioning(now)
+                    and self.confirmed_grading_tool(rows) in (GRADE, PRIMARY_ADJ)):
+                self.select_tool(self.last_tool, now, keep_keys=self.tool_keys)
+        else:
+            tool = BT_NAMED_TOOLS[action] if action in BT_NAMED_TOOLS else TOOLS[int(action)]
+            self.select_tool(tool, now, keep_keys=self.tool_keys)
+
     def move(self, panel, index, movement, now, *, scale=1.0):
         physical = index
         if not self.stock:
@@ -1318,6 +1547,8 @@ class ElementLayout:
                     self.offset_input(now, movement * self.offset_speed * (self.preferences.resolve_fine if self.fine else 1))
                 return
             if panel == "kb":
+                if self.mixed_primary_knob(index, movement, now):
+                    return
                 if self.is_transitioning(now) or self.offset_hop is not None:
                     return
                 if not self.native_text("kb", 0):

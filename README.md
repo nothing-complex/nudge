@@ -4,11 +4,11 @@
 
 *Your tangent panels, but better.*
 
-**New in Nudge 1.2.3.** The optional Baselight-style Tk preset puts clip transforms on the middle and right wheels in Edit and Contrast, Pivot and Offset on the rings in Color Primary A. [Preset controls](docs/CONTROLS.md#baselight-style-tk-preset) · [Release notes and downloads](https://github.com/nothing-complex/nudge/releases/tag/v1.2.3)
+**New in Nudge 1.2.4.** Assign High Clip and Low Clip to Bt buttons and adjust Resolve’s Soft Clip on Kb. Mix controls across the Primary A/B and Mf transport banks, use Tk A to switch between the Baselight-style preset and regular wheels, and find the Windows Warp shortcut at the top of Assignments. [Soft Clip controls](docs/CONTROLS.md#soft-clip) · [Release notes and downloads](https://github.com/nothing-complex/nudge/releases/tag/v1.2.4)
 
 Nudge gives the Tangent Element Bt, Mf, Tk and Kb custom Resolve Color and Edit layouts on Windows and Linux. The panels connect over USB, and their displays show control names and confirmed values where the host provides them. Windows also supports stock Capture One.
 
-[Windows installer](https://github.com/nothing-complex/nudge/releases/download/v1.2.3/Nudge-1.2.3-win-x64-setup.exe) · [Windows portable ZIP](https://github.com/nothing-complex/nudge/releases/download/v1.2.3/Nudge-1.2.3-win-x64.zip) · [Linux RPM](https://github.com/nothing-complex/nudge/releases/download/v1.2.3/nudge-element-1.2.3-1.x86_64.rpm) · [Windows setup](docs/SETUP.md) · [Linux setup](linux/INSTALL.md) · [Control maps](#control-diagrams) · [Settings](docs/SETTINGS.md) · [Compatibility](docs/COMPATIBILITY.md)
+[Windows installer](https://github.com/nothing-complex/nudge/releases/download/v1.2.4/Nudge-1.2.4-win-x64-setup.exe) · [Windows portable ZIP](https://github.com/nothing-complex/nudge/releases/download/v1.2.4/Nudge-1.2.4-win-x64.zip) · [Linux RPM](https://github.com/nothing-complex/nudge/releases/download/v1.2.4/nudge-element-1.2.4-1.x86_64.rpm) · [Windows setup](docs/SETUP.md) · [Linux setup](linux/INSTALL.md) · [Control maps](#control-diagrams) · [Settings](docs/SETTINGS.md) · [Compatibility](docs/COMPATIBILITY.md)
 
 > **Help fund Capture One development**
 >
@@ -20,17 +20,17 @@ Nudge gives the Tangent Element Bt, Mf, Tk and Kb custom Resolve Color and Edit 
 
 ### DaVinci Resolve Color
 
-[![Nudge controls for Resolve Color, showing the Bt tools, Kb Primary banks, Mf transport banks, and Tk and Mf wheels](docs/nudge-resolve-color-controls.png)](docs/nudge-resolve-color-controls.png)
+[![Nudge controls for Resolve Color, showing the Bt tools, Kb Primary and Soft Clip banks, Mf transport banks, and Tk and Mf wheels](docs/nudge-resolve-color-controls.png)](docs/nudge-resolve-color-controls.png)
 
 [Color SVG](docs/nudge-resolve-color-controls.svg) · [Color control guide](docs/CONTROLS.md#resolve-color)
 
 ### DaVinci Resolve Edit
 
-[![Nudge controls for Resolve Edit, showing the Bt and Mf marker grids, Kb clip adjustments, Tk navigation rings and Mf jog ring](docs/nudge-resolve-edit-controls.png)](docs/nudge-resolve-edit-controls.png)
+[![Nudge controls for Resolve Edit, showing the Bt and Mf marker grids, Kb clip adjustments, Tk and Mf navigation and the optional Baselight-style Tk layout](docs/nudge-resolve-edit-controls.png)](docs/nudge-resolve-edit-controls.png)
 
 [Edit SVG](docs/nudge-resolve-edit-controls.svg) · [Edit control guide](docs/CONTROLS.md#resolve-edit)
 
-The diagrams show the default Resolve layouts. [See the optional Baselight-style Tk mapping](docs/CONTROLS.md#baselight-style-tk-preset).
+The diagrams show the default Resolve layouts and the optional Soft Clip and Baselight-style assignments. [Baselight-style Tk mapping](docs/CONTROLS.md#baselight-style-tk-preset)
 
 ### Tangent Ripple
 
@@ -81,6 +81,7 @@ Install the x86-64 RPM, reconnect the panels, and run `nudge-element doctor` as 
 - **Kb** gives you Primary A and B. Tap A or B to choose a bank, hold A for fine adjustment, and push a knob to reset its value.
 - **Tk** defaults to Lift, Gamma and Gain with their resets. The **Mf** ring defaults to Master Offset in Primary A, Primary B and Log. Choose **Resolve jog/shuttle** in Assignments to pass the ring through to Resolve. Enable RGB Offset on the Mf ball in Settings or from the Windows tray.
 - **Bt** opens Curves, Qualifier, Windows, Sizing, Key, Nodes, Gallery, Log and other tools. **Last Tool** takes you back after a quick adjustment on a Primary page.
+- **Soft Clip** uses Bt to open High Clip or Low Clip and Kb to adjust master and RGB clip thresholds and softness. Add either shortcut under **Assignments → Color → Element Bt → Tools** or **Keys**. [Soft Clip positions](docs/CONTROLS.md#soft-clip)
 - **Mf** softkeys give you timeline and node navigation, stills, Undo and Redo. On Windows, values read from **Primaries Color Wheels** or **Color Bars** briefly replace labels on the OLEDs. Resolve controls which values it exposes and the minimum visible Gallery Wipe step.
 
 ### Edit

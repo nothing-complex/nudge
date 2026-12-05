@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="2000" height="1280" viewBox="0 0 2000 1280" role="img" aria-labelledby="title description">
+<svg xmlns="http://www.w3.org/2000/svg" width="2000" height="1510" viewBox="0 0 2000 1510" role="img" aria-labelledby="title description">
 <title id="title">Nudge controls for DaVinci Resolve Edit</title>
-<desc id="description">A physical position map of the Bt and Mf marker buttons, Kb clip adjustment knobs, three Tk navigation rings and Mf jog ring. The top two marker rows target the timeline and the bottom two target the selected clip.</desc>
+<desc id="description">A physical position map of the Bt and Mf marker buttons, Kb clip adjustment knobs, three Tk navigation rings and Mf jog ring. It also shows the optional Baselight-style Tk controls for a selected clip.</desc>
 <defs>
 <radialGradient id="ball" cx="33%" cy="25%" r="78%">
   <stop stop-color="#D28880"/><stop offset=".46" stop-color="#955652"/><stop offset="1" stop-color="#553038"/>
@@ -23,7 +23,7 @@
   .oled { font-size: 24px; }
 </style>
 </defs>
-<rect x="0" y="0" width="2000" height="1280" rx="0" fill="#F3F2EA"/>
+<rect x="0" y="0" width="2000" height="1510" rx="0" fill="#F3F2EA"/>
 <text x="68" y="109" class="title">Nudge controls</text>
 <text x="1932" y="103" class="host">Resolve Edit</text>
 <path d="M68 145H1932" stroke="#D0D3C7" stroke-width="2"/>
@@ -347,4 +347,21 @@
 </g>
 <rect x="68" y="1188" width="1864" height="62" rx="12" fill="#E2E9CD"/>
 <text x="93" y="1228" class="hint">Enable Local external scripting in Resolve Studio to use this layout.</text>
+<text x="68" y="1310" class="section">Optional Baselight-style Tk</text>
+<text x="1932" y="1310" text-anchor="end" class="muted-hint">Choose it in Assignments. Select one video clip on an unlocked track.</text>
+<g fill="#151E21">
+  <rect x="68" y="1336" width="596" height="134" rx="16"/>
+  <rect x="702" y="1336" width="596" height="134" rx="16"/>
+  <rect x="1336" y="1336" width="596" height="134" rx="16"/>
+</g>
+<g class="card-title" fill="#B3E3CE">
+  <text x="93" y="1385">Left</text>
+  <text x="727" y="1385">Middle</text>
+  <text x="1361" y="1385">Right</text>
+</g>
+<g class="label">
+  <text x="93" y="1435">Ring: assigned navigation</text>
+  <text x="727" y="1435">Ring: Rotate · Ball: Yaw / Pitch</text>
+  <text x="1361" y="1435">Ring: Zoom · Ball: Position X / Y</text>
+</g>
 </svg>

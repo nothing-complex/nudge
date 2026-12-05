@@ -84,6 +84,19 @@ Enable **Mf RGB Offset** from the tray or in Settings to use the Mf ball for red
 
 From Primary A or B, **Last Tool** reopens the last confirmed tool in the current project session. For example, open Windows, tap Kb A to adjust contrast, then press Last Tool to return to Windows.
 
+#### Soft Clip
+
+With Element Bt and Kb connected, open **Settings → Assignments** and select **Color**, **Element Bt**, then **Tools** or **Keys**. Assign **High Clip** or **Low Clip** to a button and save. High Clip opens the clip and softness controls for highlights. Low Clip opens the same controls for shadows. Turn the knobs shown on Kb to adjust the values on the selected node. Hold Kb A for finer movement, or push a knob to reset its value.
+
+| Kb row | Left | Middle | Right |
+| --- | --- | --- | --- |
+| 1 | Red clip | Green clip | Blue clip |
+| 2 | Master clip | | |
+| 3 | | | Master softness |
+| 4 | Red softness | Green softness | Blue softness |
+
+You can assign both shortcuts or use **Bt B** to open the native **Keys** view and switch sides when Resolve shows **Low Clip >** or **High Clip >**. **Last Tool** returns to the last confirmed side from Primary A or B. These shortcuts depend on Resolve exposing the native Element Soft Clip banks.
+
 Gallery **Wipe Position** collects small turns into visible steps. Reversing direction clears queued steps. Resolve determines the minimum movement you can see. Power Window Pan, Tilt and Rotate and HSL Qualifier Centre, Width and Symmetry use half-speed defaults. Hold **Kb A** to slow the adjustment further.
 
 ### OLED feedback
@@ -144,7 +157,7 @@ In **Settings → Assignments**, set **Element Tk layout** to **Baselight-style*
 
 On Edit, select one video clip on an unlocked track. Yaw and Pitch tilt the clip in perspective. The filled dots reset ball adjustments and the hollow dots reset ring adjustments on the middle and right wheels. Normal Kb reframing remains available.
 
-On Color, select Primary A with the Kb connected. The right ring uses Master Offset to raise or lower the image. The right ball shifts the overall RGB balance. Other Color banks use their usual Tk controls. The preset is for Element Tk.
+On Color, select Primary A with the Kb connected. The right ring uses Master Offset to raise or lower the image. The right ball shifts the overall RGB balance. Press **Tk A** on Primary A to switch between the preset and the regular Lift, Gamma and Gain wheels. This gets you back to the preset on the next press and keeps the Edit layout. Other Color banks use their usual Tk controls. The preset is for Element Tk.
 
 ## Stock Capture One
 

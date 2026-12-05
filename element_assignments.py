@@ -52,10 +52,10 @@ def slots(prefix, count=12):
 @lru_cache(maxsize=1)
 def groups():
     # Import the layouts after their modules are initialized.
-    from element_layout import BT_LAST_TOOL, EDIT_MARKERS, KNOBS, TOOLS
+    from element_layout import BT_LAST_TOOL, BT_NAMED_TOOLS, EDIT_MARKERS, KNOBS, PRIMARY_B_KNOBS, TOOLS
     from element_edit_controls import MARKER_COLOR_ORDER, REFRAME_KNOBS, TK_NAVIGATION
     from element_ripple import MARKER_COLORS, REFRAME_AXES, REFRAME_RESETS
-    from element_workflow import MF_SOFTKEYS
+    from element_workflow import MF_BANK_NAMES, MF_NATIVE_BANKS, MF_NATIVE_KEYS, MF_SOFTKEYS
     from element_capture_one_stock import BANKS, COMMANDS, PARAMETERS, CaptureOneStock
     from element_capture_one import THREE_WAY, TK_RESETS
 
@@ -71,12 +71,25 @@ def groups():
     def indexed_bank(page, panel, title, controls, actions):
         add(page, panel, title, controls, actions, {i: str(i) for i in controls if str(i) in actions})
 
-    indexed_bank("Color", "bt", "Tools", slots("Button"),
-                 indexed(["Last Tool" if i == BT_LAST_TOOL else tool.label for i, tool in enumerate(TOOLS)]))
-    indexed_bank("Color", "mf", "Shortcuts", slots("Button"), indexed([key.label for key in MF_SOFTKEYS]))
-    indexed_bank("Color", "kb", "Primary A", slots("Knob"), indexed([label for label, _ in KNOBS]))
-    indexed_bank("Color", "kb", "Primary B", slots("Knob"),
-                 indexed(("Highlights", "Color Boost", "Temperature", "Shadows", "Midtone Detail", "Tint")))
+    bt_tools = indexed(["Last Tool" if i == BT_LAST_TOOL else tool.label for i, tool in enumerate(TOOLS)])
+    bt_actions = {**bt_tools, **{key: tool.label for key, tool in BT_NAMED_TOOLS.items()}}
+    add("Color", "bt", "Tools", slots("Button"), bt_actions, {int(key): key for key in bt_tools})
+    add("Color", "bt", "Keys", slots("Button"), bt_actions, {})
+    shortcuts = indexed([key.label for key in MF_SOFTKEYS])
+    native_keys = {key: ("Add Parallel" if action.label == "Add Par." else action.label)
+                   for key, action in MF_NATIVE_KEYS.items()}
+    extra_keys = {key: native_keys[key] for key, action in MF_NATIVE_KEYS.items() if action not in MF_SOFTKEYS}
+    add("Color", "mf", "Shortcuts", slots("Button"), {**shortcuts, **extra_keys}, {i: str(i) for i in range(12)})
+    for bank, title in MF_BANK_NAMES.items():
+        add("Color", "mf", title, slots("Button"), native_keys,
+            {i: f"menu:{bank}:{i}" for i in range(len(MF_NATIVE_BANKS[bank]))})
+    primary_a = indexed([label for label, _ in KNOBS])
+    primary_b = indexed(PRIMARY_B_KNOBS)
+    for title, own, prefix, other in (("Primary A", primary_a, "b", primary_b),
+                                      ("Primary B", primary_b, "a", primary_a)):
+        add("Color", "kb", title, slots("Knob"),
+            {**own, **{f"{prefix}:{key}": label for key, label in other.items()}},
+            {int(key): key for key in own})
     add("Color", "mf", "Offset", {2: "Ring"}, {"2": "Master Offset", NATIVE_MF_RING: NATIVE_MF_LABEL}, {2: "2"})
 
     markers = {f"{scope}:{color}": f"{'Clip' if scope == 'clip' else 'Timeline'} · {color}"

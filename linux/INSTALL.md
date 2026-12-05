@@ -2,21 +2,21 @@
 
 Nudge lets Tangent Element panels and the Ripple control the **Color** and **Edit** pages in DaVinci Resolve Studio. The installer targets 64-bit Intel and AMD PCs. Start on a computer where Resolve Studio already opens a project. Use an **X11 desktop** or a **KDE Plasma 6 Wayland desktop**.
 
-**What has been tested?** The 1.2.3 RPM passed package and Settings checks on Rocky 8.10, and the new Tk preset passed simulated Color and Edit routing. Earlier checks covered an RPM upgrade, a private X11 desktop and a physical Mf under WSL. End-to-end grading and editing on a native Linux Resolve desktop remain open checks. [Detailed test results](README.md)
+**What has been tested?** Rocky 8.10 tests covered simulated Color and Edit routing, including Soft Clip. Earlier checks covered an RPM upgrade, a private X11 desktop, and a physical Mf under WSL. End-to-end grading and editing on a native Linux Resolve desktop remain open checks. [Detailed test results](README.md)
 
 ## 1. Install the RPM
 
-[Download the Linux installer (.x86_64.rpm)](https://github.com/nothing-complex/nudge/releases/download/v1.2.3/nudge-element-1.2.3-1.x86_64.rpm) and save it in **Downloads**. The file ending in `.src.rpm` is for people rebuilding the installer.
+[Download the Linux installer (.x86_64.rpm)](https://github.com/nothing-complex/nudge/releases/download/v1.2.4/nudge-element-1.2.4-1.x86_64.rpm) and save it in **Downloads**. The file ending in `.src.rpm` is for people rebuilding the installer.
 
 Open **Terminal** from your applications menu. If you saved the installer in Downloads, paste this line and press Enter.
 
 ```sh
-sudo dnf install ~/Downloads/nudge-element-1.2.3-1.x86_64.rpm
+sudo dnf install ~/Downloads/nudge-element-1.2.4-1.x86_64.rpm
 ```
 
 Enter your usual administrator password if asked. Review the package list and confirm the installation. Your computer may download Python and its windowing tools. The RPM includes Nudge, its desktop libraries, two menu entries and a USB permission rule for Ripple and the four Element models. Resolve Studio is a separate installation.
 
-The RPM is unsigned. The [release page](https://github.com/nothing-complex/nudge/releases/tag/v1.2.3) includes SHA-256 checksums for anyone who wants to verify the download.
+The RPM is unsigned. The [release page](https://github.com/nothing-complex/nudge/releases/tag/v1.2.4) includes SHA-256 checksums for anyone who wants to verify the download.
 
 ## 2. Check your panels
 
@@ -51,6 +51,8 @@ Stop Nudge with **Ctrl+C** in its terminal. Open **Nudge Settings** from your ap
 Click **Apply changes**, close Settings and open **Nudge for Resolve** again. In Assignments, **Default** restores one control, **Reset to defaults** restores the current bank, and **Reset all assignments…** restores every bank and the default Tk layout. [Illustrated walkthrough](https://github.com/nothing-complex/nudge/blob/main/docs/SETTINGS.md)
 
 For the optional Baselight-style preset, choose **Assignments → Element Tk layout → Baselight-style**. It adds clip transforms to the Tk on Edit and Contrast, Pivot and Offset on Color Primary A. Color requires a connected Kb. [Tk preset control map](https://github.com/nothing-complex/nudge/blob/main/docs/CONTROLS.md#baselight-style-tk-preset)
+
+For Soft Clip, connect Bt and Kb and choose **Assignments → Color → Element Bt → Tools** or **Keys**. Assign **High Clip** or **Low Clip** to a button, apply, and reopen Nudge. Press the Bt button to open the bank and turn a Kb knob to adjust it. [Soft Clip positions](../docs/CONTROLS.md#soft-clip)
 
 ## If something doesn’t respond
 

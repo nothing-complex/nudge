@@ -32,6 +32,17 @@ MF_SOFTKEYS = (
     MfShortcut("Add Par.", MENU_B, 1),
     MfShortcut("Loop", MENU_A, 8),
 )
+MF_BANK_NAMES = {MENU_A: "Timeline", MENU_B: "Nodes & Stills"}
+MF_NATIVE_BANKS = {
+    MENU_A: ("Prev Frame", "Next Frame", "Undo", "First Frm", "Last Frame", "Redo",
+             "Prev Key", "Next Key", "Loop", "Dynamic", "Static Key", "Save"),
+    MENU_B: ("Add Serial", "Add Par.", "Add Layer", "En/Dis All", "Node OnOff", "Delete Node",
+             "Grab Still", "Play Still", "UnMix", "Prev Node", "Next Node", "Base Mem"),
+}
+MF_NATIVE_KEYS = {
+    f"menu:{bank}:{index}": MfShortcut(label, bank, index)
+    for bank, labels in MF_NATIVE_BANKS.items() for index, label in enumerate(labels)
+}
 NATIVE_TITLES = {b"Menu A": MENU_A, b"Menu B": MENU_B}
 MENU_SLOT_STARTS = (0, 11, 22)
 MENU_SLOT_WIDTH = 10
@@ -67,26 +78,35 @@ def box_menu_row(labels, highlighted_slots=()):
     return b" ".join(cells).ljust(MENU_ROW_WIDTH, b" ")
 
 
-def native_menu_row(row):
-    """Box the native Kb, Bt or Mf labels that can be located confidently."""
+def native_menu_cells(row):
+    """Return the original labels and highlighted slots, or None for an unclear row."""
     text = bytes(byte & 0x7F for byte in row)
     if len(text) != MENU_ROW_WIDTH or any(not 32 <= byte <= 126 for byte in text):
-        return row
+        return None
     spans_by_slot = _native_menu_spans(text)
     if spans_by_slot is None:
-        return row
+        return None
 
     labels = []
     highlighted_slots = []
     for slot, (start, end) in enumerate(spans_by_slot):
         name = text[start:end].decode("ascii")
-        labels.append(NATIVE_LABEL_ALIASES.get(name, name))
+        labels.append(name)
         emphasis = {bool(row[i] & INVERSE_VIDEO) for i in range(start, end) if text[i] != 32}
         if len(emphasis) > 1:
-            return row
+            return None
         if True in emphasis:
             highlighted_slots.append(slot)
-    return box_menu_row(labels, highlighted_slots)
+    return labels, highlighted_slots
+
+
+def native_menu_row(row):
+    """Box the native Kb, Bt or Mf labels that can be located confidently."""
+    cells = native_menu_cells(row)
+    if cells is None:
+        return row
+    labels, highlighted_slots = cells
+    return box_menu_row((NATIVE_LABEL_ALIASES.get(label, label) for label in labels), highlighted_slots)
 
 
 def _native_menu_spans(row):

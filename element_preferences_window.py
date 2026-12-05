@@ -415,6 +415,10 @@ class PreferencesWindow:
                               values=tuple(SETTING_CHOICES["tk_layout"].values()))
         preset.grid(row=0, column=1, sticky="e")
         preset.bind("<<ComboboxSelected>>", lambda _: self.show_page("Assignments"))
+        if self.warp_shortcuts:
+            warp = self.row(select, "Tangent Hub / Warp",
+                            "Assign a panel button to hand the controls to Tangent Hub.")
+            ttk.Button(warp, text="Warp shortcut", command=self.show_warp_assignments).grid(row=0, column=1, sticky="e")
         selectors = tk.Frame(select, bg=PAPER)
         selectors.pack(fill="x")
         display_panels = {shown: value for value, shown in PANELS.items()}
@@ -435,6 +439,11 @@ class PreferencesWindow:
             entry.bind("<<ComboboxSelected>>", choose)
         self.assignment_rows(choices[self.assignment_choice])
 
+    def show_warp_assignments(self):
+        _, panel, _ = self.assignment_choice
+        self.assignment_choice = "Global", panel, "Warp shortcut"
+        self.show_page("Assignments")
+
     def assignment_rows(self, group):
         card = self.card(group.title)
         status = "Connected" if group.panel in self.devices else "Available to configure before connecting"
@@ -452,6 +461,8 @@ class PreferencesWindow:
         for index, name in group.slots.items():
             default = ("Default · Normal button action" if group.page == "Global"
                        else f"Default · {group.name(group.defaults.get(index, DEFAULT) or DEFAULT)}")
+            if (group.page, group.panel, group.title) == ("Color", "bt", "Keys"):
+                default = "Default · Resolve key"
             options = {default: DEFAULT, **labels}
             row = self.row(card, name, "")
             entry = ttk.Combobox(row, state="readonly", width=32 if group.page == "Global" else 26,

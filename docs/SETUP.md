@@ -7,7 +7,7 @@ These steps are for Windows x64. Nudge works with the Tangent Element Bt, Mf, Tk
 Before updating an existing install, choose **Exit Nudge** from the tray.
 
 1. Install **Python 3.12 or newer** with Tcl/Tk support. Tcl/Tk is selected by default in the standard Python installer. [Python for Windows](https://www.python.org/downloads/windows/)
-2. Download **Nudge-1.2.3-win-x64-setup.exe** and run it. Setup installs Nudge for your Windows account and adds it to Start. The installer is unsigned. For a portable copy, extract **Nudge-1.2.3-win-x64.zip** and keep the extracted files together. [Nudge Windows downloads](https://github.com/nothing-complex/nudge/releases/tag/v1.2.3)
+2. Download **Nudge-1.2.4-win-x64-setup.exe** and run it. Setup installs Nudge for your Windows account and adds it to Start. The installer is unsigned. For a portable copy, extract **Nudge-1.2.4-win-x64.zip** and keep the extracted files together. [Nudge Windows downloads](https://github.com/nothing-complex/nudge/releases/tag/v1.2.4)
 3. Connect the panels and quit **Tangent Hub** from its tray icon. Open **Nudge** from Start or open the portable **Nudge.exe**.
 
 Nudge runs in the Windows notification area. Check the hidden icons under the arrow near the clock if you do not see its blue icon. Right-click it for status, **Settings**, and **Exit Nudge**. The Windows builds include the feedback helper and its .NET runtime.
@@ -41,6 +41,8 @@ Choose **Assignments** to change button and dial functions. Select a page, panel
 
 To try the optional **Baselight-style** Tk preset, set **Element Tk layout** in **Assignments** and click **Apply changes**. Select one video clip on an unlocked track for the Edit transforms. For Color, connect the Kb and open Primary A. [Preset controls](CONTROLS.md#baselight-style-tk-preset)
 
+To add Soft Clip, connect Bt and Kb. In **Assignments**, set **Page** to **Color**, **Panel** to **Element Bt** and **Bank** to **Tools** or **Keys**. Assign **High Clip** or **Low Clip** to a button, then apply. Tap the button in Resolve Color and use Kb for the master and RGB controls. [Soft Clip positions](CONTROLS.md#soft-clip)
+
 The tray also has **Screensaver**, **Mf RGB Offset**, and **Offset speed** shortcuts. Quick changes from this menu apply immediately.
 
 To pick a screensaver, open **Settings → Displays**, choose a **Pattern**, then click **Apply changes**. **Split Pulse** is the default. [Display settings](SETTINGS.md#displays)
@@ -51,7 +53,7 @@ Choose **Exit Nudge** from the tray to release the panels. To uninstall an insta
 
 With Tangent Hub installed in its standard Windows location, close the Nudge Settings window and choose **Switch to Tangent Hub / Warp** from the Nudge tray. Nudge releases the panels and starts Tangent Hub. Use your existing Warp map in Tangent Hub and reconnect Resolve if needed.
 
-To make the switch from a panel, go to **Settings → Assignments**, set **Page** to **Global**, select your panel, and set a button under **Warp shortcut** to **Switch to Tangent Hub / Warp**. Apply the change and close Settings. The shortcut replaces that button’s normal press in every bank. [Assignment walkthrough](SETTINGS.md#assignments)
+To make the switch from a panel, open **Settings → Assignments → Warp shortcut**, select your panel, and assign **Switch to Tangent Hub / Warp** to a button. Apply the change and close Settings. The shortcut replaces that button’s normal press in every bank. [Assignment walkthrough](SETTINGS.md#assignments)
 
 To switch back, quit Tangent Hub from its tray icon. Nudge stays in the tray and takes the panels back once Tangent Hub releases the connection. If Resolve has stayed disconnected, reconnect it to the panels. **Exit Nudge** still works during the handoff and leaves Tangent Hub running.
 
