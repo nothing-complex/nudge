@@ -49,6 +49,8 @@ install -Dm0644 linux/70-nudge-element.rules %{buildroot}%{_prefix}/lib/udev/rul
 install -Dm0644 docs/nudge-logo.svg %{buildroot}%{_datadir}/icons/hicolor/scalable/apps/nudge-element.svg
 install -d %{buildroot}%{_datadir}/applications
 install -m 0644 linux/rpm/*.desktop %{buildroot}%{_datadir}/applications/
+install -Dm0644 linux/INSTALL.md %{buildroot}%{_docdir}/%{name}/linux/INSTALL.md
+install -Dm0644 linux/README.md %{buildroot}%{_docdir}/%{name}/linux/README.md
 
 %check
 desktop-file-validate %{buildroot}%{_datadir}/applications/*.desktop
@@ -58,7 +60,8 @@ python3.12 -B nudge_linux.py doctor
 
 %files
 %license LICENSE
-%doc THIRD_PARTY_NOTICES.md linux/INSTALL.md
+%doc README.md CHANGELOG.md THIRD_PARTY_NOTICES.md docs
+%doc %{_docdir}/%{name}/linux/
 %{appdir}/
 %{_bindir}/%{name}
 %{_prefix}/lib/udev/rules.d/70-nudge-element.rules
