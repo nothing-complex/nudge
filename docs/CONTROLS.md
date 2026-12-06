@@ -115,9 +115,11 @@ Both HDR assignments are experimental on Linux. They require Nudge’s Remote Pa
 
 ### Circle Window and Tracker
 
-On Windows, tap **Windows** on Bt to open Power Windows. Once Resolve confirms the Windows bank, press the same button again to add a Circle Window. For one-button access, assign **Circle Window** to a Bt button in **Color → Element Bt → Tools** or **Keys**. You can also assign **Tracker** in either bank. **Bt B** shows Resolve’s native keys for the current tool.
+On Windows, tap **Windows** on Bt to open Power Windows. Once Resolve confirms the Windows bank, press the same button again to add a Circle Window. For one-button access, assign **Circle Window** to a Bt button in **Color → Element Bt → Tools** or **Keys**.
 
-In the native Node Keys view, Previous Node and Next Node use the same commands as the Mf when it is connected. On Mf, **Base Mem** and **En/Dis All** require Resolve to show the matching command in its native bank.
+Assign **Tracker** in either Bt bank to open Resolve’s Tracker and show **Track Back**, **Track Stop** and **Track Fwd** along the top row. Use these with the intended trackable window selected. **Bt B** returns to the previous Bt bank. You can also assign the three commands individually for use while the Tracker palette is open. The native Power Windows keys may also show tracking shortcuts when you press **Bt B** from the Windows tool.
+
+In **Nodes → Bt B**, **Prev Node** and **Next Node** use Resolve’s confirmed Mf commands when Mf is connected. If Resolve leaves those Bt slots empty, look on the bottom row. Both commands can also be assigned in Bt Tools or Keys. On Mf, **Base Mem** clears the selected node’s grade. **Base Mem** and **En/Dis All** require Resolve to show the matching command in its native bank.
 
 ### RGB Lift, Gamma and Gain
 
@@ -125,9 +127,9 @@ On Windows, assign **RGB LGG** to a Bt button. Press it on the Color page to ope
 
 ### OFX Knobs preview
 
-On Windows, select a node with **Gaussian Blur** applied and leave **Effects → Settings** open. Assign **OFX Knobs** to a Bt button, then press it to arm the visible inspector. Turn the top-left Kb knob to adjust **Strength** and view the value. Resolve Undo reverses the adjustment. Move Strength to another knob in **Color → Element Kb → OFX**.
+On Windows, select a node with **Gaussian Blur** applied. Assign **OFX Knobs** to a Bt button, then press it to arm the visible **Effects → Settings** inspector. Wait for the current **Strength** value before turning the top-left Kb knob. If Nudge shows **Open FX**, select **Settings** in the Effects pane and press the button again. Resolve Undo reverses the adjustment. Move Strength to another knob in **Color → Element Kb → OFX**.
 
-After using the mouse or keyboard, changing tools, or leaving Resolve, press your OFX Knobs button again. **Re-arm FX** means the earlier binding is closed. The preview targets the enabled, unsplit, unkeyframed Gaussian Blur Strength field. It leaves other effects, a hidden inspector, and ambiguous or keyframed targets unavailable.
+After using the mouse or keyboard, changing tools, or leaving Resolve, press your OFX Knobs button again. **Re-arm FX** means the earlier binding is closed. **Check Blur** means the visible inspector does not have a supported Strength field. The preview targets enabled, unsplit, unkeyframed Gaussian Blur.
 
 ### OLED feedback
 

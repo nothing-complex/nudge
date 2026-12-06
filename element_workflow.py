@@ -50,12 +50,10 @@ MF_NATIVE_KEYS = {
 MF_VERIFIED_ACTIONS = {
     "Base Mem": frozenset({"base mem", "base memory"}),
     "En/Dis All": frozenset({"en/dis all", "enable all", "disable all"}),
+    "Prev Node": frozenset({"prev node", "prev. node", "previous node"}),
+    "Next Node": frozenset({"next node"}),
 }
-BT_NODE_NAVIGATION = {
-    "prev node": MF_SOFTKEYS[3],
-    "previous node": MF_SOFTKEYS[3],
-    "next node": MF_SOFTKEYS[4],
-}
+BT_NODE_NAVIGATION = {"previous-node": MF_SOFTKEYS[3], "next-node": MF_SOFTKEYS[4]}
 NATIVE_TITLES = {b"Menu A": MENU_A, b"Menu B": MENU_B}
 MENU_SLOT_STARTS = (0, 11, 22)
 MENU_SLOT_WIDTH = 10

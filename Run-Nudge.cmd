@@ -10,6 +10,26 @@ if "%~1"=="" set "nudge_needs_tk=1"
 if /i "%~1"=="--app-launch" set "nudge_needs_tk=1"
 if /i "%~1"=="--check-startup" set "nudge_needs_tk=1"
 
+rem Resolve 20's Local scripting SDK works with Python 3.12 on Windows.
+set "nudge_candidate=py.exe -V:3.12"
+call :probe_python
+if defined nudge_python goto find_reader
+set "nudge_candidate=py.exe -3.12"
+call :probe_python
+if defined nudge_python goto find_reader
+for /f "delims=" %%I in ('where.exe python3.12.exe 2^>nul') do (
+    set nudge_candidate="%%I"
+    call :probe_python
+    if defined nudge_python goto find_reader
+)
+for %%I in ("%LOCALAPPDATA%\Programs\Python\Python312" "%ProgramFiles%\Python312") do (
+    if exist "%%~I\python.exe" (
+        set nudge_candidate="%%~I\python.exe"
+        call :probe_python
+        if defined nudge_python goto find_reader
+    )
+)
+
 set "nudge_candidate=py.exe -V:3"
 call :probe_python
 if defined nudge_python goto find_reader

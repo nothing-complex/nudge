@@ -9,7 +9,7 @@ from unicodedata import normalize
 from tangent_native import PANELS
 from element_assignments import (CIRCLE_WINDOW, DIALS, HDR_BLACK_OFFSET, HDR_GROUP, HDR_WHEELS, NATIVE_MF_LABEL,
                                  NATIVE_MF_RING, OFF, OFX_GROUP, OFX_KNOBS, OFX_STRENGTH, RESET_BUTTONS, RGB_GROUP,
-                                 RGB_LABELS, RGB_LGG, TRACKER, WARP_GROUP, WARP_SHORTCUT,
+                                 RGB_LABELS, RGB_LGG, TRACKER, TRACKER_ACTIONS, WARP_GROUP, WARP_SHORTCUT,
                                  WINDOWS_COLOR_ACTIONS, groups, selected)
 from element_edit_controls import EDIT_TK_AXES, EDIT_TK_RESETS, REFRAME_CONTROLS, REFRAME_KNOBS
 from element_readout import Readouts
@@ -268,6 +268,7 @@ class ElementLayout:
         self.tool = GRADE
         self.last_tool = None
         self.tool_keys = False
+        self.tracker_keys = False
         self.grade = False
         self.next_pulse = 0.0
         self.menu_deadline = 0.0
@@ -403,6 +404,7 @@ class ElementLayout:
                 self.show_jog_timecode(None)
                 self.set_reframe_selection(None)
         if not active:
+            self.tracker_keys = False
             self.motion_controls.clear()
             for panel, index in dict.fromkeys(self.paired.values()):
                 self.host.button(panel, index, False)
@@ -435,6 +437,7 @@ class ElementLayout:
         self.extra_bank = None
         self.last_tool = None
         self.tool_keys = False
+        self.tracker_keys = False
         self.mf_bank = None
         self.started = False
         for row in range(PANELS["tk"].rows):
@@ -512,6 +515,7 @@ class ElementLayout:
         self.clear_wipe()
         self.release_tool_buttons()
         self.extra_bank = None
+        self.tracker_keys = False
         self.tool = tool
         if not keep_keys:
             self.tool_keys = False
@@ -1012,14 +1016,28 @@ class ElementLayout:
             movement = self.motion_controls.move("kb", index, movement, now)
             if self.fine:
                 movement *= self.preferences.resolve_fine
+            movement = self.pointer_steps(index, movement, now)
             if not movement:
                 return
+        else:
+            self.hdr_fraction.pop(index, None)
         if self.extra_bank == RGB_LGG:
             action = self.configured("Color", "kb", RGB_GROUP, index)
             if action != OFF:
                 self.set_rgb_channel(action, index, movement, captured)
         elif movement is not None and self.configured("Color", "kb", OFX_GROUP, index) == OFX_STRENGTH:
             self.set_ofx_strength(index, movement, captured)
+
+    def pointer_steps(self, index, movement, now):
+        if not movement:
+            return 0
+        residual, last = self.hdr_fraction.get(index, (0.0, now))
+        if now - last > 0.3 or residual * movement < 0:
+            residual = 0.0
+        total = residual + movement
+        steps = math.trunc(total)
+        self.hdr_fraction[index] = (total - steps, now)
+        return steps
 
     def hdr_input(self, index, movement, now, captured_at):
         if self.is_transitioning(now) or self.offset_hop is not None:
@@ -1028,18 +1046,10 @@ class ElementLayout:
             movement = self.motion_controls.move("kb", index, movement, now)
             if self.fine or (self.host is None and self.buttons.get("kb", 0) & (1 << KB_A)):
                 movement *= self.preferences.resolve_fine
+            if self.host is not None:
+                movement = self.pointer_steps(index, movement, now)
             if not movement:
                 return
-            if self.host is not None:
-                residual, last = self.hdr_fraction.get(index, (0.0, now))
-                if now - last > 0.3 or residual * movement < 0:
-                    residual = 0.0
-                total = residual + movement
-                steps = math.trunc(total)
-                self.hdr_fraction[index] = (total - steps, now)
-                if not steps:
-                    return
-                movement = steps
         else:
             self.hdr_fraction.pop(index, None)
         self.set_hdr_black_offset(index, movement, now if captured_at is None else captured_at)
@@ -1171,6 +1181,22 @@ class ElementLayout:
                 row_bytes = with_box(row_bytes, column, "-" if action == OFF else label)
         return row_bytes
 
+    def bt_node_actions(self):
+        if self.native_text("bt", 0) != "Node" or "mf" not in self.connected:
+            return {}
+        rows = [self.rows.get(("bt", 0, row), BLANK) for row in range(1, 5)]
+        actions = {}
+        for preferred, (action, shortcut) in enumerate(BT_NODE_NAVIGATION.items(), 9):
+            labels = MF_VERIFIED_ACTIONS[shortcut.label]
+            slot = native_menu_slot(rows, labels)
+            # Some Resolve versions omit navigation from Bt Node Keys. Use spare bottom-row buttons.
+            cells = native_menu_cells(rows[preferred // 3])
+            if slot is None and cells and not cells[0][preferred % 3]:
+                slot = preferred
+            if slot is not None:
+                actions[slot] = action
+        return actions
+
     def feedback(self, panel, display, row):
         native = self.rows.get((panel, display, row), BLANK)
         if self.stock:
@@ -1257,6 +1283,8 @@ class ElementLayout:
                     return line(self.screensaver_message.center(ROW_BYTES))
                 if self.hdr_tool_notice is not None:
                     return line(self.hdr_tool_notice[0].center(ROW_BYTES))
+                if self.tracker_keys:
+                    return line("A Prim A   Tracker   B Back")
                 if self.tool_keys:
                     title = plain(native).strip()
                     tool = NATIVE_GRADING_TOOLS.get(title)
@@ -1265,9 +1293,16 @@ class ElementLayout:
                     return line(f"{title[:14]:<14} A Prim A B Tools")
                 title = "Tools" if self.tool == GRADE else self.tool.label
                 return line(f"A Prim A {title:^13} B Keys")
+            if self.tracker_keys:
+                labels = next(grid(tuple(TRACKER_ACTIONS.values()))) if row == 1 else BLANK
+                return self.assigned_labels(labels, "Color", "bt", "Tracker", row)
             if not self.tool_keys:
                 return self.assigned_labels(TOOL_ROWS[row - 1], "Color", "bt", "Tools", row)
-            return self.assigned_labels(native_menu_row(native), "Color", "bt", "Keys", row)
+            formatted = native_menu_row(native)
+            for index, action in self.bt_node_actions().items():
+                if index // 3 + 1 == row:
+                    formatted = with_box(formatted, index % 3, BT_NODE_NAVIGATION[action].label)
+            return self.assigned_labels(formatted, "Color", "bt", "Keys", row)
         if panel == "kb":
             return self.knob_feedback(row, native)
         if panel == "mf" and display == 0 and row == 0 and self.mf_notice is not None:
@@ -1294,6 +1329,8 @@ class ElementLayout:
                     return native
             if row == 0:
                 return line("Master Offset".center(ROW_BYTES))
+            if row == 2 and self.active and not self.mf_color_offset:
+                return line("RGB ball: enable in Settings")
             if (row == 2 and self.mf_color_offset and self.active
                     and (self.native_offset_rgb_indices() is not None or self.primary_adjustments()
                          or self.offset_hop is not None)):
@@ -1426,10 +1463,8 @@ class ElementLayout:
         for panel in ("bt", "kb", "mf"):
             for row in range(PANELS[panel].rows):
                 self.paint(panel, 0, row)
-        self.paint("mf", 1, 0)
-        if self.mf_color_offset:
-            self.paint("mf", 1, 2)
-        self.paint("mf", 1, 4)
+        for row in (0, 2, 4):
+            self.paint("mf", 1, row)
         if self.tk_preset:
             for row in range(PANELS["tk"].rows):
                 self.paint("tk", 0, row)
@@ -1647,6 +1682,10 @@ class ElementLayout:
             if panel == "kb" and self.mixed_primary_knob(index, None, now):
                 return
             if panel == "bt" and index < len(TOOLS):
+                if self.tracker_keys:
+                    if index < len(TRACKER_ACTIONS):
+                        self.open_bt_tool(tuple(TRACKER_ACTIONS)[index], now, captured_at=captured_at)
+                    return
                 group = "Keys" if self.tool_keys else "Tools"
                 chosen = self.assignment("Color", "bt", group, index)
                 if chosen == OFF:
@@ -1654,14 +1693,9 @@ class ElementLayout:
                 if chosen or not self.tool_keys:
                     self.open_bt_tool(chosen or str(index), now, captured_at=captured_at)
                     return
-                if (self.native_text("bt", 0) == "Node" and "mf" in self.connected
-                        and not self.is_transitioning(now) and self.offset_hop is None):
-                    cells = native_menu_cells(self.rows.get(("bt", 0, index // 3 + 1), BLANK))
-                    shortcut = BT_NODE_NAVIGATION.get(cells[0][index % 3].casefold()) if cells else None
-                    if shortcut is not None:
-                        if len(self.mf_pending) < len(MF_SOFTKEYS):
-                            self.mf_pending.append((now, shortcut))
-                        return
+                if action := self.bt_node_actions().get(index):
+                    self.open_bt_tool(action, now, captured_at=captured_at)
+                    return
             if panel == "mf" and index < len(MF_SOFTKEYS):
                 group = MF_BANK_NAMES.get(self.mf_bank, "Shortcuts")
                 action = self.configured("Color", "mf", group, index)
@@ -1696,7 +1730,10 @@ class ElementLayout:
                 self.select_kb_page("Primary Adj", now)
                 return
             if source == ("bt", BT_B):
-                self.tool_keys = not self.tool_keys
+                if self.tracker_keys:
+                    self.tracker_keys = False
+                else:
+                    self.tool_keys = not self.tool_keys
                 self.refresh_controls()
                 return
             if panel == "mf" and index in (MENU_A, MENU_B):
@@ -1732,6 +1769,13 @@ class ElementLayout:
 
     def open_bt_tool(self, action, now, *, captured_at=None):
         captured = now if captured_at is None else captured_at
+        if action in BT_NODE_NAVIGATION:
+            if "mf" not in self.connected:
+                self.show_hdr_tool_notice("Connect Mf", now)
+            elif (not self.is_transitioning(now) and self.offset_hop is None
+                  and len(self.mf_pending) < len(MF_SOFTKEYS)):
+                self.mf_pending.append((now, BT_NODE_NAVIGATION[action]))
+            return
         if action == HDR_WHEELS:
             if self.open_hdr_wheels is not None and not self.is_transitioning(now) and self.offset_hop is None:
                 self.open_hdr_wheels(captured)
@@ -1749,6 +1793,9 @@ class ElementLayout:
             if action == RGB_LGG:
                 self.select_tool(GRADE, now, keep_keys=self.tool_keys)
                 self.extra_bank = RGB_LGG
+                self.refresh_controls()
+            if action == TRACKER:
+                self.tracker_keys = True
                 self.refresh_controls()
             self.resolve_color_action("primaries" if action == RGB_LGG else action, captured)
             return
@@ -1844,7 +1891,8 @@ class ElementLayout:
         y = self.motion_controls.move("tk", 7, y, now)
         if x or y:
             speed = self.preferences.offset_ball_speed * (self.preferences.resolve_fine if self.fine else 1)
-            self.send_offset(8, self.rgb_offset_delta(x, y, speed), now, feedback_panel="tk")
+            # Native Tk Y increases toward red, unlike the Mf offset conversion.
+            self.send_offset(8, self.rgb_offset_delta(x, -y, speed), now, feedback_panel="tk")
 
     def clear_wipe(self):
         self.wipe_tenths = 0

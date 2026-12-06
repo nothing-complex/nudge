@@ -491,7 +491,7 @@ class LinuxRemoteColor:
             dx, dy = (self.counts("tk", axis, deltas[axis], now, scale) for axis in (ring - 2, ring - 1))
             if dx or dy:
                 if film and wheel == 2:
-                    self.send_rgb_offset(dx, dy, 1.0, now)
+                    self.send_rgb_offset(dx, -dy, 1.0, now)
                 else:
                     self.watch(colors[wheel], now)
                     # The Ripple X direction is reversed on the Remote Panel route.

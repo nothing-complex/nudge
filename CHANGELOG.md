@@ -4,8 +4,13 @@
 
 - Turn the mapped Edit Rotation control clockwise to rotate the selected clip clockwise.
 - On Windows, keep Resolve scripting calls separate from panel input and use the foreground project’s J, K and L shortcuts for Mf playback.
+- Prefer Python 3.12 when available on Windows for compatibility with Resolve 20 Local scripting.
 - Show a tray status when the Windows Tangent port is busy and reconnect when the port becomes available.
 - Label assigned global Warp buttons on the Bt and Mf displays so they don’t look like the bank actions they override.
+- Put Previous and Next Node in unused Bt Node Keys slots when Resolve omits them. Match the live Mf action labels before sending either command.
+- Give the Windows Tracker assignment a Bt bank with backward, stop and forward, and make all three assignable individually.
+- Match the Baselight-style Tk right ball’s vertical hue direction to the regular Tk wheels. Show how to enable the Mf RGB Offset ball on its display.
+- Use Resolve’s actual RGB channel reset controls. Keep fine RGB and Gaussian Blur motion across small turns and move the explicit OFX arming scan off the panel input thread.
 
 ## v1.2.11 · Windows and Linux
 

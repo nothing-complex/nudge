@@ -29,7 +29,10 @@ internal static partial class OffsetReader
             uint input = HdrPointer.LastInputTick();
             if (input == 0 || (edit is not null && input != expectedInput))
                 return new(null, "fx_target_changed");
-            var target = FindFxStrength(window, processId);
+            var pane = FindExact(window, FxPath, "OFXParameters", processId);
+            if (pane is null)
+                return new(null, "fx_inspector_closed");
+            var target = FindFxStrength(pane, processId);
             if (target is null)
                 return new(null, "fx_unavailable");
             var (slider, label, identity) = target.Value;
@@ -68,11 +71,8 @@ internal static partial class OffsetReader
     }
 
     private static (AutomationElement Slider, AutomationElement Label, long Token)? FindFxStrength(
-        AutomationElement window, int processId)
+        AutomationElement pane, int processId)
     {
-        var pane = FindExact(window, FxPath, "OFXParameters", processId);
-        if (pane is null)
-            return null;
         var header = FindUnique(pane.FindAll(TreeScope.Descendants, TextElements), "lblEffectName", processId);
         var state = FindUnique(pane.FindAll(TreeScope.Descendants, new AndCondition(Onscreen,
             new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.CheckBox))), "cboxEffectEnabled", processId);

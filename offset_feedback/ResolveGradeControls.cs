@@ -27,11 +27,9 @@ internal static partial class OffsetReader
             var match = FindRgbField(window, processId, field);
             if (match is null)
                 return new(null, "open_primaries");
+            var (slider, resetLabel) = match.Value;
             decimal neutral = field.StartsWith("gain_", StringComparison.Ordinal) ? 1m : 0m;
-            var parent = TreeWalker.RawViewWalker.GetParent(match);
-            var label = parent is null ? null : FindUnique(parent.FindAll(TreeScope.Children, TextElements),
-                "label" + char.ToUpperInvariant(field[0]) + field[1..^2] + char.ToUpperInvariant(field[^1]), processId);
-            return ChangeVisibleValue(match, title, processId, edit, field, neutral, label);
+            return ChangeVisibleValue(slider, title, processId, edit, field, neutral, resetLabel);
         }
         catch (Exception ex) when (ex is ElementNotAvailableException or COMException or InvalidOperationException
             or ArgumentException or Win32Exception or UnauthorizedAccessException or OverflowException)
@@ -40,9 +38,10 @@ internal static partial class OffsetReader
         }
     }
 
-    private static AutomationElement? FindRgbField(AutomationElement window, int processId, string field)
+    private static (AutomationElement Slider, AutomationElement? ResetLabel)? FindRgbField(
+        AutomationElement window, int processId, string field)
     {
-        AutomationElement? result = null;
+        (AutomationElement, AutomationElement?)? result = null;
         foreach (AutomationElement pane in window.FindAll(TreeScope.Descendants, Groups))
         {
             var props = pane.Current;
@@ -58,7 +57,12 @@ internal static partial class OffsetReader
                 continue;
             if (result is not null)
                 return null;
-            result = candidate;
+            var parent = TreeWalker.RawViewWalker.GetParent(candidate);
+            string labelId = id.StartsWith("label", StringComparison.Ordinal) ? id[..^"Slider".Length]
+                : "lbl" + char.ToUpperInvariant(id[0]) + id[1..^"LabelSlider".Length];
+            var label = parent is null ? null : FindUnique(parent.FindAll(TreeScope.Children, TextElements),
+                labelId, processId);
+            result = (candidate, label);
         }
         return result;
     }

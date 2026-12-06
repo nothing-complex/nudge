@@ -26,12 +26,13 @@ HDR_BLACK_OFFSET = "hdr-black-offset"
 HDR_WHEELS = "hdr-wheels"
 CIRCLE_WINDOW = "circle-window"
 TRACKER = "tracker"
+TRACKER_ACTIONS = {"track-backward": "Track Back", "track-stop": "Track Stop", "track-forward": "Track Fwd"}
 RGB_LGG = "rgb-lgg"
 OFX_KNOBS = "ofx-knobs"
 RGB_GROUP = "RGB LGG"
 OFX_GROUP = "OFX"
 OFX_STRENGTH = "strength"
-WINDOWS_COLOR_ACTIONS = (CIRCLE_WINDOW, TRACKER, RGB_LGG, OFX_KNOBS)
+WINDOWS_COLOR_ACTIONS = (CIRCLE_WINDOW, TRACKER, *TRACKER_ACTIONS, RGB_LGG, OFX_KNOBS)
 RGB_LABELS = {
     f"{control.lower()}_{channel.lower()}": f"{channel} {control}"
     for control in ("Lift", "Gamma", "Gain") for channel in ("R", "G", "B")
@@ -89,7 +90,8 @@ def groups():
     bt_tools = indexed(["Last Tool" if i == BT_LAST_TOOL else tool.label for i, tool in enumerate(TOOLS)])
     bt_actions = {**bt_tools, **{key: tool.label for key, tool in BT_NAMED_TOOLS.items()},
                   HDR_WHEELS: "HDR Wheels", CIRCLE_WINDOW: "Circle Window", TRACKER: "Tracker",
-                  RGB_LGG: "RGB LGG", OFX_KNOBS: "OFX Knobs"}
+                  RGB_LGG: "RGB LGG", OFX_KNOBS: "OFX Knobs", **TRACKER_ACTIONS,
+                  "previous-node": "Prev Node", "next-node": "Next Node"}
     add("Color", "bt", "Tools", slots("Button"), bt_actions, {int(key): key for key in bt_tools})
     add("Color", "bt", "Keys", slots("Button"), bt_actions, {})
     shortcuts = indexed([key.label for key in MF_SOFTKEYS])

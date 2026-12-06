@@ -15,6 +15,12 @@ internal static partial class OffsetReader
         + "stackedWidget.windowTab.windowWidget.frameWindowContainer.secWindowLeftContainer.frameSecWindowToolbar."
         + "btnAddWindowCircle";
     private const string StopSuffix = ".framePlayerControl.transportWidget";
+    private const string TrackerButtons = ColorPage + "m_pColorPanel.frameVerticalContainer.frameColorBottom."
+        + "frameColorBottomToolsContainer.m_pFrameBottomSecondary.UiSecWidgetContainer.BorderFrame.frameTabWidgetBorder."
+        + "stackedWidget.trackerTab.trackerWidget.frameColorSecTrackerBody.frameColorSecTrackerBodyTopContainer."
+        + "frameTransportButtons.";
+    private const string EffectsButton = ColorPage + "m_pColorPanel.frameColorTopBar.topBarStackedWidget."
+        + "pageSingleScreenMode.frameColorTopBarRightInSSM.btnColorToggleOpenFX";
 
     internal static ReadResult RunAction(string title, IntPtr handle, long deadline, string action)
     {
@@ -33,6 +39,10 @@ internal static partial class OffsetReader
             {
                 "circle-window" => FindCircleButton(window, handle, deadline, processId, Current),
                 "tracker" => FindExact(window, ColorToolbar + "btnTracker", "btnTracker", processId),
+                "effects" => FindExact(window, EffectsButton, "btnColorToggleOpenFX", processId),
+                "track-backward" => FindTrackerAction(window, processId, "btnColorSecTrackerAnalyseRewind"),
+                "track-stop" => FindTrackerAction(window, processId, "btnColorSecTrackerAnalyseStop"),
+                "track-forward" => FindTrackerAction(window, processId, "btnColorSecTrackerAnalyseForward"),
                 "primaries" => FindExact(window, ColorPage + "m_pColorPanel.frameVerticalContainer.frameColorBottom."
                     + "frameColorBottomToolbar.frameColorBottomToolbarButtons.btnColorWheels", "btnColorWheels", processId),
                 "stop" => FindStop(window, processId),
@@ -43,7 +53,7 @@ internal static partial class OffsetReader
             if (target is null)
                 return action == "stop" ? StopThroughPlaybackMenu(window, handle, deadline, processId, Current)
                     : new(null, "action_unavailable");
-            if (action is "tracker" or "primaries" && target.TryGetCurrentPattern(TogglePattern.Pattern, out object pattern)
+            if (action is "tracker" or "primaries" or "effects" && target.TryGetCurrentPattern(TogglePattern.Pattern, out object pattern)
                 && pattern is TogglePattern toggle && toggle.Current.ToggleState == ToggleState.On && Current())
                 return new(new Dictionary<string, decimal> { ["action"] = 1 });
             if (!TryClick(target, handle, deadline, Current))
@@ -56,6 +66,9 @@ internal static partial class OffsetReader
             return new(null, "automation_unavailable");
         }
     }
+
+    private static AutomationElement? FindTrackerAction(AutomationElement window, int processId, string id) =>
+        FindExact(window, TrackerButtons + id, id, processId);
 
     private static AutomationElement? FindStop(AutomationElement window, int processId)
     {

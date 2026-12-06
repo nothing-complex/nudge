@@ -78,7 +78,7 @@ On Linux, the experimental desktop route needs Resolve’s stock **J/K/L** bindi
 
 Add **HDR Wheels** to any **Color → Element Bt → Tools** or **Keys** button to open the palette. To reserve a Kb knob for **B/Ofs**, choose **Color → Element Kb → HDR shortcut** and select **HDR Black Offset**. Keep HDR Wheels visible while adjusting the value. Linux support for both assignments is experimental. [HDR controls](CONTROLS.md#hdr-wheels-and-black-offset)
 
-On Windows, the same Bt banks offer **Circle Window**, **Tracker**, **RGB LGG**, and **OFX Knobs**. Choose **Color → Element Kb → RGB LGG** or **OFX** to move the individual controls. Activating these separate Kb banks reserves their knobs until you return to your regular layout with Kb A or B. [RGB and OFX use](CONTROLS.md#rgb-lift-gamma-and-gain)
+On Windows, the same Bt banks offer **Circle Window**, **Tracker**, **Track Back**, **Track Stop**, **Track Fwd**, **RGB LGG** and **OFX Knobs**. **Tracker** opens a three-button bank. The individual choices act on the open Tracker palette. **Prev Node** and **Next Node** use a connected Mf on the native Element route. Choose **Color → Element Kb → RGB LGG** or **OFX** to move the individual knobs. Tap Kb A or B to return to the regular layout. [RGB and OFX use](CONTROLS.md#rgb-lift-gamma-and-gain)
 
 ![Nudge Assignments with Color, Element Bt and Tools selected. The first four buttons are assigned to Circle Window, Tracker, RGB LGG and OFX Knobs.](settings-color-shortcuts.png)
 

@@ -153,6 +153,49 @@ class ElementLayoutTests(unittest.TestCase):
         self.assertIn("Strength", plain(self.layout.feedback("kb", 0, 1)))
         self.assertEqual(self.host.events, [])
 
+    def test_ofx_knob_accumulates_fine_motion_and_discards_it_on_rearm(self):
+        self.primary()
+        self.layout.resolve_color_action = Mock()
+        self.layout.arm_ofx = Mock()
+        self.layout.set_ofx_strength = Mock()
+        self.layout.motion_controls.move = Mock(return_value=0.4)
+        self.layout.open_bt_tool("ofx-knobs", 1)
+        for now in (1.01, 1.02):
+            self.layout.move("kb", 0, 1, now)
+        self.layout.set_ofx_strength.assert_not_called()
+        self.layout.open_bt_tool("ofx-knobs", 1.03)
+        for now in (1.04, 1.05, 1.06):
+            self.layout.move("kb", 0, 1, now)
+        self.layout.set_ofx_strength.assert_called_once_with(0, 1, 1.06)
+
+    def test_tracker_action_opens_a_transport_bank_and_b_returns(self):
+        self.primary()
+        self.layout.resolve_color_action = Mock()
+        self.layout.open_bt_tool("tracker", 1, captured_at=0.98)
+        labels = plain(self.layout.feedback("bt", 0, 1))
+        for label in ("Track Back", "Track Stop", "Track Fwd"):
+            self.assertIn(label, labels)
+        for index in range(3):
+            self.layout.button("bt", index, True, 1.1 + index, True)
+        self.assertEqual(self.layout.resolve_color_action.call_args_list, [
+            call("tracker", 0.98), call("track-backward", 1.1),
+            call("track-stop", 2.1), call("track-forward", 3.1),
+        ])
+        self.layout.button("bt", BT_B, True, 5, True)
+        self.assertFalse(self.layout.tracker_keys)
+        self.assertFalse(self.layout.tool_keys)
+
+    def test_node_keys_fill_unused_slots_and_use_the_visible_mf_commands(self):
+        self.primary()
+        self.layout.tool_keys = True
+        self.layout.on_display("bt", 0, 0, line("Node"))
+        self.layout.on_display("mf", 0, 0, line("Menu B"))
+        self.layout.on_display("mf", 0, 4, line("Next Node   Prev Node   Base Mem"))
+        self.assertIn("Prev Node", plain(self.layout.feedback("bt", 0, 4)))
+        self.layout.button("bt", 9, True, 1, True)
+        self.layout.advance(1.05)
+        self.assertEqual(self.host.events, [("button", "mf", 10, True), ("button", "mf", 10, False)])
+
     def test_mf_grading_shortcut_uses_current_native_label_and_never_resets_a_different_scope(self):
         self.primary()
         self.layout.apply_preferences(Preferences(assignments={
@@ -258,7 +301,7 @@ class ElementLayoutTests(unittest.TestCase):
         self.assertIn("Contrast", plain(self.rows["tk", 0, 1]))
         self.report("tk", 0, (0, 0, 2, 0, 0, 3, 0, 1, 4))
         self.assertEqual(self.host.events, [
-            ("move", "kb", 9, -0.15), ("move", "kb", 10, 0.075), ("move", "kb", 11, 0.075),
+            ("move", "kb", 9, 0.15), ("move", "kb", 10, -0.075), ("move", "kb", 11, -0.075),
             ("move", "kb", 3, 2), ("move", "kb", 4, 3), ("move", "kb", 8, 2),
         ])
         self.host.events.clear()
@@ -363,7 +406,7 @@ class ElementLayoutTests(unittest.TestCase):
         self.report("mf", 0, (0, 0, 8))
         self.assertIn(("move", "kb", 8, 2), self.host.events)
         self.layout.apply_preferences(Preferences())
-        self.assertEqual(self.rows["mf", 1, 2].strip(), b"")
+        self.assertEqual(self.rows["mf", 1, 2].strip(), b"RGB ball: enable in Settings")
 
     def test_mf_native_ring_on_both_pages_keeps_its_physical_encoder_and_reset(self):
         self.primary()
@@ -899,6 +942,7 @@ class ElementLayoutTests(unittest.TestCase):
             ("button", "mf", 18, True), ("button", "mf", 18, False),
         ])
         self.layout.on_display("mf", 0, 0, line("Menu B"))
+        self.layout.on_display("mf", 0, 4, line("Prev Node  Next Node   Base Mem"))
         self.layout.advance(1.2)
         self.assertEqual(self.host.events[-2:], [
             ("button", "mf", 9, True), ("button", "mf", 9, False),
@@ -1071,8 +1115,9 @@ class ElementLayoutTests(unittest.TestCase):
             self.assertEqual(plain(box).strip(), label)
             self.assertTrue(all(glyph & 0x80 for glyph in box))
         self.assertIn(b"Master Offset", self.rows["mf", 1, 0])
-        self.assertFalse(plain(self.rows["mf", 1, 2]).strip())
+        self.assertEqual(plain(self.rows["mf", 1, 2]).strip(), "RGB ball: enable in Settings")
         self.assertIn(b"Ring: Offset", self.rows["mf", 1, 4])
         self.layout.set_active(False, 0.8)
         self.assertIn(b"Master Offset", self.rows["mf", 1, 0])
+        self.assertFalse(plain(self.rows["mf", 1, 2]).strip())
         self.assertIn(b"Paused: focus Resolve", self.rows["mf", 1, 4])

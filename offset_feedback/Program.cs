@@ -56,7 +56,8 @@ internal static class Program
         else if (args is ["--window-title", var actionTitle, "--resolve-action", var action,
                      "--project-handle", var actionHandleText, "--deadline-unix-ms", var actionDeadlineText]
                  && !string.IsNullOrWhiteSpace(actionTitle)
-                 && action is "stop" or "tracker" or "circle-window" or "primaries"
+                 && action is "stop" or "tracker" or "track-backward" or "track-stop" or "track-forward"
+                    or "circle-window" or "primaries" or "effects"
                  && long.TryParse(actionHandleText, NumberStyles.None, CultureInfo.InvariantCulture, out long actionHandle)
                  && actionHandle > 0
                  && long.TryParse(actionDeadlineText, NumberStyles.None, CultureInfo.InvariantCulture, out long actionDeadline))

@@ -269,6 +269,8 @@ class RemotePanelTest(unittest.TestCase):
         panel.reset.assert_called_once_with(0x1151)
         panel.ball.assert_not_called()
         panel.turn_many.assert_called_once()
+        color.input("tk", 0, 0, (0, 0, 0, 0, 0, 0, 0, 12, 0), 1.11, True, 1.11)
+        self.assertEqual(panel.turn_many.call_args.args[0], [(0x01E8, 2), (0x01E9, -1), (0x01EA, -1)])
 
         color.input("tk", 1 << TK_A, 1 << TK_A, (0,) * 9, 1.12, True, 1.12)
         self.assertIn("Native Wheels", plain(color.feedback("tk", 0, 0)))
