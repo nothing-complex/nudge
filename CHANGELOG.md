@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.2.12 · Windows and Linux
 
 - Turn the mapped Edit Rotation control clockwise to rotate the selected clip clockwise.
 - On Windows, keep Resolve scripting calls separate from panel input and use the foreground project’s J, K and L shortcuts for Mf playback.
@@ -10,7 +10,8 @@
 - Put Previous and Next Node in unused Bt Node Keys slots when Resolve omits them. Match the live Mf action labels before sending either command.
 - Give the Windows Tracker assignment a Bt bank with backward, stop and forward, and make all three assignable individually.
 - Match the Baselight-style Tk right ball’s vertical hue direction to the regular Tk wheels. Show how to enable the Mf RGB Offset ball on its display.
-- Use Resolve’s actual RGB channel reset controls. Keep fine RGB and Gaussian Blur motion across small turns and move the explicit OFX arming scan off the panel input thread.
+- Use Resolve’s actual RGB channel reset controls on Windows. Keep fine RGB and Gaussian Blur motion across small turns and move the explicit OFX arming scan off the panel input thread.
+- The Linux RPM keeps the selected-node Remote Panel route and the Ripple direction fix. Edit rotation and the Baselight-style Tk ball direction changes also apply on Linux.
 
 ## v1.2.11 · Windows and Linux
 

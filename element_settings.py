@@ -12,7 +12,7 @@ from element_patterns import DEFAULT_PATTERN, SCREENSAVER_PATTERNS
 
 DEFAULT_OFFSET_SPEED = 0.5
 APP_NAME = "Nudge"
-APP_VERSION = "1.2.11"
+APP_VERSION = "1.2.12"
 CAPTURE_MODES = {"off": "Resolve only", "stock": "Stock Capture One", "bridge": "Spektrafilm bridge"}
 SETTING_CHOICES = {
     "capture_mode": CAPTURE_MODES,
