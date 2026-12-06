@@ -22,7 +22,7 @@ Nudge gives the Tangent Element Bt, Mf, Tk and Kb custom Resolve Color and Edit 
 
 ### DaVinci Resolve Color
 
-[![Nudge controls for Resolve Color, showing the Bt tools, Kb Primary and Soft Clip banks, Mf playback buttons and transport banks, and Tk and Mf wheels](docs/nudge-resolve-color-controls.png)](docs/nudge-resolve-color-controls.png)
+[![Nudge controls for Resolve Color, showing the Bt tools and optional shortcuts, Kb Primary and Soft Clip banks, Mf playback and Tk and Mf wheels](docs/nudge-resolve-color-controls.png)](docs/nudge-resolve-color-controls.png)
 
 [Color SVG](docs/nudge-resolve-color-controls.svg) · [Color control guide](docs/CONTROLS.md#resolve-color)
 

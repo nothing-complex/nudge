@@ -601,7 +601,7 @@ class PreferencesWindow:
         if sys.platform == "win32" and self.has_element("mf"):
             transport = self.card("Mf transport", left)
             self.check(transport, "mf_playback_shortcuts", "Use Resolve shortcuts for Reverse and Stop",
-                       "Sends J and K on Edit and Color. Turn off if you use different shortcuts in Resolve.")
+                       "Uses Resolve’s Stop command and J for Reverse. Turn off to use native Element buttons.")
         group = "ripple_navigation" if self.ripple else "navigation"
         navigation = self.card("Ripple navigation dials" if self.ripple else "Tk navigation rings",
                                right)

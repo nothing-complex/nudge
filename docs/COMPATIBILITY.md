@@ -40,7 +40,7 @@ Windows 1.2.8 targets the verified focused control within Resolve. Replayed Mf b
 
 ## Settings
 
-The Settings screenshots use an isolated virtual display with sample Element and Ripple profiles. The Edit screenshot shows the Windows 1.2.6 Mf transport option. The Soft Clip, Assignments, Warp and Tk preset examples show 1.2.5. Windows and Linux tests cover assignment routing, resets and profile validation. [Settings screenshots and walkthrough](SETTINGS.md)
+The 1.2.10 Settings screenshots use an isolated virtual display with sample Element and Ripple profiles. They show the platform-specific Settings pages and include the Windows Mf transport option, Bt shortcuts and Kb RGB LGG and OFX assignments. Windows and Linux tests cover assignment routing, resets and profile validation. [Settings screenshots and walkthrough](SETTINGS.md)
 
 Windows 1.2.2 tests simulate the Warp button press, release of the panel handles, Tangent Hub exit, and Nudge reclaiming the connection. A live round trip with Resolve, Tangent Hub and the physical panels is pending. [Warp setup](SETUP.md#switch-between-nudge-and-tangent-hub)
 

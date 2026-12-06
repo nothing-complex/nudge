@@ -44,7 +44,7 @@ Under **Fine adjustments**, **Fine multiplier** controls how slowly adjustments 
 
 ## Edit
 
-![Nudge Edit Settings showing the Mf jog ring, Reverse and Stop shortcut option, Tk navigation and clip adjustments.](settings-edit.png)
+![Nudge Edit Settings with the Mf jog, Tk navigation and updated Mf Reverse and Stop option.](settings-edit.png)
 
 Windows and Linux include **Maximum fast seek**, **Use clip at playhead**, and the Mf **Resolve jog/shuttle** assignment.
 
@@ -79,6 +79,10 @@ On Linux, the experimental desktop route needs Resolve’s stock **J/K/L** bindi
 Add **HDR Wheels** to any **Color → Element Bt → Tools** or **Keys** button to open the palette. To reserve a Kb knob for **B/Ofs**, choose **Color → Element Kb → HDR shortcut** and select **HDR Black Offset**. Keep HDR Wheels visible while adjusting the value. Linux support for both assignments is experimental. [HDR controls](CONTROLS.md#hdr-wheels-and-black-offset)
 
 On Windows, the same Bt banks offer **Circle Window**, **Tracker**, **RGB LGG**, and **OFX Knobs**. Choose **Color → Element Kb → RGB LGG** or **OFX** to move the individual controls. Activating these separate Kb banks reserves their knobs until you return to your regular layout with Kb A or B. [RGB and OFX use](CONTROLS.md#rgb-lift-gamma-and-gain)
+
+![Nudge Assignments with Color, Element Bt and Tools selected. The first four buttons are assigned to Circle Window, Tracker, RGB LGG and OFX Knobs.](settings-color-shortcuts.png)
+
+[See the RGB LGG assignments](settings-rgb-lgg.png) · [See the Gaussian Blur Strength assignment](settings-ofx.png)
 
 On Windows and Linux, **Element Tk layout** defaults to **Nudge default**. Choose **Baselight-style** and apply the change to use the Tk wheels for clip transforms on Edit and Contrast, Pivot and Offset on Color Primary A. The Tangent route requires a connected Kb for the Color preset. Linux Remote Panel sends those adjustments directly. Select **Nudge default** again to restore your usual assignments. [Baselight-style control map](CONTROLS.md#baselight-style-tk-preset)
 
