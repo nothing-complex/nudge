@@ -494,7 +494,8 @@ class LinuxRemoteColor:
                     self.send_rgb_offset(dx, dy, 1.0, now)
                 else:
                     self.watch(colors[wheel], now)
-                    self.panel.ball(wheel, dx, dy)
+                    # The Ripple X direction is reversed on the Remote Panel route.
+                    self.panel.ball(wheel, -dx if ripple else dx, dy)
             if film:
                 self.move_knob(FILM_WHEELS[wheel], self.counts("tk", ring, deltas[ring], now, scale), now)
                 continue

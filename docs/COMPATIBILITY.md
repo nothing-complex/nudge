@@ -1,8 +1,8 @@
 # Compatibility and verification
 
-The table below describes the Windows Element checks. Linux uses Local scripting and Remote Panel by default. This route passed automated routing on Rocky and earlier replay moved a real Edit timeline under WSL. The full physical Ripple or Element grading pass on a native Linux desktop remains open. [Linux setup and evidence](../linux/RIPPLE-PREVIEW.md) · [Published releases](https://github.com/nothing-complex/nudge/releases)
+The table below describes the Windows Element checks. Linux uses Local scripting and Remote Panel by default. A tester used a physical Ripple for Edit navigation and Color grading on Fedora 44 KDE Wayland. A physical grading pass with the full Element set on native Linux remains open. [Linux setup and evidence](../linux/RIPPLE-PREVIEW.md) · [Published releases](https://github.com/nothing-complex/nudge/releases)
 
-**Ripple preview for Windows and Linux.** The USB descriptor and input came from a physical Ripple under Linux. We replayed all six reset buttons and movement reports. The tester moved the trackball sensors with the balls removed. Automated tests cover Windows and Linux device selection, Tk priority, Settings changes, the Color fine adjustment, and Edit marker scope, navigation, and reframing. Live Ripple use in Resolve, physical trackball direction, and the USB access rule on a native Linux desktop await hardware acceptance. [Ripple controls](CONTROLS.md#tangent-ripple)
+**Ripple preview for Windows and Linux.** USB captures from a physical Ripple covered all six reset buttons and motion. The follow-up Fedora test used the installed balls and confirmed the dials and trackballs in Resolve Color with 1.2.10. The tester reported reversed horizontal trackball motion and a slight delay in Resolve’s wheel dots while the Viewer responded promptly. The horizontal correction is covered by automated routing tests and still needs a physical check. Physical Ripple grading on Windows remains open. [Ripple controls](CONTROLS.md#tangent-ripple)
 
 **Tested configuration.** DaVinci Resolve Studio 21.0.4.5 on Windows with Element Tk, Mf, Kb and Bt panels, each reporting USB revision `0120`.
 

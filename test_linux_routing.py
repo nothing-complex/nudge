@@ -292,9 +292,9 @@ class LinuxRoutingTest(unittest.TestCase):
                         if remote:
                             turn(0)  # Establish the USB button baseline.
                             self.assertTrue(page_checked.wait(2))
-                            ball = BALL, 0x1300, struct.pack("<hh", 4, 0)
+                            ball = BALL, 0x1300, struct.pack("<hh", -4 if ripple else 4, 0)
                             turn(4)
-                            self.assertNotIn(ball, messages(0.2))
+                            self.assertFalse(any(command == BALL for command, _, _ in messages(0.2)))
                             page = ResolveView("color", "project", "timeline", clip_id="clip")
                             messages(0.25)
                             fields = b"".join(struct.pack("<IBf", field, 3, 0.0) for field in (4, 8, 12))
@@ -309,7 +309,7 @@ class LinuxRoutingTest(unittest.TestCase):
                             self.assertIn(reset, messages(0.2))
                             focus = ProjectWindow(1, os.getpid() + 1, focus.title)
                             turn(4)
-                            self.assertNotIn(ball, messages(0.25))
+                            self.assertFalse(any(command == BALL for command, _, _ in messages(0.25)))
                         else:
                             client.sendall(frame(words(0x81, 15) + b"DaVinci Resolve" + words(0, 0)))
                             turn(0)  # First report establishes the held-button baseline.

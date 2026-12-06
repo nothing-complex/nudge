@@ -166,6 +166,26 @@ class RemotePanelTest(unittest.TestCase):
         move(1.09)
         panel.turn.assert_called_once()
 
+    def test_remote_color_inverts_only_the_three_ripple_horizontal_axes(self):
+        for ripple, direction in ((False, 1), (True, -1)):
+            with self.subTest(ripple=ripple):
+                layout = ElementLayout(None, Mock())
+                layout.active = True
+                layout.ripple = ripple
+                panel = Mock()
+                panel.take_values.return_value = {4: 0.0, 8: 0.0, 12: 1.0}
+                color = LinuxRemoteColor(layout, panel, None)
+                color.update("QA", ResolveView("color", "project", "timeline", clip_id="clip"), 1)
+
+                color.input("tk", 0, 0, (4, -5, 6, -7, 8, 9, 10, 11, 12), 1.1, True, 1.09)
+
+                self.assertEqual(panel.ball.call_args_list, [
+                    call(0, direction * 4, -5),
+                    call(1, direction * -7, 8),
+                    call(2, direction * 10, 11),
+                ])
+                self.assertEqual([entry.args[1] for entry in panel.turn.call_args_list], [6, 9, 12])
+
     def test_sizing_bank_follows_bt_and_keeps_mf_offset(self):
         layout = ElementLayout(None, Mock())
         layout.active = True

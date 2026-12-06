@@ -18,7 +18,7 @@ Use a test project for the first check. Close any existing Nudge window and use 
 
 This route requires a single verified Resolve process with an open Edit timeline. You can check the Local scripting connection without opening the panels with `nudge-element doctor --resolve-script`.
 
-A Ripple tester confirmed real Edit timeline navigation with the left dial and trackball on Fedora KDE. The same 1.2.9 report showed Resolve connecting for Color and repeatedly advertising a state frame of 73,050 bytes. Nudge rejected that frame at its 65,536-byte limit. Version 1.2.10 passes fragmented replay at the reported size while retaining a bounded limit. A fresh live session on the tester’s setup is still open.
+A Ripple tester confirmed real Edit timeline navigation with the left dial and trackball on Fedora 44 KDE Wayland. The same 1.2.9 report showed Resolve connecting for Color and repeatedly advertising a state frame of 73,050 bytes. Nudge rejected that frame at its 65,536-byte limit. Version 1.2.10 passes fragmented replay at the reported size while retaining a bounded limit.
 
 ## Color via Remote Panel
 
@@ -43,6 +43,8 @@ Remote Panel listens only on localhost. Nudge verifies the Resolve executable, s
 
 Element displays show values returned by Resolve. Saved assignments apply wherever the preview supports the action. Saturation, Hue, Luma Mix, Soft Clip, native Mf playback/jog and the other Windows Color banks are unavailable through Remote Panel. The separate named-node CDL experiment is outside this preview. If Bt does not switch Resolve into Log, select **Log Wheels** in Resolve. Grab Still still needs a live check.
 
+The Fedora tester confirmed that their physical Ripple’s dials and trackballs graded in Resolve with 1.2.10. Raising sensitivity and acceleration improved the response for their setup. They reported that the horizontal axis was reversed and Resolve’s wheel dots moved slightly after the Viewer reacted. The unreleased correction flips only the horizontal trackball input on this route. Its direction on physical hardware and the cause of the wheel-dot delay are still open.
+
 Linux 1.2.8 adds desktop routes for Mf playback and an opt-in Kb HDR Black Offset shortcut. X11 event delivery, reset gestures and routing were verified on an isolated Rocky display. Recurring GPU-memory dialogs blocked the live Rocky/WSL Resolve checks for these new features. Live Resolve, KDE XWayland and physical-panel checks remain open for both additions. [Requirements](INSTALL.md#experimental-mf-transport-and-hdr-black-offset)
 
 The 1.2.9 HDR Wheels button passed simulated Bt routing. On an isolated Rocky X11 desktop, both the AT-SPI action and the pointer route activated a real GTK test button once and left it selected on a repeat press. The WSL GPU-memory dialog still blocked a live Resolve check. Native KDE XWayland and physical-panel testing remain open. [HDR setup](INSTALL.md#experimental-mf-transport-and-hdr-black-offset)
@@ -53,4 +55,4 @@ The bridge batches X11 queries and checks the desktop once per input report or i
 
 The prior Rocky WSL lab verified native grading and returned values on two unnamed nodes in Resolve Studio 21.2.1 build 7. A replay changed Contrast from 1.000 to 1.013, showed 1.013 on simulated Kb output and reset to 1.000. Replayed Mf input moved one frame each way on Color. A separate Edit replay jogged a timeline and added a marker. The lab attested the Resolve process and socket separately because WSL restricted access to its process information.
 
-The new Rocky run connected the preview to the same Resolve version. Replayed Mf input moved the real Edit playhead from 01:00:00:05 to 01:00:00:06, then the test restored it. Recurring WSL GPU warnings interrupted the fresh Color acceptance check. Automated tests cover resumed wheel mode, cleared value feedback, Ripple routing, resets and focus loss. A physical Ripple on a native Linux desktop and the tester’s exact Studio 21.0 build 47 still await verification.
+The Rocky 1.2.7 run connected the preview to the same Resolve version. Replayed Mf input moved the real Edit playhead from 01:00:00:05 to 01:00:00:06, then the test restored it. Recurring WSL GPU warnings interrupted that Color acceptance check. The later Fedora trial verified physical Ripple grading on a native Linux desktop. Automated tests cover resumed wheel mode, cleared value feedback, Ripple routing, resets and focus loss.

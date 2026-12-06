@@ -2,7 +2,7 @@
 
 Nudge lets Tangent Element panels and the Ripple control the **Color** and **Edit** pages in DaVinci Resolve Studio. The installer targets 64-bit Intel and AMD PCs. Start on a computer where Resolve Studio already opens a project. Use an **X11 desktop** or a **KDE Plasma 6 Wayland desktop**.
 
-**What has been tested?** Rocky 8.10 tests covered both routes, saved assignments, X11 focus and remote disconnects. Replayed Mf input moved a real Edit timeline under WSL. A live grading pass with a physical panel on a native Linux desktop remains open. [Detailed test results](RIPPLE-PREVIEW.md)
+**What has been tested?** Rocky 8.10 tests covered both routes, saved assignments, X11 focus and remote disconnects. A tester used a physical Ripple for Edit navigation and Color grading on Fedora 44 KDE Wayland. [Detailed test results](RIPPLE-PREVIEW.md)
 
 ## 1. Install the RPM
 
@@ -43,14 +43,14 @@ Color follows the selected node and shows confirmed values for the supported con
 
 If you’re upgrading from 1.2.6 or earlier, follow the Resolve preferences above. Those builds expected stock Tangent registration.
 
-Nudge automatically uses Ripple in the Tk slot. A connected Element Tk takes priority. Ripple can be the only panel connected. A Fedora 44 KDE tester confirmed input in Nudge after reloading the USB rules. Live grading and navigation with the Ripple in Resolve are still open checks.
+Nudge automatically uses Ripple in the Tk slot. A connected Element Tk takes priority. Ripple can be the only panel connected. On Fedora 44 KDE, reloading the USB rules resolved the tester’s permission issue.
 
 1. Reconnect the Ripple after installation and run `nudge-element doctor` in your usual terminal. Look for **Tangent Ripple**, **read allowed** and **11/64 bytes**.
 2. With Resolve Studio set up as above, open **Nudge for Resolve** or run `nudge-element run`. The terminal reports when Ripple connects.
 3. Open a disposable project. On **Color**, check Lift, Gamma and Gain and try both resets for each wheel. Hold **B** for fine adjustment. On **Edit**, use the left ball to jog or the dials to navigate. The six dot buttons add timeline markers. Hold **A** for clip markers and **B** for clip adjustments. Switch away from Resolve to confirm that control pauses.
 4. Open **Nudge Settings** while Nudge is stopped. **Grading** shows **Trackballs**, **Dials** and the fine multiplier. **Edit** shows the jog, navigation and reframe settings. See **If something doesn’t respond** below if run or device access fails.
 
-Ripple has no hardware display. Nudge reports the connection in the terminal. A Fedora KDE tester confirmed Ripple input moved the live Edit timeline. Physical Ripple grading remains open. [Ripple map and control descriptions](https://github.com/nothing-complex/nudge/blob/main/docs/CONTROLS.md#tangent-ripple)
+Ripple has no hardware display. Nudge reports the connection in the terminal. In 1.2.10, the Fedora tester could grade with the dials and trackballs and reported reversed horizontal trackball motion. To adjust how fast the balls move, open **Settings → Grading → Trackballs**. [Ripple map and control descriptions](../docs/CONTROLS.md#tangent-ripple)
 
 ## Adjust the controls
 

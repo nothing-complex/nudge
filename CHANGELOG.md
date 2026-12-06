@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Correct the horizontal direction of all three Ripple trackballs on the Linux Remote Panel Color route. Vertical motion and the dials keep the same direction.
+
 ## v1.2.10 · Windows and Linux
 
 - Accept the larger Resolve Remote Panel Color state message reported by the Linux Ripple tester. Retain the frame size limit and Resolve process verification.
