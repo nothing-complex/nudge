@@ -1,8 +1,9 @@
 # Changelog
 
-## Unreleased
+## v1.2.11 · Windows and Linux
 
 - Correct the horizontal direction of all three Ripple trackballs on the Linux Remote Panel Color route. Vertical motion and the dials keep the same direction.
+- Document the physical Ripple Edit and Color test on Fedora 44 KDE Wayland.
 
 ## v1.2.10 · Windows and Linux
 

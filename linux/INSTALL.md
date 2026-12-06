@@ -6,12 +6,12 @@ Nudge lets Tangent Element panels and the Ripple control the **Color** and **Edi
 
 ## 1. Install the RPM
 
-Save **nudge-element-1.2.10-1.x86_64.rpm** in **Downloads**. The file ending in `.src.rpm` is for people rebuilding the installer. [Published downloads](https://github.com/nothing-complex/nudge/releases)
+Save **nudge-element-1.2.11-1.x86_64.rpm** in **Downloads**. The file ending in `.src.rpm` is for people rebuilding the installer. [Published downloads](https://github.com/nothing-complex/nudge/releases)
 
 Open **Terminal** from your applications menu. If you saved the installer in Downloads, paste this line and press Enter.
 
 ```sh
-sudo dnf install ~/Downloads/nudge-element-1.2.10-1.x86_64.rpm
+sudo dnf install ~/Downloads/nudge-element-1.2.11-1.x86_64.rpm
 ```
 
 Enter your usual administrator password if asked. Review the package list and confirm the installation. Your computer may download Python and its windowing tools. The RPM includes Nudge, its desktop libraries, two menu entries and a USB permission rule for Ripple and the four Element models. Resolve Studio is a separate installation.
@@ -50,7 +50,7 @@ Nudge automatically uses Ripple in the Tk slot. A connected Element Tk takes pri
 3. Open a disposable project. On **Color**, check Lift, Gamma and Gain and try both resets for each wheel. Hold **B** for fine adjustment. On **Edit**, use the left ball to jog or the dials to navigate. The six dot buttons add timeline markers. Hold **A** for clip markers and **B** for clip adjustments. Switch away from Resolve to confirm that control pauses.
 4. Open **Nudge Settings** while Nudge is stopped. **Grading** shows **Trackballs**, **Dials** and the fine multiplier. **Edit** shows the jog, navigation and reframe settings. See **If something doesn’t respond** below if run or device access fails.
 
-Ripple has no hardware display. Nudge reports the connection in the terminal. In 1.2.10, the Fedora tester could grade with the dials and trackballs and reported reversed horizontal trackball motion. To adjust how fast the balls move, open **Settings → Grading → Trackballs**. [Ripple map and control descriptions](../docs/CONTROLS.md#tangent-ripple)
+Ripple has no hardware display. Nudge reports the connection in the terminal. If you’re upgrading from 1.2.10, exit and reopen Nudge after installing the RPM, then roll each ball left and right on **Color** to try the direction correction. To adjust how fast the balls move, open **Settings → Grading → Trackballs**. [Ripple map and control descriptions](../docs/CONTROLS.md#tangent-ripple)
 
 ## Adjust the controls
 

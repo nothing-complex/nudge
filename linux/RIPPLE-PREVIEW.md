@@ -2,10 +2,10 @@
 
 If `nudge-element monitor ripple` shows motion but Resolve stays at **Waiting for Resolve**, the USB side is working. Nudge 1.2.6 waits for Resolve’s Tangent registration. In the inspected Linux Resolve 21.0.4 and 21.2.1 builds, the panel preference can appear even though Resolve does not open that connection. A Fedora 44 KDE report from Resolve Studio 21.0 build 47 showed the same missing registration.
 
-Nudge 1.2.10 uses Local scripting for Edit and Remote Panel for Color. For Fedora, Nobara, AlmaLinux or Rocky Linux on x86-64, save the RPM to Downloads and install it.
+Nudge 1.2.11 uses Local scripting for Edit and Remote Panel for Color. For Fedora, Nobara, AlmaLinux or Rocky Linux on x86-64, save the RPM to Downloads and install it.
 
 ```bash
-sudo dnf install ~/Downloads/nudge-element-1.2.10-1.x86_64.rpm
+sudo dnf install ~/Downloads/nudge-element-1.2.11-1.x86_64.rpm
 ```
 
 Use a test project for the first check. Close any existing Nudge window and use your regular terminal for the commands below.
@@ -43,7 +43,7 @@ Remote Panel listens only on localhost. Nudge verifies the Resolve executable, s
 
 Element displays show values returned by Resolve. Saved assignments apply wherever the preview supports the action. Saturation, Hue, Luma Mix, Soft Clip, native Mf playback/jog and the other Windows Color banks are unavailable through Remote Panel. The separate named-node CDL experiment is outside this preview. If Bt does not switch Resolve into Log, select **Log Wheels** in Resolve. Grab Still still needs a live check.
 
-The Fedora tester confirmed that their physical Ripple’s dials and trackballs graded in Resolve with 1.2.10. Raising sensitivity and acceleration improved the response for their setup. They reported that the horizontal axis was reversed and Resolve’s wheel dots moved slightly after the Viewer reacted. The unreleased correction flips only the horizontal trackball input on this route. Its direction on physical hardware and the cause of the wheel-dot delay are still open.
+The Fedora tester confirmed that their physical Ripple’s dials and trackballs graded in Resolve with 1.2.10. Raising sensitivity and acceleration improved the response for their setup. They reported that the horizontal axis was reversed and Resolve’s wheel dots moved slightly after the Viewer reacted. Version 1.2.11 corrects the horizontal trackball direction on this route. The new direction passed replay and still needs a physical check. The cause of the wheel-dot delay remains open.
 
 Linux 1.2.8 adds desktop routes for Mf playback and an opt-in Kb HDR Black Offset shortcut. X11 event delivery, reset gestures and routing were verified on an isolated Rocky display. Recurring GPU-memory dialogs blocked the live Rocky/WSL Resolve checks for these new features. Live Resolve, KDE XWayland and physical-panel checks remain open for both additions. [Requirements](INSTALL.md#experimental-mf-transport-and-hdr-black-offset)
 

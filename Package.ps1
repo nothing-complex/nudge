@@ -2,7 +2,7 @@
 [CmdletBinding()]
 param(
     [ValidatePattern('^\d+\.\d+\.\d+$')]
-    [string]$Version = '1.2.10',
+    [string]$Version = '1.2.11',
     [string]$OutDirectory = (Join-Path $PSScriptRoot 'dist'),
     [Parameter(Mandatory)]
     [string]$NsisDirectory,

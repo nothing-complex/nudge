@@ -1,5 +1,5 @@
 Name:           nudge-element
-Version:        1.2.10
+Version:        1.2.11
 Release:        1
 Summary:        Tangent Element controls for DaVinci Resolve Studio
 License:        GPL-3.0-or-later AND LGPL-2.1-or-later AND MIT
