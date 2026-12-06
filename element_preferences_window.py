@@ -600,8 +600,8 @@ class PreferencesWindow:
             self.number(card, "jog.max_frames", "Maximum queued frames", "Caps a delayed Resolve seek.", 1)
         if sys.platform == "win32" and self.has_element("mf"):
             transport = self.card("Mf transport", left)
-            self.check(transport, "mf_playback_shortcuts", "Use Resolve shortcuts for Reverse and Stop",
-                       "Uses Resolve’s Stop command and J for Reverse. Turn off to use native Element buttons.")
+            self.check(transport, "mf_playback_shortcuts", "Use Resolve shortcuts for playback",
+                       "Uses Resolve’s J, K and L shortcuts. Turn off to use native Element buttons.")
         group = "ripple_navigation" if self.ripple else "navigation"
         navigation = self.card("Ripple navigation dials" if self.ripple else "Tk navigation rings",
                                right)

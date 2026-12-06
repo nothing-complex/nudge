@@ -9,7 +9,8 @@ from unicodedata import normalize
 from tangent_native import PANELS
 from element_assignments import (CIRCLE_WINDOW, DIALS, HDR_BLACK_OFFSET, HDR_GROUP, HDR_WHEELS, NATIVE_MF_LABEL,
                                  NATIVE_MF_RING, OFF, OFX_GROUP, OFX_KNOBS, OFX_STRENGTH, RESET_BUTTONS, RGB_GROUP,
-                                 RGB_LABELS, RGB_LGG, TRACKER, WINDOWS_COLOR_ACTIONS, groups, selected)
+                                 RGB_LABELS, RGB_LGG, TRACKER, WARP_GROUP, WARP_SHORTCUT,
+                                 WINDOWS_COLOR_ACTIONS, groups, selected)
 from element_edit_controls import EDIT_TK_AXES, EDIT_TK_RESETS, REFRAME_CONTROLS, REFRAME_KNOBS
 from element_readout import Readouts
 from element_motion import MotionControls
@@ -209,6 +210,7 @@ class ElementLayout:
         self.preferences = Preferences(offset_speed=offset_speed, mf_color_offset=mf_color_offset)
         self.motion_controls = MotionControls("resolve")
         self.ripple = False
+        self.show_warp_buttons = False
         self.tk_use_standard_wheels = False
         self.ripple_controls = RippleControls(self)
         self.mf_color_offset = mf_color_offset and not stock
@@ -1151,6 +1153,10 @@ class ElementLayout:
         if not profile:
             return row_bytes
         for column, index in enumerate(range((row - 1) * 3, row * 3)):
+            if (self.show_warp_buttons and panel in ("bt", "mf")
+                    and self.assignment("Global", panel, WARP_GROUP, index) == WARP_SHORTCUT):
+                row_bytes = with_box(row_bytes, column, "Warp")
+                continue
             action = self.assignment(page, panel, name, index)
             if action:
                 group = self.assigned_group(page, panel, name)
@@ -1460,7 +1466,7 @@ class ElementLayout:
                 self.remote_color.cancel_timeline()
             for index in MF_PLAYBACK:
                 if changes & current & (1 << index):
-                    key = ord("L") if index == MF_PLAY_FORWARD else MF_PLAYBACK_KEYS[index]
+                    key = MF_PLAYBACK_KEYS[index]
                     if not self.script_playback_key or not self.script_playback_key(key, captured):
                         self.show_marker_status("Transport unavailable", now)
                     break

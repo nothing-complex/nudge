@@ -40,6 +40,10 @@ class WarpHandoffTest(unittest.TestCase):
         ])
         self.assertEqual(tray.handoff_error, "Tangent Hub could not start")
 
+    def test_startup_waits_for_the_port_before_opening_panels(self):
+        events, _ = self.handoff(busy_on_start=True)
+        self.assertEqual(events[:3], ["port busy at startup", "bind", "open panels"])
+
     def test_assigned_button_can_handoff_without_a_resolve_connection(self):
         events, tray = self.handoff(button=True)
         tray.request_hub_handoff.assert_called_once_with()
@@ -50,7 +54,7 @@ class WarpHandoffTest(unittest.TestCase):
             {"buttons": 0, "deltas": ()},
         ])
 
-    def handoff(self, *, quit_nudge=False, launch_fails=False, button=False):
+    def handoff(self, *, quit_nudge=False, launch_fails=False, button=False, busy_on_start=False):
         events = []
         assignments = {"Global/kb/Warp shortcut/0": "warp"} if button else {}
         preferences = Preferences(capture_mode="off", assignments=assignments)
@@ -95,6 +99,11 @@ class WarpHandoffTest(unittest.TestCase):
             raise TimeoutError
 
         def open_listener():
+            if busy_on_start and not events:
+                events.append("port busy at startup")
+                raise OSError(errno.EADDRINUSE, "Fixture: another application owns the port")
+            if events == ["port busy at startup"]:
+                self.assertIn("Connection busy", tray.status)
             if "hub closed" in events and "port busy" not in events:
                 events.append("port busy")
                 raise OSError(errno.EADDRINUSE, "Fixture: Hub connection is still closing")

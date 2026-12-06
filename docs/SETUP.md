@@ -35,7 +35,7 @@ Stock support targets Capture One **16.4.6.2414** and **16.9.1.3943**. The Spekt
 
 ## Settings and exit
 
-On Windows, Mf Reverse uses **J**. Mf Stop tries Resolve’s dedicated Stop action and can fall back to **K**. You can switch both to the native Element buttons under **Settings → Edit → Mf transport**. [Transport settings](SETTINGS.md#mf-transport)
+On Windows, Mf Reverse, Stop and Forward use **J**, **K** and **L**. You can switch to the native Element buttons under **Settings → Edit → Mf transport**. [Transport settings](SETTINGS.md#mf-transport)
 
 Right-click the Nudge tray icon and choose **Settings…**. Adjust a control, click **Apply changes**, then bring your editor back to the front to test it. Edits carry across pages before you apply them. Changing the Capture One connection mode also requires a Nudge restart. [Screenshots and steps for each Settings page](SETTINGS.md)
 

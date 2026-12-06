@@ -44,7 +44,7 @@ Under **Fine adjustments**, **Fine multiplier** controls how slowly adjustments 
 
 ## Edit
 
-![Nudge Edit Settings with the Mf jog, Tk navigation and updated Mf Reverse and Stop option.](settings-edit.png)
+![Nudge Edit Settings showing Mf jog, Tk navigation and playback options.](settings-edit.png)
 
 Windows and Linux include **Maximum fast seek**, **Use clip at playhead**, and the Mf **Resolve jog/shuttle** assignment.
 
@@ -68,7 +68,7 @@ For older versions of Resolve, enable **Use clip at playhead** under **Older Res
 
 ### Mf transport
 
-On Windows, Mf Reverse sends **J** on Edit and Color. Mf Stop looks for Resolve’s dedicated Stop action first and can fall back to **K**. Turn off **Settings → Edit → Mf transport → Use Resolve shortcuts for Reverse and Stop** and click **Apply changes** to use the native Element buttons. Mf Forward uses the native panel command.
+On Windows, Mf Reverse, Stop and Forward use Resolve’s **J**, **K** and **L** shortcuts on Edit and Color. Turn off **Settings → Edit → Mf transport → Use Resolve shortcuts for playback** and click **Apply changes** to use the native Element buttons.
 
 On Windows and Linux, pressing a dedicated playback button clears queued jogs and jumps so an earlier ring movement won’t move the playhead afterwards.
 
@@ -108,7 +108,7 @@ With the native Tangent route, choose **Color → Element Bt → Tools** or **Ke
 
 ![Nudge Assignments with Color, Element Bt and Tools selected. The first button is set to High Clip.](settings-soft-clip.png)
 
-On Windows, select **Warp shortcut** at the top of **Assignments**, or choose **Global → your panel → Warp shortcut**. Assign **Switch to Tangent Hub / Warp** to a button or Kb knob press. This takes over the press on every page and bank. Kb knob turns keep their existing assignments. Apply the change and close Settings before using the shortcut. Select **Default · Normal button action** to give the press back to its normal bank. [Switching between Nudge and Warp](SETUP.md#switch-between-nudge-and-tangent-hub)
+On Windows, select **Warp shortcut** at the top of **Assignments**, or choose **Global → your panel → Warp shortcut**. Assign **Switch to Tangent Hub / Warp** to a button or Kb knob press. This takes over the press on every page and bank. Bt and Mf show **Warp** in the assigned button’s slot. Kb knob turns keep their existing assignments. Apply the change and close Settings before using the shortcut. Select **Default · Normal button action** to give the press back to its normal bank. [Switching between Nudge and Warp](SETUP.md#switch-between-nudge-and-tangent-hub)
 
 ![Nudge Assignments with Global, Element Bt and Warp shortcut selected. Button 1 is assigned to Switch to Tangent Hub / Warp.](settings-warp.png)
 

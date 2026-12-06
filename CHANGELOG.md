@@ -3,6 +3,9 @@
 ## Unreleased
 
 - Turn the mapped Edit Rotation control clockwise to rotate the selected clip clockwise.
+- On Windows, keep Resolve scripting calls separate from panel input and use the foreground project’s J, K and L shortcuts for Mf playback.
+- Show a tray status when the Windows Tangent port is busy and reconnect when the port becomes available.
+- Label assigned global Warp buttons on the Bt and Mf displays so they don’t look like the bank actions they override.
 
 ## v1.2.11 · Windows and Linux
 

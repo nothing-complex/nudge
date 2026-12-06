@@ -208,6 +208,7 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
     if waiting_for_color:
         layout.offline_color_status = "Waiting for Remote Panel"
     layout.ripple = "ripple" in workers.devices()
+    layout.show_warp_buttons = input_filter is not None
     layout.buttons.update({name: mask for name, mask in screens.buttons.items() if name in module_sessions})
     for name in workers.panel_names:
         if name not in module_sessions:
@@ -312,12 +313,6 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
 
     if sys.platform == "win32" and follow_project and not stock:
         def playback_key(key):
-            if ready and reader and active_project is not None and key == ord("K"):
-                result = resolve_action(reader, active_project, "stop", 0.45)
-                if result != "unavailable":
-                    if trace:
-                        log(f"MF TRANSPORT Stop: {result}")
-                    return True
             queued = ready and resolve_project.playback_key(active_project, key)
             if trace:
                 log(f"MF TRANSPORT {chr(key)}: {'shortcut queued' if queued else 'using native command'}")
@@ -457,7 +452,7 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
     sample = None
     sample_epoch = sample_time = None
     with (ThreadPoolExecutor(max_workers=1) as sampler, ThreadPoolExecutor(max_workers=1) as hdr_writer,
-          ThreadPoolExecutor(max_workers=1) as edit_worker):
+          ThreadPoolExecutor(max_workers=1) as edit_worker, ExitStack() as cleanup):
         edit = None
         if edit_markers and not stock:
             edit_window = linux_windows[1] if linux_windows else ResolveProjectWindow()
@@ -472,9 +467,16 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
                 project = active_project
                 return project is not None and project.title == expected_title and only_resolve_process(project)
 
-            editor = ResolveEditor(focused_edit_window, owner=owns_script_target if host is None else None,
-                                    color=remote_panel)
-            edit = EditSession(edit_worker, editor, log)
+            cancel_pending_jog = None
+            if sys.platform == "win32":
+                from element_windows_edit import WindowsResolveEditor
+                editor = WindowsResolveEditor(edit_window, log)
+                cleanup.callback(editor.close)
+                cancel_pending_jog = editor.cancel_jog
+            else:
+                editor = ResolveEditor(focused_edit_window, owner=owns_script_target if host is None else None,
+                                       color=remote_panel)
+            edit = EditSession(edit_worker, editor, log, cancel_pending_jog=cancel_pending_jog)
             if remote is not None:
                 color = layout.remote_color = LinuxRemoteColor(layout, remote, log, editor=editor,
                                                                executor=edit_worker, trace=trace)
@@ -882,8 +884,7 @@ def run_tray_session(args, reader, tray_factory):
         def exiting():
             return tray.exiting.is_set() or stop()
 
-        def reacquire_listener():
-            tray.status = "Waiting for Tangent Hub to release the connection"
+        def acquire_listener():
             while not exiting():
                 try:
                     return open_listener()
@@ -891,12 +892,12 @@ def run_tray_session(args, reader, tray_factory):
                     # WinSock can report WSAEACCES when an exclusive listener owns the port.
                     if error.errno != errno.EADDRINUSE and getattr(error, "winerror", None) not in (10013, 10048):
                         raise
+                    tray.status = "Connection busy. Close Tangent Hub or the other copy of Nudge."
                     tray.exiting.wait(0.25)
             return None
 
-        listener_factory = open_listener
         while not exiting():
-            run_bridge(args, reader, tray=tray, should_stop=exiting, listener_factory=listener_factory)
+            run_bridge(args, reader, tray=tray, should_stop=exiting, listener_factory=acquire_listener)
             hub = tray.hub_handoff
             if exiting() or hub is None:
                 break
@@ -914,7 +915,6 @@ def run_tray_session(args, reader, tray_factory):
                 tray.status = "Tangent Hub active. Quit it to resume Nudge."
                 while not exiting() and process.poll() is None:
                     tray.exiting.wait(0.25)
-            listener_factory = reacquire_listener
     return 0
 
 

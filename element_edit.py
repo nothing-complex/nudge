@@ -229,7 +229,9 @@ def clip_frame(clip, playhead, timeline_rate):
 class ResolveEditor:
     """Use the SDK from one worker, including page and target checks at dispatch."""
 
-    def __init__(self, focused, connect=script_application, clock=time.monotonic, *, owner=None, color=False):
+    def __init__(self, focused, connect=script_application, clock=time.monotonic, *, owner=None, color=False,
+                 cancelled=None):
+        self.cancelled = cancelled or (lambda motion: motion.cancelled)
         self.focused = focused
         self.connect = connect
         self.clock = clock
@@ -362,7 +364,7 @@ class ResolveEditor:
         return step_between(points, clock.offset, motion.steps)
 
     def jog(self, title, expected, motion):
-        if (motion.cancelled or self.clock() >= min(motion.expires, motion.start_deadline)
+        if (self.cancelled(motion) or self.clock() >= min(motion.expires, motion.start_deadline)
                 or not self.focused(title)):
             return None
         try:
@@ -401,7 +403,7 @@ class ResolveEditor:
             if offset == clock.offset:
                 return clock.timecode
             timecode = frame_timecode(clock.start + offset, clock.rate, clock.drop)
-            if not motion.cancelled and current_timeline.SetCurrentTimecode(timecode):
+            if not self.cancelled(motion) and current_timeline.SetCurrentTimecode(timecode):
                 return current_timeline.GetCurrentTimecode()
         except API_ERRORS:
             return None
@@ -521,7 +523,8 @@ class ResolveEditor:
 class EditSession:
     """Keep page queries, jog requests and marker actions off the panel input loop."""
 
-    def __init__(self, executor, editor, log):
+    def __init__(self, executor, editor, log, *, cancel_pending_jog=None):
+        self.cancel_pending_jog = cancel_pending_jog
         self.executor = executor
         self.editor = editor
         self.log = log
@@ -599,6 +602,8 @@ class EditSession:
         self.navigation_gestures.clear()
         if self.jog_result:
             self.jog_result[3].cancelled = True
+            if self.cancel_pending_jog is not None:
+                self.cancel_pending_jog()
 
     @property
     def page(self):

@@ -38,6 +38,8 @@ Windows 1.2.6 routes Mf Reverse and Stop through the foreground project’s J an
 
 Windows 1.2.8 targets the verified focused control within Resolve. Replayed Mf button input through the new route moved and stopped the live playhead on Color and switched direction during playback and stopped on Edit in Studio 21.0.4.5. Automated tests cover child-window delivery, menu and modifier guards, failed key-down fallback and avoiding double dispatch after a queued key-down. Physical Mf playback and the reported Resolve 20.3.1 setup still need verification.
 
+In the unreleased Windows build, replayed Mf reports passed all eight Resolve Studio 20.3.1 build 6 playback cases. The playhead stopped from forward and reverse, and changed direction during playback both ways on both Edit and Color. The disposable Edit clip also reported the expected inverse Resolve Rotation value after a clockwise input and returned to zero on reset. These checks used replayed input and a native Resolve session. Physical panel playback on 20.3.1 remains open.
+
 ## Settings
 
 The 1.2.10 Settings screenshots use an isolated virtual display with sample Element and Ripple profiles. They show the platform-specific Settings pages and include the Windows Mf transport option, Bt shortcuts and Kb RGB LGG and OFX assignments. Windows and Linux tests cover assignment routing, resets and profile validation. [Settings screenshots and walkthrough](SETTINGS.md)

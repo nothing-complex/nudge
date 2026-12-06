@@ -393,7 +393,7 @@ class ElementLayoutTests(unittest.TestCase):
                 ("button", "mf", index, pressed) for index in (15, 13, 14) for pressed in (True, False)
             ])
 
-    def test_mf_stop_and_reverse_use_one_shortcut_and_cancel_pending_jog(self):
+    def test_mf_transport_uses_one_shortcut_and_cancels_pending_jog(self):
         self.primary()
         self.layout.set_page("edit", 0.5)
         self.layout.set_active(True, 0.6)
@@ -403,15 +403,15 @@ class ElementLayoutTests(unittest.TestCase):
         for index in (13, 14, 15):
             self.report("mf", 1 << index, (0, 0, 29))
             self.report("mf", 0)
-        self.assertEqual(self.layout.playback_key.call_args_list, [call(ord("J")), call(ord("K"))])
+        self.assertEqual(self.layout.playback_key.call_args_list, [call(ord("J")), call(ord("K")), call(ord("L"))])
         self.assertEqual(self.layout.cancel_jog.call_count, 3)
         self.layout.jog_edit.assert_not_called()
-        self.assertEqual(self.host.events, [("button", "mf", 15, True), ("button", "mf", 15, False)])
+        self.assertEqual(self.host.events, [])
 
         self.layout.apply_preferences(Preferences(mf_playback_shortcuts=False))
         self.report("mf", 1 << 14)
         self.report("mf", 0)
-        self.assertEqual(self.layout.playback_key.call_count, 2)
+        self.assertEqual(self.layout.playback_key.call_count, 3)
         self.assertEqual(self.host.events[-2:], [("button", "mf", 14, True), ("button", "mf", 14, False)])
 
         self.layout.apply_preferences(Preferences())
@@ -419,6 +419,14 @@ class ElementLayoutTests(unittest.TestCase):
         self.report("mf", 1 << 13)
         self.report("mf", 0)
         self.assertEqual(self.host.events[-2:], [("button", "mf", 13, True), ("button", "mf", 13, False)])
+
+    def test_mf_global_warp_override_replaces_the_bank_label(self):
+        self.layout.show_warp_buttons = True
+        self.layout.apply_preferences(Preferences(assignments={"Global/mf/Warp shortcut/11": "warp"}))
+        for label in ("Nodes & Stills", "Shortcuts"):
+            row = self.layout.assigned_labels(line("                         Base Mem"), "Color", "mf", label, 4)
+            self.assertIn("Warp", plain(row))
+            self.assertNotIn("Base Mem", plain(row))
 
     def test_numeric_knob_labels_expire_independently_from_the_last_turn(self):
         self.primary()

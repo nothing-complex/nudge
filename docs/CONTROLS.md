@@ -56,7 +56,7 @@ Use **Log** on Bt Tools for the Log controls. Other Bt tools put their native kn
 
 ### Mf transport and Offset
 
-The Mf’s dedicated **Reverse**, **Stop** and **Forward** buttons control playback on Edit and Color. On Windows, Reverse uses **J**. Stop first tries the verified Color transport button or the **Playback → Stop** menu command. It can fall back to **K** when the action is unavailable. Forward uses the native panel command. On Linux, the experimental Local scripting and Remote Panel routes send Resolve’s stock **J**, **K** and **L** to its focused X11 or XWayland window. The legacy Tangent route passes through the native buttons. [Mf transport settings](SETTINGS.md#mf-transport)
+The Mf’s dedicated **Reverse**, **Stop** and **Forward** buttons control playback on Edit and Color. On Windows, Nudge sends Resolve’s **J**, **K** and **L** shortcuts to the focused project. On Linux, the experimental Local scripting and Remote Panel routes send the same shortcuts to Resolve’s focused X11 or XWayland window. The legacy Tangent route passes through the native buttons. [Mf transport settings](SETTINGS.md#mf-transport)
 
 Use **Settings → Assignments → Color → Element Mf → Offset → Resolve jog/shuttle** to give the Mf ring and its reset to Resolve. **Master Offset** is Nudge’s default. The default left display has these shortcuts.
 

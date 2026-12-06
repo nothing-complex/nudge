@@ -45,6 +45,7 @@ For example, to put Exposure, Contrast and Saturation on the top row only, save 
 - `element_hid.py`, `element_display.py` and `element_workers.py` handle USB input, OLED writes and per-module reconnects.
 - `tangent_native.py` and `tangent_managed.py` carry the native Resolve and stock Capture One traffic, respectively.
 - `element_layout.py` and `element_workflow.py` map the Resolve Color controls. `element_edit.py` and `element_edit_controls.py` handle Edit. `element_capture_one_stock.py` maps stock Capture One.
+- On Windows, `element_windows_edit.py` runs Edit scripting calls in a separate process. Resolve 20 can block those calls during playback. The main process still reads panel input and delivers transport commands to the verified foreground window.
 - `element_assignments.py` publishes the same control and action choices to Settings, profile validation and live routing. Reuse an existing verified action when adding a choice. Assignments from Settings take precedence over a diagnostic Capture One Kb layout file for the assigned positions.
 - `element_readout.py` and `element_value_map.py` schedule numeric overlays. `offset_feedback/` reads the visible Resolve Primaries values through Windows accessibility.
 - `element_tray.py` and `element_preferences_window.py` implement the tray and Settings. `element_settings.py` saves preferences under `%LOCALAPPDATA%\TangentMidi\ElementBridge\screens.json`.

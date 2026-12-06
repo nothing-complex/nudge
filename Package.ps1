@@ -101,7 +101,7 @@ $sourceFiles = @(
     'Run-Nudge-Display-Preview.cmd', 'display_playthrough.py', 'screensaver_playthrough.py',
     'linux/INSTALL.md', 'linux/README.md', 'linux/RIPPLE-PREVIEW.md',
     'eclipse_probe.py', 'element_capture_one.py', 'element_capture_one_stock.py', 'element_display.py',
-    'element_edit.py', 'element_edit_controls.py', 'element_focus.py', 'element_hid.py',
+    'element_edit.py', 'element_edit_controls.py', 'element_focus.py', 'element_hid.py', 'element_windows_edit.py',
     'element_idle.py', 'element_layout.py', 'element_motion.py', 'element_patterns.py', 'element_preferences_window.py',
     'element_assignments.py', 'element_readout.py', 'element_resolve.py', 'element_ripple.py', 'element_settings.py', 'element_tray.py',
     'element_value_map.py', 'element_workers.py', 'element_workflow.py', 'mf_offset.py',
