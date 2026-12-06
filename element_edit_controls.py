@@ -78,7 +78,8 @@ REFRAME_KNOBS = (
     Knob("Zoom", ("ZoomX", "ZoomY"), 0.0075, 1, (0, 100)),
     Knob("Position X", ("Pan",), 1),
     Knob("Position Y", ("Tilt",), 1),
-    Knob("Rotation", ("RotationAngle",), 0.1, bounds=(-360, 360)),
+    # Resolve's negative angles rotate the image clockwise.
+    Knob("Rotation", ("RotationAngle",), -0.1, bounds=(-360, 360)),
     Knob("Opacity", ("Opacity",), 0.5, 100, (0, 100)),
     None,
     Knob("Crop Left", ("CropLeft",), 1, bounds=(0, math.inf)),

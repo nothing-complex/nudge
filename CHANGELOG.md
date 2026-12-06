@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Turn the mapped Edit Rotation control clockwise to rotate the selected clip clockwise.
+
 ## v1.2.11 · Windows and Linux
 
 - Correct the horizontal direction of all three Ripple trackballs on the Linux Remote Panel Color route. Vertical motion and the dials keep the same direction.

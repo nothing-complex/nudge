@@ -309,6 +309,24 @@ class MarkerTests(unittest.TestCase):
         self.assertEqual(self.editor.reframe(self.title, target, 1, KnobMotion(1.5, ticks=0.1)), ("0.1", None))
         clip.SetProperty.assert_called_once_with("Pan", 0.1)
 
+    def test_edit_rotation_uses_negative_angles_for_clockwise_turns(self):
+        clip = mock_clip("video")
+        self.timeline.GetSelectedClips.return_value = [clip]
+        self.timeline.GetIsTrackLocked.return_value = False
+        values = {"RotationAngle": 0.0}
+        clip.GetProperty.side_effect = values.__getitem__
+
+        def write(key, desired):
+            values[key] = desired
+            return True
+
+        clip.SetProperty.side_effect = write
+        target = self.editor.page(self.title)
+
+        self.assertEqual(self.editor.reframe(self.title, target, 3, KnobMotion(1.5, ticks=8)), ("-0.8", None))
+        self.assertEqual(self.editor.reframe(self.title, target, 3, KnobMotion(1.5, ticks=-10)), ("0.2", None))
+        self.assertEqual(self.editor.reframe(self.title, target, 3, KnobMotion(1.5, reset=True)), ("0", None))
+
     def test_kb_refuses_clip_changes_and_restores_partial_zoom(self):
         clip = mock_clip("video")
         self.timeline.GetSelectedClips.return_value = [clip]
