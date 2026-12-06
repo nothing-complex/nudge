@@ -56,7 +56,7 @@ Use **Log** on Bt Tools for the Log controls. Other Bt tools put their native kn
 
 ### Mf transport and Offset
 
-The Mf’s dedicated **Reverse**, **Stop** and **Forward** buttons control playback on Edit and Color. On Windows, Reverse and Stop use the foreground Resolve project’s **J** and **K** shortcuts. Forward uses the native panel command. On Linux, the experimental Local scripting and Remote Panel routes send Resolve’s stock **J**, **K** and **L** to its focused X11 or XWayland window. The legacy Tangent route passes through the native buttons. [Mf transport settings](SETTINGS.md#mf-transport)
+The Mf’s dedicated **Reverse**, **Stop** and **Forward** buttons control playback on Edit and Color. On Windows, Reverse uses **J**. Stop first tries the verified Color transport button or the **Playback → Stop** menu command. It can fall back to **K** when the action is unavailable. Forward uses the native panel command. On Linux, the experimental Local scripting and Remote Panel routes send Resolve’s stock **J**, **K** and **L** to its focused X11 or XWayland window. The legacy Tangent route passes through the native buttons. [Mf transport settings](SETTINGS.md#mf-transport)
 
 Use **Settings → Assignments → Color → Element Mf → Offset → Resolve jog/shuttle** to give the Mf ring and its reset to Resolve. **Master Offset** is Nudge’s default. The default left display has these shortcuts.
 
@@ -112,6 +112,22 @@ To adjust **B/Ofs**, choose **Assignments → Color → Element Kb → HDR short
 The shortcut needs a visible Black Offset field. When its accessibility value is read-only, Nudge finds the exact named field, briefly uses the pointer to adjust it, and restores the cursor. If Kb shows **Open HDR**, open the HDR Wheels palette. **Read only** means Nudge could not safely adjust the field. Select **Default · Normal knob action** in the HDR shortcut bank to return the knob to its usual assignments.
 
 Both HDR assignments are experimental on Linux. They require Nudge’s Remote Panel mode, Resolve running in X11 or XWayland, and desktop accessibility that exposes the corresponding toolbar button or field. [Linux requirements and verification](../linux/INSTALL.md#experimental-mf-transport-and-hdr-black-offset)
+
+### Circle Window and Tracker
+
+On Windows, tap **Windows** on Bt to open Power Windows. Once Resolve confirms the Windows bank, press the same button again to add a Circle Window. For one-button access, assign **Circle Window** to a Bt button in **Color → Element Bt → Tools** or **Keys**. You can also assign **Tracker** in either bank. **Bt B** shows Resolve’s native keys for the current tool.
+
+In the native Node Keys view, Previous Node and Next Node use the same commands as the Mf when it is connected. On Mf, **Base Mem** and **En/Dis All** require Resolve to show the matching command in its native bank.
+
+### RGB Lift, Gamma and Gain
+
+On Windows, assign **RGB LGG** to a Bt button. Press it on the Color page to open Primaries and switch Kb to individual channels. The first three rows hold Lift, Gamma and Gain, each ordered red, green, blue. Turn a knob and watch the confirmed number on Kb. Press the knob to reset a channel when Resolve exposes its reset. Hold **Kb A** for finer movement, or tap **Kb A** or **B** to return to the regular Primary banks. Reassign channels in **Color → Element Kb → RGB LGG**.
+
+### OFX Knobs preview
+
+On Windows, select a node with **Gaussian Blur** applied and leave **Effects → Settings** open. Assign **OFX Knobs** to a Bt button, then press it to arm the visible inspector. Turn the top-left Kb knob to adjust **Strength** and view the value. Resolve Undo reverses the adjustment. Move Strength to another knob in **Color → Element Kb → OFX**.
+
+After using the mouse or keyboard, changing tools, or leaving Resolve, press your OFX Knobs button again. **Re-arm FX** means the earlier binding is closed. The preview targets the enabled, unsplit, unkeyframed Gaussian Blur Strength field. It leaves other effects, a hidden inspector, and ambiguous or keyframed targets unavailable.
 
 ### OLED feedback
 

@@ -17,7 +17,7 @@ import subprocess
 import sys
 import time
 
-from element_assignments import warp_button_masks
+from element_assignments import OFX_GROUP, OFX_STRENGTH, warp_button_masks
 from element_display import DISPLAY_INTERVALS_MS, ElementPanel
 from element_edit import JOG_LIFETIME, JUMP_LIFETIME, REFRAME_LIFETIME, EditSession, ResolveEditor
 from element_focus import ProjectWindow, ResolveProjectWindow
@@ -65,6 +65,7 @@ class HdrAdjustment:
     index: int
     movement: float | None
     started: float
+    field: str = "hdr_black_offset"
 
     @property
     def deadline(self):
@@ -76,6 +77,7 @@ class HdrOpen:
     project: ProjectWindow
     epoch: int
     started: float
+    action: str = "hdr-wheels"
 
     @property
     def deadline(self):
@@ -91,9 +93,11 @@ def adjust_black_offset(reader, adjustment):
         return None, "Turn again"
     deadline = int((time.time() + remaining) * 1000)
     project = adjustment.project
+    field = adjustment.field
+    change = ["--hdr-black-offset", delta] if field == "hdr_black_offset" else ["--adjust-rgb", field, delta]
     try:
         result = subprocess.run(
-            [reader, "--window-title", project.title, "--hdr-black-offset", delta,
+            [reader, "--window-title", project.title, *change,
              "--project-handle", str(project.handle), "--deadline-unix-ms", str(deadline)],
             capture_output=True, text=True, timeout=0.6,
             creationflags=subprocess.CREATE_NO_WINDOW, check=False,
@@ -105,8 +109,9 @@ def adjust_black_offset(reader, adjustment):
                 "hdr_expired": "Turn again",
                 "hdr_no_change": "No change",
                 "hdr_editing": "Close edit",
+                "open_primaries": "Open Prim",
             }.get(result.stderr.strip(), "Unavailable")
-        value = json.loads(result.stdout, parse_float=Decimal, parse_int=Decimal).get("hdr_black_offset")
+        value = json.loads(result.stdout, parse_float=Decimal, parse_int=Decimal).get(field)
         if isinstance(value, Decimal) and value.is_finite():
             return value, ""
     except (OSError, subprocess.TimeoutExpired, ValueError, TypeError, AttributeError):
@@ -132,6 +137,51 @@ def open_hdr_palette(reader, request):
     except (OSError, subprocess.TimeoutExpired):
         pass
     return "HDR unavailable"
+
+
+def resolve_action(reader, project, action, remaining):
+    if remaining <= 0:
+        return "unavailable"
+    deadline = int((time.time() + remaining) * 1000)
+    try:
+        result = subprocess.run(
+            [reader, "--window-title", project.title, "--resolve-action", action,
+             "--project-handle", str(project.handle), "--deadline-unix-ms", str(deadline)],
+            capture_output=True, text=True, timeout=remaining + 0.1,
+            creationflags=subprocess.CREATE_NO_WINDOW, check=False,
+        )
+        if not result.returncode:
+            return "sent"
+        if result.stderr.strip() in ("action_unavailable", "wrong_foreground_window"):
+            return "unavailable"
+        return "uncertain"
+    except OSError:
+        return "unavailable"
+    except subprocess.TimeoutExpired:
+        return "uncertain"
+
+
+def fx_values(reader, project, captured, *, binding=None, movement=None):
+    remaining = HDR_LIFETIME - (time.monotonic() - captured)
+    if remaining <= 0:
+        return {}, "Turn again"
+    args = [reader, "--window-title", project.title, "--probe-ofx"]
+    if binding is not None:
+        token, tick = binding
+        deadline = int((time.time() + remaining) * 1000)
+        delta = max(-1, min(1, movement * HDR_STEP))
+        args[3:] = ["--adjust-ofx", f"{delta:.9f}", "--target", str(token), "--input-tick", str(tick),
+                    "--project-handle", str(project.handle), "--deadline-unix-ms", str(deadline)]
+    try:
+        result = subprocess.run(args, capture_output=True, text=True, timeout=remaining + 0.1,
+                                creationflags=subprocess.CREATE_NO_WINDOW, check=False)
+        if result.returncode:
+            return {}, {"fx_unavailable": "Open FX", "fx_target_changed": "Re-arm FX",
+                        "hdr_editing": "Close edit"}.get(result.stderr.strip(), "Re-arm FX")
+        payload = json.loads(result.stdout, parse_float=Decimal, parse_int=Decimal)
+        return payload if isinstance(payload, dict) else {}, "Re-arm FX"
+    except (OSError, subprocess.TimeoutExpired, ValueError):
+        return {}, "Re-arm FX"
 
 
 def serve(connection, workers, screens, reader, title, offset_speed, stock, trace, stopping,
@@ -171,17 +221,57 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
     observed_project = active_project = None
     readback_title = title
     color = None
-    pending_hdr = None
+    pending_values = {}
     pending_hdr_open = None
     hdr_job = None
+    ofx_binding = None
 
-    def queue_hdr(index, movement, captured_at):
-        nonlocal pending_hdr
+    def show_fx(index, values, status):
+        value = values.get("ofx_strength")
+        if not isinstance(value, Decimal) or not value.is_finite():
+            value = None
+        layout.show_hdr_feedback(index, value, status, time.monotonic())
+        if trace:
+            log(f"OFX STRENGTH: {value if value is not None else status}")
+
+    def bind_ofx(captured):
+        nonlocal ofx_binding
+        ofx_binding = None
+        project = active_project
+        if project is None or not ready or resolve_project() != project:
+            return
+        values, status = fx_values(reader, project, captured)
+        token, tick = values.get("fx_binding"), values.get("fx_input_tick")
+        if token and tick and resolve_project() == project:
+            ofx_binding = (project, layout.feedback_epoch, int(token), int(tick))
+        for index in range(12):
+            if layout.configured("Color", "kb", OFX_GROUP, index) == OFX_STRENGTH:
+                show_fx(index, values, status)
+
+    def set_ofx(index, movement, captured):
+        nonlocal ofx_binding
+        if not math.isfinite(movement) or time.monotonic() - captured >= HDR_LIFETIME:
+            return
+        project = active_project
+        if (ofx_binding is None or ofx_binding[:2] != (project, layout.feedback_epoch)
+                or not ready or resolve_project() != project):
+            show_fx(index, {}, "Re-arm FX")
+            return
+        if abs(movement) < 0.5:
+            return
+        token, tick = ofx_binding[2:]
+        values, status = fx_values(reader, project, captured, binding=(token, tick), movement=movement)
+        next_tick = values.get("fx_input_tick")
+        ofx_binding = (project, layout.feedback_epoch, token, int(next_tick)) if next_tick else None
+        show_fx(index, values, status)
+
+    def queue_hdr(index, movement, captured_at, field="hdr_black_offset"):
         if (active_project is None or time.monotonic() - captured_at >= HDR_LIFETIME
                 or movement is not None and not math.isfinite(movement)):
             return
         epoch = layout.feedback_epoch
-        request = HdrAdjustment(active_project, epoch, index, movement, captured_at)
+        request = HdrAdjustment(active_project, epoch, index, movement, captured_at, field)
+        pending_hdr = pending_values.get(field)
         if (pending_hdr and pending_hdr.project == active_project and pending_hdr.epoch == epoch
                 and captured_at - pending_hdr.started < HDR_LIFETIME
                 and movement is not None):
@@ -191,16 +281,19 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
                               movement=max(-1000, min(1000, pending_hdr.movement + movement)))
         elif movement is not None:
             request = replace(request, movement=max(-1000, min(1000, movement)))
-        pending_hdr = request
+        pending_values[field] = request
+
+    def queue_rgb(field, index, movement, captured_at):
+        queue_hdr(index, movement, captured_at, field)
 
     def hdr_current(request):
         return (layout.active and layout.page == "color" and active_project == request.project
                 and layout.feedback_epoch == request.epoch)
 
-    def queue_hdr_open(captured_at):
+    def queue_hdr_open(captured_at, action="hdr-wheels"):
         nonlocal pending_hdr_open
         if active_project is not None and time.monotonic() - captured_at < HDR_OPEN_LIFETIME:
-            pending_hdr_open = HdrOpen(active_project, layout.feedback_epoch, captured_at)
+            pending_hdr_open = HdrOpen(active_project, layout.feedback_epoch, captured_at, action)
 
     def write_hdr(request):
         if isinstance(request, HdrOpen):
@@ -208,6 +301,10 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
                 return "HDR unavailable"
             if linux_hdr is not None:
                 return linux_hdr.open_palette(request, lambda: hdr_current(request))
+            if request.action != "hdr-wheels":
+                response = resolve_action(reader, request.project, request.action, request.deadline - time.monotonic())
+                return {"primaries": "RGB Lift Gamma Gain", "circle-window": "Circle Window",
+                        "tracker": "Tracker"}.get(request.action, "Ready") if response == "sent" else "Unavailable"
             return open_hdr_palette(reader, request)
         if linux_hdr is not None:
             return linux_hdr.adjust(request, lambda: hdr_current(request))
@@ -215,6 +312,12 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
 
     if sys.platform == "win32" and follow_project and not stock:
         def playback_key(key):
+            if ready and reader and active_project is not None and key == ord("K"):
+                result = resolve_action(reader, active_project, "stop", 0.45)
+                if result != "unavailable":
+                    if trace:
+                        log(f"MF TRANSPORT Stop: {result}")
+                    return True
             queued = ready and resolve_project.playback_key(active_project, key)
             if trace:
                 log(f"MF TRANSPORT {chr(key)}: {'shortcut queued' if queued else 'using native command'}")
@@ -224,6 +327,10 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
         if reader:
             layout.set_hdr_black_offset = queue_hdr
             layout.open_hdr_wheels = queue_hdr_open
+            layout.resolve_color_action = lambda action, captured: queue_hdr_open(captured, action)
+            layout.set_rgb_channel = queue_rgb
+            layout.arm_ofx = bind_ofx
+            layout.set_ofx_strength = set_ofx
     elif linux_transport is not None and host is None:
         def script_playback_key(key, captured):
             delivered = time.monotonic() - captured < 0.15 and linux_transport.playback_key(
@@ -396,12 +503,12 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
                             status = result.result()
                             layout.show_hdr_tool_notice(status, now)
                             if trace:
-                                log(f"HDR WHEELS: {status}")
+                                log(f"COLOR TOOL {request.action}: {status}")
                         else:
                             value, status = result.result()
                             layout.show_hdr_feedback(request.index, value, status, now)
                             if trace:
-                                log(f"HDR BLACK OFFSET: {value if value is not None else status}")
+                                log(f"COLOR VALUE {request.field}: {value if value is not None else status}")
                     hdr_job = None
                 if pending_hdr_open is not None:
                     if not active or not hdr_current(pending_hdr_open) or now >= pending_hdr_open.deadline:
@@ -409,13 +516,13 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
                     elif hdr_job is None:
                         hdr_job = pending_hdr_open, hdr_writer.submit(write_hdr, pending_hdr_open)
                         pending_hdr_open = None
-                if pending_hdr is not None:
-                    age = now - pending_hdr.started
-                    if not active or not hdr_current(pending_hdr) or age >= HDR_LIFETIME:
-                        pending_hdr = None
-                    elif hdr_job is None and (pending_hdr.movement is None or age >= HDR_BATCH_TIME):
-                        hdr_job = pending_hdr, hdr_writer.submit(write_hdr, pending_hdr)
-                        pending_hdr = None
+                for field, request in tuple(pending_values.items()):
+                    age = now - request.started
+                    if not active or not hdr_current(request) or age >= HDR_LIFETIME:
+                        del pending_values[field]
+                    elif hdr_job is None and (request.movement is None or age >= HDR_BATCH_TIME):
+                        hdr_job = request, hdr_writer.submit(write_hdr, request)
+                        del pending_values[field]
                 if sample is not None and sample.done():
                     if active and sample_epoch == layout.feedback_epoch:
                         values = sample.result()

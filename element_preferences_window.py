@@ -9,7 +9,7 @@ import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
 from element_motion import response_gain
-from element_assignments import DEFAULT, HDR_GROUP, OFF, PANELS, groups
+from element_assignments import DEFAULT, HDR_GROUP, OFF, OFX_GROUP, PANELS, RGB_GROUP, WINDOWS_COLOR_ACTIONS, groups
 from element_settings import (
     CAPTURE_MODES, JOG_LIMITS, MOTION_LIMITS, NUMBER_LIMITS, SETTING_CHOICES, MotionResponse, Preferences,
     apply_changes, read_settings, save_preferences,
@@ -455,6 +455,9 @@ class PreferencesWindow:
                       + (" Requires the Remote Panel route and desktop accessibility on Linux."
                          if sys.platform.startswith("linux") else ""),
                       10, MUTED, PAPER, wrap=540).pack(anchor="w", pady=(0, 7))
+        if group.title in (RGB_GROUP, OFX_GROUP):
+            self.text(card, "Windows only. Assign the matching shortcut on Element Bt to open this bank.",
+                      10, MUTED, PAPER, wrap=540).pack(anchor="w", pady=(0, 7))
         if group.panel == "tk" and self.parse("tk_layout") == "baselight":
             scope = {"Edit": "middle and right controls on Edit",
                      "Color": "rings and the right ball on Primary A"}.get(group.page)
@@ -462,6 +465,9 @@ class PreferencesWindow:
                 self.text(card, f"The Baselight-style preset overrides the {scope}.",
                           10, MUTED, PAPER, wrap=540).pack(anchor="w", pady=(0, 7))
         actions = sorted(group.actions.items(), key=lambda entry: entry[1].casefold())
+        if sys.platform.startswith("linux") and (group.page, group.panel) == ("Color", "bt"):
+            actions = [(action, label if action not in WINDOWS_COLOR_ACTIONS else label + " · Windows")
+                       for action, label in actions]
         labels = {title: action for action, title in actions}
         if group.page != "Global" and group.title != HDR_GROUP:
             labels = {"Disabled": OFF, **labels}

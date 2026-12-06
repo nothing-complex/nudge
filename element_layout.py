@@ -7,8 +7,9 @@ import re
 from unicodedata import normalize
 
 from tangent_native import PANELS
-from element_assignments import (DIALS, HDR_BLACK_OFFSET, HDR_GROUP, HDR_WHEELS, NATIVE_MF_LABEL, NATIVE_MF_RING,
-                                 OFF, RESET_BUTTONS, groups, selected)
+from element_assignments import (CIRCLE_WINDOW, DIALS, HDR_BLACK_OFFSET, HDR_GROUP, HDR_WHEELS, NATIVE_MF_LABEL,
+                                 NATIVE_MF_RING, OFF, OFX_GROUP, OFX_KNOBS, OFX_STRENGTH, RESET_BUTTONS, RGB_GROUP,
+                                 RGB_LABELS, RGB_LGG, TRACKER, WINDOWS_COLOR_ACTIONS, groups, selected)
 from element_edit_controls import EDIT_TK_AXES, EDIT_TK_RESETS, REFRAME_CONTROLS, REFRAME_KNOBS
 from element_readout import Readouts
 from element_motion import MotionControls
@@ -16,6 +17,7 @@ from element_ripple import RippleControls
 from element_settings import DEFAULT_OFFSET_SPEED, Preferences
 from element_value_map import OFFSET_FIELDS, ValueTarget, value_target
 from element_workflow import (
+    BT_NODE_NAVIGATION, MF_STOP, MF_VERIFIED_ACTIONS, native_menu_slot,
     MF_BANK_NAMES, MF_NATIVE_BANKS, MF_NATIVE_KEYS, MF_PLAYBACK, MF_PLAYBACK_KEYS,
     MF_PLAYBACK_MASK, MF_PLAY_FORWARD, MF_SOFTKEYS, MENU_A, MENU_B,
     native_menu, native_menu_cells, native_menu_row,
@@ -73,9 +75,10 @@ GRADE = Tool("Primary A", 12, 1, "Primary")
 PRIMARY_ADJ = Tool("Primary B", 12, 7, "Primary Adj")
 LOG = Tool("Log", 12, 2, "Log")
 NATIVE_GRADING_TOOLS = {tool.native_bank: tool for tool in (GRADE, PRIMARY_ADJ, LOG)}
+WINDOWS = Tool("Windows", 13, 2, "PowerWindow")
 TOOLS = (
     Tool("Curves", 12, 3, "Curves"), Tool("Qualifier", 13, 0, "HSL Qualifier"),
-    Tool("Windows", 13, 2, "PowerWindow"),
+    WINDOWS,
     Tool("Sizing", 12, 0, "Input Sizing"), Tool("Key", 13, 4, "Key"), PRIMARY_ADJ,
     Tool("Nodes", 12, 6, "Node"), Tool("Gallery", 13, 7, WIPE_BANK), LOG,
     Tool("Blur", 13, 3, "Blur"), Tool("Version", 13, 6, "Version/Grade Memory"),
@@ -221,8 +224,14 @@ class ElementLayout:
         self.cancel_jog = None
         self.set_hdr_black_offset = None
         self.hdr_feedback = {}
+        self.hdr_fraction = {}
         self.open_hdr_wheels = None
         self.hdr_tool_notice = None
+        self.resolve_color_action = None
+        self.set_rgb_channel = None
+        self.arm_ofx = None
+        self.set_ofx_strength = None
+        self.extra_bank = None
         self.remote_color = None
         self.offline_color_status = "Open the Edit page"
         self.edit_fast = False
@@ -253,6 +262,7 @@ class ElementLayout:
         self.mf_pending = deque()
         self.mf_bank = None
         self.mf_switch = None
+        self.mf_notice = None
         self.tool = GRADE
         self.last_tool = None
         self.tool_keys = False
@@ -402,6 +412,7 @@ class ElementLayout:
             self.kb_a_tap_at = None
             self.mf_pending.clear()
             self.mf_switch = None
+            self.mf_notice = None
             self.next_pulse = 0.0
             self.menu_deadline = 0.0
             self.grade = False
@@ -419,6 +430,7 @@ class ElementLayout:
         self.offset_hop = None
         self.clip_selection = None
         self.tool = GRADE
+        self.extra_bank = None
         self.last_tool = None
         self.tool_keys = False
         self.mf_bank = None
@@ -497,6 +509,7 @@ class ElementLayout:
         self.kb_page_target = None
         self.clear_wipe()
         self.release_tool_buttons()
+        self.extra_bank = None
         self.tool = tool
         if not keep_keys:
             self.tool_keys = False
@@ -593,6 +606,10 @@ class ElementLayout:
                 or self.offset_hop is not None):
             return
         tool = NATIVE_GRADING_TOOLS[title]
+        if self.extra_bank is not None:
+            self.extra_bank = None
+            self.clear_readouts()
+            self.refresh_controls()
         if self.confirmed_grading_tool() == tool and (tool != GRADE or self.grade):
             return
         self.select_tool(tool, now, keep_keys=True)
@@ -639,6 +656,9 @@ class ElementLayout:
         if self.hdr_tool_notice is not None and now >= self.hdr_tool_notice[1]:
             self.hdr_tool_notice = None
             self.paint("bt", 0, 0)
+        if self.mf_notice is not None and now >= self.mf_notice[1]:
+            self.mf_notice = None
+            self.paint("mf", 0, 0)
         for index, (_, expires) in tuple(self.hdr_feedback.items()):
             if now >= expires:
                 del self.hdr_feedback[index]
@@ -885,6 +905,9 @@ class ElementLayout:
             if confirmed != menu and now < deadline:
                 return
             if confirmed != menu:
+                if any(shortcut.label in MF_VERIFIED_ACTIONS for _, shortcut in self.mf_pending):
+                    self.mf_notice = ("Action unavailable", now + 1.5)
+                    self.paint("mf", 0, 0)
                 self.mf_pending.clear()
                 if self.log:
                     self.log("Resolve did not confirm the requested Mf menu")
@@ -894,12 +917,20 @@ class ElementLayout:
             timestamp, shortcut = self.mf_pending[0]
             if now - timestamp >= MENU_TIMEOUT:
                 self.mf_pending.popleft()
+                if shortcut.label in MF_VERIFIED_ACTIONS:
+                    self.mf_notice = ("Action unavailable", now + 1.5)
+                    self.paint("mf", 0, 0)
                 continue
             if confirmed != shortcut.menu_button:
                 self.pulse("mf", shortcut.menu_button)
                 self.mf_switch = shortcut.menu_button, timestamp + MENU_TIMEOUT
                 return
-            self.pulse("mf", shortcut.native_key)
+            key = shortcut.native_key
+            if labels := MF_VERIFIED_ACTIONS.get(shortcut.label):
+                key = native_menu_slot((self.rows.get(("mf", 0, row), BLANK) for row in range(1, 5)), labels)
+                if key is None:
+                    return
+            self.pulse("mf", key)
             self.mf_pending.popleft()
             if not self.mf_pending and self.mf_bank is not None and confirmed != self.mf_bank:
                 self.pulse("mf", self.mf_bank)
@@ -930,6 +961,9 @@ class ElementLayout:
         bank_changed = key == ("kb", 0, 0) and plain(payload).strip() != self.native_text("kb", 0)
         if bank_changed:
             self.clear_wipe()
+        if key == ("mf", 0, 0) and native_menu(payload) != native_menu(self.rows.get(key, BLANK)):
+            for other_row in range(1, 5):
+                self.rows.pop(("mf", 0, other_row), None)
         self.rows[key] = payload
         if panel == "bt" and display == 0 and row and self.clip_selection is not None:
             self.clip_selection.rows.add(row)
@@ -957,6 +991,7 @@ class ElementLayout:
             self.paint("bt", 0, 0)
         rows = {index // 3 + 1 for index in self.hdr_feedback}
         self.hdr_feedback.clear()
+        self.hdr_fraction.clear()
         for row in rows:
             self.paint("kb", 0, row)
 
@@ -967,6 +1002,23 @@ class ElementLayout:
     def hdr_label(self, index):
         return self.hdr_feedback.get(index, ("Black Ofs", 0))[0]
 
+    def extra_knob_input(self, index, movement, now, captured_at):
+        if self.is_transitioning(now):
+            return
+        captured = now if captured_at is None else captured_at
+        if movement is not None:
+            movement = self.motion_controls.move("kb", index, movement, now)
+            if self.fine:
+                movement *= self.preferences.resolve_fine
+            if not movement:
+                return
+        if self.extra_bank == RGB_LGG:
+            action = self.configured("Color", "kb", RGB_GROUP, index)
+            if action != OFF:
+                self.set_rgb_channel(action, index, movement, captured)
+        elif movement is not None and self.configured("Color", "kb", OFX_GROUP, index) == OFX_STRENGTH:
+            self.set_ofx_strength(index, movement, captured)
+
     def hdr_input(self, index, movement, now, captured_at):
         if self.is_transitioning(now) or self.offset_hop is not None:
             return
@@ -976,6 +1028,18 @@ class ElementLayout:
                 movement *= self.preferences.resolve_fine
             if not movement:
                 return
+            if self.host is not None:
+                residual, last = self.hdr_fraction.get(index, (0.0, now))
+                if now - last > 0.3 or residual * movement < 0:
+                    residual = 0.0
+                total = residual + movement
+                steps = math.trunc(total)
+                self.hdr_fraction[index] = (total - steps, now)
+                if not steps:
+                    return
+                movement = steps
+        else:
+            self.hdr_fraction.pop(index, None)
         self.set_hdr_black_offset(index, movement, now if captured_at is None else captured_at)
 
     def show_hdr_feedback(self, index, value, status, now):
@@ -1090,7 +1154,7 @@ class ElementLayout:
             action = self.assignment(page, panel, name, index)
             if action:
                 group = self.assigned_group(page, panel, name)
-                label = group.name(action)
+                label = "Circle Win" if action == CIRCLE_WINDOW else group.name(action)
                 kind, _, color = action.partition(":")
                 if kind in ("timeline", "clip"):
                     label = ("TL " if kind == "timeline" else "Clip ") + CLIP_COLOR_LABELS.get(color, color)
@@ -1200,6 +1264,8 @@ class ElementLayout:
             return self.assigned_labels(native_menu_row(native), "Color", "bt", "Keys", row)
         if panel == "kb":
             return self.knob_feedback(row, native)
+        if panel == "mf" and display == 0 and row == 0 and self.mf_notice is not None:
+            return line(self.mf_notice[0].center(ROW_BYTES))
         if panel == "mf" and display == 0 and self.mf_bank is None:
             if row == 0:
                 return line("A Timeline  Shortcuts  B Nodes")
@@ -1243,6 +1309,15 @@ class ElementLayout:
         return native
 
     def knob_feedback(self, row, native):
+        if self.extra_bank is not None:
+            if row == 0:
+                title = "RGB Lift Gamma Gain" if self.extra_bank == RGB_LGG else "OFX Gaussian Blur"
+                return line(title.center(ROW_BYTES))
+            group = RGB_GROUP if self.extra_bank == RGB_LGG else OFX_GROUP
+            start = (row - 1) * 3
+            return next(grid(tuple(
+                self.hdr_feedback.get(i, (self.extra_knob_label(group, i), 0))[0]
+                for i in range(start, start + 3))))
         if self.grade:
             native = KNOB_ROWS[row - 1] if row else native
         if row == 0:
@@ -1280,6 +1355,12 @@ class ElementLayout:
             if self.hdr_knob(index):
                 native = with_box(native, column, self.hdr_label(index))
         return native
+
+    def extra_knob_label(self, group, index):
+        action = self.configured("Color", "kb", group, index)
+        if group == RGB_GROUP:
+            return RGB_LABELS.get(action, "")
+        return "Strength" if action == OFX_STRENGTH else ""
 
     def trackball_feedback(self, row, native):
         if self.tk_film_grade:
@@ -1516,6 +1597,8 @@ class ElementLayout:
             return
         if not fresh:
             return
+        if self.extra_bank == OFX_KNOBS and panel != "kb":
+            self.clear_readouts()
         if self.page == "color" and self.host is None:
             if self.remote_color is not None and panel == "bt" and index in (BT_A, BT_B):
                 self.remote_color.tool_modifier(index, now)
@@ -1523,7 +1606,8 @@ class ElementLayout:
         if not self.stock and panel == "mf" and index in MF_PLAYBACK:
             if self.cancel_jog:
                 self.cancel_jog()
-            if (self.page in ("color", "edit") and self.preferences.mf_playback_shortcuts
+            can_use_desktop = self.page in ("color", "edit") or (index == MF_STOP and self.page != "paused")
+            if (can_use_desktop and self.preferences.mf_playback_shortcuts
                     and self.playback_key and index in MF_PLAYBACK_KEYS
                     and self.playback_key(MF_PLAYBACK_KEYS[index])):
                 self.cancel_offset_motion()
@@ -1548,6 +1632,9 @@ class ElementLayout:
                 self.paired[source] = source
             return
         if not self.stock:
+            if panel == "kb" and index < 12 and self.extra_bank is not None:
+                self.extra_knob_input(index, None, now, captured_at)
+                return
             if panel == "kb" and self.hdr_knob(index):
                 self.hdr_input(index, None, now, captured_at)
                 return
@@ -1561,6 +1648,14 @@ class ElementLayout:
                 if chosen or not self.tool_keys:
                     self.open_bt_tool(chosen or str(index), now, captured_at=captured_at)
                     return
+                if (self.native_text("bt", 0) == "Node" and "mf" in self.connected
+                        and not self.is_transitioning(now) and self.offset_hop is None):
+                    cells = native_menu_cells(self.rows.get(("bt", 0, index // 3 + 1), BLANK))
+                    shortcut = BT_NODE_NAVIGATION.get(cells[0][index % 3].casefold()) if cells else None
+                    if shortcut is not None:
+                        if len(self.mf_pending) < len(MF_SOFTKEYS):
+                            self.mf_pending.append((now, shortcut))
+                        return
             if panel == "mf" and index < len(MF_SOFTKEYS):
                 group = MF_BANK_NAMES.get(self.mf_bank, "Shortcuts")
                 action = self.configured("Color", "mf", group, index)
@@ -1630,9 +1725,26 @@ class ElementLayout:
             self.paired[source] = target
 
     def open_bt_tool(self, action, now, *, captured_at=None):
+        captured = now if captured_at is None else captured_at
         if action == HDR_WHEELS:
             if self.open_hdr_wheels is not None and not self.is_transitioning(now) and self.offset_hop is None:
-                self.open_hdr_wheels(now if captured_at is None else captured_at)
+                self.open_hdr_wheels(captured)
+            return
+        if action in WINDOWS_COLOR_ACTIONS:
+            if self.resolve_color_action is None:
+                self.show_hdr_tool_notice("Unavailable", now)
+                return
+            if action == OFX_KNOBS:
+                self.clear_readouts()
+                self.extra_bank = OFX_KNOBS
+                self.refresh_controls()
+                self.arm_ofx(captured)
+                return
+            if action == RGB_LGG:
+                self.select_tool(GRADE, now, keep_keys=self.tool_keys)
+                self.extra_bank = RGB_LGG
+                self.refresh_controls()
+            self.resolve_color_action("primaries" if action == RGB_LGG else action, captured)
             return
         if action == str(BT_LAST_TOOL):
             rows = self.offset_hop.rows if self.offset_hop is not None else self.rows
@@ -1641,6 +1753,10 @@ class ElementLayout:
                 self.select_tool(self.last_tool, now, keep_keys=self.tool_keys)
         else:
             tool = BT_NAMED_TOOLS[action] if action in BT_NAMED_TOOLS else TOOLS[int(action)]
+            if (tool == WINDOWS and self.tool == WINDOWS and self.native_text("bt", 0) == WINDOWS.native_bank
+                    and not self.is_transitioning(now) and self.resolve_color_action is not None):
+                self.resolve_color_action(CIRCLE_WINDOW, captured)
+                return
             self.select_tool(tool, now, keep_keys=self.tool_keys)
 
     def move(self, panel, index, movement, now, *, scale=1.0, captured_at=None):
@@ -1658,6 +1774,9 @@ class ElementLayout:
                     self.offset_input(now, movement * self.offset_speed * (self.preferences.resolve_fine if self.fine else 1))
                 return
             if panel == "kb":
+                if self.extra_bank is not None:
+                    self.extra_knob_input(index, movement, now, captured_at)
+                    return
                 if self.hdr_knob(index):
                     self.hdr_input(index, movement, now, captured_at)
                     return

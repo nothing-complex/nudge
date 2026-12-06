@@ -11,13 +11,14 @@ internal static class HdrPointer
     private const uint RootWindow = 2;
     private static readonly int[] HeldKeys = [1, 2, 4, 5, 6, 0x10, 0x11, 0x12, 0x5B, 0x5C];
 
-    internal static bool Adjust(Rect valueBounds, HdrEdit edit) =>
-        Send(valueBounds, edit.Window, edit.Deadline, edit.Delta, false);
+    internal static bool Adjust(Rect valueBounds, HdrEdit edit, uint expectedInput = 0, uint sentTick = 0) =>
+        Send(valueBounds, edit.Window, edit.Deadline, edit.Delta, false, expectedInput, sentTick);
 
-    internal static bool Click(System.Windows.Point point, IntPtr window, long deadline) =>
-        Send(new Rect(point, new Size(1, 1)), window, deadline, null, true);
+    internal static bool Click(System.Windows.Point point, IntPtr window, long deadline, bool ownedMenu = false) =>
+        Send(new Rect(point, new Size(1, 1)), window, deadline, null, true, ownedMenu: ownedMenu);
 
-    private static bool Send(Rect valueBounds, IntPtr window, long deadline, decimal? delta, bool singleClick)
+    private static bool Send(Rect valueBounds, IntPtr window, long deadline, decimal? delta, bool singleClick,
+        uint expectedInput = 0, uint sentTick = 0, bool ownedMenu = false)
     {
         if (valueBounds.IsEmpty || valueBounds.Width < 1 || valueBounds.Height < 1
             || HeldKeys.Any(key => (GetAsyncKeyState(key) & 0x8000) != 0)
@@ -35,7 +36,7 @@ internal static class HdrPointer
         IntPtr previousDpi = SetThreadDpiAwarenessContext(new IntPtr(-4));
         try
         {
-            if (!BelongsTo(start, window) || !BelongsTo(end, window))
+            if (!BelongsTo(start, window, ownedMenu) || !BelongsTo(end, window, ownedMenu))
                 return false;
 
             var desktop = new Desktop(GetSystemMetrics(76), GetSystemMetrics(77),
@@ -54,6 +55,13 @@ internal static class HdrPointer
                 || DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() >= deadline
                 || !GetPhysicalCursorPos(out Point confirmed) || !confirmed.Equals(original))
                 return false;
+            if (sentTick != 0)
+            {
+                if (LastInputTick() != expectedInput)
+                    return false;
+                for (int i = 0; i < sequence.Length; i++)
+                    sequence[i].Mouse.Time = sentTick;
+            }
             uint sent = SendInput((uint)sequence.Length, sequence, Marshal.SizeOf<Input>());
             if (sent == sequence.Length)
                 return true;
@@ -72,10 +80,26 @@ internal static class HdrPointer
         }
     }
 
-    private static bool BelongsTo(Point point, IntPtr window)
+    private static bool BelongsTo(Point point, IntPtr window, bool ownedMenu)
     {
         IntPtr hit = WindowFromPhysicalPoint(point);
-        return hit == window || (hit != IntPtr.Zero && GetAncestor(hit, RootWindow) == window);
+        if (hit == IntPtr.Zero)
+            return false;
+        IntPtr root = GetAncestor(hit, RootWindow);
+        return root == window || (ownedMenu && GetWindow(root, 4) == window); // GW_OWNER
+    }
+
+    internal static uint LastInputTick()
+    {
+        var input = new LastInput { Size = (uint)Marshal.SizeOf<LastInput>() };
+        return GetLastInputInfo(ref input) ? input.Tick : 0;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct LastInput
+    {
+        public uint Size;
+        public uint Tick;
     }
 
     private readonly record struct Desktop(int X, int Y, int Width, int Height)
@@ -116,6 +140,9 @@ internal static class HdrPointer
     private static extern short GetAsyncKeyState(int key);
 
     [DllImport("user32.dll", ExactSpelling = true)]
+    private static extern bool GetLastInputInfo(ref LastInput input);
+
+    [DllImport("user32.dll", ExactSpelling = true)]
     private static extern bool GetPhysicalCursorPos(out Point point);
 
     [DllImport("user32.dll", ExactSpelling = true)]
@@ -123,6 +150,9 @@ internal static class HdrPointer
 
     [DllImport("user32.dll", ExactSpelling = true)]
     private static extern IntPtr GetAncestor(IntPtr handle, uint flags);
+
+    [DllImport("user32.dll", ExactSpelling = true)]
+    private static extern IntPtr GetWindow(IntPtr handle, uint command);
 
     [DllImport("user32.dll", ExactSpelling = true)]
     private static extern IntPtr GetForegroundWindow();

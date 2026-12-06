@@ -1,0 +1,134 @@
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Globalization;
+using System.Runtime.InteropServices;
+using System.Windows.Automation;
+
+namespace ResolveOffsetFeedback;
+
+internal static partial class OffsetReader
+{
+    private static readonly HashSet<string> RgbFields = [
+        "lift_r", "lift_g", "lift_b", "gamma_r", "gamma_g", "gamma_b", "gain_r", "gain_g", "gain_b"
+    ];
+
+    internal static bool IsRgbField(string field) => RgbFields.Contains(field);
+
+    internal static ReadResult EditRgb(string title, string field, HdrEdit edit)
+    {
+        try
+        {
+            if (!IsRgbField(field) || !MatchesForegroundWindow(edit.Window, title, out int processId))
+                return new(null, "wrong_foreground_window");
+            using var process = Process.GetProcessById(processId);
+            if (!process.ProcessName.Equals("Resolve", StringComparison.OrdinalIgnoreCase))
+                return new(null, "wrong_foreground_window");
+            var window = AutomationElement.FromHandle(edit.Window);
+            var match = FindRgbField(window, processId, field);
+            if (match is null)
+                return new(null, "open_primaries");
+            decimal neutral = field.StartsWith("gain_", StringComparison.Ordinal) ? 1m : 0m;
+            var parent = TreeWalker.RawViewWalker.GetParent(match);
+            var label = parent is null ? null : FindUnique(parent.FindAll(TreeScope.Children, TextElements),
+                "label" + char.ToUpperInvariant(field[0]) + field[1..^2] + char.ToUpperInvariant(field[^1]), processId);
+            return ChangeVisibleValue(match, title, processId, edit, field, neutral, label);
+        }
+        catch (Exception ex) when (ex is ElementNotAvailableException or COMException or InvalidOperationException
+            or ArgumentException or Win32Exception or UnauthorizedAccessException or OverflowException)
+        {
+            return new(null, "automation_unavailable");
+        }
+    }
+
+    private static AutomationElement? FindRgbField(AutomationElement window, int processId, string field)
+    {
+        AutomationElement? result = null;
+        foreach (AutomationElement pane in window.FindAll(TreeScope.Descendants, Groups))
+        {
+            var props = pane.Current;
+            if (props.ProcessId != processId || !IsVisible(pane))
+                continue;
+            var fields = props.AutomationId.EndsWith(ColorWheelPath, StringComparison.Ordinal) ? ColorWheelFields
+                : props.AutomationId.EndsWith(ColorBarPath, StringComparison.Ordinal) ? ColorBarFields : null;
+            if (fields is null)
+                continue;
+            string id = fields.Single(pair => pair.Value == field).Key;
+            var candidate = FindUnique(pane.FindAll(TreeScope.Descendants, Onscreen), id, processId);
+            if (candidate is null)
+                continue;
+            if (result is not null)
+                return null;
+            result = candidate;
+        }
+        return result;
+    }
+
+    private static ReadResult ChangeVisibleValue(AutomationElement slider, string title, int processId,
+        HdrEdit edit, string field, decimal? neutral, AutomationElement? resetLabel,
+        uint expectedInput = 0, uint sentTick = 0)
+    {
+        if (!CanChangeBlackOffset(slider, title, processId, edit))
+            return new(null, "field_unavailable");
+        if (slider.FindFirst(TreeScope.Children, new AndCondition(Onscreen,
+                new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Edit))) is not null)
+            return new(null, "hdr_editing");
+        var number = FindNumericChild(slider, processId);
+        var start = ReadBlackOffsetValue(slider, number, field);
+        if (start.Values is not { } baseline)
+            return start;
+        decimal before = baseline[field];
+        if (edit.Delta is null && before == neutral)
+            return start;
+
+        decimal? desired = edit.Delta is decimal delta ? before + delta : neutral;
+        if (desired is null || !CanChangeBlackOffset(slider, title, processId, edit))
+            return new(null, "field_unavailable");
+        var target = edit.Delta is null ? resetLabel : number;
+        if (target is not null && ContainsAutomationPoint(target))
+        {
+            if (!CanChangeBlackOffset(slider, title, processId, edit)
+                || !HdrPointer.Adjust(target.Current.BoundingRectangle, edit, expectedInput, sentTick))
+                return new(null, "hdr_read_only");
+        }
+        else if (sentTick != 0)
+            return new(null, "field_unavailable");
+        else if (slider.TryGetCurrentPattern(RangeValuePattern.Pattern, out object pattern)
+            && pattern is RangeValuePattern range && !range.Current.IsReadOnly)
+        {
+            var state = range.Current;
+            range.SetValue(Math.Clamp((double)desired, state.Minimum, state.Maximum));
+        }
+        else if (slider.TryGetCurrentPattern(ValuePattern.Pattern, out object textPattern)
+                 && textPattern is ValuePattern value && !value.Current.IsReadOnly)
+            value.SetValue(desired.Value.ToString(CultureInfo.InvariantCulture));
+        else
+            return new(null, "hdr_read_only");
+
+        long end = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + 150;
+        do
+        {
+            if (!MatchesForegroundWindow(edit.Window, title, out int confirmedId) || confirmedId != processId
+                || !IsVisible(slider))
+                break;
+            var actual = ReadBlackOffsetValue(slider, FindNumericChild(slider, processId), field);
+            if (actual.Values is { } values && (edit.Delta is null ? values[field] == neutral : values[field] != before))
+                return actual;
+            Thread.Sleep(10);
+        } while (DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() < end);
+        return sentTick != 0 && MatchesForegroundWindow(edit.Window, title, out int currentPid)
+            && currentPid == processId && IsVisible(slider) ? start : new(null, "hdr_no_change");
+    }
+
+    private static bool ContainsAutomationPoint(AutomationElement target)
+    {
+        var bounds = target.Current.BoundingRectangle;
+        if (bounds.IsEmpty || bounds.Width < 1 || bounds.Height < 1)
+            return false;
+        var point = new System.Windows.Point(bounds.X + bounds.Width / 2, bounds.Y + bounds.Height / 2);
+        var element = AutomationElement.FromPoint(point);
+        for (int level = 0; level < 8 && element is not null; level++, element = TreeWalker.RawViewWalker.GetParent(element))
+            if (Automation.Compare(element, target))
+                return true;
+        return false;
+    }
+}

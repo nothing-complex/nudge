@@ -53,12 +53,65 @@ internal static class Program
             controls = true;
             timeoutMs = 950;
         }
+        else if (args is ["--window-title", var actionTitle, "--resolve-action", var action,
+                     "--project-handle", var actionHandleText, "--deadline-unix-ms", var actionDeadlineText]
+                 && !string.IsNullOrWhiteSpace(actionTitle)
+                 && action is "stop" or "tracker" or "circle-window" or "primaries"
+                 && long.TryParse(actionHandleText, NumberStyles.None, CultureInfo.InvariantCulture, out long actionHandle)
+                 && actionHandle > 0
+                 && long.TryParse(actionDeadlineText, NumberStyles.None, CultureInfo.InvariantCulture, out long actionDeadline))
+        {
+            long now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            if (actionDeadline <= now || actionDeadline - now > 950)
+                return Unavailable("action_unavailable");
+            read = () => OffsetReader.RunAction(actionTitle, new IntPtr(actionHandle), actionDeadline, action);
+            controls = true;
+            timeoutMs = 950;
+        }
+        else if (args is ["--window-title", var rgbTitle, "--adjust-rgb", var field, var rgbChange,
+                     "--project-handle", var rgbHandleText, "--deadline-unix-ms", var rgbDeadlineText]
+                 && !string.IsNullOrWhiteSpace(rgbTitle) && OffsetReader.IsRgbField(field)
+                 && long.TryParse(rgbHandleText, NumberStyles.None, CultureInfo.InvariantCulture, out long rgbHandle)
+                 && rgbHandle > 0
+                 && long.TryParse(rgbDeadlineText, NumberStyles.None, CultureInfo.InvariantCulture, out long rgbDeadline)
+                 && TryParseHdrDelta(rgbChange, out decimal? rgbDelta))
+        {
+            long now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            if (rgbDeadline <= now || rgbDeadline - now > 950)
+                return Unavailable("hdr_expired");
+            read = () => OffsetReader.EditRgb(rgbTitle, field, new HdrEdit(new IntPtr(rgbHandle), rgbDeadline, rgbDelta));
+            controls = true;
+            timeoutMs = 950;
+        }
         else if (args is ["--window-title", var probeTitle, "--probe-black-offset"]
                  && !string.IsNullOrWhiteSpace(probeTitle))
         {
             read = () => OffsetReader.ReadBlackOffset(probeTitle);
             controls = true;
             timeoutMs = DefaultTimeoutMs;
+        }
+        else if (args is ["--window-title", var fxTitle, "--probe-ofx"] && !string.IsNullOrWhiteSpace(fxTitle))
+        {
+            read = () => OffsetReader.ReadOrEditFx(fxTitle);
+            controls = true;
+            timeoutMs = DefaultTimeoutMs;
+        }
+        else if (args is ["--window-title", var fxEditTitle, "--adjust-ofx", var strength, "--target", var target,
+                     "--input-tick", var inputTick,
+                     "--project-handle", var fxHandleText, "--deadline-unix-ms", var fxDeadlineText]
+                 && !string.IsNullOrWhiteSpace(fxEditTitle)
+                 && long.TryParse(target, NumberStyles.None, CultureInfo.InvariantCulture, out long token) && token > 0
+                 && uint.TryParse(inputTick, NumberStyles.None, CultureInfo.InvariantCulture, out uint tick) && tick > 0
+                 && long.TryParse(fxHandleText, NumberStyles.None, CultureInfo.InvariantCulture, out long fxHandle)
+                 && fxHandle > 0 && long.TryParse(fxDeadlineText, NumberStyles.None, CultureInfo.InvariantCulture, out long fxDeadline)
+                 && TryParseHdrDelta(strength, out decimal? fxDelta))
+        {
+            long now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            if (fxDeadline <= now || fxDeadline - now > 950)
+                return Unavailable("hdr_expired");
+            read = () => OffsetReader.ReadOrEditFx(fxEditTitle, new HdrEdit(new IntPtr(fxHandle), fxDeadline, fxDelta), token, tick);
+            controls = true;
+            timeoutMs = 950;
         }
         else if (TryParseArguments(args, out string title, out timeoutMs, out controls,
                      out HashSet<string>? fields))

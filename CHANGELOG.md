@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.2.10 · Windows and Linux
+
+- Accept the larger Resolve Remote Panel Color state message reported by the Linux Ripple tester. Retain the frame size limit and Resolve process verification.
+- On Windows, try Resolve’s dedicated Stop control before its keyboard shortcut. Reverse keeps the existing routing.
+- Find **Base Mem** and **En/Dis All** by their native Mf menu label. Bt Node Keys use the shared Mf route for Previous and Next when Mf is present.
+- Retain small Black Offset movements until they add up to a usable pointer step on Windows.
+- Add optional Bt assignments for Circle Window, Tracker, RGB LGG, and OFX Knobs on Windows. The OFX preview supports Gaussian Blur Strength and requires an explicit arm.
+
 ## v1.2.9 · Windows and Linux
 
 - Add **HDR Wheels** as an optional Element Bt assignment in the Color Tools and Keys banks. It opens the palette in the foreground Resolve project and leaves an already open palette alone. Default layouts are unchanged.

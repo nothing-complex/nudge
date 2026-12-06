@@ -35,7 +35,7 @@ Stock support targets Capture One **16.4.6.2414** and **16.9.1.3943**. The Spekt
 
 ## Settings and exit
 
-The Mf Reverse and Stop buttons use Resolve’s **J** and **K** shortcuts on Windows. If you use different bindings, you can switch to the native Element buttons under **Settings → Edit → Mf transport**. [Transport settings](SETTINGS.md#mf-transport)
+On Windows, Mf Reverse uses **J**. Mf Stop tries Resolve’s dedicated Stop action and can fall back to **K**. You can switch both to the native Element buttons under **Settings → Edit → Mf transport**. [Transport settings](SETTINGS.md#mf-transport)
 
 Right-click the Nudge tray icon and choose **Settings…**. Adjust a control, click **Apply changes**, then bring your editor back to the front to test it. Edits carry across pages before you apply them. Changing the Capture One connection mode also requires a Nudge restart. [Screenshots and steps for each Settings page](SETTINGS.md)
 
@@ -46,6 +46,8 @@ To try the optional **Baselight-style** Tk preset, set **Element Tk layout** in 
 To add Soft Clip, connect Bt and Kb. In **Assignments**, set **Page** to **Color**, **Panel** to **Element Bt** and **Bank** to **Tools** or **Keys**. Assign **High Clip** or **Low Clip** to a button, then apply. Tap the button in Resolve Color and use Kb for the master and RGB controls. [Soft Clip positions](CONTROLS.md#soft-clip)
 
 Assign **HDR Wheels** from **Assignments → Color → Element Bt → Tools** or **Keys**. Press that Bt button from the Color page to open the palette. To adjust Black Offset, assign **HDR Black Offset** under **Color → Element Kb → HDR shortcut**. Turn that knob while HDR Wheels is visible, or press it to reset. [HDR controls](CONTROLS.md#hdr-wheels-and-black-offset)
+
+The Bt Tools and Keys assignment lists also include **Circle Window**, **Tracker**, **RGB LGG**, and the **OFX Knobs** preview on Windows. [Color bank walkthrough](CONTROLS.md#circle-window-and-tracker)
 
 The tray also has **Screensaver**, **Mf RGB Offset**, and **Offset speed** shortcuts. Quick changes from this menu apply immediately.
 

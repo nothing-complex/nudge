@@ -47,6 +47,15 @@ MF_NATIVE_KEYS = {
     f"menu:{bank}:{index}": MfShortcut(label, bank, index)
     for bank, labels in MF_NATIVE_BANKS.items() for index, label in enumerate(labels)
 }
+MF_VERIFIED_ACTIONS = {
+    "Base Mem": frozenset({"base mem", "base memory"}),
+    "En/Dis All": frozenset({"en/dis all", "enable all", "disable all"}),
+}
+BT_NODE_NAVIGATION = {
+    "prev node": MF_SOFTKEYS[3],
+    "previous node": MF_SOFTKEYS[3],
+    "next node": MF_SOFTKEYS[4],
+}
 NATIVE_TITLES = {b"Menu A": MENU_A, b"Menu B": MENU_B}
 MENU_SLOT_STARTS = (0, 11, 22)
 MENU_SLOT_WIDTH = 10
@@ -111,6 +120,16 @@ def native_menu_row(row):
         return row
     labels, highlighted_slots = cells
     return box_menu_row((NATIVE_LABEL_ALIASES.get(label, label) for label in labels), highlighted_slots)
+
+
+def native_menu_slot(rows, labels):
+    matches = []
+    for row_index, row in enumerate(rows):
+        decoded = native_menu_cells(row)
+        if decoded:
+            matches.extend(row_index * 3 + column for column, label in enumerate(decoded[0])
+                           if label.casefold() in labels)
+    return matches[0] if len(matches) == 1 else None
 
 
 def _native_menu_spans(row):

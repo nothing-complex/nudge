@@ -2,10 +2,10 @@
 
 If `nudge-element monitor ripple` shows motion but Resolve stays at **Waiting for Resolve**, the USB side is working. Nudge 1.2.6 waits for Resolve’s Tangent registration. In the inspected Linux Resolve 21.0.4 and 21.2.1 builds, the panel preference can appear even though Resolve does not open that connection. A Fedora 44 KDE report from Resolve Studio 21.0 build 47 showed the same missing registration.
 
-Nudge 1.2.9 uses Local scripting for Edit and Remote Panel for Color. For Fedora, Nobara, AlmaLinux or Rocky Linux on x86-64, save the RPM to Downloads and install it.
+Nudge 1.2.10 uses Local scripting for Edit and Remote Panel for Color. For Fedora, Nobara, AlmaLinux or Rocky Linux on x86-64, save the RPM to Downloads and install it.
 
 ```bash
-sudo dnf install ~/Downloads/nudge-element-1.2.9-1.x86_64.rpm
+sudo dnf install ~/Downloads/nudge-element-1.2.10-1.x86_64.rpm
 ```
 
 Use a test project for the first check. Close any existing Nudge window and use your regular terminal for the commands below.
@@ -17,6 +17,8 @@ Use a test project for the first check. Close any existing Nudge window and use 
 3. Open an **Edit** timeline and bring it forward. The left ball jogs, the rings navigate, and the dot buttons make markers. The [Ripple Edit map](../docs/nudge-ripple-controls.png) shows the assignments.
 
 This route requires a single verified Resolve process with an open Edit timeline. You can check the Local scripting connection without opening the panels with `nudge-element doctor --resolve-script`.
+
+A Ripple tester confirmed real Edit timeline navigation with the left dial and trackball on Fedora KDE. The same 1.2.9 report showed Resolve connecting for Color and repeatedly advertising a state frame of 73,050 bytes. Nudge rejected that frame at its 65,536-byte limit. Version 1.2.10 passes fragmented replay at the reported size while retaining a bounded limit. A fresh live session on the tester’s setup is still open.
 
 ## Color via Remote Panel
 

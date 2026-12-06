@@ -10,17 +10,21 @@ The table below describes the Windows Element checks. Linux uses Local scripting
 | --- | --- |
 | Panel connection and OLEDs | All four physical modules connected. Resolve returned native display data. A live sweep checked 16 menu views and 83 populated label rows. |
 | Navigation | Injected button reports in live Resolve exercised A/B page changes, Log, node navigation and the Bt Last Tool route. |
+| Mf Stop, Base Mem, and Enable/Disable All | The dedicated Stop helper found a live Color toolbar button and performed the Edit Playback menu command in Studio 21.0.4.5. Physical playback from different focus targets remains open. Isolated routing tests cover finding a moved native Mf label and refusing a different action. Live Base Mem and Enable/Disable All verification remains open. |
 | Grading and feedback | The live test read 26 supported values in both Primaries Color Wheels and Color Bars. Physical Kb and Tk movement produced live OLED readouts in Color Wheels. |
 | Soft Clip | Both native banks reported master and RGB threshold and softness labels on Bt and Kb. Simulated Kb input in live Windows Resolve changed and reset all four master parameters. Legacy Linux Tangent routing passed simulated tests. Remote Panel does not currently expose these controls. |
 | HDR Wheels button assignment | The Windows 21.0.4.5 helper opened HDR Wheels from Primaries, confirmed the visible Black Offset field, and left the palette open on a second invocation. Simulated Bt input covers both assignment banks and focus loss. Physical Bt acceptance and a live Linux Resolve check are open. |
 | HDR Black Offset shortcut | On Windows Studio 21.0.4.5, the helper found the visible HDR field through accessibility. Direct value entry had no effect. The field-targeted drag changed one node from 0.000 to 0.015 and a second from 0.000 to −0.011. The first held its value while the second was edited, and both reset to 0.000. Automated tests cover Kb routing, OLED feedback and focus loss. Physical Kb use still needs verification. |
+| Circle Window and Tracker | The Windows 21.0.4.5 helper reached the real Circle and Tracker controls in a disposable Color project. Physical Bt acceptance remains open. |
+| RGB LGG | The live Windows Color Bars test changed Red Lift from −0.03 to −0.02 and confirmed the other sampled channels held. A later per-channel reset returned Red Lift to 0.00. The assignment and display tests cover all nine channel positions. |
+| OFX Knobs | Windows Studio 21.0.4.5 changed Gaussian Blur Strength from 0.400 to 0.420, and Resolve Undo returned it to 0.400. Two consecutive guarded drags also returned confirmed values. The previous bind was rejected after a mouse-driven switch to a different node with the same effect. |
 | Mf Offset | Live tests verified the ring’s Master Offset and restore path on Primary B. A physical Mf ball test changed RGB Offset and updated the display. |
 | Project and USB recovery | The bridge connected to the foreground project in follow mode. Tests simulate switching projects and unplugging and replugging individual modules. |
 | OLED feedback and animations | Automated checks cover bank and readout priority, all seven patterns, sparse Code Rain updates, standby blanking, and restoring live labels on wake. The version card’s one-character shift, five-row fall and interruption were tested in software. Physical timing of the card and the shorter diagnostic write pauses remains open. |
 
 Live switching between two projects, physical USB replug, and a full press and turn sweep of every physical button and knob are open checks. The Windows results apply to the tested Resolve Studio build and Element set.
 
-Nudge controls tools available through the Element profile and reads values exposed by the visible Primaries view. Arbitrary OFX parameters and other view-specific standalone readouts are unsupported. Resolve sets the minimum visible Gallery Wipe increment. Last Tool recalls a tool’s main page within the current project session.
+Nudge controls tools available through the Element profile and reads values exposed by the visible Primaries view. The optional OFX bank covers Gaussian Blur Strength on Windows. Resolve sets the minimum visible Gallery Wipe increment. Last Tool recalls a tool’s main page within the current project session.
 
 <a id="resolve-edit-development"></a>
 

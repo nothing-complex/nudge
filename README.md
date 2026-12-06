@@ -4,7 +4,7 @@
 
 *Your tangent panels, but better.*
 
-**New in Nudge 1.2.9.** Assign **HDR Wheels** to an Element Bt button to open the palette with one press. Pair it with a Kb knob assigned to **HDR Black Offset**. Windows support was checked in Resolve Studio. The Linux shortcut is experimental. [HDR controls](docs/CONTROLS.md#hdr-wheels-and-black-offset) · [Linux setup](linux/INSTALL.md) · [Changelog](CHANGELOG.md)
+**Nudge 1.2.10.** Linux accepts the larger Color state message reported by the Ripple tester. Windows adds optional **Circle Window**, **Tracker**, **RGB LGG**, and a limited **OFX Knobs** bank, plus an updated Mf Stop route. [Color controls](docs/CONTROLS.md#rgb-lift-gamma-and-gain) · [Linux setup](linux/INSTALL.md) · [Changelog](CHANGELOG.md)
 
 The Element displays show Nudge and its version before and after the animation plays. The label steps right one character, then drops off the screen. [Display settings](docs/SETTINGS.md#displays)
 

@@ -12,7 +12,7 @@ internal readonly record struct HdrEdit(IntPtr Window, long Deadline, decimal? D
 
 internal sealed record ReadResult(IReadOnlyDictionary<string, decimal>? Values, string? Reason = null);
 
-internal static class OffsetReader
+internal static partial class OffsetReader
 {
     private const string PrimaryStackPath = ".UiPrimaryWidgetContainer.BorderFrame.frameTabWidgetBorder." +
         "stackedWidget.colorWheelsTab.colorWheelsMainContainer.colorWheelsSplitter.colorWheelsStackedWidget.";
@@ -144,7 +144,7 @@ internal static class OffsetReader
             if (FindExact(window, BlackOffsetPath, "sliderBlackOffset", processId) is not null && Current())
                 return HdrOpened();
             // Qt's TogglePattern can set a checked state without opening the palette.
-            if (!TryClickHdrButton(button, handle, deadline, Current))
+            if (!TryClick(button, handle, deadline, Current))
                 return new(null, "hdr_button_unavailable");
 
             while (Current())
@@ -168,7 +168,8 @@ internal static class OffsetReader
         FindUnique(window.FindAll(TreeScope.Descendants, new AndCondition(Onscreen,
             new PropertyCondition(AutomationElement.AutomationIdProperty, path))), id, processId);
 
-    private static bool TryClickHdrButton(AutomationElement button, IntPtr handle, long deadline, Func<bool> current)
+    private static bool TryClick(AutomationElement button, IntPtr handle, long deadline, Func<bool> current,
+        bool ownedMenu = false)
     {
         if (!button.TryGetClickablePoint(out var point))
         {
@@ -182,7 +183,7 @@ internal static class OffsetReader
         {
             if (Automation.Compare(hit, button))
                 return button.Current.IsEnabled && IsVisible(button)
-                    && current() && HdrPointer.Click(point, handle, deadline);
+                    && current() && HdrPointer.Click(point, handle, deadline, ownedMenu);
         }
         return false;
     }
@@ -283,7 +284,8 @@ internal static class OffsetReader
         && MatchesForegroundWindow(edit.Window, title, out int currentProcessId) && currentProcessId == processId
         && DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() < edit.Deadline;
 
-    private static ReadResult ReadBlackOffsetValue(AutomationElement slider, AutomationElement? text)
+    private static ReadResult ReadBlackOffsetValue(AutomationElement slider, AutomationElement? text,
+        string field = "hdr_black_offset")
     {
         decimal value;
         if (text is not null && TryReadValue(text, out value))
@@ -296,7 +298,7 @@ internal static class OffsetReader
         else if (!slider.TryGetCurrentPattern(ValuePattern.Pattern, out object valueObject)
                  || valueObject is not ValuePattern valuePattern || !TryParseValue(valuePattern.Current.Value, out value))
             return new(null, "hdr_value_unavailable");
-        return new(new Dictionary<string, decimal> { ["hdr_black_offset"] = value });
+        return new(new Dictionary<string, decimal> { [field] = value });
     }
 
     private static ReadResult ReadOffset(AutomationElement window, int processId, IReadOnlySet<string>? fields = null)

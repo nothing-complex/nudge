@@ -68,7 +68,7 @@ For older versions of Resolve, enable **Use clip at playhead** under **Older Res
 
 ### Mf transport
 
-On Windows, the Mf Reverse and Stop buttons send **J** and **K** to the focused control in the foreground Resolve project on Edit and Color. If you use different bindings, turn off **Settings → Edit → Mf transport → Use Resolve shortcuts for Reverse and Stop** and click **Apply changes** to use the native Element buttons. Mf Forward uses the native panel command.
+On Windows, Mf Reverse sends **J** on Edit and Color. Mf Stop looks for Resolve’s dedicated Stop action first and can fall back to **K**. Turn off **Settings → Edit → Mf transport → Use Resolve shortcuts for Reverse and Stop** and click **Apply changes** to use the native Element buttons. Mf Forward uses the native panel command.
 
 On Windows and Linux, pressing a dedicated playback button clears queued jogs and jumps so an earlier ring movement won’t move the playhead afterwards.
 
@@ -77,6 +77,8 @@ On Linux, the experimental desktop route needs Resolve’s stock **J/K/L** bindi
 ## Assignments
 
 Add **HDR Wheels** to any **Color → Element Bt → Tools** or **Keys** button to open the palette. To reserve a Kb knob for **B/Ofs**, choose **Color → Element Kb → HDR shortcut** and select **HDR Black Offset**. Keep HDR Wheels visible while adjusting the value. Linux support for both assignments is experimental. [HDR controls](CONTROLS.md#hdr-wheels-and-black-offset)
+
+On Windows, the same Bt banks offer **Circle Window**, **Tracker**, **RGB LGG**, and **OFX Knobs**. Choose **Color → Element Kb → RGB LGG** or **OFX** to move the individual controls. Activating these separate Kb banks reserves their knobs until you return to your regular layout with Kb A or B. [RGB and OFX use](CONTROLS.md#rgb-lift-gamma-and-gain)
 
 On Windows and Linux, **Element Tk layout** defaults to **Nudge default**. Choose **Baselight-style** and apply the change to use the Tk wheels for clip transforms on Edit and Contrast, Pivot and Offset on Color Primary A. The Tangent route requires a connected Kb for the Color preset. Linux Remote Panel sends those adjustments directly. Select **Nudge default** again to restore your usual assignments. [Baselight-style control map](CONTROLS.md#baselight-style-tk-preset)
 

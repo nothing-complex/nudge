@@ -24,6 +24,18 @@ WARP_LABEL = "Switch to Tangent Hub / Warp"
 HDR_GROUP = "HDR shortcut"
 HDR_BLACK_OFFSET = "hdr-black-offset"
 HDR_WHEELS = "hdr-wheels"
+CIRCLE_WINDOW = "circle-window"
+TRACKER = "tracker"
+RGB_LGG = "rgb-lgg"
+OFX_KNOBS = "ofx-knobs"
+RGB_GROUP = "RGB LGG"
+OFX_GROUP = "OFX"
+OFX_STRENGTH = "strength"
+WINDOWS_COLOR_ACTIONS = (CIRCLE_WINDOW, TRACKER, RGB_LGG, OFX_KNOBS)
+RGB_LABELS = {
+    f"{control.lower()}_{channel.lower()}": f"{channel} {control}"
+    for control in ("Lift", "Gamma", "Gain") for channel in ("R", "G", "B")
+}
 
 
 @dataclass(frozen=True)
@@ -76,7 +88,8 @@ def groups():
 
     bt_tools = indexed(["Last Tool" if i == BT_LAST_TOOL else tool.label for i, tool in enumerate(TOOLS)])
     bt_actions = {**bt_tools, **{key: tool.label for key, tool in BT_NAMED_TOOLS.items()},
-                  HDR_WHEELS: "HDR Wheels"}
+                  HDR_WHEELS: "HDR Wheels", CIRCLE_WINDOW: "Circle Window", TRACKER: "Tracker",
+                  RGB_LGG: "RGB LGG", OFX_KNOBS: "OFX Knobs"}
     add("Color", "bt", "Tools", slots("Button"), bt_actions, {int(key): key for key in bt_tools})
     add("Color", "bt", "Keys", slots("Button"), bt_actions, {})
     shortcuts = indexed([key.label for key in MF_SOFTKEYS])
@@ -95,6 +108,8 @@ def groups():
             {**own, **{f"{prefix}:{key}": label for key, label in other.items()}},
             {int(key): key for key in own})
     add("Color", "kb", HDR_GROUP, slots("Knob"), {HDR_BLACK_OFFSET: "HDR Black Offset"}, {})
+    add("Color", "kb", RGB_GROUP, slots("Knob"), RGB_LABELS, dict(enumerate(RGB_LABELS)))
+    add("Color", "kb", OFX_GROUP, slots("Knob"), {OFX_STRENGTH: "Blur Strength"}, {0: OFX_STRENGTH})
     add("Color", "mf", "Offset", {2: "Ring"}, {"2": "Master Offset", NATIVE_MF_RING: NATIVE_MF_LABEL}, {2: "2"})
 
     markers = {f"{scope}:{color}": f"{'Clip' if scope == 'clip' else 'Timeline'} · {color}"

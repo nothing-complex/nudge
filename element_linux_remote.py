@@ -17,7 +17,9 @@ from element_workflow import MENU_A, MENU_B, MF_BANK_NAMES, MF_NATIVE_KEYS, MF_S
 PORT = 20323
 HEADER = struct.Struct("<HHHHI")
 STATE_FIELD = struct.Struct("<IBf")
-MAX_BODY = 65_536
+# Resolve can append panel metadata to the value table. A full update
+# observed in Studio advertised 73,050 bytes.
+MAX_BODY = 1_048_576
 MAX_INPUT_AGE = 0.15
 LIFT_RING = 0x1310
 STATUS = 0x000A
@@ -177,7 +179,9 @@ class RemotePanel:
             while len(self.buffer) >= HEADER.size:
                 source, command, target, reserved, size = HEADER.unpack_from(self.buffer)
                 if size > MAX_BODY:
-                    raise ValueError(f"Invalid Remote Panel frame size {size}")
+                    raise ValueError(f"Invalid Remote Panel frame size {size} "
+                                     f"(source={source:#06x} command={command:#06x} "
+                                     f"target={target:#06x} reserved={reserved:#06x})")
                 end = HEADER.size + size
                 if len(self.buffer) < end:
                     break

@@ -119,6 +119,65 @@ class ElementLayoutTests(unittest.TestCase):
         self.report("bt", 1, now=3.1)
         self.assertEqual(self.layout.open_hdr_wheels.call_count, 2)
 
+    def test_windows_rgb_bank_routes_nine_controls_and_restores_primary(self):
+        self.primary()
+        self.layout.resolve_color_action = Mock()
+        self.layout.set_rgb_channel = Mock()
+        self.layout.open_bt_tool("rgb-lgg", 1, captured_at=0.98)
+        self.layout.resolve_color_action.assert_called_once_with("primaries", 0.98)
+        self.layout.pulses.clear()
+        self.layout.next_pulse = 0
+        self.host.events.clear()
+        self.layout.move("kb", 5, 16, 1.1, captured_at=1.09)
+        self.layout.button("kb", 8, True, 1.2, True)
+        self.layout.move("kb", 9, 8, 1.3)
+        self.assertEqual(self.layout.set_rgb_channel.call_args_list, [
+            call("gamma_b", 5, 16, 1.09), call("gain_b", 8, None, 1.2),
+        ])
+        self.assertIn("G Gamma", plain(self.layout.feedback("kb", 0, 2)))
+        self.assertEqual(self.host.events, [])
+        self.layout.select_kb_page("Primary", 1.4)
+        self.assertIsNone(self.layout.extra_bank)
+
+    def test_ofx_bank_requires_a_deliberate_button_and_one_supported_knob(self):
+        self.primary()
+        self.layout.resolve_color_action = Mock()
+        self.layout.arm_ofx = Mock()
+        self.layout.set_ofx_strength = Mock()
+        self.layout.open_bt_tool("ofx-knobs", 1, captured_at=0.98)
+        self.layout.arm_ofx.assert_called_once_with(0.98)
+        self.layout.move("kb", 0, 3, 1.2, captured_at=1.18)
+        self.layout.move("kb", 1, 3, 1.3)
+        self.layout.button("kb", 0, True, 1.4, True)
+        self.assertEqual(self.layout.set_ofx_strength.call_args_list, [call(0, 3, 1.18)])
+        self.assertIn("Strength", plain(self.layout.feedback("kb", 0, 1)))
+        self.assertEqual(self.host.events, [])
+
+    def test_mf_grading_shortcut_uses_current_native_label_and_never_resets_a_different_scope(self):
+        self.primary()
+        self.layout.apply_preferences(Preferences(assignments={
+            "Color/mf/Shortcuts/0": "menu:18:11",
+        }))
+        self.layout.on_display("mf", 0, 0, line("Menu B"))
+        self.layout.on_display("mf", 0, 1, line("Base Mem All"))
+        self.report("mf", 1, now=1)
+        self.layout.advance(1.1)
+        self.assertEqual(self.host.events, [])
+        self.layout.on_display("mf", 0, 2, line("            Base Mem"))
+        self.layout.advance(1.3)
+        self.assertEqual(self.host.events, [("button", "mf", 4, True), ("button", "mf", 4, False)])
+
+    def test_windows_black_offset_collects_fractional_pointer_steps(self):
+        self.primary()
+        self.layout.set_hdr_black_offset = Mock()
+        self.layout.motion_controls.move = Mock(side_effect=[0.4, 0.4, 0.4, -0.5, -0.5])
+        for step in range(5):
+            now = 1 + step * 0.05
+            self.layout.hdr_input(0, 1, now, None)
+        self.assertEqual(self.layout.set_hdr_black_offset.call_args_list, [
+            call(0, 1, 1.1), call(0, -1, 1.2),
+        ])
+
     def test_soft_clip_finds_the_native_key_and_waits_for_both_panels(self):
         self.primary()
         self.layout.apply_preferences(Preferences(assignments={

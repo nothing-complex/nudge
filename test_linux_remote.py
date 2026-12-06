@@ -1,11 +1,11 @@
 import socket
 import struct
 import unittest
-from unittest.mock import Mock, call
+from unittest.mock import Mock, call, patch
 
 from element_edit import ResolveView
 from element_layout import BT_B, TK_A, ElementLayout, plain
-from element_linux_remote import HEADER, LinuxRemoteColor, RemotePanel, state_values
+from element_linux_remote import HEADER, MAX_BODY, LinuxRemoteColor, RemotePanel, state_values
 from element_settings import Preferences
 from element_workflow import MENU_A
 
@@ -17,6 +17,36 @@ LIVE_LIFT = bytes.fromhex(
 
 
 class RemotePanelTest(unittest.TestCase):
+    def test_fragmented_large_state_keeps_connection_and_parses_following_frame(self):
+        connection = Mock()
+        panel = RemotePanel(connection)
+        full = LIVE_LIFT[:4] + b"\x22" + LIVE_LIFT[5:]
+        full = full.ljust(73_050, b"\0")
+        full = HEADER.pack(4, 0x0400, 0x4FFF, 0, len(full)) + full
+        incremental = bytes.fromhex("010000000009000000") + struct.pack("<IBf", 4, 3, 0.125)
+        incremental = HEADER.pack(4, 0x0400, 0x4FFF, 0, len(incremental)) + incremental
+        chunks = [full[start:start + 8192] for start in range(0, len(full), 8192)]
+        chunks[-1] += incremental
+        connection.recv.side_effect = chunks
+        with patch("element_linux_remote.select.select") as selectable:
+            selectable.side_effect = [([connection], [], []), ([], [], [])]
+            self.assertTrue(panel.poll())
+            self.assertEqual(panel.take_values(), {})
+            remaining = len(chunks) - 1
+            selectable.side_effect = [([connection], [], [])] * remaining + [([], [], [])]
+            self.assertTrue(panel.poll())
+        values = panel.take_values()
+        self.assertAlmostEqual(values[1], 0.008)
+        self.assertEqual(values[4], 0.125)
+        self.assertEqual(panel.buffer, b"")
+
+    def test_remote_panel_rejects_unreasonable_frame_advertisements(self):
+        connection = Mock()
+        connection.recv.return_value = HEADER.pack(4, 0x0400, 0x4FFF, 0, MAX_BODY + 1)
+        with patch("element_linux_remote.select.select", return_value=([connection], [], [])):
+            with self.assertRaisesRegex(ValueError, "Invalid Remote Panel frame size"):
+                RemotePanel(connection).poll()
+
     def test_assigned_hdr_button_uses_desktop_route_on_the_remote_color_page(self):
         layout = ElementLayout(None, Mock())
         layout.active = True

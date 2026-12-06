@@ -6,12 +6,12 @@ Nudge lets Tangent Element panels and the Ripple control the **Color** and **Edi
 
 ## 1. Install the RPM
 
-Save **nudge-element-1.2.9-1.x86_64.rpm** in **Downloads**. The file ending in `.src.rpm` is for people rebuilding the installer. [Published downloads](https://github.com/nothing-complex/nudge/releases)
+Save **nudge-element-1.2.10-1.x86_64.rpm** in **Downloads**. The file ending in `.src.rpm` is for people rebuilding the installer. [Published downloads](https://github.com/nothing-complex/nudge/releases)
 
 Open **Terminal** from your applications menu. If you saved the installer in Downloads, paste this line and press Enter.
 
 ```sh
-sudo dnf install ~/Downloads/nudge-element-1.2.9-1.x86_64.rpm
+sudo dnf install ~/Downloads/nudge-element-1.2.10-1.x86_64.rpm
 ```
 
 Enter your usual administrator password if asked. Review the package list and confirm the installation. Your computer may download Python and its windowing tools. The RPM includes Nudge, its desktop libraries, two menu entries and a USB permission rule for Ripple and the four Element models. Resolve Studio is a separate installation.
@@ -50,7 +50,7 @@ Nudge automatically uses Ripple in the Tk slot. A connected Element Tk takes pri
 3. Open a disposable project. On **Color**, check Lift, Gamma and Gain and try both resets for each wheel. Hold **B** for fine adjustment. On **Edit**, use the left ball to jog or the dials to navigate. The six dot buttons add timeline markers. Hold **A** for clip markers and **B** for clip adjustments. Switch away from Resolve to confirm that control pauses.
 4. Open **Nudge Settings** while Nudge is stopped. **Grading** shows **Trackballs**, **Dials** and the fine multiplier. **Edit** shows the jog, navigation and reframe settings. See **If something doesn’t respond** below if run or device access fails.
 
-Ripple has no hardware display. Nudge reports the connection in the terminal. [Ripple map and control descriptions](https://github.com/nothing-complex/nudge/blob/main/docs/CONTROLS.md#tangent-ripple)
+Ripple has no hardware display. Nudge reports the connection in the terminal. A Fedora KDE tester confirmed Ripple input moved the live Edit timeline. Physical Ripple grading remains open. [Ripple map and control descriptions](https://github.com/nothing-complex/nudge/blob/main/docs/CONTROLS.md#tangent-ripple)
 
 ## Adjust the controls
 
