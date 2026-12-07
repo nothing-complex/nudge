@@ -4,6 +4,7 @@
 
 - On Windows, keep the RGB Lift, Gamma and Gain adjustment helper running across turns and shorten the delay before sending the first batch. Each adjustment still checks the foreground project and visible control before changing it.
 - Tune the RGB LGG response separately under **Settings → Grading → RGB LGG**. Existing profiles start from their previous Knobs curve. Regular Color knobs keep their own settings.
+- On Windows, fall back to any installed Python 3.12 or newer again when Python 3.12 isn't installed. Since 1.2.12 the newer Python install manager's “No runtime installed that matches 3.12” error was taken as success, so Nudge stopped before trying versions such as 3.15.
 - The Linux RPM keeps its existing Resolve connection and control coverage.
 
 ## v1.2.12 · Windows and Linux

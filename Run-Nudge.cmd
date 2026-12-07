@@ -59,12 +59,17 @@ echo Nudge could not find a usable Python 3.12 or newer. Check that py or python
 exit /b 20
 
 :probe_python
+rem The Python install manager reports a missing version such as 3.12 with a
+rem negative exit code (0xA0000004). "if errorlevel 1" only catches codes of 1 or
+rem more, so also reject codes below 0 before accepting a candidate.
 %nudge_candidate% -I -B -c "import sys; sys.exit(sys.version_info.major != 3 or sys.version_info.minor < 12)" >nul 2>&1
 if errorlevel 1 exit /b 0
+if not errorlevel 0 exit /b 0
 set "nudge_found_python=1"
 if defined nudge_needs_tk (
     %nudge_candidate% -I -B -c "import tkinter; tkinter.Tcl()" >nul 2>&1
     if errorlevel 1 exit /b 0
+    if not errorlevel 0 exit /b 0
 )
 set "nudge_python=%nudge_candidate%"
 exit /b 0
