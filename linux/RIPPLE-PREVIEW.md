@@ -41,7 +41,20 @@ Remote Panel listens only on localhost. Nudge verifies the Resolve executable, s
 | Bt | **Sizing** opens Pan, Tilt, Zoom, Rotate and Pitch. **Log** opens Shadow, Midtone, Highlight, Low Range, High Range and Offset once Resolve confirms Log Wheels. **Last Tool** recalls Sizing or Log. **B** opens the saved Keys assignments for supported tools. **HDR Wheels** can be assigned in Tools or Keys and uses desktop accessibility. |
 | Mf | Master Offset ring and reset, plus optional RGB Offset on the ball. The Shortcuts, Timeline and Nodes & Stills banks expose assigned Previous/Next Frame and Grab Still through Local scripting. |
 
-Element displays show values returned by Resolve. Saved assignments apply wherever the preview supports the action. Saturation, Hue, Luma Mix, Soft Clip, native Mf playback/jog and the other Windows Color banks are unavailable through Remote Panel. The separate named-node CDL experiment is outside this preview. If Bt does not switch Resolve into Log, select **Log Wheels** in Resolve. Grab Still still needs a live check.
+Element displays show values returned by Resolve. Saved assignments apply wherever the route supports the action. If Bt does not switch Resolve into Log, select **Log Wheels** in Resolve. Grab Still still needs a live check.
+
+### Recent releases on Linux
+
+| Change | Linux coverage |
+| --- | --- |
+| 1.2.10 Remote Panel connection | Accepts the 73,050-byte Color state reported by the Fedora tester. Physical Ripple Edit navigation and Color grading were confirmed on that release. |
+| 1.2.11 Ripple direction | The Remote Panel route flips Ripple's three horizontal ball axes and preserves vertical motion. Automated replay passed. The corrected direction still needs a physical retest. |
+| 1.2.12 Edit Rotation and Baselight-style Tk | The shared Edit Rotation direction correction is in the RPM. Linux Remote Panel also carries the Tk preset's right-ball hue direction correction. Automated routing passed. |
+| 1.2.12–1.2.13 Mf playback | Linux keeps its experimental J/K/L delivery through X11 or XWayland. Automated tests cover clearing queued seeks and forwarding the shortcut. Windows uses a separate transport path. Live Linux Stop and direction changes still need verification. |
+| 1.2.13 RGB LGG | The separate nine-channel Kb bank, faster adjustment helper and tuning page are Windows features. Linux Remote Panel supports the standard Lift/Gamma/Gain wheels, the Y knobs and RGB Offset. |
+| Other Color shortcuts | The default Linux route has no verified mappings for the Windows Bt Tracker commands, two-press Circle Window, Previous/Next Node, Base Mem, Enable/Disable All, or Gaussian Blur Strength. Saturation, Hue, Luma Mix and Soft Clip are also outside this route. Warp handoff is Windows-only. |
+
+The binary 1.2.13 RPM passed integrity and launcher checks on Rocky 8.10. The full Rocky test suite passed with 238 checks run and three platform checks skipped. These results cover the packaged connection defaults and automated behavior. Native Linux and physical checks are tracked separately.
 
 The Fedora tester confirmed that their physical Ripple’s dials and trackballs graded in Resolve with 1.2.10. Raising sensitivity and acceleration improved the response for their setup. They reported that the horizontal axis was reversed and Resolve’s wheel dots moved slightly after the Viewer reacted. Version 1.2.11 corrects the horizontal trackball direction on this route. The new direction passed replay and still needs a physical check. The cause of the wheel-dot delay remains open.
 

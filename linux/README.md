@@ -22,7 +22,7 @@ On Element, the startup and idle animations now show the installed Nudge version
 
 **Physical Mf verified on Rocky 8.10 under WSL 2.** A USB-forwarded Tangent Element-Mf (USB revision 1.20) opened through the published Linux adapter. Its unnumbered reports had 15 input bytes and 64 output bytes. Turning the physical ring produced 86 nonzero reports in both directions. The tester saw the labels written to the two OLEDs. This check used the WSL test account with device access and did not exercise a native desktop login's USB permission rules.
 
-The physical Bt, Tk and Kb, a Linux Resolve panel registration, an actual grade change and an Edit seek still need end-to-end verification.
+Earlier live Resolve Studio checks in Rocky used replayed reports to grade the selected node, move the playhead and add a marker. A tester also graded and navigated Edit with a physical Ripple on Fedora KDE Wayland. A full live Resolve pass with the physical Element set remains open. [Test results](RIPPLE-PREVIEW.md#linux-scanning)
 
 **Initial Resolve Studio 21.0.4 check on the Rocky WSL guest.** Nudge found the Resolve executable and scripting libraries. That first setup used Mesa llvmpipe and Resolve could not select a compute device. Use a native Linux desktop where Resolve already opens projects for a live acceptance test. [Microsoft’s WSL graphics notes](https://github.com/microsoft/wslg#opengl-accelerated-rendering-in-wslg)
 
