@@ -21,6 +21,7 @@ FILTERS = {"filter:cuts": "Cycle cut track", "filter:markers": "Cycle marker col
 WARP_SHORTCUT = "warp"
 WARP_GROUP = "Warp shortcut"
 WARP_LABEL = "Switch to Tangent Hub / Warp"
+TK_A_BUTTON = 0
 HDR_GROUP = "HDR shortcut"
 HDR_BLACK_OFFSET = "hdr-black-offset"
 HDR_WHEELS = "hdr-wheels"
@@ -126,7 +127,8 @@ def groups():
     wheel_slots = dict(zip(DIALS, (f"{name} dial" for name in WHEEL_NAMES)))
     dot_slots = dict(zip(RESET_BUTTONS, RESET_NAMES))
     for panel in PANELS:
-        controls = dot_slots if panel in ("tk", "ripple") else slots("Knob press" if panel == "kb" else "Button")
+        controls = ({TK_A_BUTTON: "A", **dot_slots} if panel == "tk" else dot_slots if panel == "ripple"
+                    else slots("Knob press" if panel == "kb" else "Button"))
         add("Global", panel, WARP_GROUP, controls, {WARP_SHORTCUT: WARP_LABEL}, {})
     reset_names = {str(i): (f"Reset {WHEEL_LABELS[(i - 1) // 2]} "
                            f"{'color' if i % 2 else 'level'}") for i in RESET_BUTTONS}
