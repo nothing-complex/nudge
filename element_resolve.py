@@ -11,10 +11,11 @@ import json
 import math
 import os
 from pathlib import Path
-from queue import Empty
+from queue import Empty, Full, Queue
 import socket
 import subprocess
 import sys
+from threading import Thread
 import time
 
 from element_assignments import OFX_GROUP, OFX_STRENGTH, TRACKER_ACTIONS, warp_button_masks
@@ -39,6 +40,7 @@ GRADE_KNOB_LIFETIME = 0.65
 FX_FIELD = "ofx_strength"
 FX_ARM = "ofx-arm"
 HDR_BATCH_TIME = 0.025
+RGB_BATCH_TIME = 0.008
 HDR_STEP = 0.001
 HDR_OPEN_LIFETIME = 0.9
 DEFAULT_READER = (Path(__file__).resolve().parent / "offset_feedback" / "bin" / "Release"
@@ -87,7 +89,69 @@ class HdrOpen:
         return self.started + HDR_OPEN_LIFETIME
 
 
-def adjust_black_offset(reader, adjustment):
+class RgbWorker:
+    """Keep the Windows helper warm across RGB turns within a panel session."""
+
+    def __init__(self, reader):
+        self.reader = reader
+        self.process = None
+        self.responses = None
+
+    def start(self):
+        if self.process is not None and self.process.poll() is None:
+            return
+        self.close()
+        process = subprocess.Popen([self.reader, "--rgb-worker"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                   stderr=subprocess.DEVNULL, encoding="utf-8", creationflags=subprocess.CREATE_NO_WINDOW)
+        responses = Queue(maxsize=1)
+        self.process, self.responses = process, responses
+
+        def read():
+            try:
+                with process.stdout:
+                    for line in process.stdout:
+                        responses.put_nowait(line)
+            except (OSError, Full):
+                pass
+            finally:
+                try:
+                    responses.put_nowait(None)
+                except Full:
+                    pass
+
+        Thread(target=read, daemon=True).start()
+
+    def close(self):
+        if self.process is not None:
+            process, self.process = self.process, None
+            if process.poll() is None:
+                process.kill()
+            process.wait()
+            process.stdin.close()
+
+    def adjust(self, request, delta):
+        try:
+            self.start()
+            remaining = request.deadline - time.monotonic()
+            if remaining <= 0:
+                return {}, "hdr_expired"
+            command = dict(Title=request.project.title, Handle=request.project.handle, Field=request.field,
+                           Change=delta, Deadline=int((time.time() + remaining) * 1000))
+            self.process.stdin.write(json.dumps(command) + "\n")
+            self.process.stdin.flush()
+            line = self.responses.get(timeout=remaining + 0.1)
+            if line is None:
+                self.close()
+                return {}, "automation_unavailable"
+            response = json.loads(line, parse_float=Decimal, parse_int=Decimal)
+            return response.get("values") or {}, response.get("reason")
+        except (OSError, Empty, ValueError):
+            # A request may already have reached Resolve. Restart on the next turn without replaying it.
+            self.close()
+            return {}, "automation_unavailable"
+
+
+def adjust_black_offset(reader, adjustment, rgb_worker=None):
     remaining = adjustment.deadline - time.monotonic()
     if remaining <= 0:
         return None, "Turn again"
@@ -98,6 +162,13 @@ def adjust_black_offset(reader, adjustment):
     project = adjustment.project
     field = adjustment.field
     change = ["--hdr-black-offset", delta] if field == "hdr_black_offset" else ["--adjust-rgb", field, delta]
+    if rgb_worker is not None and field != "hdr_black_offset":
+        values, reason = rgb_worker.adjust(adjustment, delta)
+        value = values.get(field)
+        if isinstance(value, Decimal) and value.is_finite():
+            return value, ""
+        return None, {"hdr_expired": "Turn again", "hdr_no_change": "No change", "hdr_read_only": "Read only",
+                      "hdr_editing": "Close edit", "open_primaries": "Open Prim"}.get(reason, "Unavailable")
     try:
         result = subprocess.run(
             [reader, "--window-title", project.title, *change,
@@ -230,6 +301,7 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
     pending_hdr_open = None
     hdr_job = None
     ofx_binding = None
+    rgb_worker = None
 
     def show_fx(index, values, status):
         value = values.get("ofx_strength")
@@ -305,6 +377,11 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
             if linux_hdr is not None:
                 return linux_hdr.open_palette(request, lambda: hdr_current(request))
             if request.action != "hdr-wheels":
+                if request.action == "primaries" and rgb_worker is not None:
+                    try:
+                        rgb_worker.start()
+                    except OSError:
+                        pass  # The first adjustment will try again.
                 response = resolve_action(reader, request.project, request.action, request.deadline - time.monotonic())
                 labels = {"primaries": "RGB Lift Gamma Gain", "circle-window": "Circle Window",
                           "tracker": "Tracker", **TRACKER_ACTIONS}
@@ -316,7 +393,9 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
             return fx_values(reader, request.project, request.deadline, binding=binding[2:], movement=request.movement)
         if linux_hdr is not None:
             return linux_hdr.adjust(request, lambda: hdr_current(request))
-        return adjust_black_offset(reader, request)
+        if not hdr_current(request):
+            return None, "Turn again"
+        return adjust_black_offset(reader, request, rgb_worker)
 
     if sys.platform == "win32" and follow_project and not stock:
         def playback_key(key):
@@ -327,6 +406,7 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
 
         layout.playback_key = playback_key
         if reader:
+            rgb_worker = RgbWorker(reader)
             layout.set_hdr_black_offset = queue_hdr
             layout.open_hdr_wheels = queue_hdr_open
             layout.resolve_color_action = lambda action, captured: queue_hdr_open(captured, action)
@@ -458,8 +538,11 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
     next_readback = 0.0
     sample = None
     sample_epoch = sample_time = None
-    with (ThreadPoolExecutor(max_workers=1) as sampler, ThreadPoolExecutor(max_workers=1) as hdr_writer,
+    with (ExitStack() as worker_cleanup, ThreadPoolExecutor(max_workers=1) as sampler,
+          ThreadPoolExecutor(max_workers=1) as hdr_writer,
           ThreadPoolExecutor(max_workers=1) as edit_worker, ExitStack() as cleanup):
+        if rgb_worker is not None:
+            worker_cleanup.callback(rgb_worker.close)
         edit = None
         if edit_markers and not stock:
             edit_window = linux_windows[1] if linux_windows else ResolveProjectWindow()
@@ -537,9 +620,10 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
                         pending_hdr_open = None
                 for field, request in tuple(pending_values.items()):
                     age = now - request.started
+                    batch_time = HDR_BATCH_TIME if field in ("hdr_black_offset", FX_FIELD) else RGB_BATCH_TIME
                     if not active or not hdr_current(request) or now >= request.deadline:
                         del pending_values[field]
-                    elif hdr_job is None and (request.movement is None or age >= HDR_BATCH_TIME):
+                    elif hdr_job is None and (request.movement is None or age >= batch_time):
                         del pending_values[field]
                         if field == FX_FIELD:
                             # Don't dispatch a native node or clip switch during a guarded FX write.

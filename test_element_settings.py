@@ -67,6 +67,20 @@ class ElementSettingsTests(unittest.TestCase):
         self.assertEqual(motion.move("tk", 2, 2, 1.02), 2)
         self.assertEqual(motion.move("tk", 0, 2, 1.3), 0)
 
+    def test_rgb_curve_inherits_legacy_knobs_and_then_tunes_independently(self):
+        from element_settings import read_settings
+
+        old = read_settings({"resolve_knobs": {"sensitivity": 0.75, "rolloff": 0.5}})
+        self.assertEqual(old.resolve_rgb, old.resolve_knobs)
+        tuned = apply_changes(old, {"resolve_rgb.sensitivity": 0.25, "resolve_rgb.rolloff": 0})
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "rgb-profile.json"
+            save_preferences(path, tuned)
+            motion = MotionControls("resolve")
+            motion.apply_preferences(load_preferences(path))
+        self.assertEqual(motion.move("kb", 0, 4, 1, "rgb"), 1)
+        self.assertAlmostEqual(motion.move("kb", 0, 4, 1), 4 * response_gain(160, old.resolve_knobs))
+
     def test_edit_jog_rolloff_preserves_the_nudge(self):
         from element_edit_controls import JogGesture
         tuned = apply_changes(Preferences(), {"jog.nudge_counts": 43, "jog.rolloff": 2})

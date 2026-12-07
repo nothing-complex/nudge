@@ -1013,7 +1013,8 @@ class ElementLayout:
             return
         captured = now if captured_at is None else captured_at
         if movement is not None:
-            movement = self.motion_controls.move("kb", index, movement, now)
+            group = "rgb" if self.extra_bank == RGB_LGG else "knobs"
+            movement = self.motion_controls.move("kb", index, movement, now, group)
             if self.fine:
                 movement *= self.preferences.resolve_fine
             movement = self.pointer_steps(index, movement, now)

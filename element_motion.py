@@ -32,7 +32,7 @@ class MotionControls:
         self.gestures = {}
 
     def apply_preferences(self, preferences):
-        groups = ("knobs", "balls", "rings", "offset") if self.app == "resolve" else ("knobs", "balls", "rings")
+        groups = ("knobs", "balls", "rings", "offset", "rgb") if self.app == "resolve" else ("knobs", "balls", "rings")
         responses = {group: getattr(preferences, self.app + "_" + group) for group in groups}
         if responses != self.responses:
             self.responses = responses

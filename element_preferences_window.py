@@ -528,6 +528,8 @@ class PreferencesWindow:
         groups = {}
         if self.has_element("kb"):
             groups["Knobs"] = app + "_knobs"
+            if app == "resolve" and sys.platform == "win32":
+                groups["RGB LGG"] = "resolve_rgb"
         wheel = app + ("_ripple_" if self.ripple else "_")
         groups.update({"Trackballs": wheel + "balls", "Dials" if self.ripple else "Rings": wheel + "rings"})
         if app == "resolve" and self.has_element("mf"):

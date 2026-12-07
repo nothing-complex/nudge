@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.2.13 · Windows and Linux
+
+- On Windows, keep the RGB Lift, Gamma and Gain adjustment helper running across turns and shorten the delay before sending the first batch. Each adjustment still checks the foreground project and visible control before changing it.
+- Tune the RGB LGG response separately under **Settings → Grading → RGB LGG**. Existing profiles start from their previous Knobs curve. Regular Color knobs keep their own settings.
+- The Linux RPM keeps its existing Resolve connection and control coverage.
+
 ## v1.2.12 · Windows and Linux
 
 - Turn the mapped Edit Rotation control clockwise to rotate the selected clip clockwise.

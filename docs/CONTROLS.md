@@ -123,7 +123,7 @@ In **Nodes → Bt B**, **Prev Node** and **Next Node** use Resolve’s confirmed
 
 ### RGB Lift, Gamma and Gain
 
-On Windows, assign **RGB LGG** to a Bt button. Press it on the Color page to open Primaries and switch Kb to individual channels. The first three rows hold Lift, Gamma and Gain, each ordered red, green, blue. Turn a knob and watch the confirmed number on Kb. Press the knob to reset a channel when Resolve exposes its reset. Hold **Kb A** for finer movement, or tap **Kb A** or **B** to return to the regular Primary banks. Reassign channels in **Color → Element Kb → RGB LGG**.
+On Windows, assign **RGB LGG** to a Bt button. Press it on the Color page to open Primaries and switch Kb to individual channels. The first three rows hold Lift, Gamma and Gain, each ordered red, green, blue. Turn a knob and watch the confirmed number on Kb. Press the knob to reset a channel when Resolve exposes its reset. Hold **Kb A** for finer movement, or tap **Kb A** or **B** to return to the regular Primary banks. Reassign channels in **Color → Element Kb → RGB LGG**. To tune the knobs independently, use [Grading → RGB LGG](SETTINGS.md#rgb-lift-gamma-and-gain).
 
 ### OFX Knobs preview
 

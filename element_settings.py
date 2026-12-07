@@ -12,7 +12,7 @@ from element_patterns import DEFAULT_PATTERN, SCREENSAVER_PATTERNS
 
 DEFAULT_OFFSET_SPEED = 0.5
 APP_NAME = "Nudge"
-APP_VERSION = "1.2.12"
+APP_VERSION = "1.2.13"
 CAPTURE_MODES = {"off": "Resolve only", "stock": "Stock Capture One", "bridge": "Spektrafilm bridge"}
 SETTING_CHOICES = {
     "capture_mode": CAPTURE_MODES,
@@ -52,6 +52,7 @@ class Preferences:
     resolve_fine: float = 0.10
     wipe_speed: float = 1.0
     resolve_knobs: MotionResponse = MotionResponse()
+    resolve_rgb: MotionResponse = MotionResponse()
     resolve_balls: MotionResponse = MotionResponse()
     resolve_rings: MotionResponse = MotionResponse()
     resolve_ripple_balls: MotionResponse = MotionResponse()
@@ -119,7 +120,7 @@ def read_settings(data, defaults=None):
     for field in fields(defaults):
         key = field.name
         fallback = getattr(defaults, key)
-        value = data.get(key, fallback)
+        value = data.get(key, data.get("resolve_knobs", fallback) if key == "resolve_rgb" else fallback)
         if key == "assignments":
             from element_assignments import validate
             result[key] = validate(value)

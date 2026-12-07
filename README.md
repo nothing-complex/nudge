@@ -4,7 +4,7 @@
 
 *Your tangent panels, but better.*
 
-**Nudge 1.2.12.** Windows Mf Stop and direction changes passed on Edit and Color in Resolve Studio 20.3.1 and 21.2.1. This release also corrects Edit rotation direction and adds Tracker commands to Bt on Windows. The Linux RPM keeps its Local scripting and Remote Panel setup, including the Ripple trackball direction correction. [Changelog](CHANGELOG.md) · [Compatibility](docs/COMPATIBILITY.md) · [Linux setup](linux/INSTALL.md)
+**Nudge 1.2.13.** RGB Lift, Gamma and Gain on Windows use a faster adjustment path. Tune those knobs separately in **Settings → Grading → RGB LGG**. [Settings](docs/SETTINGS.md#rgb-lift-gamma-and-gain) · [Changelog](CHANGELOG.md)
 
 The Element displays show Nudge and its version before and after the animation plays. The label steps right one character, then drops off the screen. [Display settings](docs/SETTINGS.md#displays)
 

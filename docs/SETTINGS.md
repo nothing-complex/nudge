@@ -34,6 +34,14 @@ The solid blue **Response** line shows the selected group’s proposed output fr
 
 Under **Fine adjustments**, **Fine multiplier** controls how slowly adjustments move while you hold **Kb A**. The default **0.10** is one-tenth of normal movement on Color and for Kb reframing on Edit. **Gallery wipe** controls the divider speed. Resolve sets the smallest visible wipe step.
 
+### RGB Lift, Gamma and Gain
+
+On Windows with Element Kb, select **Grading → RGB LGG** to tune sensitivity, acceleration, rolloff, start dead zone and direction for the RGB bank. The regular **Knobs** group keeps its own curve. Existing profiles start with the curve you had under **Knobs**. **Kb A** still applies the Color fine multiplier.
+
+![Nudge Settings showing the separate RGB LGG response curve](settings-rgb-response.png)
+
+[Open the RGB LGG bank](CONTROLS.md#rgb-lift-gamma-and-gain)
+
 ### Mf Offset
 
 ![The Mf Offset group on the Grading page, with separate ring and ball speeds and the RGB Offset ball switch.](settings-mf-offset.png)

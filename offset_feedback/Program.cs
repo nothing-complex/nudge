@@ -13,8 +13,11 @@ internal static class Program
         + "ResolveOffsetFeedback --window-title <exact title> --open-hdr-wheels "
         + "--project-handle <handle> --deadline-unix-ms <timestamp>";
 
+    [MTAThread]
     private static int Main(string[] args)
     {
+        if (args is ["--rgb-worker"])
+            return RunRgbWorker();
         if (args is ["--help"])
         {
             Console.WriteLine(Usage);
@@ -149,6 +152,37 @@ internal static class Program
                 g = values["offset_g"],
                 b = values["offset_b"],
             }));
+        }
+        return 0;
+    }
+
+    private sealed record RgbRequest(string Title, string Field, string Change, long Handle, long Deadline);
+
+    private static int RunRgbWorker()
+    {
+        while (Console.ReadLine() is { } line)
+        {
+            ReadResult result = new(null, "automation_unavailable");
+            try
+            {
+                var request = JsonSerializer.Deserialize<RgbRequest>(line);
+                if (request is not null && request.Handle > 0
+                    && !string.IsNullOrWhiteSpace(request.Title) && request.Field is not null
+                    && OffsetReader.IsRgbField(request.Field)
+                    && TryParseHdrDelta(request.Change, out var delta))
+                {
+                    long remaining = request.Deadline - DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+                    result = remaining is > 0 and <= 650
+                        ? OffsetReader.EditRgb(request.Title, request.Field,
+                            new HdrEdit(new IntPtr(request.Handle), request.Deadline, delta))
+                        : new(null, "hdr_expired");
+                }
+            }
+            catch (JsonException)
+            {
+                // A malformed request cannot trigger a write.
+            }
+            Console.WriteLine(JsonSerializer.Serialize(new { values = result.Values, reason = result.Reason }));
         }
         return 0;
     }
