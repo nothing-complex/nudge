@@ -1226,7 +1226,7 @@ class ElementLayout:
                     if any(self.assignment("Edit", "tk", "Buttons", i) for i in self.assigned_group(
                             "Edit", "tk", "Buttons").slots):
                         return line("Custom buttons: see Settings")
-                    return line("A Cut Track / B Marker Color")
+                    return self.tk_a_legend(line("A Cut Track / B Marker Color"))
                 return BLANK
             if self.page == "edit" and panel == "kb":
                 if row == 0:
@@ -1413,7 +1413,7 @@ class ElementLayout:
             native = {
                 1: next(grid(("Contrast", "Pivot", "Offset"))),
                 2: next(grid(("Lift", "Gamma", "RGB Offset"))),
-                3: line("A Lift/Gam/Gain        B Bypass"),
+                3: self.tk_a_legend(line("A Lift/Gam/Gain        B Bypass")),
                 4: BLANK,
             }[row]
         if not row:
@@ -1425,6 +1425,8 @@ class ElementLayout:
                 native = line("A Alternate            B Bypass")
         if row == 3 and self.tk_film_grade_available and self.tk_use_standard_wheels:
             native = line("A Baselight-style      B Bypass")
+        if row == 3:
+            native = self.tk_a_legend(native)
         readouts = self.readouts.visible("tk", 1)
         rgb = any(len(values) == 3 for _, values in readouts)
         if row == 4 and not rgb and not self.tk_film_grade:
@@ -1443,6 +1445,22 @@ class ElementLayout:
             elif row == 1:
                 native = with_box(native, target.column, format(values[0], "f"))
         return native
+
+    @property
+    def tk_a_warp(self):
+        return (self.show_warp_buttons
+                and self.assignment("Global", "tk", WARP_GROUP, TK_A) == WARP_SHORTCUT)
+
+    def tk_a_legend(self, row):
+        """Name a Global Warp shortcut on Tk A in place of the A action it replaces."""
+        if not self.tk_a_warp:
+            return row
+        text = plain(row)
+        if not text.startswith("A "):
+            return with_box(row, 0, "A Warp")
+        b_label = text.rfind(" B ")
+        rest = text[b_label:].rstrip() if b_label > 0 else ""
+        return line("A Warp".ljust(ROW_BYTES - len(rest)) + rest)
 
     def tk_reframe_feedback(self, row):
         if row == 0:

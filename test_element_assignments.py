@@ -35,6 +35,15 @@ class AssignmentTests(unittest.TestCase):
         self.assertEqual(warp_button_masks(prefs.assignments), {"bt": 1, "mf": 2048, "kb": 32, "tk": 2, "ripple": 64})
         self.assertFalse(any(warp_button_masks(Preferences().assignments).values()))
 
+    def test_tk_a_accepts_a_warp_shortcut_but_ripple_a_stays_a_modifier(self):
+        bound = {"Global/tk/Warp shortcut/0": "warp"}
+        prefs = read_settings({"assignments": {**bound, "Global/ripple/Warp shortcut/0": "warp",
+                                              "Global/tk/Warp shortcut/7": "warp"}})
+        self.assertEqual(prefs.assignments, bound)
+        self.assertEqual(warp_button_masks(prefs.assignments)["tk"], 1)
+        self.assertEqual(warp_button_masks(prefs.assignments)["ripple"], 0)
+        self.assertEqual(groups()["Global", "tk", "Warp shortcut"].slots[0], "A")
+
     def test_color_labels_and_physical_knob_reset_track_the_assignment(self):
         self.layout.set_active(True, 1)
         self.layout.pulses.clear()

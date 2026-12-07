@@ -471,6 +471,27 @@ class ElementLayoutTests(unittest.TestCase):
             self.assertIn("Warp", plain(row))
             self.assertNotIn("Base Mem", plain(row))
 
+    def test_tk_a_warp_shortcut_replaces_the_a_legend_on_color_and_edit(self):
+        self.primary()
+        self.layout.show_warp_buttons = True
+        self.layout.apply_preferences(Preferences(assignments={"Global/tk/Warp shortcut/0": "warp"}))
+        color = plain(self.layout.feedback("tk", 0, 3))
+        self.assertTrue(color.startswith("A Warp"), color)
+        self.assertTrue(color.rstrip().endswith("B Bypass"), color)
+        self.assertNotIn("Alternate", color)
+        native = line("Resolve Tk legend")
+        self.assertIn("A Warp", plain(self.layout.tk_a_legend(native)))
+        self.layout.set_page("edit", 1)
+        edit = plain(self.layout.feedback("tk", 0, 4))
+        self.assertTrue(edit.startswith("A Warp"), edit)
+        self.assertTrue(edit.rstrip().endswith("B Marker Color"), edit)
+
+    def test_tk_a_legend_is_unchanged_without_a_warp_shortcut_or_tray(self):
+        self.primary()
+        self.assertIn("A Alternate", plain(self.layout.feedback("tk", 0, 3)))
+        self.layout.apply_preferences(Preferences(assignments={"Global/tk/Warp shortcut/0": "warp"}))
+        self.assertIn("A Alternate", plain(self.layout.feedback("tk", 0, 3)))
+
     def test_numeric_knob_labels_expire_independently_from_the_last_turn(self):
         self.primary()
         key = "kb", 0, 1

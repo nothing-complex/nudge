@@ -116,7 +116,7 @@ With the native Tangent route, choose **Color → Element Bt → Tools** or **Ke
 
 ![Nudge Assignments with Color, Element Bt and Tools selected. The first button is set to High Clip.](settings-soft-clip.png)
 
-On Windows, select **Warp shortcut** at the top of **Assignments**, or choose **Global → your panel → Warp shortcut**. Assign **Switch to Tangent Hub / Warp** to a button or Kb knob press. This takes over the press on every page and bank. Bt and Mf show **Warp** in the assigned button’s slot. Kb knob turns keep their existing assignments. Apply the change and close Settings before using the shortcut. Select **Default · Normal button action** to give the press back to its normal bank. [Switching between Nudge and Warp](SETUP.md#switch-between-nudge-and-tangent-hub)
+On Windows, select **Warp shortcut** at the top of **Assignments**, or choose **Global → your panel → Warp shortcut**. Assign **Switch to Tangent Hub / Warp** to a button, a Tk reset dot or Tk **A**, or a Kb knob press. This takes over the press on every page and bank. Bt and Mf show **Warp** in the assigned button’s slot, and Tk shows **A Warp** in its button legend. Kb knob turns keep their existing assignments. Apply the change and close Settings before using the shortcut. Select **Default · Normal button action** to give the press back to its normal bank. [Switching between Nudge and Warp](SETUP.md#switch-between-nudge-and-tangent-hub)
 
 ![Nudge Assignments with Global, Element Bt and Warp shortcut selected. Button 1 is assigned to Switch to Tangent Hub / Warp.](settings-warp.png)
 
