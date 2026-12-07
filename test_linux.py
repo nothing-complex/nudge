@@ -99,6 +99,7 @@ class LinuxTests(unittest.TestCase):
             self.assertEqual(window.motion_group, "resolve_ripple_balls")
             self.assertFalse(window.nav["Displays"][0].master.winfo_manager())
             window.set_value("resolve_ripple_balls.sensitivity", 1.5)
+            window.show_page("Grading")
             window.reset_page()
             self.assertEqual(window.parse("resolve_balls.sensitivity"), 2)
             self.assertEqual(window.parse("resolve_ripple_balls.sensitivity"), 1)
