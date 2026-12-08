@@ -18,7 +18,11 @@ SETTING_CHOICES = {
     "capture_mode": CAPTURE_MODES,
     "tk_layout": {"standard": "Nudge default", "baselight": "Baselight-style"},
     "screensaver_pattern": {key: pattern.title for key, pattern in SCREENSAVER_PATTERNS.items()},
+    "display_style": {"current": "Current", "classic": "Classic Nudge"},
 }
+# Classic Nudge shows the panel displays as they were up to 1.2.13: labels and values only,
+# no pictures on nearby panels, no custom characters and no name in the screensaver.
+CLASSIC_PATTERN = "split_pulse"
 
 
 @dataclass(frozen=True)
@@ -78,6 +82,7 @@ class Preferences:
     capture_ripple_rings: MotionResponse = MotionResponse()
     feedback_hold: float = 4.0
     panel_focus: bool = True
+    display_style: str = "current"
     startup_animation: bool = True
     idle_minutes: float = 2.0
     standby_minutes: float = 15.0

@@ -8,7 +8,7 @@ from element_patterns import (
     SCREENSAVER_PATTERNS,
 )
 from element_glyphs import GLYPH_SETS
-from element_settings import APP_NAME, APP_VERSION
+from element_settings import APP_NAME, APP_VERSION, CLASSIC_PATTERN
 from element_spread import neighbours
 from tangent_native import PANELS
 
@@ -66,6 +66,7 @@ class PanelScreens:
         self.animation_frames = ()
         self.rain_cycle = 0
         self.wall_clock = localtime
+        self.classic = False
 
     def reset_animation(self, now):
         self.started, self.phase = now, None
@@ -91,13 +92,17 @@ class PanelScreens:
         self.intro_until = self.started + len(self.animation_frames) * self.animation_interval() + VERSION_CARD_SECONDS
 
     def apply_preferences(self, preferences, now):
-        self.spread_enabled = getattr(preferences, "panel_focus", True)
+        self.classic = getattr(preferences, "display_style", "current") == "classic"
+        self.spread_enabled = getattr(preferences, "panel_focus", True) and not self.classic
         if not self.spread_enabled:
             self.release_all()
         self.startup_animation = preferences.startup_animation
         self.idle_seconds = preferences.idle_minutes * 60
         self.standby_seconds = max(self.idle_seconds, preferences.standby_minutes * 60) if preferences.standby_minutes else float("inf")
-        choices = preferences.screensaver_pattern, preferences.animation_speed, preferences.animation_gap
+        pattern = preferences.screensaver_pattern
+        if self.classic and SCREENSAVER_PATTERNS[pattern].glyphs is not None:
+            pattern = CLASSIC_PATTERN
+        choices = pattern, preferences.animation_speed, preferences.animation_gap
         if (self.pattern, self.animation_speed, self.gap_frames) != choices:
             self.pattern, self.animation_speed, self.gap_frames = choices
             if self.startup_animation and self.enabled and now < self.intro_until:
@@ -337,7 +342,7 @@ class PanelScreens:
 
     def signed(self, rows):
         """Put a small Nudge name and version in the bottom right corner of the last screen."""
-        if not self.surfaces:
+        if not self.surfaces or self.classic:
             return rows
         name, display = self.surfaces[-1]
         last = max((row for panel, screen, row in rows if (panel, screen) == (name, display)), default=None)

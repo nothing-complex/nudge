@@ -8,6 +8,7 @@
 - Add four screensavers drawn at dot resolution with custom characters: **Tide**, **Spectrum**, **Scope** and **Meters**. Each display gets the pattern's eight 5×8 characters before it starts. Whether Element panels accept custom characters is still being checked.
 - While a Color value changes, the panels beside the control show a picture of it: the wheel and channel bars for Lift, Gamma, Gain and Offset, the tone curve and a tone ruler for Contrast and Pivot, a grey-to-vivid bar for Saturation, and where red sits on the hue ruler for Hue. Panels hand back from the outside in after the Value hold, and touching a borrowed panel gives it back at once. Turn it off under **Displays → Use nearby panels**. Depends on custom characters.
 - Add ten more screensavers drawn with custom characters: **Plasma**, **Drizzle**, **Starfield**, **Fireworks**, **Life**, **Pong**, **Snake**, **Heartbeat**, **Aurora** and **Clock** (the time on the middle screen, the day and date beside it). **Tide** is now the default for new settings; saved settings keep their pattern. Every screensaver shows NUDGE and the version in the bottom right corner of the Kb.
+- Add **Displays → Look → Display style**. **Classic Nudge** keeps the panels as they looked in 1.2.13: no pictures on nearby panels, no name in the screensaver, and Split Pulse in place of any custom-character screensaver. Faster OLED writes and readouts apply in both styles.
 
 ## v1.2.13 · Windows and Linux
 
