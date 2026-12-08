@@ -19,7 +19,7 @@ from threading import Thread
 import time
 
 from element_assignments import OFX_GROUP, OFX_STRENGTH, TRACKER_ACTIONS, warp_button_masks
-from element_ofx import knob_slots, leaves_bank, parse_snapshot, status_text
+from element_ofx import DRAG_SCALE, knob_slots, leaves_bank, parse_snapshot, status_text
 from element_display import DISPLAY_INTERVALS_MS, ElementPanel
 from element_spread import spread
 from element_edit import JOG_LIFETIME, JUMP_LIFETIME, REFRAME_LIFETIME, EditSession, ResolveEditor
@@ -299,7 +299,7 @@ def fx_param_adjust(reader, project, expires, binding, key, movement):
     if remaining <= 0:
         return {}, "hdr_expired"
     deadline = int((time.time() + remaining) * 1000)
-    change = "reset" if movement is None else f"{max(-1, min(1, movement * HDR_STEP)):.9f}"
+    change = "reset" if movement is None else f"{max(-1, min(1, movement * HDR_STEP * DRAG_SCALE)):.9f}"
     try:
         result = subprocess.run(
             [reader, "--window-title", project.title, "--adjust-ofx-param", key, change,

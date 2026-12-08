@@ -23,7 +23,7 @@ SHARPEN = snapshot("Sharpen", [("", "Sharpen Amount", "1.800", True),
                                ("Chroma", "Sharpen Chroma", "1.000", True), ("Global Blend", "Blend", "1.000", False)])
 FILM_GRAIN = snapshot("Film Grain", [("", "Opacity", "0.500", True)] + [
     ("Grain Params", name, value, True) for name, value in (
-        ("Texture", "0.704"), ("Grain Size", "0.660"), ("Aspect", "1.000"), ("Strength", "0.149"),
+        ("Texture", "0.704"), ("Grain Size", "0.660"), ("Grain Aspect Ratio", "1.000"), ("Grain Strength", "0.149"),
         ("Offset", "0.482"), ("Symmetry", "0.500"), ("Softness", "0.298"), ("Saturation", "0"))] + [
     ("Advanced", "Red", "1", False), ("Global Blend", "Blend", "1.000", False)])
 GLOW = snapshot("Glow", [("", "Shine Threshold", "0.750", True), ("Shape And Spread", "Spread", "0.5", True),

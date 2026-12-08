@@ -15,16 +15,19 @@ KNOBS = 12
 BLEND_KNOB = 11
 LABEL_WIDTH = 10
 
+# Resolve OFX sliders move 0.0008 per dragged pixel against 0.001 for Primaries (live, 21.0.4.5).
+DRAG_SCALE = 1.25
+
 # label (optionally "Group/Label"), short label. None leaves a knob empty.
 EFFECT_MAPS = {
     "Vignette": (
         ("Shape/Size", "Size"), ("Appearance/Softness", "Softness"), ("Shape/Anamorphism", "Anamorph"),
     ),
     "Film Grain": (
-        ("Opacity", "Opacity"), ("Grain Params/Strength", "Strength"), ("Grain Params/Grain Size", "Size"),
+        ("Opacity", "Opacity"), ("Grain Params/Grain Strength", "Strength"), ("Grain Params/Grain Size", "Size"),
         ("Grain Params/Texture", "Texture"), ("Grain Params/Softness", "Softness"),
         ("Grain Params/Saturation", "Sat"),
-        ("Grain Params/Aspect", "Aspect"), ("Grain Params/Offset", "Offset"), ("Grain Params/Symmetry", "Symmetry"),
+        ("Grain Params/Grain Aspect Ratio", "Aspect"), ("Grain Params/Offset", "Offset"), ("Grain Params/Symmetry", "Symmetry"),
     ),
     "Sharpen": (
         ("Sharpen Amount", "Amount"), ("Detail Levels/Fine Detail Size", "Fine Size"), ("Sharpen Chroma", "Chroma"),
@@ -41,6 +44,7 @@ STATUS = {
     "fx_param_hidden": "Open group", "fx_param_keyed": "Keyframed", "fx_param_missing": "Re-arm FX",
     "fx_target_changed": "Re-arm FX", "hdr_editing": "Close edit", "hdr_expired": "Turn again",
     "hdr_no_change": "No change", "wrong_foreground_window": "Re-arm FX",
+    "fx_param_disabled": "Disabled", "field_unavailable": "Disabled", "fx_param_ambiguous": "Re-arm FX",
 }
 
 
@@ -52,6 +56,7 @@ class FxParam:
     value: Decimal
     visible: bool = True
     keyed: bool = False
+    enabled: bool = True
 
 
 @dataclass(frozen=True)
@@ -87,7 +92,8 @@ def parse_snapshot(payload):
             if not value.is_finite():
                 continue
             params.append(FxParam(str(item["key"]), str(item.get("group", "")), str(item["label"]), value,
-                                  bool(item.get("visible", True)), bool(item.get("keyed", False))))
+                                  bool(item.get("visible", True)), bool(item.get("keyed", False)),
+                                  bool(item.get("enabled", True))))
         except (KeyError, TypeError, InvalidOperation):
             continue
     return FxBinding(effect.strip(), bool(payload.get("enabled", True)), token, tick, tuple(params))
