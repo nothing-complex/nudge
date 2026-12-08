@@ -6,6 +6,7 @@ from element_patterns import (
     CODE_SETTLE_SECONDS, DEFAULT_PATTERN, DISPLAY_ROUTE, GAP_FRAMES, MIN_FRAME_SECONDS,
     SCREENSAVER_PATTERNS,
 )
+from element_glyphs import GLYPH_SETS
 from element_settings import APP_NAME, APP_VERSION
 from tangent_native import PANELS
 
@@ -21,8 +22,11 @@ VERSION_LABEL = f"{APP_NAME} {APP_VERSION}".encode("ascii")
 class PanelScreens:
     """Keep live OLED rows current underneath the animation."""
 
-    def __init__(self, emit, panels, enabled=True, trace=None, *, prioritize_live=False, animate=None):
+    def __init__(self, emit, panels, enabled=True, trace=None, *, prioritize_live=False, animate=None,
+                 define_glyph=None):
         self.emit = emit
+        self.define_glyph = define_glyph
+        self.loaded_glyphs = None
         self.animate = animate or emit
         self.enabled = enabled
         self.trace = trace
@@ -194,6 +198,15 @@ class PanelScreens:
         else:
             self.draw_animation(now, startup=mode == "startup")
 
+    def load_glyphs(self, name):
+        """Upload a pattern's custom characters once, before the first frame that uses them."""
+        if name is None or self.define_glyph is None or name == self.loaded_glyphs:
+            return
+        for panel, display in self.surfaces:
+            for slot, rows in enumerate(GLYPH_SETS[name]):
+                self.define_glyph(panel, display, slot, rows)
+        self.loaded_glyphs = name
+
     def draw_version(self, elapsed):
         falling = elapsed >= VERSION_HOLD_SECONDS
         row = int((elapsed - VERSION_HOLD_SECONDS) / VERSION_FALL_STEP) if falling else 0
@@ -227,4 +240,5 @@ class PanelScreens:
         if phase != self.phase:
             self.phase = phase
             pattern = SCREENSAVER_PATTERNS[self.pattern]
+            self.load_glyphs(pattern.glyphs)
             self.draw(self.blank_rows | self.animation_frames[phase], partial=pattern.partial_rows)

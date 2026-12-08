@@ -792,7 +792,8 @@ def run_bridge(args, reader, *, tray=None, should_stop=None, listener_factory=No
                                enabled=not args.stock_layout and preferences.screensaver,
                                trace=log if args.trace else None,
                                prioritize_live=not args.stock_layout,
-                               animate=partial(workers.display, partial=True))
+                               animate=partial(workers.display, partial=True),
+                               define_glyph=getattr(workers, "glyph", None))
         screens.apply_preferences(preferences, time.monotonic())
         if capture_one is not None:
             capture_one.apply_preferences(preferences, time.monotonic())
