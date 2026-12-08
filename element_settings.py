@@ -17,6 +17,7 @@ CAPTURE_MODES = {"off": "Resolve only", "stock": "Stock Capture One", "bridge": 
 SETTING_CHOICES = {
     "capture_mode": CAPTURE_MODES,
     "tk_layout": {"standard": "Nudge default", "baselight": "Baselight-style"},
+    "tk_a_action": {"resolve": "Resolve", "offset": "LGG / Offset", "cursor": "Cursor"},
     "screensaver_pattern": {key: pattern.title for key, pattern in SCREENSAVER_PATTERNS.items()},
     "display_style": {"current": "Current", "classic": "Classic Nudge"},
 }
@@ -73,6 +74,7 @@ class Preferences:
     legacy_clip_at_playhead: bool = False
     mf_playback_shortcuts: bool = True
     tk_layout: str = "standard"
+    tk_a_action: str = "resolve"
     capture_mode: str = "off"
     capture_fine: float = 0.25
     capture_knobs: MotionResponse = MotionResponse()
