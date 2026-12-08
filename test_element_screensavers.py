@@ -18,6 +18,21 @@ def safe_code(code):
     return code < SLOTS or code == FULL or (0x20 <= code <= 0x7D and code != 0x5C)
 
 
+
+# These tests cover the custom-character code, which stays in place while live panels hide it.
+_glyphs_on = None
+
+
+def setUpModule():
+    global _glyphs_on
+    from unittest.mock import patch
+    _glyphs_on = patch("element_idle.CUSTOM_GLYPHS_WORK", True)
+    _glyphs_on.start()
+
+
+def tearDownModule():
+    _glyphs_on.stop()
+
 class PatternTests(unittest.TestCase):
     def test_ten_new_patterns_each_name_a_glyph_set(self):
         for name in NEW:
@@ -25,8 +40,9 @@ class PatternTests(unittest.TestCase):
                 self.assertIn(SCREENSAVER_PATTERNS[name].glyphs, GLYPH_SETS)
 
     def test_wave_is_the_default(self):
-        self.assertEqual(DEFAULT_PATTERN, "tide")
-        self.assertEqual(Preferences().screensaver_pattern, "tide")
+        from element_glyphs import CUSTOM_GLYPHS_WORK
+        self.assertEqual(DEFAULT_PATTERN, "tide" if CUSTOM_GLYPHS_WORK else "split_pulse")
+        self.assertEqual(Preferences().screensaver_pattern, DEFAULT_PATTERN)
 
     def test_every_frame_fills_each_screen_with_safe_codes(self):
         keys = {(name, display, row) for name, display in DISPLAY_ROUTE for row in range(5)}

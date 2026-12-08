@@ -26,6 +26,21 @@ def lit_dots(rows, glyphs):
     return counts
 
 
+
+# These tests cover the custom-character code, which stays in place while live panels hide it.
+_glyphs_on = None
+
+
+def setUpModule():
+    global _glyphs_on
+    from unittest.mock import patch
+    _glyphs_on = patch("element_idle.CUSTOM_GLYPHS_WORK", True)
+    _glyphs_on.start()
+
+
+def tearDownModule():
+    _glyphs_on.stop()
+
 class GlyphReportTests(unittest.TestCase):
     def test_glyph_report_matches_the_hub_layout(self):
         rows = bitmap(("#####", "#...#", "#...#", "#...#", "#...#", "#...#", "#...#", "#####"))

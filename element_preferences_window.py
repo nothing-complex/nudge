@@ -11,6 +11,7 @@ from tkinter import filedialog, font as tkfont, messagebox
 
 from element_motion import response_gain
 from element_assignments import DEFAULT, HDR_GROUP, OFF, OFX_GROUP, PANELS, RGB_GROUP, WINDOWS_COLOR_ACTIONS, groups
+from element_glyphs import CUSTOM_GLYPHS_WORK
 from element_patterns import SCREENSAVER_PATTERNS
 from element_settings import (
     APP_VERSION, CAPTURE_MODES, JOG_LIMITS, MOTION_LIMITS, NUMBER_LIMITS, SETTING_CHOICES, MotionResponse, Preferences,
@@ -1413,7 +1414,8 @@ class PreferencesWindow:
         self.check(idle, "startup_animation")
         feedback = self.card("Feedback", left, icon="eye")
         self.number(feedback, "feedback_hold")
-        self.check(feedback, "panel_focus")
+        if CUSTOM_GLYPHS_WORK:
+            self.check(feedback, "panel_focus")
         look = self.card("Look", left, icon="disp")
         self.choice(look, "display_style", small=True, rebuild=True)
 
@@ -1852,7 +1854,7 @@ class PreferencesWindow:
                     + (["reframe_speed"] if kb or tk_panel else []) + (["ripple_reframe_speed"] if self.ripple else [])
                     + ["legacy_clip_at_playhead"],
             "Displays": ["screensaver", "idle_minutes", "standby_minutes", "startup_animation", "feedback_hold",
-                         "panel_focus", "display_style", "screensaver_pattern", "animation_speed", "animation_gap"]
+                         *(["panel_focus"] if CUSTOM_GLYPHS_WORK else []), "display_style", "screensaver_pattern", "animation_speed", "animation_gap"]
                         if "Displays" in self.nav and self.devices != {"ripple"} else [],
             HOME: ["tk_layout", "tk_a_action"] if "Assignments" in self.nav else [],
         }
