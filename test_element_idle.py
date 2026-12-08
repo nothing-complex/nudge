@@ -22,6 +22,14 @@ def surface_runs(positions):
     return [(surface, sum(1 for _ in steps)) for surface, steps in groupby(surfaces)]
 
 
+SIGNED_ROW = ("kb", 0, 4)
+
+
+def unsigned(rows):
+    """Leave out the bottom Kb row, where every screensaver carries the Nudge name and version."""
+    return {key: row for key, row in rows.items() if key != SIGNED_ROW}
+
+
 class ElementIdleTests(unittest.TestCase):
     def square_column(self, frame):
         rows = desk_rows(frame)
@@ -125,7 +133,8 @@ class ElementIdleTests(unittest.TestCase):
         screens.advance(10 + IDLE_SECONDS)
         screens.advance(10 + 15 * 60 - VERSION_CARD_SECONDS - 0.01)
         self.assertEqual(screens.mode, "idle")
-        self.assertIsNotNone(self.square_column(screens.shown_rows))
+        self.assertTrue(screens.shown_rows[SIGNED_ROW].endswith(b" NUDGE " + APP_VERSION.encode()))
+        self.assertIsNotNone(self.square_column(unsigned(screens.shown_rows)))
 
         writes.clear()
         cutoff = 10 + 15 * 60
@@ -156,7 +165,7 @@ class ElementIdleTests(unittest.TestCase):
 
     def test_selected_patterns_use_startup_and_idle_and_restore_live_rows(self):
         screens = PanelScreens(lambda *_: None, ("bt", "mf", "tk", "kb"))
-        self.assertEqual(screens.pattern, "split_pulse")
+        self.assertEqual(screens.pattern, "tide")
         for pattern in SCREENSAVER_PATTERNS:
             with self.subTest(pattern=pattern):
                 settings = Preferences(screensaver_pattern=pattern)
@@ -164,13 +173,13 @@ class ElementIdleTests(unittest.TestCase):
                 screens.waiting(0, play_intro=True)
                 self.assertEqual(screens.mode, "startup")
                 screens.advance(VERSION_CARD_SECONDS)
-                self.assertEqual(screens.shown_rows, screens.blank_rows | screens.animation_frames[0])
+                self.assertEqual(screens.shown_rows, screens.signed(screens.blank_rows | screens.animation_frames[0]))
                 screens.advance(screens.intro_until)
                 self.assertIsNone(screens.mode)
                 screens.advance(IDLE_SECONDS)
                 self.assertEqual(screens.mode, "idle")
                 screens.advance(IDLE_SECONDS + VERSION_CARD_SECONDS)
-                self.assertEqual(screens.shown_rows, screens.blank_rows | screens.animation_frames[0])
+                self.assertEqual(screens.shown_rows, screens.signed(screens.blank_rows | screens.animation_frames[0]))
                 screens.report("mf", {"buttons": 0, "deltas": (1,)}, IDLE_SECONDS + VERSION_CARD_SECONDS + 1, fresh=True)
                 self.assertEqual(screens.shown_rows, screens.waiting_rows)
 
@@ -186,7 +195,7 @@ class ElementIdleTests(unittest.TestCase):
         start = IDLE_SECONDS + VERSION_CARD_SECONDS
         screens.advance(start)
         self.assertEqual(len(partial), 25)
-        self.assertTrue(all(b" " not in row for row in screens.shown_rows.values()))
+        self.assertTrue(all(b" " not in row for row in unsigned(screens.shown_rows).values()))
         interval = screens.animation_interval()
         for step in range(1, len(screens.animation_frames)):
             previous = len(partial)

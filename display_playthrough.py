@@ -37,11 +37,15 @@ class SimulatedPanel(ElementPanel):
         self.handle = None
 
 
+def pace_label(interval):
+    return f"{interval}ms" if interval else "PANEL"
+
+
 def full_frame(interval, generation, screens):
     for screen in range(screens):
         side = "LEFT" if screen == 0 else "RIGHT"
         for row in range(5):
-            yield screen, row, f"{interval}ms   {side:<5}   {generation}   ROW {row + 1}/5"
+            yield screen, row, f"{pace_label(interval):<5}   {side:<5}   {generation}   ROW {row + 1}/5"
 
 
 def partial_frame(generation):
@@ -61,8 +65,9 @@ def send_frame(panel, rows):
 
 
 def play(factory, partial):
-    for interval in ((75,) if partial else DISPLAY_INTERVALS_MS):
-        print(f"\n{interval} ms pause. {'Changed characters on Mf right.' if partial else 'Complete rows.'}")
+    for interval in (DISPLAY_INTERVALS_MS[:1] if partial else DISPLAY_INTERVALS_MS):
+        pace = f"{interval} ms pause" if interval else "Panel pace, no pause"
+        print(f"\n{pace}. {'Changed characters on Mf right.' if partial else 'Complete rows.'}")
         with factory(write_interval_ms=interval, partial_rows=partial) as panel:
             if partial:
                 for code in ("A", "B", "C", "D"):
@@ -75,7 +80,7 @@ def play(factory, partial):
                         send_frame(panel, full_frame(interval, code, screens))
                         time.sleep(1.0)
     # Finish with a clean surface so the next editor session can paint its own labels.
-    with factory(write_interval_ms=75) as panel:
+    with factory() as panel:
         for screen in range(2):
             for row in range(5):
                 panel.write_line(screen, row, "")

@@ -32,7 +32,7 @@ class ElementSettingsTests(unittest.TestCase):
             path = Path(directory) / "screens.json"
             path.write_text('{"screensaver": false}', encoding="utf-8")
             self.assertEqual(load_preferences(path), Preferences(screensaver=False))
-            self.assertEqual(load_preferences(path).screensaver_pattern, "split_pulse")
+            self.assertEqual(load_preferences(path).screensaver_pattern, "tide")
             configured = Preferences(screensaver=False, screensaver_pattern="code_rain",
                                      mf_color_offset=True, offset_speed=0.25)
             save_preferences(path, configured)
