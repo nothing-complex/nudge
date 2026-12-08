@@ -33,6 +33,9 @@ from tangent_native import NativeTangent, open_listener
 INPUT_LIFETIME = 2.0
 WARP_BUTTON_LIFETIME = 0.25
 READBACK_INTERVAL = 0.18
+# The running helper skips process start-up, so samples can follow each other closely.
+WORKER_READBACK_INTERVAL = 0.06
+READ_TIMEOUT = 1.25
 PROJECT_SETTLE = 0.2
 LINUX_PAGE_LIFETIME = 0.75
 HDR_LIFETIME = 0.35
@@ -47,7 +50,9 @@ DEFAULT_READER = (Path(__file__).resolve().parent / "offset_feedback" / "bin" / 
                   / "net10.0-windows" / "ResolveOffsetFeedback.exe")
 
 
-def read_control_values(reader, title, fields):
+def read_control_values(reader, title, fields, worker=None):
+    if worker is not None:
+        return worker.read(title, fields)
     try:
         result = subprocess.run(
             [reader, "--window-title", title, "--controls", "--fields", ",".join(fields)],
@@ -90,7 +95,7 @@ class HdrOpen:
 
 
 class RgbWorker:
-    """Keep the Windows helper warm across RGB turns within a panel session."""
+    """Keep the Windows helper warm across RGB turns or OLED readouts within a panel session."""
 
     def __init__(self, reader):
         self.reader = reader
@@ -130,22 +135,31 @@ class RgbWorker:
             process.stdin.close()
 
     def adjust(self, request, delta):
+        remaining = request.deadline - time.monotonic()
+        if remaining <= 0:
+            return {}, "hdr_expired"
+        command = dict(Title=request.project.title, Handle=request.project.handle, Field=request.field,
+                       Change=delta, Deadline=int((time.time() + remaining) * 1000))
+        return self.send(command, remaining + 0.1)
+
+    def read(self, title, fields):
+        """Read Color values through the running helper instead of launching it for every sample."""
+        values, _ = self.send(dict(Title=title, Fields=list(fields)), READ_TIMEOUT)
+        return {field: values[field] for field in fields if field in values
+                and isinstance(values[field], Decimal) and values[field].is_finite()}
+
+    def send(self, command, timeout):
         try:
             self.start()
-            remaining = request.deadline - time.monotonic()
-            if remaining <= 0:
-                return {}, "hdr_expired"
-            command = dict(Title=request.project.title, Handle=request.project.handle, Field=request.field,
-                           Change=delta, Deadline=int((time.time() + remaining) * 1000))
             self.process.stdin.write(json.dumps(command) + "\n")
             self.process.stdin.flush()
-            line = self.responses.get(timeout=remaining + 0.1)
+            line = self.responses.get(timeout=timeout)
             if line is None:
                 self.close()
                 return {}, "automation_unavailable"
             response = json.loads(line, parse_float=Decimal, parse_int=Decimal)
             return response.get("values") or {}, response.get("reason")
-        except (OSError, Empty, ValueError):
+        except (OSError, Empty, ValueError, TypeError, AttributeError):
             # A request may already have reached Resolve. Restart on the next turn without replaying it.
             self.close()
             return {}, "automation_unavailable"
@@ -301,7 +315,7 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
     pending_hdr_open = None
     hdr_job = None
     ofx_binding = None
-    rgb_worker = None
+    rgb_worker = read_worker = None
 
     def show_fx(index, values, status):
         value = values.get("ofx_strength")
@@ -407,6 +421,8 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
         layout.playback_key = playback_key
         if reader:
             rgb_worker = RgbWorker(reader)
+            # A second helper keeps OLED readouts from waiting behind RGB writes.
+            read_worker = RgbWorker(reader)
             layout.set_hdr_black_offset = queue_hdr
             layout.open_hdr_wheels = queue_hdr_open
             layout.resolve_color_action = lambda action, captured: queue_hdr_open(captured, action)
@@ -541,8 +557,9 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
     with (ExitStack() as worker_cleanup, ThreadPoolExecutor(max_workers=1) as sampler,
           ThreadPoolExecutor(max_workers=1) as hdr_writer,
           ThreadPoolExecutor(max_workers=1) as edit_worker, ExitStack() as cleanup):
-        if rgb_worker is not None:
-            worker_cleanup.callback(rgb_worker.close)
+        for helper in (rgb_worker, read_worker):
+            if helper is not None:
+                worker_cleanup.callback(helper.close)
         edit = None
         if edit_markers and not stock:
             edit_window = linux_windows[1] if linux_windows else ResolveProjectWindow()
@@ -647,8 +664,8 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
                     fields = layout.readouts.pending(now)
                     if fields:
                         sample_epoch, sample_time = layout.feedback_epoch, now
-                        sample = sampler.submit(read_control_values, reader, readback_title, fields)
-                        next_readback = now + READBACK_INTERVAL
+                        sample = sampler.submit(read_control_values, reader, readback_title, fields, read_worker)
+                        next_readback = now + (READBACK_INTERVAL if read_worker is None else WORKER_READBACK_INTERVAL)
                 if not linux_windows:
                     report_event = next_report(0.01)
                     if report_event is not None:

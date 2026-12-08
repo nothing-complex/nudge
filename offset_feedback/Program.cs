@@ -156,7 +156,9 @@ internal static class Program
         return 0;
     }
 
-    private sealed record RgbRequest(string Title, string Field, string Change, long Handle, long Deadline);
+    // A request with Fields reads those Color values, as --controls --fields does, without a write.
+    private sealed record RgbRequest(string Title, string Field, string Change, long Handle, long Deadline,
+        string[]? Fields = null);
 
     private static int RunRgbWorker()
     {
@@ -166,7 +168,12 @@ internal static class Program
             try
             {
                 var request = JsonSerializer.Deserialize<RgbRequest>(line);
-                if (request is not null && request.Handle > 0
+                if (request is { Fields: { Length: > 0 } names } && !string.IsNullOrWhiteSpace(request.Title)
+                    && names.All(name => !string.IsNullOrWhiteSpace(name) && !name.StartsWith('-')))
+                {
+                    result = OffsetReader.Read(request.Title, true, new HashSet<string>(names, StringComparer.Ordinal));
+                }
+                else if (request is not null && request.Fields is null && request.Handle > 0
                     && !string.IsNullOrWhiteSpace(request.Title) && request.Field is not null
                     && OffsetReader.IsRgbField(request.Field)
                     && TryParseHdrDelta(request.Change, out var delta))

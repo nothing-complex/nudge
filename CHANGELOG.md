@@ -4,6 +4,7 @@
 
 - Update the Element OLEDs up to about 4.7 times faster. Each panel now takes its next row as soon as it accepts the last one, about every 16 ms, instead of waiting 75 ms. A full Mf repaint drops from about 750 ms to 160 ms. Screensaver patterns show more of their frames.
 - Check for Tangent Hub twice a second while writing instead of before every row.
+- Read live Color values for OLED readouts through a feedback helper that stays running, instead of starting it for every sample, and sample every 60 ms instead of 180 ms.
 
 ## v1.2.13 · Windows and Linux
 
