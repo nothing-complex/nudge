@@ -236,6 +236,9 @@ class ElementLayout:
         self.set_rgb_channel = None
         self.arm_ofx = None
         self.set_ofx_strength = None
+        self.set_ofx_param = None  # experimental: any numeric parameter of the bound effect
+        self.ofx_title = None
+        self.ofx_slots = {}
         self.extra_bank = None
         self.remote_color = None
         self.offline_color_status = "Open the Edit page"
@@ -1033,6 +1036,10 @@ class ElementLayout:
             action = self.configured("Color", "kb", RGB_GROUP, index)
             if action != OFF:
                 self.set_rgb_channel(action, index, movement, captured)
+        elif self.ofx_slots and self.set_ofx_param is not None:
+            if index in self.ofx_slots:
+                # A turn drags the parameter; a knob press clicks that row's reset button.
+                self.set_ofx_param(index, movement, captured)
         elif movement is not None and self.configured("Color", "kb", OFX_GROUP, index) == OFX_STRENGTH:
             self.set_ofx_strength(index, movement, captured)
 
@@ -1364,8 +1371,9 @@ class ElementLayout:
     def knob_feedback(self, row, native):
         if self.extra_bank is not None:
             if row == 0:
-                title = "RGB Lift Gamma Gain" if self.extra_bank == RGB_LGG else "OFX Gaussian Blur"
-                return line(title.center(ROW_BYTES))
+                title = ("RGB Lift Gamma Gain" if self.extra_bank == RGB_LGG
+                         else self.ofx_title or "OFX Gaussian Blur")
+                return line(title[:ROW_BYTES].center(ROW_BYTES))
             group = RGB_GROUP if self.extra_bank == RGB_LGG else OFX_GROUP
             start = (row - 1) * 3
             return next(grid(tuple(
@@ -1413,7 +1421,28 @@ class ElementLayout:
         action = self.configured("Color", "kb", group, index)
         if group == RGB_GROUP:
             return RGB_LABELS.get(action, "")
+        if self.ofx_slots:
+            return self.ofx_slots.get(index, ("", ""))[1]
         return "Strength" if action == OFX_STRENGTH else ""
+
+    def bind_ofx_slots(self, title, slots):
+        """Show the bound effect's parameters on Kb: {index: (key, short label)}."""
+        self.ofx_title = title
+        self.ofx_slots = dict(slots)
+        if self.extra_bank == OFX_KNOBS:
+            for row in range(5):
+                self.paint("kb", 0, row)
+
+    def leave_ofx(self, notice, now):
+        """Drop back to the normal Color layout on the same node, e.g. when it has no effect."""
+        if self.extra_bank != OFX_KNOBS:
+            return
+        self.extra_bank = None
+        self.ofx_title = None
+        self.ofx_slots = {}
+        self.clear_readouts()
+        self.refresh_controls()
+        self.show_hdr_tool_notice(notice, now)
 
     def trackball_feedback(self, row, native):
         if self.tk_offset_active and row:
@@ -1922,6 +1951,8 @@ class ElementLayout:
                 return
             if action == OFX_KNOBS:
                 self.clear_readouts()
+                self.ofx_title = None
+                self.ofx_slots = {}
                 self.extra_bank = OFX_KNOBS
                 self.refresh_controls()
                 self.arm_ofx(captured)

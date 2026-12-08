@@ -100,6 +100,36 @@ internal static class Program
             controls = true;
             timeoutMs = DefaultTimeoutMs;
         }
+        else if (args is ["--window-title", var paramsTitle, "--probe-ofx-params"] && !string.IsNullOrWhiteSpace(paramsTitle))
+        {
+            (string? Json, string? Reason) probe = (null, "timeout");
+            var probeWorker = new Thread(() => probe = OffsetReader.ProbeFxParams(paramsTitle)) { IsBackground = true };
+            probeWorker.SetApartmentState(ApartmentState.MTA);
+            probeWorker.Start();
+            if (!probeWorker.Join(DefaultTimeoutMs) || probe.Json is null)
+                return Unavailable(probe.Reason ?? "timeout");
+            Console.WriteLine(probe.Json);
+            return 0;
+        }
+        else if (args is ["--window-title", var paramTitle, "--adjust-ofx-param", var paramKey, var paramChange,
+                     "--target", var paramTarget, "--input-tick", var paramTick,
+                     "--project-handle", var paramHandleText, "--deadline-unix-ms", var paramDeadlineText]
+                 && !string.IsNullOrWhiteSpace(paramTitle) && !string.IsNullOrWhiteSpace(paramKey)
+                 && long.TryParse(paramTarget, NumberStyles.None, CultureInfo.InvariantCulture, out long paramToken) && paramToken > 0
+                 && uint.TryParse(paramTick, NumberStyles.None, CultureInfo.InvariantCulture, out uint paramInput) && paramInput > 0
+                 && long.TryParse(paramHandleText, NumberStyles.None, CultureInfo.InvariantCulture, out long paramHandle)
+                 && paramHandle > 0
+                 && long.TryParse(paramDeadlineText, NumberStyles.None, CultureInfo.InvariantCulture, out long paramDeadline)
+                 && TryParseHdrDelta(paramChange, out decimal? paramDelta))
+        {
+            long now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            if (paramDeadline <= now || paramDeadline - now > 950)
+                return Unavailable("hdr_expired");
+            read = () => OffsetReader.EditFxParam(paramTitle, paramKey,
+                new HdrEdit(new IntPtr(paramHandle), paramDeadline, paramDelta), paramToken, paramInput);
+            controls = true;
+            timeoutMs = 950;
+        }
         else if (args is ["--window-title", var fxEditTitle, "--adjust-ofx", var strength, "--target", var target,
                      "--input-tick", var inputTick,
                      "--project-handle", var fxHandleText, "--deadline-unix-ms", var fxDeadlineText]
