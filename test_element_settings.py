@@ -127,3 +127,10 @@ class TkAActionSettingTests(unittest.TestCase):
         self.assertEqual(read_settings({"tk_a_action": "teleport"}).tk_a_action, "resolve")
         self.assertEqual(read_settings({"tk_a_action": "cursor"}).tk_a_action, "cursor")
         self.assertEqual(Preferences().tk_a_action, "resolve")
+
+
+class PatternPreviewTests(unittest.TestCase):
+    def test_every_screensaver_has_a_settings_preview(self):
+        from element_patterns import SCREENSAVER_PATTERNS
+        from element_settings_assets import IMAGES
+        self.assertEqual({name for name in SCREENSAVER_PATTERNS if f"pattern-{name}" not in IMAGES}, set())

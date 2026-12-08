@@ -7,9 +7,14 @@ Nudge itself stays standard-library only. Run from the repository root:
 """
 
 import base64
+from io import BytesIO
+from itertools import islice
 from pathlib import Path
+import sys
 
 import cairosvg
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 MUTED, INK, ACCENT, MOD, DARK = "#8F9FB4", "#E9EFF7", "#86B8F4", "#F0B06A", "#0B1626"
 COLORS = {"muted": MUTED, "ink": INK, "accent": ACCENT, "mod": MOD, "dark": DARK}
@@ -161,7 +166,42 @@ def build():
     }
     for name, inner in patterns.items():
         images[f"pattern-{name}"] = png(120, 44, frame + inner)
+    images.update(glyph_pattern_previews())
     return images
+
+
+def glyph_pattern_previews(frame_index=36):
+    """A 20-cell, 5-row crop of each custom-character screensaver, one pixel per dot, as the OLED shows it."""
+    try:
+        from PIL import Image
+    except ImportError:
+        return {}
+    from element_glyphs import CELL_HEIGHT, CELL_WIDTH, GLYPH_SETS, render_cell
+    from element_patterns import DISPLAY_ROUTE, SCREENSAVER_PATTERNS
+    previews = {}
+    for name, pattern in SCREENSAVER_PATTERNS.items():
+        if not pattern.glyphs:
+            continue
+        glyphs = GLYPH_SETS[pattern.glyphs]
+        frame = list(islice(pattern.frames(DISPLAY_ROUTE, gap_frames=2), frame_index + 1))[-1]
+        surface = max(DISPLAY_ROUTE, key=lambda s: sum(1 for k, v in frame.items() if k[:2] == s and v.strip()))
+        image = Image.new("RGB", (120, 44), (7, 10, 15))
+        pixels = image.load()
+        for row in range(5):
+            payload = frame.get((*surface, row), b" " * 32)
+            for column, code in enumerate(payload[:20]):
+                cell = render_cell(code, glyphs)
+                for y in range(CELL_HEIGHT):
+                    bits = cell[y] if cell else 0
+                    for x in range(CELL_WIDTH):
+                        px, py = column * (CELL_WIDTH + 1) + x, row * (CELL_HEIGHT + 1) + y
+                        if px < 120 and py < 44:
+                            pixels[px, py] = (220, 232, 247) if bits & (1 << (CELL_WIDTH - 1 - x)) else (20, 26, 36)
+        output = BytesIO()
+        image.save(output, "PNG")
+        previews[f"pattern-{name}"] = base64.b64encode(output.getvalue()).decode()
+    return previews
+
 
 
 def main():

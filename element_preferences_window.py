@@ -1525,7 +1525,9 @@ class PreferencesWindow:
             holder.first_row = True
             self.layout_switch(holder)
             if group.page == "Color" and self.parse("tk_layout") == "standard":
-                self.tk_a_switch(layout)
+                second = tk.Frame(drawing, bg=SURFACE)
+                second.pack(fill="x", padx=14, pady=(8, 0))
+                self.tk_a_switch(second)
         notes = []
         if group.title == HDR_GROUP:
             notes.append("Takes over in every Color bank. Keep HDR Wheels visible. Turn to adjust Black Offset, "
@@ -1577,7 +1579,7 @@ class PreferencesWindow:
             self.variables["tk_a_action"].set(value)
             self.show_page(self.page)
         holder = tk.Frame(parent, bg=SURFACE)
-        holder.pack(side="left", padx=(18, 0))
+        holder.pack(side="left")
         label = tk.Label(holder, text=" Tk A ", image=self.icon("ball"), compound="left", bg=SURFACE, fg=INK2,
                          font=self.font(9, True))
         label.pack(side="left", padx=(0, 8))
