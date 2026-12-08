@@ -132,7 +132,7 @@ $sourceFiles += @('Package.ps1', '.gitignore', '.github/FUNDING.yml',
     'linux/rpm/build-rpm.sh', 'linux/rpm/nudge-element.spec', 'linux/rpm/runtime-libraries.txt',
     'linux/rpm/nudge-element.desktop', 'linux/rpm/nudge-element-settings.desktop', 'linux/rpm/nudge-element',
     'offset_feedback/OffsetReader.cs', 'offset_feedback/HdrPointer.cs',
-    'offset_feedback/ResolveActions.cs', 'offset_feedback/ResolveFxControls.cs', 'offset_feedback/ResolveGradeControls.cs',
+    'offset_feedback/ResolveActions.cs', 'offset_feedback/ResolveFxControls.cs', 'offset_feedback/ResolveFxParams.cs', 'offset_feedback/ResolveGradeControls.cs',
     'offset_feedback/Program.cs', 'offset_feedback/ResolveOffsetFeedback.csproj')
 $sourceFiles += @(Get-ChildItem -LiteralPath $PSScriptRoot -File -Filter 'test_*.py' |
     ForEach-Object Name)

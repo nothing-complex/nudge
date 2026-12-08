@@ -19,6 +19,7 @@ from threading import Thread
 import time
 
 from element_assignments import OFX_GROUP, OFX_STRENGTH, TRACKER_ACTIONS, warp_button_masks
+from element_ofx import knob_slots, leaves_bank, parse_snapshot, status_text
 from element_display import DISPLAY_INTERVALS_MS, ElementPanel
 from element_spread import spread
 from element_edit import JOG_LIFETIME, JUMP_LIFETIME, REFRAME_LIFETIME, EditSession, ResolveEditor
@@ -43,6 +44,7 @@ HDR_LIFETIME = 0.35
 GRADE_KNOB_LIFETIME = 0.65
 FX_FIELD = "ofx_strength"
 FX_ARM = "ofx-arm"
+FX_PARAM = "ofx_param"
 HDR_BATCH_TIME = 0.025
 RGB_BATCH_TIME = 0.008
 HDR_STEP = 0.001
@@ -274,6 +276,45 @@ def fx_values(reader, project, expires, *, binding=None, movement=None):
         return {}, "Re-arm FX"
 
 
+def fx_params_probe(reader, project, expires):
+    """Experimental: read every numeric row of the visible effect. Returns (FxBinding or None, reason)."""
+    remaining = expires - time.monotonic()
+    if remaining <= 0:
+        return None, "hdr_expired"
+    try:
+        result = subprocess.run([reader, "--window-title", project.title, "--probe-ofx-params"],
+                                capture_output=True, text=True, timeout=remaining + 0.1,
+                                creationflags=subprocess.CREATE_NO_WINDOW, check=False)
+        if result.returncode:
+            return None, result.stderr.strip() or "fx_unavailable"
+        binding = parse_snapshot(json.loads(result.stdout))
+        return (binding, None) if binding is not None else (None, "fx_unavailable")
+    except (OSError, subprocess.TimeoutExpired, ValueError):
+        return None, "fx_unavailable"
+
+
+def fx_param_adjust(reader, project, expires, binding, key, movement):
+    """Drag (movement) or reset (None) one parameter of the bound effect. Returns (values, reason)."""
+    remaining = expires - time.monotonic()
+    if remaining <= 0:
+        return {}, "hdr_expired"
+    deadline = int((time.time() + remaining) * 1000)
+    change = "reset" if movement is None else f"{max(-1, min(1, movement * HDR_STEP)):.9f}"
+    try:
+        result = subprocess.run(
+            [reader, "--window-title", project.title, "--adjust-ofx-param", key, change,
+             "--target", str(binding.token), "--input-tick", str(binding.tick),
+             "--project-handle", str(project.handle), "--deadline-unix-ms", str(deadline)],
+            capture_output=True, text=True, timeout=remaining + 0.1,
+            creationflags=subprocess.CREATE_NO_WINDOW, check=False)
+        if result.returncode:
+            return {}, result.stderr.strip() or "fx_target_changed"
+        payload = json.loads(result.stdout, parse_float=Decimal, parse_int=Decimal)
+        return (payload, None) if isinstance(payload, dict) else ({}, "fx_target_changed")
+    except (OSError, subprocess.TimeoutExpired, ValueError):
+        return {}, "fx_target_changed"
+
+
 def serve(connection, workers, screens, reader, title, offset_speed, stock, trace, stopping,
           toggle_screensaver=None, *, follow_project=False, mf_color_offset=False, edit_markers=False,
           update_preferences=None, tray=None, capture_one=None, announced=False, linux_windows=None,
@@ -322,6 +363,7 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
     pending_hdr_open = None
     hdr_job = None
     ofx_binding = None
+    fx_bound = None  # experimental generic OFX: (project, epoch, FxBinding, {index: key})
     rgb_worker = read_worker = None
 
     def show_fx(index, values, status):
@@ -340,6 +382,35 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
             if layout.configured("Color", "kb", OFX_GROUP, index) == OFX_STRENGTH:
                 show_fx(index, {}, "Arming FX")
         queue_hdr_open(captured, FX_ARM)
+
+    def set_ofx_param(index, movement, captured):
+        if movement is not None and not math.isfinite(movement):
+            return
+        project = active_project
+        if (fx_bound is None or fx_bound[:2] != (project, layout.feedback_epoch) or index not in fx_bound[3]
+                or not ready or resolve_project() != project):
+            layout.show_hdr_feedback(index, None, "Re-arm FX", time.monotonic())
+            return
+        queue_hdr(index, movement, captured, f"{FX_PARAM}:{index}")
+
+    def apply_fx_arm(request, binding, reason, now):
+        nonlocal fx_bound
+        fx_bound = None
+        if binding is not None:
+            slots = knob_slots(binding, lambda i: layout.configured("Color", "kb", OFX_GROUP, i))
+            fx_bound = (request.project, request.epoch, binding, {i: p.key for i, (p, _) in slots.items()})
+            layout.bind_ofx_slots(binding.title + ("" if binding.enabled else " (off)"),
+                                  {i: (p.key, label) for i, (p, label) in slots.items()})
+            if not slots:
+                layout.show_hdr_tool_notice("No knob params", now)
+        elif leaves_bank(reason):
+            layout.leave_ofx("No FX on node", now)
+        else:
+            for index in range(12):
+                layout.show_hdr_feedback(index, None, status_text(reason), now)
+        if trace:
+            log(f"COLOR OFX arm: {binding.effect if binding else reason} "
+                f"{[p.key for p in binding.params] if binding else ''}")
 
     def set_ofx(index, movement, captured):
         if not math.isfinite(movement):
@@ -387,12 +458,12 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
             if request.action == FX_ARM:
                 if not hdr_current(request):
                     return {}, "Re-arm FX"
-                values, status = fx_values(reader, request.project, request.deadline)
-                if status == "Open FX" and hdr_current(request):
+                binding, reason = fx_params_probe(reader, request.project, request.deadline)
+                if reason == "fx_inspector_closed" and hdr_current(request):
                     remaining = request.deadline - time.monotonic()
                     if resolve_action(reader, request.project, "effects", remaining) == "sent" and hdr_current(request):
-                        return fx_values(reader, request.project, request.deadline)
-                return values, status
+                        return fx_params_probe(reader, request.project, request.deadline)
+                return binding, reason
             if not hdr_current(request):
                 return "HDR unavailable"
             if linux_hdr is not None:
@@ -435,6 +506,7 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
             layout.resolve_color_action = lambda action, captured: queue_hdr_open(captured, action)
             layout.set_rgb_channel = queue_rgb
             layout.arm_ofx = bind_ofx
+            layout.set_ofx_param = set_ofx_param
             layout.set_ofx_strength = set_ofx
     elif linux_transport is not None and host is None:
         def script_playback_key(key, captured):
@@ -616,15 +688,7 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
                     request, result = hdr_job
                     if active and hdr_current(request):
                         if isinstance(request, HdrOpen) and request.action == FX_ARM:
-                            values, status = result.result()
-                            token, tick = values.get("fx_binding"), values.get("fx_input_tick")
-                            if token and tick:
-                                ofx_binding = (request.project, request.epoch, int(token), int(tick))
-                            for index in range(12):
-                                if layout.configured("Color", "kb", OFX_GROUP, index) == OFX_STRENGTH:
-                                    show_fx(index, values, status)
-                            if trace:
-                                log(f"COLOR OFX arm: {'confirmed' if token and tick else status}")
+                            apply_fx_arm(request, *result.result(), now)
                         elif isinstance(request, HdrOpen):
                             status = result.result()
                             layout.show_hdr_tool_notice(status, now)
@@ -644,12 +708,31 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
                         pending_hdr_open = None
                 for field, request in tuple(pending_values.items()):
                     age = now - request.started
-                    batch_time = HDR_BATCH_TIME if field in ("hdr_black_offset", FX_FIELD) else RGB_BATCH_TIME
+                    batch_time = (HDR_BATCH_TIME if field in ("hdr_black_offset", FX_FIELD) or field.startswith(FX_PARAM)
+                                  else RGB_BATCH_TIME)
                     if not active or not hdr_current(request) or now >= request.deadline:
                         del pending_values[field]
                     elif hdr_job is None and (request.movement is None or age >= batch_time):
                         del pending_values[field]
-                        if field == FX_FIELD:
+                        if field.startswith(FX_PARAM):
+                            # Like Strength: synchronous, so no node switch is dispatched mid-write.
+                            values, reason = {}, "fx_target_changed"
+                            if fx_bound is not None and fx_bound[:2] == (request.project, request.epoch):
+                                binding = fx_bound[2]
+                                values, reason = fx_param_adjust(reader, request.project, request.deadline, binding,
+                                                                 fx_bound[3][request.index], request.movement)
+                                tick = values.get("fx_input_tick")
+                                if tick:
+                                    fx_bound = (*fx_bound[:2], replace(binding, tick=int(tick)), fx_bound[3])
+                                elif reason in ("fx_target_changed", "wrong_foreground_window", "fx_param_missing"):
+                                    fx_bound = None  # mouse, keyboard or a node change: press OFX Knobs again
+                            value = values.get("ofx_value")
+                            if hdr_current(request):
+                                layout.show_hdr_feedback(request.index, value if isinstance(value, Decimal) else None,
+                                                         status_text(reason), now)
+                            if trace:
+                                log(f"COLOR OFX {field}: {value if value is not None else reason}")
+                        elif field == FX_FIELD:
                             # Don't dispatch a native node or clip switch during a guarded FX write.
                             values, status = write_hdr(request, ofx_binding)
                             next_tick = values.get("fx_input_tick")
