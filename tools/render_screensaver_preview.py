@@ -12,7 +12,11 @@ from PIL import Image, ImageDraw  # noqa: E402
 
 from element_glyphs import CELL_HEIGHT, CELL_WIDTH, GLYPH_SETS, render_cell  # noqa: E402
 from element_patterns import DISPLAY_ROUTE, SCREENSAVER_PATTERNS  # noqa: E402
+from element_idle import SIGNATURE  # noqa: E402
 from tangent_native import PANELS  # noqa: E402
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from oled_font import F as FONT  # noqa: E402
 
 DOT = 3
 CELL_GAP = 1
@@ -40,7 +44,7 @@ def draw_frame(frame, glyphs):
             for column, code in enumerate(payload):
                 cell = render_cell(code, glyphs)
                 if cell is None and 33 <= code <= 126:
-                    cell = (0, 0, 0, 0x0E, 0x0E, 0, 0, 0)  # Plain text shows as a small dot here.
+                    cell = FONT.get(chr(code), (0, 0, 0, 0x0E, 0x0E, 0, 0, 0))
                 for y in range(CELL_HEIGHT):
                     bits = cell[y] if cell else 0
                     for x in range(CELL_WIDTH):
@@ -51,6 +55,13 @@ def draw_frame(frame, glyphs):
     return image
 
 
+def signed(frame):
+    key = (*DISPLAY_ROUTE[-1], 4)
+    line = bytearray(frame.get(key, b" " * 32))
+    line[-len(SIGNATURE) - 1:] = b" " + SIGNATURE
+    return frame | {key: bytes(line)}
+
+
 def main(argv):
     output = Path(argv[0])
     output.mkdir(parents=True, exist_ok=True)
@@ -58,7 +69,7 @@ def main(argv):
     for name in names:
         pattern = SCREENSAVER_PATTERNS[name]
         glyphs = GLYPH_SETS[pattern.glyphs]
-        frames = [draw_frame(frame, glyphs) for frame in pattern.frames(DISPLAY_ROUTE, gap_frames=2)]
+        frames = [draw_frame(signed(frame), glyphs) for frame in pattern.frames(DISPLAY_ROUTE, gap_frames=2)]
         path = output / f"{name}.gif"
         frames[0].save(path, save_all=True, append_images=frames[1:], duration=int(pattern.interval * 1000), loop=0)
         print(path)
