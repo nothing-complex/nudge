@@ -19,7 +19,12 @@ DISPLAY_COUNT = ELEMENT_GEOMETRY["mf"].displays
 ROWS_PER_DISPLAY = ELEMENT_GEOMETRY["mf"].rows
 COLUMNS_PER_ROW = ELEMENT_GEOMETRY["mf"].columns
 WRITE_TIMEOUT = 0.3
-DISPLAY_INTERVALS_MS = (75, 50, 25)
+# 0 lets the panel set the pace. Its 16 ms interrupt OUT endpoint accepts one row per slot and
+# each write completes when the panel takes it, as Tangent Hub's own writer relies on.
+# A fixed pause of 16 ms or more misses the next slot. 75, 50 and 25 remain for comparison.
+DISPLAY_INTERVALS_MS = (0, 75, 50, 25)
+# Taking a process snapshot on every 16 ms row would eat into the next slot.
+HUB_CHECK_INTERVAL = 0.5
 ERROR_NO_MORE_FILES = 18
 ERROR_ALREADY_EXISTS = 183
 
@@ -131,7 +136,7 @@ class ElementPanel:
     def __init__(self, name, hid=None, path=None, *, auto_ripple=False,
                  write_interval_ms=DISPLAY_INTERVALS_MS[0], partial_rows=False):
         if write_interval_ms not in DISPLAY_INTERVALS_MS:
-            raise ValueError("Choose a display pause of 75, 50 or 25 ms")
+            raise ValueError("Choose a display pause of 0, 75, 50 or 25 ms")
         self.name = name
         self.geometry = ELEMENT_GEOMETRY[name]
         self.hid = hid
@@ -145,6 +150,7 @@ class ElementPanel:
         self.auto_ripple = auto_ripple and name == "tk"
         self.device = name
         self.next_device_check = 0.0
+        self.next_owner_check = 0.0
 
     def __enter__(self):
         name = f"Element-{self.name.capitalize()}"
@@ -182,6 +188,7 @@ class ElementPanel:
         self.last_rows.clear()
         self.next_write = 0.0
         self.next_device_check = 0.0
+        self.next_owner_check = time.monotonic() + HUB_CHECK_INTERVAL
         return self
 
     def __exit__(self, exc_type, exc_value, traceback):
@@ -218,10 +225,14 @@ class ElementPanel:
             changed = [i for i, (a, b) in enumerate(zip(current, desired)) if a != b]
             first, last = changed[0], changed[-1]
             outgoing = element_cells_report(self.name, display, row, first, desired[first:last + 1])
-        delay = self.next_write - time.monotonic()
-        if delay > 0:
-            time.sleep(delay)
-        self.check_display_owner()
+        if self.write_interval:
+            delay = self.next_write - time.monotonic()
+            if delay > 0:
+                time.sleep(delay)
+        now = time.monotonic()
+        if now >= self.next_owner_check:
+            self.next_owner_check = now + HUB_CHECK_INTERVAL
+            self.check_display_owner()
         self.hid.write_report(self.handle, outgoing, time.monotonic() + WRITE_TIMEOUT)
         self.last_rows[key] = report
         self.next_write = time.monotonic() + self.write_interval
