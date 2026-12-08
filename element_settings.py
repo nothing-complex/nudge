@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
+from element_glyphs import CUSTOM_GLYPHS_WORK
 from element_patterns import DEFAULT_PATTERN, SCREENSAVER_PATTERNS
 
 
@@ -18,7 +19,8 @@ SETTING_CHOICES = {
     "capture_mode": CAPTURE_MODES,
     "tk_layout": {"standard": "Nudge default", "baselight": "Baselight-style"},
     "tk_a_action": {"resolve": "Resolve", "offset": "LGG / Offset", "cursor": "Cursor"},
-    "screensaver_pattern": {key: pattern.title for key, pattern in SCREENSAVER_PATTERNS.items()},
+    "screensaver_pattern": {key: pattern.title for key, pattern in SCREENSAVER_PATTERNS.items()
+                            if CUSTOM_GLYPHS_WORK or pattern.glyphs is None},
     "display_style": {"current": "Current", "classic": "Classic Nudge"},
 }
 # Classic Nudge shows the panel displays as they were up to 1.2.13: labels and values only,

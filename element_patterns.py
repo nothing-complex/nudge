@@ -9,6 +9,7 @@ from random import Random
 from typing import Callable
 
 from element_glyphs import (
+    CUSTOM_GLYPHS_WORK,
     CELL_HEIGHT, CELL_WIDTH, DIAMOND, FULL, RULE, column_bars, column_hang, column_trace, fill_row, half_rows,
     shade_cell, slot,
 )
@@ -726,7 +727,7 @@ def clock(surfaces, *, gap_frames=2, steps=24):
     return (clock_frame(surfaces, moment) for _ in range(steps))
 
 
-DEFAULT_PATTERN = "tide"
+DEFAULT_PATTERN = "tide" if CUSTOM_GLYPHS_WORK else "split_pulse"
 SCREENSAVER_PATTERNS = {
     "split_pulse": ScreensaverPattern("Split Pulse", FRAME_SECONDS, partial(geometric_frames, split)),
     "signal_sweep": ScreensaverPattern("Signal Sweep", FRAME_SECONDS, partial(geometric_frames, sweep)),

@@ -16,6 +16,10 @@ SLOT_CODE_BASE = 0x00
 FULL = 0xA0  # Inverse space lights the whole cell without using a slot.
 EMPTY = 0x20
 FULL_ROW = (1 << CELL_WIDTH) - 1
+# Live check on Dec 8 2026: Element panels accept the Wave-style definition command without error but
+# keep showing their built-in characters for row bytes 0x00 to 0x07. Until a working command is found,
+# everything drawn with custom characters stays hidden and Nudge falls back to text-only visuals.
+CUSTOM_GLYPHS_WORK = False
 
 
 def bitmap(rows):

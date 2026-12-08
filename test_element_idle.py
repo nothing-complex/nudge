@@ -1,5 +1,8 @@
 from itertools import groupby
 import unittest
+from unittest.mock import patch
+
+from element_patterns import DEFAULT_PATTERN
 from dataclasses import replace
 
 from element_idle import IDLE_SECONDS, VERSION_CARD_SECONDS, VERSION_FALL_STEP, VERSION_HOLD_SECONDS, PanelScreens
@@ -163,9 +166,10 @@ class ElementIdleTests(unittest.TestCase):
         screens.advance(wake + IDLE_SECONDS)
         self.assertEqual(screens.mode, "idle")
 
+    @patch("element_idle.CUSTOM_GLYPHS_WORK", True)
     def test_selected_patterns_use_startup_and_idle_and_restore_live_rows(self):
         screens = PanelScreens(lambda *_: None, ("bt", "mf", "tk", "kb"))
-        self.assertEqual(screens.pattern, "tide")
+        self.assertEqual(screens.pattern, DEFAULT_PATTERN)
         for pattern in SCREENSAVER_PATTERNS:
             with self.subTest(pattern=pattern):
                 settings = Preferences(screensaver_pattern=pattern)

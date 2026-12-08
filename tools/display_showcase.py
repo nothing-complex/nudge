@@ -330,6 +330,19 @@ def main(argv=None):
     print("Surfaces:", out.surfaces, flush=True)
     loop = 0
     try:
+        if args.hold and args.hold.casefold() == "code-chart":
+            # Every built-in character: label on row 0, 32 consecutive codes on each of rows 1 to 4.
+            frame, start = {}, 0
+            for surface in out.surfaces:
+                first = start % 256
+                frame[(*surface, 0)] = f"{surface[0]}{surface[1]} codes {first:02X}-{first + 127:02X}".ljust(WIDTH).encode()
+                for row in range(1, ROWS):
+                    frame[(*surface, row)] = bytes((start + column) % 256 for column in range(WIDTH))
+                    start += WIDTH
+            out.show(frame)
+            print("Holding code chart", flush=True)
+            while True:
+                time.sleep(1)
         if args.hold and args.hold.casefold() == "curve-pictures":
             views = [contrast_view(1.5, 0.435), tone_view("gamma", 0.15), contrast_view(0.7, 0.3),
                      tone_view("lift", -0.1), tone_ruler_view(1.5, 0.435)]

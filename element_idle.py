@@ -7,7 +7,7 @@ from element_patterns import (
     CODE_SETTLE_SECONDS, DEFAULT_PATTERN, DISPLAY_ROUTE, GAP_FRAMES, MIN_FRAME_SECONDS,
     SCREENSAVER_PATTERNS,
 )
-from element_glyphs import GLYPH_SETS
+from element_glyphs import CUSTOM_GLYPHS_WORK, GLYPH_SETS
 from element_settings import APP_NAME, APP_VERSION, CLASSIC_PATTERN
 from element_spread import neighbours
 from tangent_native import PANELS
@@ -93,14 +93,15 @@ class PanelScreens:
 
     def apply_preferences(self, preferences, now):
         self.classic = getattr(preferences, "display_style", "current") == "classic"
-        self.spread_enabled = getattr(preferences, "panel_focus", True) and not self.classic
+        self.spread_enabled = (getattr(preferences, "panel_focus", True) and not self.classic
+                               and CUSTOM_GLYPHS_WORK)
         if not self.spread_enabled:
             self.release_all()
         self.startup_animation = preferences.startup_animation
         self.idle_seconds = preferences.idle_minutes * 60
         self.standby_seconds = max(self.idle_seconds, preferences.standby_minutes * 60) if preferences.standby_minutes else float("inf")
         pattern = preferences.screensaver_pattern
-        if self.classic and SCREENSAVER_PATTERNS[pattern].glyphs is not None:
+        if (self.classic or not CUSTOM_GLYPHS_WORK) and SCREENSAVER_PATTERNS[pattern].glyphs is not None:
             pattern = CLASSIC_PATTERN
         choices = pattern, preferences.animation_speed, preferences.animation_gap
         if (self.pattern, self.animation_speed, self.gap_frames) != choices:
