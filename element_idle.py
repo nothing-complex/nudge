@@ -1,6 +1,7 @@
 """Keep live Element OLED labels current beneath idle and startup animation."""
 
 from math import ceil
+from time import localtime
 
 from element_patterns import (
     CODE_SETTLE_SECONDS, DEFAULT_PATTERN, DISPLAY_ROUTE, GAP_FRAMES, MIN_FRAME_SECONDS,
@@ -18,6 +19,7 @@ VERSION_HOLD_SECONDS = 0.9
 VERSION_FALL_STEP = 0.32
 VERSION_CARD_SECONDS = VERSION_HOLD_SECONDS + 5 * VERSION_FALL_STEP
 VERSION_LABEL = f"{APP_NAME} {APP_VERSION}".encode("ascii")
+SIGNATURE = f"{APP_NAME.upper()} {APP_VERSION}".encode("ascii")
 # Borrowed screens hand back from the outside in, one step at a time.
 HANDBACK_STEP = 0.12
 
@@ -63,6 +65,7 @@ class PanelScreens:
         self.pattern = DEFAULT_PATTERN
         self.animation_frames = ()
         self.rain_cycle = 0
+        self.wall_clock = localtime
 
     def reset_animation(self, now):
         self.started, self.phase = now, None
@@ -319,8 +322,29 @@ class PanelScreens:
             self.started, self.phase = now, None
             step = 0
         phase = min(step, len(self.animation_frames) - 1) if startup else step % len(self.animation_frames)
+        pattern = SCREENSAVER_PATTERNS[self.pattern]
+        if pattern.live is not None and not startup:
+            moment = self.wall_clock()
+            if moment != self.phase:
+                self.phase = moment
+                self.load_glyphs(pattern.glyphs)
+                self.draw(self.signed(self.blank_rows | pattern.live(self.surfaces, moment)))
+            return
         if phase != self.phase:
             self.phase = phase
-            pattern = SCREENSAVER_PATTERNS[self.pattern]
             self.load_glyphs(pattern.glyphs)
-            self.draw(self.blank_rows | self.animation_frames[phase], partial=pattern.partial_rows)
+            self.draw(self.signed(self.blank_rows | self.animation_frames[phase]), partial=pattern.partial_rows)
+
+    def signed(self, rows):
+        """Put a small Nudge name and version in the bottom right corner of the last screen."""
+        if not self.surfaces:
+            return rows
+        name, display = self.surfaces[-1]
+        last = max((row for panel, screen, row in rows if (panel, screen) == (name, display)), default=None)
+        if last is None:
+            return rows
+        key = name, display, last
+        line = bytearray(rows[key])
+        label = b" " + SIGNATURE
+        line[len(line) - len(label):] = label
+        return rows | {key: bytes(line)}

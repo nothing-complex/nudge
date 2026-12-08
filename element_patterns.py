@@ -4,11 +4,14 @@ from collections import deque
 from dataclasses import dataclass
 from functools import partial
 from itertools import chain, count
-from math import cos, sin, tau
+from math import cos, hypot, sin, tau
 from random import Random
 from typing import Callable
 
-from element_glyphs import CELL_WIDTH, column_bars, column_trace, fill_row, slot
+from element_glyphs import (
+    CELL_HEIGHT, CELL_WIDTH, DIAMOND, FULL, RULE, column_bars, column_hang, column_trace, fill_row, half_rows,
+    shade_cell, slot,
+)
 from tangent_native import PANELS
 
 
@@ -254,6 +257,8 @@ class ScreensaverPattern:
     frames: Callable
     partial_rows: bool = False
     glyphs: str | None = None
+    # A live pattern is drawn from the wall clock on every frame instead of from a loop.
+    live: Callable | None = None
 
 
 
@@ -358,7 +363,370 @@ def glyph_frames(drawing, surfaces, *, gap_frames):
     return drawing(surfaces, gap_frames=gap_frames)
 
 
-DEFAULT_PATTERN = "split_pulse"
+# More custom-character patterns. Each one names the glyph set it needs, and none needs more
+# than the eight slots a display holds.
+
+def screen_rows(surface):
+    return PANELS[surface[0]].rows
+
+
+def blank_screen(surface):
+    return [bytearray(b" " * WIDTH) for _ in range(screen_rows(surface))]
+
+
+def frame_from(screens):
+    return {(*surface, row): bytes(line) for surface, lines in screens.items() for row, line in enumerate(lines)}
+
+
+def desk_screens(surfaces):
+    """Map a desk column to the screen and cell column that show it."""
+    columns, span = desk_columns(surfaces)
+    where = {x: (surface, column) for surface, xs in columns for column, x in enumerate(xs)}
+    return columns, span, where
+
+
+def plasma(surfaces, *, gap_frames=2, steps=90):
+    """A slow dithered plasma that flows across the whole desk in nine shades."""
+    columns, span = desk_columns(surfaces)
+    for step in range(steps):
+        t = tau * step / steps
+        screens = {}
+        for surface, xs in columns:
+            lines = blank_screen(surface)
+            for row in range(len(lines)):
+                y = row * 1.6
+                for column, x in enumerate(xs):
+                    v = (sin(x / 9 + t) + sin(y / 2.2 - 2 * t) + sin((x + 3 * y) / 13 + t)
+                         + sin(hypot(x - span / 2, 4 * y - 8) / 7 - 2 * t))
+                    # Most of the field stays dark, so the bright folds read as shapes.
+                    lines[row][column] = shade_cell(round(max(0.0, (v + 1.2) / 5.2) ** 1.6 * 8))
+            screens[surface] = lines
+        yield frame_from(screens)
+
+
+def drizzle(surfaces, *, gap_frames=2, steps=120, seed=5):
+    """Single drops fall dot by dot down every screen and splash where they land."""
+    rng = Random(seed)
+    drops = []
+    for step in range(steps):
+        if step < steps - 12:
+            for _ in range(2 if rng.random() < 0.6 else 1):
+                surface = rng.choice(surfaces)
+                drops.append([surface, rng.randrange(1, WIDTH - 1), -rng.randrange(0, 6), rng.choice((2, 3, 3, 4)), 0])
+        screens = {surface: blank_screen(surface) for surface in surfaces}
+        alive = []
+        for drop in drops:
+            surface, column, y, speed, splash = drop
+            lines = screens[surface]
+            floor = len(lines) * CELL_HEIGHT - 1
+            if splash:
+                row = len(lines) - 1
+                if splash < 3:
+                    lines[row][column - 1], lines[row][column + 1] = ord("."), ord(".")
+                elif splash < 5:
+                    lines[row][column - 1], lines[row][column + 1] = ord(","), ord(",")
+                drop[4] += 1
+                if drop[4] < 5:
+                    alive.append(drop)
+                continue
+            if y >= 0:
+                lines[y // CELL_HEIGHT][column] = slot(y % CELL_HEIGHT)
+            drop[2] = y + speed
+            if drop[2] >= floor:
+                drop[4] = 1
+            alive.append(drop)
+        drops = alive
+        yield frame_from(screens)
+
+
+def starfield(surfaces, *, gap_frames=2, steps=120, seed=9):
+    """Stars stream outward from the middle of the desk, faster and brighter as they leave."""
+    rng = Random(seed)
+    columns, span, where = desk_screens(surfaces)
+    centre = span / 2
+    stars = []
+
+    def spawn():
+        direction = rng.choice((-1, 1))
+        return [centre + direction * rng.uniform(0, 6), direction, rng.uniform(0.15, 0.5), rng.randrange(0, 5 * CELL_HEIGHT)]
+
+    stars = [spawn() for _ in range(26)]
+    for _ in range(40):  # Start with the field already moving.
+        for star in stars:
+            star[0] += star[1] * star[2] * (1 + abs(star[0] - centre) / 18)
+            if not 0 <= star[0] < span:
+                star[:] = spawn()
+    for step in range(steps):
+        screens = {surface: blank_screen(surface) for surface in surfaces}
+        for star in stars:
+            x, direction, speed, y = star
+            distance = abs(x - centre)
+            pace = speed * (1 + distance / 18)
+            cell = where.get(int(x))
+            if cell:
+                surface, column = cell
+                lines = screens[surface]
+                row = min(len(lines) - 1, y // CELL_HEIGHT)
+                mark = slot(y % CELL_HEIGHT) if pace < 0.9 else ord("+") if pace < 1.6 else ord("-")
+                lines[row][column] = mark
+                if pace >= 1.6:
+                    tail = where.get(int(x - direction))
+                    if tail and tail[0] == surface:
+                        lines[row][tail[1]] = ord("-")
+            star[0] = x + direction * pace
+            if not 0 <= star[0] < span:
+                star[:] = spawn()
+        yield frame_from(screens)
+
+
+def fireworks(surfaces, *, gap_frames=2, steps=150, seed=3):
+    """Rockets climb a screen, burst into a ring of sparks and fall away."""
+    rng = Random(seed)
+    rockets, sparks = [], []
+    for step in range(steps):
+        if step < steps - 30 and (step % 9 == 0 or rng.random() < 0.05):
+            surface = rng.choice(surfaces)
+            rockets.append([surface, rng.randrange(6, WIDTH - 6), screen_rows(surface) * CELL_HEIGHT - 1,
+                            rng.randrange(6, 16)])
+        screens = {surface: blank_screen(surface) for surface in surfaces}
+        flying = []
+        for rocket in rockets:
+            surface, column, y, peak = rocket
+            if y <= peak:
+                for angle in range(12):
+                    a = tau * angle / 12
+                    sparks.append([surface, float(column), float(y), cos(a) * 0.9, sin(a) * 2.2, 0])
+                continue
+            screens[surface][y // CELL_HEIGHT][column] = slot(y % CELL_HEIGHT)
+            rocket[2] = y - 3
+            flying.append(rocket)
+        rockets = flying
+        burning = []
+        for spark in sparks:
+            surface, x, y, dx, dy, age = spark
+            lines = screens[surface]
+            column, dot = round(x), round(y)
+            if 0 <= column < WIDTH and 0 <= dot < len(lines) * CELL_HEIGHT:
+                mark = ord("*") if age < 3 else ord("+") if age < 6 else slot(dot % CELL_HEIGHT)
+                lines[dot // CELL_HEIGHT][column] = mark
+            spark[1], spark[2], spark[4], spark[5] = x + dx, y + dy, dy + 0.35, age + 1
+            if age < 11:
+                burning.append(spark)
+        sparks = burning
+        yield frame_from(screens)
+
+
+def desk_pixels(surfaces):
+    """A two-pixel-per-cell-row field spanning the desk, with the gaps between panels left out of view."""
+    columns, span, where = desk_screens(surfaces)
+    height = 2 * max(screen_rows(surface) for surface in surfaces)
+    return columns, span, height
+
+
+def pixel_frame(surfaces, columns, pixels, ball=None):
+    screens = {}
+    for surface, xs in columns:
+        rows = screen_rows(surface)
+        grid = [[pixels[y][x] for x in xs] for y in range(2 * rows)]
+        spot = None
+        if ball is not None and ball[0] in xs:
+            spot = xs.index(ball[0]), ball[1]
+        screens[surface] = half_rows(grid, rows, spot)
+    return frame_from(screens)
+
+
+def life(surfaces, *, gap_frames=2, steps=160, seed=21):
+    """Conway's Game of Life on one field that wraps around the whole desk, reseeded when it settles."""
+    rng = Random(seed)
+    columns, span, height = desk_pixels(surfaces)
+
+    def seeded():
+        return [[rng.random() < 0.3 for _ in range(span)] for _ in range(height)]
+
+    field, seen = seeded(), []
+    for step in range(steps):
+        yield pixel_frame(surfaces, columns, field)
+        nxt = [[False] * span for _ in range(height)]
+        for y in range(height):
+            for x in range(span):
+                n = sum(field[(y + dy) % height][(x + dx) % span]
+                        for dy in (-1, 0, 1) for dx in (-1, 0, 1) if dy or dx)
+                nxt[y][x] = n == 3 or (field[y][x] and n == 2)
+        key = tuple(map(tuple, nxt))
+        field = seeded() if key in seen[-6:] or not any(map(any, nxt)) else nxt
+        seen.append(key)
+
+
+def pong(surfaces, *, gap_frames=2, steps=240):
+    """A ball rallies between two paddles at the far ends of the desk, crossing every screen."""
+    columns, span, height = desk_pixels(surfaces)
+    # The court leaves the bottom row free for the Nudge name. The ball runs a triangle wave each way,
+    # so the rally loops without a jump.
+    full_height, height = height, height - 2
+    run = span - 3
+    for step in range(steps):
+        x = 1 + abs((step * run * 2 // (steps // 2)) % (2 * run) - run)
+        bounce = (step * 2 * (height - 1) * 3) // steps
+        y = abs(bounce % (2 * (height - 1)) - (height - 1))
+        pixels = [[False] * span for _ in range(full_height)]
+        for side, follow in ((0, x < span / 2), (span - 1, x >= span / 2)):
+            centre = y if follow else height // 2
+            for dy in range(-2, 2):
+                pixels[max(0, min(height - 1, centre + dy))][side] = True
+        yield pixel_frame(surfaces, columns, pixels, ball=(x, y))
+
+
+def heartbeat(surfaces, *, gap_frames=2, steps=96):
+    """A heart monitor trace sweeps the desk, erasing the last pass a few cells ahead of itself."""
+    columns, span = desk_columns(surfaces)
+    beat = 46
+
+    def ecg(phase):
+        if phase < 0.08:
+            return 0.45 + 0.08 * sin(tau * phase / 0.16)
+        if 0.16 <= phase < 0.2:
+            return 0.45 - 0.12 * (phase - 0.16) / 0.04
+        if 0.2 <= phase < 0.24:
+            return 0.33 + 0.6 * (phase - 0.2) / 0.04
+        if 0.24 <= phase < 0.29:
+            return 0.93 - 0.68 * (phase - 0.24) / 0.05
+        if 0.29 <= phase < 0.32:
+            return 0.25 + 0.2 * (phase - 0.29) / 0.03
+        if 0.45 <= phase < 0.6:
+            return 0.45 + 0.13 * sin(tau * (phase - 0.45) / 0.3)
+        return 0.45
+
+    for step in range(steps):
+        head = step * span // steps
+        frame_rows = []
+        for surface, xs in columns:
+            values = [None if 0 <= (x - head) % span < 5 else ecg((x % beat) / beat) for x in xs]
+            frame_rows.append((surface, column_trace(values, screen_rows(surface))))
+        yield screens_from_columns(surfaces, frame_rows)
+
+
+def aurora(surfaces, *, gap_frames=2, steps=90):
+    """Curtains of light hang from the top of the desk and ripple sideways."""
+    columns, span = desk_columns(surfaces)
+    for step in range(steps):
+        t = tau * step / steps
+        yield screens_from_columns(surfaces, (
+            (surface, column_hang([
+                0.35 + 0.22 * sin(x / 11 - t) * sin(x / 29 + 2 * t) + 0.12 * sin(x / 4.3 + 3 * t)
+                + 0.08 * sin(x / 2.1 - 2 * t)
+                for x in xs
+            ], screen_rows(surface))) for surface, xs in columns))
+
+
+def snake(surfaces, *, gap_frames=2, steps=320, seed=13):
+    """A snake roams the whole desk, eats the diamond and grows, then starts again when it bites itself."""
+    rng = Random(seed)
+    columns, span, height = desk_pixels(surfaces)
+    visible = [x for _, xs in columns for x in xs]
+
+    def food_spot(body):
+        while True:
+            spot = rng.choice(visible), rng.randrange(0, height - 2, 2)
+            if spot not in body:
+                return spot
+
+    def start():
+        body = deque((span // 2 - n, height // 2) for n in range(5))
+        return body, (1, 0), food_spot(body)
+
+    body, heading, food = start()
+    for step in range(steps):
+        pixels = [[False] * span for _ in range(height)]
+        for x, y in body:
+            pixels[y][x] = True
+        frame = pixel_frame(surfaces, columns, pixels)
+        for surface, xs in columns:
+            if food[0] in xs:
+                row = food[1] // 2
+                line = bytearray(frame[(*surface, row)])
+                line[xs.index(food[0])] = slot(DIAMOND)
+                frame[(*surface, row)] = bytes(line)
+        yield frame
+        hx, hy = body[0]
+        # Steer toward the food, sometimes wandering, never straight back.
+        options = [(1, 0), (-1, 0), (0, 1), (0, -1)]
+        options.remove((-heading[0], -heading[1]))
+        options.sort(key=lambda d: abs((hx + d[0]) % span - food[0]) + abs((hy + d[1]) % height - food[1]))
+        safe = [d for d in options if ((hx + d[0]) % span, (hy + d[1]) % height) not in list(body)[:-1]]
+        heading = (safe[0] if rng.random() < 0.85 else rng.choice(safe)) if safe else heading
+        head = ((hx + heading[0]) % span, (hy + heading[1]) % height)
+        if head in list(body)[:-1] or len(body) > 60:
+            body, heading, food = start()
+            continue
+        body.appendleft(head)
+        if head == food:
+            food = food_spot(body)
+        else:
+            body.pop()
+
+
+# A 3x5 digit font, drawn at twice size in half blocks for the clock.
+DIGITS = {
+    "0": ("###", "#.#", "#.#", "#.#", "###"), "1": (".#.", "##.", ".#.", ".#.", "###"),
+    "2": ("###", "..#", "###", "#..", "###"), "3": ("###", "..#", ".##", "..#", "###"),
+    "4": ("#.#", "#.#", "###", "..#", "..#"), "5": ("###", "#..", "###", "..#", "###"),
+    "6": ("###", "#..", "###", "#.#", "###"), "7": ("###", "..#", ".#.", ".#.", ".#."),
+    "8": ("###", "#.#", "###", "#.#", "###"), "9": ("###", "#.#", "###", "..#", "###"),
+}
+WEEKDAYS = ("MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY")
+MONTHS = ("JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC")
+
+
+def big_time(text, colon, rows=5):
+    """Draw HH:MM two pixels per font dot across a 32-cell screen."""
+    pixels = [[False] * WIDTH for _ in range(2 * rows)]
+    x = (WIDTH - (4 * 6 + 3 + 2 + 2)) // 2
+    for character in text:
+        if character == ":":
+            if colon:
+                for y in (3, 6):
+                    pixels[y][x] = pixels[y][x + 1] = True
+            x += 3
+            continue
+        for fy, line in enumerate(DIGITS[character]):
+            for fx, dot in enumerate(line):
+                if dot == "#":
+                    for dy in (0, 1):
+                        for dx in (0, 1):
+                            pixels[fy * 2 + dy][x + fx * 2 + dx] = True
+        x += 7
+    return half_rows(pixels, rows)
+
+
+def clock_frame(surfaces, moment):
+    """The time in large figures on the middle screen, the day and date on the screens either side."""
+    screens = {surface: blank_screen(surface) for surface in surfaces}
+    middle = len(surfaces) // 2
+    surface = surfaces[middle]
+    screens[surface] = big_time(f"{moment.tm_hour:02d}:{moment.tm_min:02d}", moment.tm_sec % 2 == 0,
+                                screen_rows(surface))
+    labels = {middle - 1: WEEKDAYS[moment.tm_wday],
+              middle + 1: f"{moment.tm_mday} {MONTHS[moment.tm_mon - 1]} {moment.tm_year}"}
+    for index, label in labels.items():
+        if 0 <= index < len(surfaces):
+            lines = screens[surfaces[index]]
+            text = label.encode("ascii").center(WIDTH)
+            lines[len(lines) // 2][:] = text
+    # A seconds tick walks along the bottom of the outer screens.
+    outer = [surfaces[0], surfaces[-1]] if len(surfaces) > 2 else []
+    for surface in outer:
+        lines = screens[surface]
+        lines[-1][int(moment.tm_sec * WIDTH / 60)] = slot(RULE)
+    return frame_from(screens)
+
+
+def clock(surfaces, *, gap_frames=2, steps=24):
+    from time import localtime
+    moment = localtime()
+    return (clock_frame(surfaces, moment) for _ in range(steps))
+
+
+DEFAULT_PATTERN = "tide"
 SCREENSAVER_PATTERNS = {
     "split_pulse": ScreensaverPattern("Split Pulse", FRAME_SECONDS, partial(geometric_frames, split)),
     "signal_sweep": ScreensaverPattern("Signal Sweep", FRAME_SECONDS, partial(geometric_frames, sweep)),
@@ -373,4 +741,14 @@ SCREENSAVER_PATTERNS = {
     "spectrum": ScreensaverPattern("Spectrum", GLYPH_FRAME_SECONDS, partial(glyph_frames, spectrum), glyphs="bars"),
     "scope": ScreensaverPattern("Scope", GLYPH_FRAME_SECONDS, partial(glyph_frames, scope), glyphs="trace"),
     "meters": ScreensaverPattern("Meters", GLYPH_FRAME_SECONDS, partial(glyph_frames, meters), glyphs="fill"),
+    "plasma": ScreensaverPattern("Plasma", GLYPH_FRAME_SECONDS, partial(glyph_frames, plasma), glyphs="shade"),
+    "drizzle": ScreensaverPattern("Drizzle", 0.1, partial(glyph_frames, drizzle), glyphs="drops"),
+    "starfield": ScreensaverPattern("Starfield", 0.1, partial(glyph_frames, starfield), glyphs="drops"),
+    "fireworks": ScreensaverPattern("Fireworks", 0.1, partial(glyph_frames, fireworks), glyphs="drops"),
+    "life": ScreensaverPattern("Life", 0.2, partial(glyph_frames, life), glyphs="halves"),
+    "pong": ScreensaverPattern("Pong", 0.1, partial(glyph_frames, pong), glyphs="halves"),
+    "snake": ScreensaverPattern("Snake", 0.12, partial(glyph_frames, snake), glyphs="halves"),
+    "heartbeat": ScreensaverPattern("Heartbeat", 0.1, partial(glyph_frames, heartbeat), glyphs="trace"),
+    "aurora": ScreensaverPattern("Aurora", GLYPH_FRAME_SECONDS, partial(glyph_frames, aurora), glyphs="hang"),
+    "clock": ScreensaverPattern("Clock", 0.5, partial(glyph_frames, clock), glyphs="halves", live=clock_frame),
 }
