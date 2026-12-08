@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased · Windows
+
+- Update the Element OLEDs up to about 4.7 times faster. Each panel now takes its next row as soon as it accepts the last one, about every 16 ms, instead of waiting 75 ms. A full Mf repaint drops from about 750 ms to 160 ms. Screensaver patterns show more of their frames.
+- Check for Tangent Hub twice a second while writing instead of before every row.
+
 ## v1.2.13 · Windows and Linux
 
 - On Windows, keep the RGB Lift, Gamma and Gain adjustment helper running across turns and shorten the delay before sending the first batch. Each adjustment still checks the foreground project and visible control before changing it.

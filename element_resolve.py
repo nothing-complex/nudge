@@ -1047,7 +1047,8 @@ def main(argv=None):
     parser.add_argument("--tray", action="store_true", help=f"Show the {APP_NAME} notification-area icon")
     parser.add_argument("--trace", action="store_true", help="Print OLED activity, raw motion and verified values")
     parser.add_argument("--display-preview", action="store_true", help="Enable experimental OLED write options")
-    parser.add_argument("--display-pause", type=int, choices=DISPLAY_INTERVALS_MS, default=DISPLAY_INTERVALS_MS[0])
+    parser.add_argument("--display-pause", type=int, choices=DISPLAY_INTERVALS_MS, default=DISPLAY_INTERVALS_MS[0],
+                        help="Pause after each OLED row in the display preview. 0 lets the panel set the pace")
     parser.add_argument("--display-partial", action="store_true", help="Test changed-character writes in the display preview")
     parser.add_argument("--settings-file", type=Path, help="Use a separate Nudge preferences file")
     parser.add_argument("--stop-file", type=Path)

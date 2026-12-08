@@ -53,12 +53,38 @@ class MfDisplaySessionTests(unittest.TestCase):
         self.hid_factory.assert_not_called()
 
     def test_hub_start_prevents_write(self):
-        with MfDisplay() as display:
+        clock = [10.0]
+        with patch.object(element_display.time, "monotonic", lambda: clock[0]), MfDisplay() as display:
             self.hub.return_value = True
+            clock[0] += element_display.HUB_CHECK_INTERVAL
             with self.assertRaisesRegex(OSError, "Tangent Hub is running"):
                 display.write_line(0, 0, "Lift")
         self.hid.write_report.assert_not_called()
         self.hid.close.assert_called_once_with(123)
+
+    def test_panel_pace_writes_back_to_back_and_checks_hub_twice_a_second(self):
+        clock = [10.0]
+        with (patch.object(element_display.time, "monotonic", lambda: clock[0]),
+              patch.object(element_display.time, "sleep") as sleep, MfDisplay() as display):
+            self.hub.reset_mock()
+            for row in range(5):
+                clock[0] += 0.016
+                self.assertTrue(display.write_line(0, row, f"Row {row}"))
+            self.hub.assert_not_called()
+            clock[0] += element_display.HUB_CHECK_INTERVAL
+            self.assertTrue(display.write_line(1, 0, "Row 5"))
+            self.hub.assert_called_once()
+        sleep.assert_not_called()
+        self.assertEqual(self.hid.write_report.call_count, 6)
+
+    def test_fixed_pause_remains_available_for_comparison(self):
+        with (patch.object(element_display.time, "monotonic", return_value=42),
+              patch.object(element_display.time, "sleep") as sleep,
+              ElementPanel("mf", write_interval_ms=75) as display):
+            self.assertTrue(display.write_line(0, 0, "Lift"))
+            self.assertTrue(display.write_line(0, 1, "Gamma"))
+        sleep.assert_called_once()
+        self.assertAlmostEqual(sleep.call_args.args[0], 0.075)
 
     def test_bad_report_size_closes_handle(self):
         self.hid.capabilities.return_value.output_bytes = 26
@@ -75,7 +101,7 @@ class MfDisplaySessionTests(unittest.TestCase):
             self.assertTrue(display.write_line(0, 1, "Lift"))
         self.assertEqual(self.hid.write_report.call_count, 2)
         self.assertEqual(self.hid.write_report.call_args.args[:2], (123, mf_line_report(0, 1, "Lift")))
-        sleep.assert_called_once()
+        sleep.assert_not_called()
         self.hid.close.assert_called_once_with(123)
 
     def test_partial_updates_start_from_a_complete_row(self):

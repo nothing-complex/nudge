@@ -8,27 +8,27 @@ Open `Run-Nudge-Display-Preview.cmd` from the Nudge folder on Windows to compare
 | --- | --- |
 | **Send the latest row** | The writer chooses what to send after its pause. A new value or label can replace earlier content while it waits. |
 | **Send feedback first** | New bank titles and live values jump ahead of ordinary rows. After two urgent writes, a waiting normal row gets a turn. |
-| **Try a shorter pause** | The regular app uses 75 ms. The preview compares 75, 50 and 25 ms with the same whole-row writes. |
-| **Send just the changed characters** | The three code patterns use this in the regular app. The preview has a separate 75 ms test. Each update occupies one USB transfer slot. |
+| **Let the panel set the pace** | The regular app sends the next row as soon as the panel accepts the last one, about one row every 16 ms per panel. Each panel has its own writer. The preview also offers the 1.2.13 pause of 75 ms and a 25 ms pause for comparison. |
+| **Send just the changed characters** | The three code patterns use this in the regular app. The preview has a separate test. Each update occupies one USB transfer slot. |
 
 ## 1. Watch the Mf playthrough
 
 1. Exit regular Nudge and Tangent Hub if they are running. Open **Run-Nudge-Display-Preview.cmd** and choose **1**. The first test only needs the Mf.
 2. Frame both Mf screens with your phone if you want slow-motion footage. Type **START** to begin when ready.
-3. The console announces **75 ms**, **50 ms** and **25 ms**. At each speed the left display cycles through **A, B, C**, then both screens do the same. Each pass should show all the rows in order. Watch for rows that stay behind after the next pattern settles, corrupted characters or a panel disconnect.
+3. The console announces **Panel pace**, then **75 ms**, **50 ms** and **25 ms**. At each speed the left display cycles through **A, B, C**, then both screens do the same. Each pass should show all the rows in order. Watch for rows that stay behind after the next pattern settles, corrupted characters or a panel disconnect.
 4. The console prints elapsed time between the first and last completed USB writes. Video is the way to tell how much of that gain is visible. The playthrough blanks both test displays on a normal finish. Use **Ctrl+C** to cut a run short. Reopening regular Nudge restores the usual labels.
 
 ## 2. Try Nudge in Resolve
 
-1. Start with **3** for priority feedback at the standard **75 ms**. Bring a test project to the front.
+1. Start with **3** for priority feedback at the standard panel pace. Bring a test project to the front.
 2. On **Color**, switch between Primary A and B and turn the Mf Offset ring while the labels update. Watch the right screen for the latest value and check that the new bank labels settle. If you have Local scripting enabled, switch to **Edit** and try the Mf jog ring as well.
-3. Exit the preview console with **Ctrl+C**. Try **4** or **5** only after you’ve seen that rate complete the standalone playthrough. Repeat the same motions and compare.
+3. Exit the preview console with **Ctrl+C**. Choose **4** to compare the 1.2.13 pause of 75 ms. Repeat the same motions and compare.
 
 ## Optional changed-character check
 
-Choose **2** separately at 75 ms. The two **KEEP** labels should stay visible while the middle character changes from A to B to C to D. If that works consistently, try **6** in Resolve. Write down the fastest rate with clean whole rows and whether **KEEP** ever changed. If a speed looks unreliable, continue the live comparison at the previous clean speed.
+Choose **2** separately. The two **KEEP** labels should stay visible while the middle character changes from A to B to C to D. If that works consistently, try **6** in Resolve. Write down the fastest rate with clean whole rows and whether **KEEP** ever changed. If a speed looks unreliable, continue the live comparison at the previous clean speed.
 
-The packaged display preview and the playback logic were checked in software. Physical timing and rendering of the shorter write intervals remain open checks. To choose a regular screensaver, see [Display settings](SETTINGS.md#displays).
+The packaged display preview and the playback logic were checked in software. On Windows, USB write timing at panel pace was measured on physical Mf, Kb and Bt modules. Whether the rows render cleanly at that pace still needs a visual check. To choose a regular screensaver, see [Display settings](SETTINGS.md#displays).
 
 ## Screensaver playthrough
 
@@ -38,7 +38,7 @@ Exit regular Nudge and Tangent Hub, then choose **7** and type **START**. The th
 - **Split pulse** sends two lights outward from the centre, then brings them back together.
 - **Shutters** opens a dark slit in a bright strip on each screen before passing it on.
 
-The test uses the standard 75 ms write pause. Watch whether the handoffs feel natural, especially between the two Mf screens and across the larger gaps. In Nudge, choose **Settings → Displays → Pattern** to use these patterns, the code patterns or Travelling Square. Split Pulse is the default.
+The test writes at panel pace. Watch whether the handoffs feel natural, especially between the two Mf screens and across the larger gaps. In Nudge, choose **Settings → Displays → Pattern** to use these patterns, the code patterns or Travelling Square. Split Pulse is the default.
 
 ## Slow snail
 
@@ -64,7 +64,7 @@ Both use one row per screen and change at most one row across the entire set eve
 
 ## Code patterns
 
-Choose **C**, then type **START** for the three code patterns. Each beat aims for 120 ms. The test uses the standard 75 ms write pause.
+Choose **C**, then type **START** for the three code patterns. Each beat aims for 120 ms. The test writes at panel pace.
 
 - **Code rain** starts with all five screens filled with random characters. Drops travel down individual columns, leaving new text behind. More drops start at irregular times and positions. During the rain, each module changes at most one character per beat. The two Mf screens take alternating beats because they share one USB writer.
 - **Cipher rail** holds the brackets still and changes one character at a time between them.
