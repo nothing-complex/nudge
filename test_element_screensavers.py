@@ -96,5 +96,46 @@ class SignatureTests(unittest.TestCase):
                 self.assertTrue(screens.shown_rows[("kb", 0, 4)].endswith(b" " + SIGNATURE))
 
 
+class ClassicTests(unittest.TestCase):
+    def idle_screens(self, **settings):
+        screens = PanelScreens(lambda *_: None, ("bt", "mf", "tk", "kb"))
+        screens.apply_preferences(Preferences(startup_animation=False, **settings), 0)
+        screens.waiting(0)
+        screens.advance(IDLE_SECONDS)
+        screens.advance(IDLE_SECONDS + VERSION_CARD_SECONDS + 0.05)
+        return screens
+
+    def test_classic_keeps_the_old_screensaver_without_a_name(self):
+        for pattern in ("tide", "clock", "pong"):
+            with self.subTest(pattern=pattern):
+                screens = self.idle_screens(display_style="classic", screensaver_pattern=pattern)
+                self.assertEqual(screens.pattern, "split_pulse")
+                self.assertNotIn(SIGNATURE, b"".join(screens.shown_rows.values()))
+                self.assertFalse(screens.surface_glyphs)
+        screens = self.idle_screens(display_style="classic", screensaver_pattern="code_rain")
+        self.assertEqual(screens.pattern, "code_rain")
+
+    def test_classic_turns_off_pictures_on_nearby_panels(self):
+        screens = PanelScreens(lambda *_: None, ("bt", "mf", "tk", "kb"))
+        screens.apply_preferences(Preferences(display_style="classic"), 0)
+        self.assertFalse(screens.spread_enabled)
+        screens.apply_preferences(Preferences(), 0)
+        self.assertTrue(screens.spread_enabled)
+
+    def test_style_is_saved_and_old_files_load_as_current(self):
+        import json
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from element_settings import load_preferences, save_preferences
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "screens.json"
+            path.write_text('{"screensaver": true}', encoding="utf-8")
+            self.assertEqual(load_preferences(path).display_style, "current")
+            path.write_text(json.dumps({"display_style": "retro"}), encoding="utf-8")
+            self.assertEqual(load_preferences(path).display_style, "current")
+            save_preferences(path, Preferences(display_style="classic"))
+            self.assertEqual(load_preferences(path).display_style, "classic")
+
+
 if __name__ == "__main__":
     unittest.main()

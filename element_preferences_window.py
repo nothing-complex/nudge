@@ -626,6 +626,10 @@ class PreferencesWindow:
 
     def displays_page(self):
         left, right = self.columns()
+        look = self.card("Look", left)
+        row = self.row(look, "Display style", "Classic Nudge shows the panels as they looked in 1.2.13.")
+        ttk.Combobox(row, state="readonly", width=18, textvariable=self.variables["display_style"],
+                     values=tuple(SETTING_CHOICES["display_style"].values())).grid(row=0, column=1, sticky="e")
         feedback = self.card("Control feedback", left)
         self.number(feedback, "feedback_hold", "Value hold (seconds)", "Set to 0 to show control labels only.", .25)
         self.check(feedback, "panel_focus", "Use nearby panels",
@@ -773,7 +777,7 @@ class PreferencesWindow:
             self.draft_changed()
             return
         else:
-            fields.update(("feedback_hold", "panel_focus", "screensaver", "screensaver_pattern", "startup_animation", "idle_minutes",
+            fields.update(("display_style", "feedback_hold", "panel_focus", "screensaver", "screensaver_pattern", "startup_animation", "idle_minutes",
                            "standby_minutes", "animation_speed", "animation_gap"))
         for key, value in self.defaults.items():
             if key in fields or key.partition(".")[0] in motion_groups:
