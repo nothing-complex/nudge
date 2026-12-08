@@ -20,6 +20,7 @@ import time
 
 from element_assignments import OFX_GROUP, OFX_STRENGTH, TRACKER_ACTIONS, warp_button_masks
 from element_display import DISPLAY_INTERVALS_MS, ElementPanel
+from element_spread import spread
 from element_edit import JOG_LIFETIME, JUMP_LIFETIME, REFRAME_LIFETIME, EditSession, ResolveEditor
 from element_focus import ProjectWindow, ResolveProjectWindow
 from element_idle import PanelScreens
@@ -294,6 +295,12 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
     layout = ElementLayout(host, screens.display, offset_speed, stock, log,
                            toggle_screensaver=toggle_screensaver, mf_color_offset=mf_color_offset,
                            urgent_emit=screens.urgent if getattr(screens, "prioritize_live", False) else None)
+    if not stock and hasattr(screens, "show_spread"):
+        def spread_value(panel, fields, values):
+            screens.show_spread(panel, spread(screens.surfaces, panel, fields, values), time.monotonic(),
+                                layout.readouts.hold)
+
+        layout.readouts.listener = spread_value
     if waiting_for_color:
         layout.offline_color_status = "Waiting for Remote Panel"
     layout.ripple = "ripple" in workers.devices()

@@ -628,6 +628,8 @@ class PreferencesWindow:
         left, right = self.columns()
         feedback = self.card("Control feedback", left)
         self.number(feedback, "feedback_hold", "Value hold (seconds)", "Set to 0 to show control labels only.", .25)
+        self.check(feedback, "panel_focus", "Use nearby panels",
+                   "While a value changes, the panels beside it show a picture of it.")
         idle = self.card("Idle and standby", left)
         self.check(idle, "screensaver", "Screensaver", "Play the selected pattern when the panels are idle.")
         self.number(idle, "idle_minutes", "Start after (minutes)", "Wait this long after the last panel input.", .25)
@@ -771,7 +773,7 @@ class PreferencesWindow:
             self.draft_changed()
             return
         else:
-            fields.update(("feedback_hold", "screensaver", "screensaver_pattern", "startup_animation", "idle_minutes",
+            fields.update(("feedback_hold", "panel_focus", "screensaver", "screensaver_pattern", "startup_animation", "idle_minutes",
                            "standby_minutes", "animation_speed", "animation_gap"))
         for key, value in self.defaults.items():
             if key in fields or key.partition(".")[0] in motion_groups:
