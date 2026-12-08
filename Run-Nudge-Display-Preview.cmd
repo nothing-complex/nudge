@@ -5,12 +5,12 @@ cd /d "%~dp0"
 echo.
 echo Nudge Display Preview
 echo.
-echo 1. Mf playthrough   (75, 50 and 25 ms, whole rows)
-echo 2. Mf character test (75 ms, one changed character per row)
-echo 3. Nudge in Resolve  (75 ms, priority feedback)
-echo 4. Nudge in Resolve  (50 ms, priority feedback)
+echo 1. Mf playthrough   (panel pace, then 75, 50 and 25 ms, whole rows)
+echo 2. Mf character test (panel pace, one changed character per row)
+echo 3. Nudge in Resolve  (panel pace, priority feedback)
+echo 4. Nudge in Resolve  (75 ms, the 1.2.13 pace)
 echo 5. Nudge in Resolve  (25 ms, priority feedback)
-echo 6. Nudge in Resolve  (75 ms, priority feedback and changed characters)
+echo 6. Nudge in Resolve  (panel pace, priority feedback and changed characters)
 echo 7. Screensaver playthrough (Signal sweep, Split pulse, Shutters)
 echo 8. Slow snail             (ASCII crawl, one row at a time)
 echo 9. ASCII art playthrough  (Kite, Night train, Moon and tide)
@@ -68,11 +68,11 @@ call "%~dp0Run-Nudge.cmd" --screensaver-playthrough --code
 goto menu
 
 :baseline
-call "%~dp0Run-Nudge.cmd" --follow-project --settings-file "%~dp0display-preview-settings.json" --display-preview --display-pause 75
+call "%~dp0Run-Nudge.cmd" --follow-project --settings-file "%~dp0display-preview-settings.json" --display-preview --display-pause 0
 goto menu
 
 :medium
-call "%~dp0Run-Nudge.cmd" --follow-project --settings-file "%~dp0display-preview-settings.json" --display-preview --display-pause 50
+call "%~dp0Run-Nudge.cmd" --follow-project --settings-file "%~dp0display-preview-settings.json" --display-preview --display-pause 75
 goto menu
 
 :fast
@@ -80,5 +80,5 @@ call "%~dp0Run-Nudge.cmd" --follow-project --settings-file "%~dp0display-preview
 goto menu
 
 :partial
-call "%~dp0Run-Nudge.cmd" --follow-project --settings-file "%~dp0display-preview-settings.json" --display-preview --display-pause 75 --display-partial
+call "%~dp0Run-Nudge.cmd" --follow-project --settings-file "%~dp0display-preview-settings.json" --display-preview --display-pause 0 --display-partial
 goto menu

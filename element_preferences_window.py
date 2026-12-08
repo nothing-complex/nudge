@@ -11,6 +11,7 @@ from tkinter import filedialog, font as tkfont, messagebox
 
 from element_motion import response_gain
 from element_assignments import DEFAULT, HDR_GROUP, OFF, OFX_GROUP, PANELS, RGB_GROUP, WINDOWS_COLOR_ACTIONS, groups
+from element_patterns import SCREENSAVER_PATTERNS
 from element_settings import (
     APP_VERSION, CAPTURE_MODES, JOG_LIMITS, MOTION_LIMITS, NUMBER_LIMITS, SETTING_CHOICES, MotionResponse, Preferences,
     apply_changes, read_settings, save_preferences,
@@ -89,6 +90,8 @@ FIELDS = {
                   "layout", None),
     "capture_mode": ("Connection", "Restart Nudge to switch modes.", "cam", None),
     "screensaver_pattern": ("Pattern", "Used at startup and when idle.", "pattern", None),
+    "display_style": ("Style", "Classic Nudge shows the panels as they looked in 1.2.13.", "disp", None),
+    "panel_focus": ("Nearby panels", "While a value changes, the panels beside it show a picture of it.", "eye", None),
 }
 GROUP_PLACES = {
     "resolve_knobs": ("Grading", "Knobs"), "resolve_rgb": ("Grading", "RGB LGG"),
@@ -1404,6 +1407,9 @@ class PreferencesWindow:
         self.check(idle, "startup_animation")
         feedback = self.card("Feedback", left, icon="eye")
         self.number(feedback, "feedback_hold")
+        self.check(feedback, "panel_focus")
+        look = self.card("Look", left, icon="disp")
+        self.choice(look, "display_style", small=True, rebuild=True)
 
         pattern = self.card(self.variables["screensaver_pattern"].get(), right, icon="pattern")
         if self.parse("screensaver_pattern") != self.defaults["screensaver_pattern"]:
@@ -1412,17 +1418,21 @@ class PreferencesWindow:
         grid = tk.Frame(pattern, bg=SURFACE)
         grid.pack(fill="x", padx=14, pady=(6, 10))
         current = self.parse("screensaver_pattern")
+        classic = self.parse("display_style") == "classic"
         for index, (key, title) in enumerate(SETTING_CHOICES["screensaver_pattern"].items()):
             grid.columnconfigure(index % 3, weight=1, uniform="patterns")
             on = key == current
+            swapped = classic and SCREENSAVER_PATTERNS[key].glyphs is not None
             tile = tk.Frame(grid, bg=ACCENT_SOFT if on else GROUND, highlightthickness=1,
                             highlightbackground=ACCENT if on else LINE, padx=7, pady=7, cursor="hand2")
             tile.grid(row=index // 3, column=index % 3, sticky="ew", padx=4, pady=4)
             picture = tk.Label(tile, image=self.img(f"pattern-{key}") if f"pattern-{key}" in IMAGES else "",
                                bg=tile["bg"])
             picture.pack()
-            label = self.text(tile, title, 9, ACCENT if on else INK2, tile["bg"], bold=True)
+            label = self.text(tile, title, 9, ACCENT if on else MUTED if swapped else INK2, tile["bg"], bold=True)
             label.pack(anchor="w", pady=(6, 0))
+            if swapped:
+                Tip(tile, "Classic Nudge plays Split Pulse in place of this pattern.", self)
             for widget in (tile, picture, label):
                 widget.bind("<Button-1>", lambda _, name=key: (self.set_value("screensaver_pattern", name),
                                                                 self.show_page("Displays")))
@@ -1813,7 +1823,7 @@ class PreferencesWindow:
                     + (["reframe_speed"] if kb or tk_panel else []) + (["ripple_reframe_speed"] if self.ripple else [])
                     + ["legacy_clip_at_playhead"],
             "Displays": ["screensaver", "idle_minutes", "standby_minutes", "startup_animation", "feedback_hold",
-                         "screensaver_pattern", "animation_speed", "animation_gap"]
+                         "panel_focus", "display_style", "screensaver_pattern", "animation_speed", "animation_gap"]
                         if "Displays" in self.nav and self.devices != {"ripple"} else [],
             HOME: ["tk_layout"] if "Assignments" in self.nav else [],
         }
@@ -2115,7 +2125,7 @@ class PreferencesWindow:
         elif self.page == HOME:
             return
         else:
-            fields.update(("feedback_hold", "screensaver", "screensaver_pattern", "startup_animation", "idle_minutes",
+            fields.update(("display_style", "feedback_hold", "panel_focus", "screensaver", "screensaver_pattern", "startup_animation", "idle_minutes",
                            "standby_minutes", "animation_speed", "animation_gap"))
         for key, value in self.defaults.items():
             if key in fields or key.partition(".")[0] in motion_groups:

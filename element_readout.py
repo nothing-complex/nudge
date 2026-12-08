@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 
+from element_spread import COMPANIONS
 from element_value_map import ValueTarget
 
 
@@ -25,6 +26,8 @@ class Readouts:
         self.entries = {}
         self.paint = paint
         self.hold = HOLD
+        # Called with (panel, fields, values) whenever a moving control reports a new value.
+        self.listener = None
 
     def changed(self, panel, target):
         if panel == "tk":
@@ -61,9 +64,12 @@ class Readouts:
         self.remove([key for key, entry in self.entries.items() if now >= entry.last_move + self.hold])
 
     def pending(self, now):
-        return sorted({field for entry in self.entries.values() if not entry.settled
-                       and now >= entry.first_move + SETTLE and now < entry.last_move + RETRY
-                       for field in entry.target.fields})
+        fields = {field for entry in self.entries.values() if not entry.settled
+                  and now >= entry.first_move + SETTLE and now < entry.last_move + RETRY
+                  for field in entry.target.fields}
+        if self.listener is not None:
+            fields |= {companion for field in tuple(fields) for companion in COMPANIONS.get(field, ())}
+        return sorted(fields)
 
     def update(self, values, capture_time):
         dirty = []
@@ -78,6 +84,9 @@ class Readouts:
                 dirty.append((panel, entry.target))
         for panel, target in dirty:
             self.changed(panel, target)
+            if self.listener is not None:
+                keys = set(target.fields) | {c for field in target.fields for c in COMPANIONS.get(field, ())}
+                self.listener(panel, target.fields, {key: values[key] for key in keys if key in values})
 
     def visible(self, panel, row):
         return [(entry.target, entry.values) for (name, base_row, _), entry in self.entries.items()
