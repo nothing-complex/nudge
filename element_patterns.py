@@ -4,9 +4,11 @@ from collections import deque
 from dataclasses import dataclass
 from functools import partial
 from itertools import chain, count
+from math import cos, sin, tau
 from random import Random
 from typing import Callable
 
+from element_glyphs import CELL_WIDTH, column_bars, column_trace, fill_row, slot
 from tangent_native import PANELS
 
 
@@ -251,6 +253,109 @@ class ScreensaverPattern:
     interval: float
     frames: Callable
     partial_rows: bool = False
+    glyphs: str | None = None
+
+
+
+
+# Custom-character patterns. Each frame fills every row of every screen, and the
+# glyph set named by the pattern is uploaded to each display's eight slots first.
+GLYPH_FRAME_SECONDS = 0.12
+PANEL_GAP_COLUMNS = 3
+WIDE_GAP_COLUMNS = 10
+
+
+def desk_columns(surfaces):
+    """Place every cell column on one continuous desk axis, leaving room for the gaps between panels."""
+    columns = []
+    x = 0
+    previous = None
+    for surface in surfaces:
+        if previous is not None:
+            x += WIDE_GAP_COLUMNS if (previous, surface) in WIDE_GAPS else PANEL_GAP_COLUMNS
+        columns.append((surface, [x + column for column in range(WIDTH)]))
+        x += WIDTH
+        previous = surface
+    return columns, x
+
+
+def screens_from_columns(surfaces, draw):
+    """Turn per-screen row lists into a frame keyed by panel, display and row."""
+    frame = {}
+    for surface, rows in draw:
+        name, display = surface
+        for row, payload in enumerate(rows):
+            frame[name, display, row] = payload
+    return frame
+
+
+def tide(surfaces, *, gap_frames=2, steps=72):
+    """A filled swell rolls across the desk, 40 dots high on every screen."""
+    columns, span = desk_columns(surfaces)
+    for step in range(steps):
+        phase = step / steps
+        yield screens_from_columns(surfaces, (
+            (surface, column_bars([
+                0.42 + 0.26 * sin(tau * (x / 46 - phase)) + 0.1 * sin(tau * (x / 17 + 2 * phase))
+                for x in xs
+            ], PANELS[surface[0]].rows)) for surface, xs in columns))
+
+
+def spectrum(surfaces, *, gap_frames=2, steps=60, seed=7):
+    """Sixteen bars per screen rise and fall like an analyser, with slow peaks."""
+    rng = Random(seed)
+    bands = {surface: [rng.random() for _ in range(WIDTH // 2)] for surface in surfaces}
+    targets = {surface: list(levels) for surface, levels in bands.items()}
+    for step in range(steps):
+        frame_rows = []
+        for screen, surface in enumerate(surfaces):
+            levels, goal = bands[surface], targets[surface]
+            for band in range(len(levels)):
+                if step % 6 == (band + screen) % 6:
+                    # Lower bands carry more energy, as music usually does.
+                    goal[band] = rng.random() * (1.0 - 0.45 * band / len(levels)) + 0.05
+                levels[band] += (goal[band] - levels[band]) * (0.55 if goal[band] > levels[band] else 0.25)
+            heights = [levels[column // 2] if column % 2 == 0 else 0.0 for column in range(WIDTH)]
+            frame_rows.append((surface, column_bars(heights, PANELS[surface[0]].rows)))
+        yield screens_from_columns(surfaces, frame_rows)
+
+
+def scope(surfaces, *, gap_frames=2, steps=80):
+    """A one-dot oscilloscope trace that drifts between two frequencies across the desk."""
+    columns, span = desk_columns(surfaces)
+    for step in range(steps):
+        phase = step / steps
+        mix = 0.5 - 0.5 * cos(tau * phase)
+        yield screens_from_columns(surfaces, (
+            (surface, column_trace([
+                0.5 + 0.38 * ((1 - mix) * sin(tau * (x / 32 - 2 * phase)) + mix * sin(tau * (x / 13 + phase)))
+                for x in xs
+            ], PANELS[surface[0]].rows)) for surface, xs in columns))
+
+
+def meters(surfaces, *, gap_frames=2, steps=60, seed=11):
+    """Every row becomes a level meter with a falling peak needle, 160 dots across."""
+    rng = Random(seed)
+    rows = [(surface, row) for surface in surfaces for row in range(PANELS[surface[0]].rows)]
+    level = {key: rng.random() * 0.6 for key in rows}
+    peak = dict(level)
+    for step in range(steps):
+        frame = {}
+        for index, (surface, row) in enumerate(rows):
+            key = surface, row
+            target = 0.25 + 0.6 * abs(sin(tau * (step / 24 + index * 0.13))) * (0.7 + 0.3 * rng.random())
+            level[key] += (target - level[key]) * 0.5
+            peak[key] = max(level[key], peak[key] - 0.025)
+            line = bytearray(fill_row(level[key]))
+            needle = min(WIDTH - 1, round(peak[key] * WIDTH * CELL_WIDTH) // CELL_WIDTH)
+            if line[needle] == 0x20:
+                line[needle] = slot(4)
+            frame[(*surface, row)] = bytes(line)
+        yield frame
+
+
+def glyph_frames(drawing, surfaces, *, gap_frames):
+    return drawing(surfaces, gap_frames=gap_frames)
 
 
 DEFAULT_PATTERN = "split_pulse"
@@ -264,4 +369,8 @@ SCREENSAVER_PATTERNS = {
     "glyph_relay": ScreensaverPattern("Glyph Relay", CODE_FRAME_SECONDS, partial(code_frames, glyph_relay),
                                      partial_rows=True),
     "travelling_square": ScreensaverPattern("Travelling Square", SQUARE_FRAME_SECONDS, square_frames),
+    "tide": ScreensaverPattern("Tide", GLYPH_FRAME_SECONDS, partial(glyph_frames, tide), glyphs="bars"),
+    "spectrum": ScreensaverPattern("Spectrum", GLYPH_FRAME_SECONDS, partial(glyph_frames, spectrum), glyphs="bars"),
+    "scope": ScreensaverPattern("Scope", GLYPH_FRAME_SECONDS, partial(glyph_frames, scope), glyphs="trace"),
+    "meters": ScreensaverPattern("Meters", GLYPH_FRAME_SECONDS, partial(glyph_frames, meters), glyphs="fill"),
 }

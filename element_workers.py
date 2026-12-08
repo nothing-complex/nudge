@@ -85,7 +85,9 @@ class PanelWorkers:
         session = ModuleSession(panel)
         writer = Thread(target=self.write, args=(session,), daemon=True)
         with self.condition:
-            self.pending[name].update({key: (value, False, False) for key, value in self.latest[name].items()})
+            # Custom characters go first so the rows that use them draw correctly.
+            replay = sorted(self.latest[name].items(), key=lambda item: not isinstance(item[0][1], tuple))
+            self.pending[name].update({key: (value, isinstance(key[1], tuple), False) for key, value in replay})
             self.connected[name] = session
         if self.log:
             label = "Tangent Ripple" if getattr(panel, "device", name) == "ripple" else f"Element-{name.capitalize()}"
@@ -150,7 +152,11 @@ class PanelWorkers:
                     payload, urgent, partial = pending.pop(key)
                     urgent_streak = min(2, urgent_streak + 1) if urgent else 0
                     display, row = key
-                if partial:
+                if isinstance(row, tuple):
+                    # Panels without custom character support keep their built-in font.
+                    if hasattr(panel, "define_glyph"):
+                        panel.define_glyph(display, row[1], payload)
+                elif partial:
                     panel.write_row(display, row, payload, partial=True)
                 else:
                     panel.write_row(display, row, payload)
@@ -163,6 +169,16 @@ class PanelWorkers:
             self.latest[name][key] = payload
             if name in self.connected:
                 self.pending[name][key] = payload, priority, partial
+                self.condition.notify_all()
+
+    def glyph(self, name, display, slot, rows):
+        """Queue a custom character ahead of the rows that show it. Reconnects upload it again."""
+        with self.condition:
+            key = display, ("glyph", slot)
+            rows = tuple(rows)
+            self.latest[name][key] = rows
+            if name in self.connected:
+                self.pending[name][key] = rows, True, False
                 self.condition.notify_all()
 
     def drain(self, screens=None, *, lifetime=2.0, input_filter=None):

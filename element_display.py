@@ -94,6 +94,20 @@ def element_cells_report(panel, display, row, column, payload):
     return (bytes((0, 0x01, display, row, column, len(payload))) + payload).ljust(OUTPUT_BYTES, b"\0")
 
 
+def element_glyph_report(panel, display, slot, rows):
+    """Encode one custom 5x8 character for a display's slot.
+
+    Tangent Hub sends [0x04, display, slot, eight rows] to Wave-style panels, top row first with
+    the leftmost dot in bit 4. Hub never sends it to Element panels.
+    """
+    geometry = ELEMENT_GEOMETRY[panel]
+    if not 0 <= display < geometry.displays or not 0 <= slot < 8:
+        raise ValueError(f"Element-{panel.capitalize()} display or custom character slot is out of range")
+    if len(rows) != 8 or any(not 0 <= row <= 0x1F for row in rows):
+        raise ValueError("A custom character needs eight rows of five dots")
+    return bytes((0, 0x04, display, slot, *rows)).ljust(OUTPUT_BYTES, b"\0")
+
+
 def element_row_report(panel, display, row, payload):
     """Encode a complete OLED row."""
     columns = ELEMENT_GEOMETRY[panel].columns
@@ -208,6 +222,11 @@ class ElementPanel:
 
     def write_row(self, display, row, payload, *, partial=False):
         return self._write_report(display, row, element_row_report(self.name, display, row, payload), partial=partial)
+
+    def define_glyph(self, display, slot, rows):
+        """Store a custom character in one of the display's eight slots, shown by row bytes 0x00 to 0x07."""
+        report = element_glyph_report(self.name, display, slot, tuple(rows))
+        return self._write_report(display, ("glyph", slot), report)
 
     def _write_report(self, display, row, report, *, partial=False):
         if self.device == "ripple":
