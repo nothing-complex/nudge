@@ -6,6 +6,7 @@
 - Check for Tangent Hub twice a second while writing instead of before every row.
 - Read live Color values for OLED readouts through a feedback helper that stays running, instead of starting it for every sample, and sample every 60 ms instead of 180 ms.
 - Add four screensavers drawn at dot resolution with custom characters: **Tide**, **Spectrum**, **Scope** and **Meters**. Each display gets the pattern's eight 5×8 characters before it starts. Whether Element panels accept custom characters is still being checked.
+- While a Color value changes, the panels beside the control show a picture of it: the wheel and channel bars for Lift, Gamma, Gain and Offset, the tone curve and a tone ruler for Contrast and Pivot, a grey-to-vivid bar for Saturation, and where red sits on the hue ruler for Hue. Panels hand back from the outside in after the Value hold, and touching a borrowed panel gives it back at once. Turn it off under **Displays → Use nearby panels**. Depends on custom characters.
 
 ## v1.2.13 · Windows and Linux
 

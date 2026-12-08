@@ -8,6 +8,7 @@ from element_patterns import (
 )
 from element_glyphs import GLYPH_SETS
 from element_settings import APP_NAME, APP_VERSION
+from element_spread import neighbours
 from tangent_native import PANELS
 
 
@@ -17,6 +18,8 @@ VERSION_HOLD_SECONDS = 0.9
 VERSION_FALL_STEP = 0.32
 VERSION_CARD_SECONDS = VERSION_HOLD_SECONDS + 5 * VERSION_FALL_STEP
 VERSION_LABEL = f"{APP_NAME} {APP_VERSION}".encode("ascii")
+# Borrowed screens hand back from the outside in, one step at a time.
+HANDBACK_STEP = 0.12
 
 
 class PanelScreens:
@@ -26,7 +29,12 @@ class PanelScreens:
                  define_glyph=None):
         self.emit = emit
         self.define_glyph = define_glyph
-        self.loaded_glyphs = None
+        self.surface_glyphs = {}
+        self.spread_enabled = True
+        self.borrowed = {}
+        self.spread_source = None
+        self.spread_until = 0.0
+        self.handback = {}
         self.animate = animate or emit
         self.enabled = enabled
         self.trace = trace
@@ -80,6 +88,9 @@ class PanelScreens:
         self.intro_until = self.started + len(self.animation_frames) * self.animation_interval() + VERSION_CARD_SECONDS
 
     def apply_preferences(self, preferences, now):
+        self.spread_enabled = getattr(preferences, "panel_focus", True)
+        if not self.spread_enabled:
+            self.release_all()
         self.startup_animation = preferences.startup_animation
         self.idle_seconds = preferences.idle_minutes * 60
         self.standby_seconds = max(self.idle_seconds, preferences.standby_minutes * 60) if preferences.standby_minutes else float("inf")
@@ -93,7 +104,69 @@ class PanelScreens:
         if not self.startup_animation:
             self.intro_until = now
 
+    def live_rows(self):
+        """The default labels, with any screens a moving control has borrowed drawn over them."""
+        rows = self.base_rows.copy()
+        for (name, display), lines in self.borrowed.items():
+            for row, payload in enumerate(lines):
+                rows[name, display, row] = payload
+        return rows
+
+    def load_surface_glyphs(self, surface, glyphs):
+        if self.define_glyph is None:
+            return
+        loaded = self.surface_glyphs.get(surface, ())
+        for slot, rows in enumerate(glyphs):
+            if slot >= len(loaded) or loaded[slot] != rows:
+                self.define_glyph(*surface, slot, rows)
+        self.surface_glyphs[surface] = tuple(glyphs) + tuple(loaded[len(glyphs):])
+
+    def show_spread(self, source, pictures, now, hold):
+        """Borrow the screens beside a moving control until hold seconds after its last change."""
+        if (not self.spread_enabled or hold <= 0 or self.mode is not None
+                or self.display_override is not None):
+            return
+        for surface in [surface for surface in self.borrowed if surface not in pictures]:
+            self.release(surface)
+        for surface, (lines, glyphs) in pictures.items():
+            if surface not in self.surfaces or surface[0] == source:
+                continue
+            self.load_surface_glyphs(surface, glyphs)
+            self.borrowed[surface] = tuple(lines)
+            for row, payload in enumerate(lines):
+                self.write((*surface, row), payload, priority=True)
+        self.spread_source = source
+        self.spread_until = now + hold
+        self.handback.clear()
+
+    def release(self, surface):
+        if self.borrowed.pop(surface, None) is None:
+            return
+        self.handback.pop(surface, None)
+        if self.mode is None and self.display_override is None:
+            name, display = surface
+            for row in range(PANELS[name].rows):
+                key = name, display, row
+                self.write(key, self.base_rows[key])
+
+    def release_all(self):
+        for surface in tuple(self.borrowed):
+            self.release(surface)
+
+    def advance_spread(self, now):
+        if not self.borrowed or now < self.spread_until:
+            return
+        if not self.handback:
+            order = list(reversed([surface for surface in neighbours(self.surfaces, self.spread_source)
+                                   if surface in self.borrowed]))
+            self.handback = {surface: self.spread_until + step * HANDBACK_STEP for step, surface in enumerate(order)}
+        for surface, due in tuple(self.handback.items()):
+            if now >= due:
+                self.release(surface)
+
     def waiting(self, now, play_intro=False):
+        self.borrowed.clear()
+        self.handback.clear()
         self.base_rows = self.waiting_rows.copy()
         self.last_activity = now
         self.intro_until = now
@@ -101,7 +174,7 @@ class PanelScreens:
             self.start_intro(now)
         self.advance(now)
         if self.mode is None and self.display_override is None:
-            self.draw(self.base_rows)
+            self.draw(self.live_rows())
 
     def connected(self, now):
         self.last_activity = now
@@ -126,6 +199,10 @@ class PanelScreens:
         if buttons != previous or any(report["deltas"]):
             self.last_activity = now
             self.intro_until = now
+            # Touch wins: a borrowed panel shows its own controls again as soon as it is used.
+            if name != self.spread_source:
+                for surface in [surface for surface in self.borrowed if surface[0] == name]:
+                    self.release(surface)
             self.advance(now)
 
     def display(self, name, display, row, payload):
@@ -137,7 +214,7 @@ class PanelScreens:
     def publish(self, name, display, row, payload, *, priority):
         key = name, display, row
         self.base_rows[key] = payload
-        if self.mode is None and self.display_override is None:
+        if self.mode is None and self.display_override is None and (name, display) not in self.borrowed:
             self.write(key, payload, priority=priority)
 
     def write(self, key, payload, *, priority=False, partial=False):
@@ -159,8 +236,10 @@ class PanelScreens:
             if self.display_override is not None:
                 self.display_override = None
                 self.focused(now)
-                self.draw(self.base_rows)
+                self.draw(self.live_rows())
             return
+        self.borrowed.clear()
+        self.handback.clear()
         self.display_override = rows
         for key, blank in self.blank_rows.items():
             self.write(key, rows.get(key, blank))
@@ -177,6 +256,9 @@ class PanelScreens:
                 mode = "standby" if inactivity >= self.standby_seconds else "idle"
         if mode != self.mode:
             self.mode = mode
+            if mode is not None:
+                self.borrowed.clear()
+                self.handback.clear()
             if mode == "idle":
                 self.reset_animation(now + VERSION_CARD_SECONDS)
             elif mode != "startup":
@@ -184,9 +266,11 @@ class PanelScreens:
             if self.trace:
                 self.trace(f"PANEL DISPLAYS {mode or 'normal'}")
             if mode is None:
-                self.draw(self.base_rows)
+                self.draw(self.live_rows())
             elif mode == "standby":
                 self.draw(self.blank_rows)
+        if mode is None:
+            self.advance_spread(now)
         if mode not in ("startup", "idle") or not self.surfaces:
             return
         closing = (self.intro_until if mode == "startup" else self.last_activity + self.standby_seconds)
@@ -200,12 +284,10 @@ class PanelScreens:
 
     def load_glyphs(self, name):
         """Upload a pattern's custom characters once, before the first frame that uses them."""
-        if name is None or self.define_glyph is None or name == self.loaded_glyphs:
+        if name is None:
             return
-        for panel, display in self.surfaces:
-            for slot, rows in enumerate(GLYPH_SETS[name]):
-                self.define_glyph(panel, display, slot, rows)
-        self.loaded_glyphs = name
+        for surface in self.surfaces:
+            self.load_surface_glyphs(surface, GLYPH_SETS[name])
 
     def draw_version(self, elapsed):
         falling = elapsed >= VERSION_HOLD_SECONDS

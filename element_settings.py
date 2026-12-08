@@ -77,6 +77,7 @@ class Preferences:
     capture_ripple_balls: MotionResponse = MotionResponse()
     capture_ripple_rings: MotionResponse = MotionResponse()
     feedback_hold: float = 4.0
+    panel_focus: bool = True
     startup_animation: bool = True
     idle_minutes: float = 2.0
     standby_minutes: float = 15.0
