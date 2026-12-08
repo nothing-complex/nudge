@@ -73,3 +73,16 @@ The stock connection targets Windows x64 Capture One **16.4.6.2414** and **16.9.
 Live Tangent input, display feedback and Undo with the integration’s 1.0 build remain open checks.
 
 On **Capture One 16.4.6.2414**, the integration reproduced severe darkening in both the Viewer and native TIFF export with Lens active on an edited Fuji RAW.
+
+## Element OLED graphics (live probe, Dec 8 2026, HomeDesktop, Hub closed)
+
+Evidence level: physical (owner photos). Not used by Nudge yet.
+
+- The custom character command (0x04, Hub's Wave path) does nothing on Element. Codes 0x00-0x07 show one fixed junk character. Codes 20-7E are ASCII, 80-FF are the same characters inverted, and 00-1F and 7F are junk. Glyph visuals are hidden behind `element_glyphs.CUSTOM_GLYPHS_WORK = False`.
+- The firmware has a cell/graphics mode that Hub uses. Each write is a 65-byte report, report ID 00:
+  - `0B disp attr v1 v2` draws a firmware pixel meter (outlined bar, fill, end tick). On the Bt, attr 0-3 all landed in the top-left cell, so attr does not choose the cell.
+  - `0A b attr len text` writes cell text. Attribute 7 gives a grey half-brightness highlight with a square marker, so the panel has at least 2 brightness levels. Other attributes give bold, large or underlined text. Which byte chooses the cell is still unmapped.
+  - `0C line flag len text` (Mf) writes lines 0-2 above a firmware ruler (a dashed line with 2 ticks). Line 3 is hidden. The flag did not change the text size in the re-run. Large text was seen once.
+  - Once the cell mode is drawn (Bt: 3 columns and 3 row dividers; Mf: the ruler), a 0x01 text clear does not remove the grid.
+- Open: what selects the cell, how to leave grid mode, and what the attribute values mean.
+- Script and logs on HomeDesktop: `nudge-next-test-shots\re\hubcmd_*.py` and `*.json`.
