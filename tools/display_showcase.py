@@ -316,6 +316,8 @@ def main(argv=None):
     parser.add_argument("--loops", type=int, default=0, help="stop after this many loops (0 = until Ctrl+C)")
     parser.add_argument("--seconds", type=float, default=8, help="seconds per screensaver or scene")
     parser.add_argument("--section", choices=SECTIONS, action="append", help="play only these sections")
+    parser.add_argument("--hold", metavar="TEXT", help="show the first panel screen whose title or detail contains "
+                        "TEXT and hold it until Ctrl+C, e.g. --hold Curves")
     args = parser.parse_args(argv)
     if sys.platform != "win32":
         raise SystemExit("The Element panels need Windows HID")
@@ -328,6 +330,26 @@ def main(argv=None):
     print("Surfaces:", out.surfaces, flush=True)
     loop = 0
     try:
+        if args.hold and args.hold.casefold() == "curve-pictures":
+            views = [contrast_view(1.5, 0.435), tone_view("gamma", 0.15), contrast_view(0.7, 0.3),
+                     tone_view("lift", -0.1), tone_ruler_view(1.5, 0.435)]
+            frame, glyphs = {}, {}
+            for surface, view in zip(out.surfaces, views):
+                rows, bitmaps = view.payload()
+                glyphs[surface] = bitmaps
+                frame.update({(*surface, row): payload for row, payload in enumerate(rows)})
+            out.show(frame, glyphs)
+            print("Holding curve pictures", flush=True)
+            while True:
+                time.sleep(1)
+        if args.hold:
+            for title, detail, layout in layout_scenes():
+                if args.hold.casefold() in f"{title} {detail}".casefold():
+                    out.show(layout_frame(layout))
+                    print(f"Holding {title} / {detail}", flush=True)
+                    while True:
+                        time.sleep(1)
+            raise SystemExit(f"No panel screen matches {args.hold!r}")
         while not args.loops or loop < args.loops:
             loop += 1
             print(f"Loop {loop}", flush=True)
