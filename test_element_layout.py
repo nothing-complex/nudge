@@ -1142,3 +1142,118 @@ class ElementLayoutTests(unittest.TestCase):
         self.assertIn(b"Master Offset", self.rows["mf", 1, 0])
         self.assertFalse(plain(self.rows["mf", 1, 2]).strip())
         self.assertIn(b"Paused: focus Resolve", self.rows["mf", 1, 4])
+
+
+class FakePointer:
+    def __init__(self):
+        self.events = []
+
+    def move(self, x, y):
+        self.events.append(("move", x, y))
+
+    def scroll(self, counts):
+        self.events.append(("scroll", counts))
+
+    def click(self, button, pressed):
+        self.events.append(("click", button, pressed))
+
+    def release(self):
+        self.events.append(("release",))
+
+
+class TkAOptionTests(ElementLayoutTests.__base__):
+    """Tk A's opt-in Offset and Cursor options for the Nudge default Tk layout."""
+
+    setUp = ElementLayoutTests.setUp
+    display = ElementLayoutTests.display
+    primary = ElementLayoutTests.primary
+    report = ElementLayoutTests.report
+
+    def choose(self, action, **changes):
+        self.layout.apply_preferences(Preferences(tk_a_action=action, **changes))
+
+    def test_tk_a_stays_with_resolve_by_default(self):
+        self.assertEqual(Preferences().tk_a_action, "resolve")
+        self.primary()
+        self.report("tk", 1)
+        self.report("tk", 0)
+        self.assertEqual(self.host.events, [("button", "tk", 0, True), ("button", "tk", 0, False)])
+        self.assertFalse(self.layout.tk_offset_mode or self.layout.cursor_mode)
+
+    def test_offset_option_switches_balls_and_rings_to_offset_and_back(self):
+        self.primary()
+        self.choose("offset")
+        self.assertIn("A Offset", plain(self.rows["tk", 0, 3]))
+        self.report("tk", 1)
+        self.report("tk", 0)
+        self.assertTrue(self.layout.tk_offset_mode)
+        self.assertEqual(self.host.events, [])
+        self.assertIn("Offset", plain(self.rows["tk", 0, 1]))
+        self.report("tk", 0, (0, 0, -4), 2)
+        self.report("tk", 0, (0, 0, 0, 0, 0, 2), 3)
+        self.assertEqual([event for event in self.host.events if event[0] == "move"],
+                         [("move", "kb", 8, -2.0), ("move", "kb", 8, 1.0)])
+        self.host.events.clear()
+        self.report("tk", 1 << 3, now=4)
+        self.report("tk", 0, now=4.1)
+        self.assertIn(("button", "kb", 8, True), self.host.events)
+        self.report("tk", 1, now=5)
+        self.report("tk", 0, now=5.1)
+        self.assertFalse(self.layout.tk_offset_mode)
+        self.host.events.clear()
+        self.report("tk", 0, (0, 0, -5), 6)
+        self.assertEqual(self.host.events, [("move", "tk", 2, -5)])
+
+    def test_cursor_option_drives_the_pointer_and_leaves_resolve_alone(self):
+        self.choose("cursor")
+        self.primary()
+        pointer = self.layout.pointer = FakePointer()
+        self.report("tk", 1)
+        self.report("tk", 0)
+        self.assertTrue(self.layout.cursor_mode)
+        self.assertIn("Cursor control", plain(self.rows["tk", 0, 0]))
+        self.report("tk", 0, (3, -2, 0, 1, 0, 0, 0, 0, 4), 2)
+        self.report("tk", 1 << 1, now=3)
+        self.report("tk", 0, now=3.1)
+        self.report("tk", 1 << 2, now=4)
+        self.report("tk", 0, now=4.1)
+        self.report("mf", 0, (5, 1, -2), 5)
+        self.assertEqual(pointer.events, [
+            ("move", 4, -2), ("scroll", 4), ("click", "left", True), ("click", "left", False),
+            ("click", "right", True), ("click", "right", False), ("move", 5, 1), ("scroll", -2)])
+        self.assertEqual(self.host.events, [])
+        self.report("tk", 1, now=6)
+        self.report("tk", 0, now=6.1)
+        self.assertFalse(self.layout.cursor_mode)
+        self.assertEqual(pointer.events[-1], ("release",))
+
+    def test_cursor_keeps_working_when_resolve_loses_focus(self):
+        self.choose("cursor")
+        self.primary()
+        pointer = self.layout.pointer = FakePointer()
+        self.report("tk", 1)
+        self.report("tk", 0)
+        self.layout.set_active(False, 2)
+        self.report("tk", 0, (2, 0), 3)
+        self.assertEqual(pointer.events, [("move", 2, 0)])
+
+    def test_baselight_layout_keeps_its_own_a_switch(self):
+        self.choose("offset", tk_layout="baselight")
+        self.assertFalse(self.layout.tk_a_free)
+        self.choose("cursor", tk_layout="baselight")
+        self.primary()
+        self.report("tk", 1)
+        self.report("tk", 0)
+        self.assertFalse(self.layout.cursor_mode)
+
+
+class PointerTests(unittest.TestCase):
+    def test_pointer_accumulates_fractions_and_wheel_notches(self):
+        from element_pointer import Pointer, WHEEL_DELTA, RING_COUNTS_PER_NOTCH
+        pointer = Pointer()
+        pointer.available = False
+        self.assertEqual(pointer.move(0, 0), (0, 0))
+        dx, dy = pointer.move(1, 1)
+        self.assertGreater(dx, 0)
+        self.assertLess(dy, 0)
+        self.assertEqual(pointer.scroll(RING_COUNTS_PER_NOTCH), WHEEL_DELTA)

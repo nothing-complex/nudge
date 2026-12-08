@@ -212,6 +212,9 @@ class ElementLayout:
         self.ripple = False
         self.show_warp_buttons = False
         self.tk_use_standard_wheels = False
+        self.tk_offset_mode = False
+        self.cursor_mode = False
+        self.pointer = None
         self.ripple_controls = RippleControls(self)
         self.mf_color_offset = mf_color_offset and not stock
         self.log = log
@@ -357,6 +360,10 @@ class ElementLayout:
         previous, self.preferences = self.preferences, preferences
         if previous.tk_layout != preferences.tk_layout:
             self.tk_use_standard_wheels = False
+        if previous.tk_a_action != preferences.tk_a_action or previous.tk_layout != preferences.tk_layout:
+            self.set_tk_a_modes(offset=False, cursor=False)
+            for row in range(PANELS["tk"].rows):
+                self.paint("tk", 0, row)
         changed_motion = self.motion_controls.apply_preferences(preferences)
         offset_changed = any(getattr(previous, key) != getattr(preferences, key)
                              for key in ("mf_color_offset", "offset_speed", "offset_ball_speed", "resolve_fine"))
@@ -1202,6 +1209,8 @@ class ElementLayout:
         native = self.rows.get((panel, display, row), BLANK)
         if self.stock:
             return native
+        if panel == "tk" and self.cursor_mode:
+            return self.cursor_feedback(row)
         if self.page == "color" and self.host is None:
             if self.remote_color is not None:
                 return self.remote_color.feedback(panel, display, row)
@@ -1407,6 +1416,11 @@ class ElementLayout:
         return "Strength" if action == OFX_STRENGTH else ""
 
     def trackball_feedback(self, row, native):
+        if self.tk_offset_active and row:
+            native = {1: next(grid(("Offset", "Offset", "Offset"))), 2: BLANK,
+                      3: line("A Lift/Gam/Gain        B Bypass"), 4: native}[row]
+        elif self.tk_a_offset_available and row == 3:
+            native = line("A Offset               B Bypass")
         if self.tk_film_grade:
             if row == 0:
                 return line("Baselight-style | Primary A")
@@ -1445,6 +1459,95 @@ class ElementLayout:
             elif row == 1:
                 native = with_box(native, target.column, format(values[0], "f"))
         return native
+
+    # Tk A options for the Nudge default layout ----------------------------------------------------------
+
+    @property
+    def tk_a_free(self):
+        return (not self.ripple and not self.stock and not self.tk_preset and not self.tk_a_warp)
+
+    @property
+    def tk_a_offset_available(self):
+        return self.tk_a_free and self.preferences.tk_a_action == "offset" and self.page == "color"
+
+    @property
+    def tk_offset_active(self):
+        return self.tk_offset_mode and self.tk_a_offset_available
+
+    def set_tk_a_modes(self, *, offset, cursor):
+        if (offset, cursor) == (self.tk_offset_mode, self.cursor_mode):
+            return
+        if self.cursor_mode and not cursor and self.pointer is not None:
+            self.pointer.release()
+        self.tk_offset_mode, self.cursor_mode = offset, cursor
+        self.motion_controls.clear()
+        self.clear_readouts()
+        for row in range(PANELS["tk"].rows):
+            self.paint("tk", 0, row)
+
+    def tk_offset_motion(self, deltas, now):
+        """Offset mode: every ball moves RGB Offset and every ring moves Master Offset."""
+        deltas = tuple(deltas) + (0,) * (9 - len(deltas))
+        if self.is_transitioning(now):
+            return
+        x = sum(deltas[index] for index in (0, 3, 6))
+        y = sum(deltas[index] for index in (1, 4, 7))
+        if x or y:
+            x = self.motion_controls.move("tk", 6, x, now, "offset")
+            y = self.motion_controls.move("tk", 7, y, now, "offset")
+            if x or y:
+                speed = self.preferences.offset_ball_speed * (self.preferences.resolve_fine if self.fine else 1)
+                # Native Tk Y increases toward red, unlike the Mf offset conversion.
+                self.offset_input(now, self.rgb_offset_delta(x, -y, speed))
+        ring = sum(deltas[index] for index in DIALS)
+        if ring:
+            ring = self.motion_controls.move("tk", 8, ring, now) * self.offset_speed
+            if self.fine:
+                ring *= self.preferences.resolve_fine
+            if ring:
+                self.offset_input(now, ring)
+
+    def cursor_input(self, panel, current, changes, report, now, fresh):
+        """Tk A toggles cursor control when chosen in Settings. Returns the report left for the layout, or None."""
+        a_pressed = panel == "tk" and changes & current & (1 << TK_A)
+        if a_pressed and fresh and self.tk_a_free and self.preferences.tk_a_action == "cursor" and (
+                self.cursor_mode or self.page == "color"):
+            self.set_tk_a_modes(offset=False, cursor=not self.cursor_mode)
+            return None
+        if not self.cursor_mode:
+            return report
+        if self.pointer is None:
+            from element_pointer import Pointer
+            self.pointer = Pointer()
+        deltas = tuple(report["deltas"])
+        if panel == "mf":
+            x, y, ring = (deltas + (0, 0, 0))[:3]
+            if fresh:
+                if x or y:
+                    self.pointer.move(x, y)
+                if ring:
+                    self.pointer.scroll(ring)
+            return {**report, "deltas": (0, 0, 0) + deltas[3:]}
+        deltas += (0,) * (9 - len(deltas))
+        for index in RESET_BUTTONS:
+            if changes & (1 << index):
+                self.pointer.click("left" if index % 2 else "right", bool(current & (1 << index)))
+        if fresh:
+            x = sum(deltas[index] for index in (0, 3, 6))
+            y = sum(deltas[index] for index in (1, 4, 7))
+            if x or y:
+                self.pointer.move(x, y)
+            ring = sum(deltas[index] for index in DIALS)
+            if ring:
+                self.pointer.scroll(ring)
+        return None
+
+    def cursor_feedback(self, row):
+        return {0: line("Cursor control".center(ROW_BYTES)),
+                1: next(grid(("Pointer", "Pointer", "Pointer"))),
+                2: line("Rings scroll"),
+                3: line("A Exit   Dots: left / right"),
+                4: line("Mf ball moves it too" if "mf" in self.connected else "")}.get(row, BLANK)
 
     @property
     def tk_a_warp(self):
@@ -1508,9 +1611,14 @@ class ElementLayout:
         current = report["buttons"]
         old = self.buttons.get(panel, 0)
         self.buttons[panel] = current
+        changes = old ^ current
+        if panel in ("tk", "mf") and not self.stock and (
+                self.cursor_mode or (self.active and panel == "tk" and changes & current & (1 << TK_A))):
+            report = self.cursor_input(panel, current, changes, report, now, fresh)
+            if report is None:
+                return
         if not self.active:
             return
-        changes = old ^ current
         if (not self.stock and self.host is None and panel == "mf" and self.page in ("color", "edit")
                 and fresh and changes & current & MF_PLAYBACK_MASK):
             captured = now if captured_at is None else captured_at
@@ -1600,6 +1708,9 @@ class ElementLayout:
             x, y = (deltas[6:] + (0, 0))[:2]
             self.move_tk_offset(x, y, now)
             deltas = deltas[:6] + (0, 0) + deltas[8:]
+        elif panel == "tk" and self.tk_offset_active:
+            self.tk_offset_motion(deltas, now)
+            return
         for index, movement in enumerate(deltas):
             if movement:
                 self.move(panel, index, movement, now, captured_at=captured_at)
@@ -1725,6 +1836,12 @@ class ElementLayout:
                         self.clear_readouts()
                     if len(self.mf_pending) < len(MF_SOFTKEYS):
                         self.mf_pending.append((now, shortcut))
+                return
+            if source == ("tk", TK_A) and self.tk_a_offset_available:
+                self.set_tk_a_modes(offset=not self.tk_offset_mode, cursor=False)
+                return
+            if panel == "tk" and self.tk_offset_active and index in RESET_BUTTONS:
+                self.offset_input(now, None)
                 return
             if source == ("tk", TK_A) and self.tk_film_grade_available:
                 self.tk_use_standard_wheels = not self.tk_use_standard_wheels

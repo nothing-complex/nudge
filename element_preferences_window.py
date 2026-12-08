@@ -88,6 +88,9 @@ FIELDS = {
     "animation_gap": ("Gap pause", "Extra frames at the Mf to Tk and Tk to Kb gaps.", "pause", 1),
     "tk_layout": ("Tk layout", "Baselight-style adds clip transforms on Edit and changes the rings on Color Primary A.",
                   "layout", None),
+    "tk_a_action": ("Tk A", "With the Nudge default Tk layout on Color, A can switch the balls and rings to Offset, or "
+                    "turn the Tk balls and Mf ball into a mouse: rings scroll, reset dots click left and right. "
+                    "Press A again to go back.", "ball", None),
     "capture_mode": ("Connection", "Restart Nudge to switch modes.", "cam", None),
     "screensaver_pattern": ("Pattern", "Used at startup and when idle.", "pattern", None),
     "display_style": ("Style", "Classic Nudge shows the panels as they looked in 1.2.13.", "disp", None),
@@ -105,7 +108,7 @@ GROUP_PLACES = {
 FIELD_PAGES = {
     "resolve_fine": "Grading", "wipe_speed": "Grading", "ripple_fine": "Grading", "offset_speed": "Grading",
     "mf_color_offset": "Grading", "offset_ball_speed": "Grading", "capture_fine": "Capture One",
-    "capture_mode": "Capture One", "tk_layout": "Assignments",
+    "capture_mode": "Capture One", "tk_layout": "Assignments", "tk_a_action": "Assignments",
 }
 
 
@@ -1141,8 +1144,11 @@ class PreferencesWindow:
 
         quick = self.card("Quick", right, icon="power")
         if "Assignments" in self.nav:
-            self.choice(quick, "tk_layout", small=True,
+            self.choice(quick, "tk_layout", small=True, rebuild=True,
                         short={"Nudge default": "Nudge", "Baselight-style": "Baselight"})
+            if self.parse("tk_layout") == "standard" and self.has_element("tk"):
+                self.choice(quick, "tk_a_action", self.tk_a_options(), small=True,
+                            short={"LGG / Offset": "Offset"})
         if sys.platform == "win32" and self.has_element("mf") and "Edit" in self.nav:
             self.check(quick, "mf_playback_shortcuts")
         if "Displays" in self.nav and self.devices != {"ripple"}:
@@ -1518,6 +1524,8 @@ class PreferencesWindow:
             holder.pack(side="left")
             holder.first_row = True
             self.layout_switch(holder)
+            if group.page == "Color" and self.parse("tk_layout") == "standard":
+                self.tk_a_switch(layout)
         notes = []
         if group.title == HDR_GROUP:
             notes.append("Takes over in every Color bank. Keep HDR Wheels visible. Turn to adjust Black Offset, "
@@ -1559,6 +1567,23 @@ class PreferencesWindow:
                  font=self.font(9, True)).pack(side="left", padx=(0, 8))
         self.segmented(holder, [(value, value, None, False) for value in values], self.variables["tk_layout"].get(),
                        pick, small=True).pack(side="left")
+
+    def tk_a_options(self):
+        return tuple(title for key, title in SETTING_CHOICES["tk_a_action"].items()
+                     if key != "cursor" or sys.platform == "win32" or self.parse("tk_a_action") == "cursor")
+
+    def tk_a_switch(self, parent):
+        def pick(value):
+            self.variables["tk_a_action"].set(value)
+            self.show_page(self.page)
+        holder = tk.Frame(parent, bg=SURFACE)
+        holder.pack(side="left", padx=(18, 0))
+        label = tk.Label(holder, text=" Tk A ", image=self.icon("ball"), compound="left", bg=SURFACE, fg=INK2,
+                         font=self.font(9, True))
+        label.pack(side="left", padx=(0, 8))
+        Tip(label, FIELDS["tk_a_action"][1], self)
+        self.segmented(holder, [(value, value, None, False) for value in self.tk_a_options()],
+                       self.variables["tk_a_action"].get(), pick, small=True).pack(side="left")
 
     def slot_options(self, group, index):
         actions = sorted(group.actions.items(), key=lambda entry: entry[1].casefold())
@@ -1772,11 +1797,13 @@ class PreferencesWindow:
             self.show_page(self.page)
 
     def reset_all_assignments(self):
-        if (self.assignments or self.parse("tk_layout") != "standard") and messagebox.askyesno(
+        if (self.assignments or self.parse("tk_layout") != "standard" or self.parse("tk_a_action") != "resolve") \
+                and messagebox.askyesno(
                 "Reset all assignments", "Restore the original controls for every panel and page?",
                 parent=self.root):
             self.assignments.clear()
             self.set_value("tk_layout", "standard")
+            self.set_value("tk_a_action", "resolve")
             self.show_page(self.page if self.page in ("Assignments", OFX_PAGE, HOME) else "Assignments")
             self.draft_changed()
 
@@ -1825,7 +1852,7 @@ class PreferencesWindow:
             "Displays": ["screensaver", "idle_minutes", "standby_minutes", "startup_animation", "feedback_hold",
                          "panel_focus", "display_style", "screensaver_pattern", "animation_speed", "animation_gap"]
                         if "Displays" in self.nav and self.devices != {"ripple"} else [],
-            HOME: ["tk_layout"] if "Assignments" in self.nav else [],
+            HOME: ["tk_layout", "tk_a_action"] if "Assignments" in self.nav else [],
         }
         for page, keys in extra.items():
             if page not in self.all_nav():

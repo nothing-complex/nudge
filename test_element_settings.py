@@ -103,3 +103,27 @@ class RipplePreferencesTests(unittest.TestCase):
         self.assertEqual(projected.navigation.nudge_counts, 45)
         self.assertEqual(original.resolve_balls.sensitivity, 2)
         self.assertEqual(original.navigation.nudge_counts, 29)
+
+
+class PackagedModulesTests(unittest.TestCase):
+    def test_every_imported_module_ships_in_the_windows_package(self):
+        import re
+        from pathlib import Path
+        root = Path(__file__).resolve().parent
+        listed = set(re.findall(r"'([\w]+\.py)'", (root / "Package.ps1").read_text(encoding="utf-8")))
+        imported = set()
+        for path in listed:
+            if (root / path).exists():
+                imported |= {name + ".py" for name in re.findall(r"^\s*(?:from|import) (element_\w+)",
+                                                                 (root / path).read_text(encoding="utf-8"), re.M)}
+        missing = {name for name in imported - listed if not name.startswith("element_linux")}
+        self.assertEqual(missing, set())
+
+
+class TkAActionSettingTests(unittest.TestCase):
+    def test_old_profiles_keep_resolve_and_unknown_values_fall_back(self):
+        from element_settings import Preferences, read_settings
+        self.assertEqual(read_settings({"tk_layout": "standard"}).tk_a_action, "resolve")
+        self.assertEqual(read_settings({"tk_a_action": "teleport"}).tk_a_action, "resolve")
+        self.assertEqual(read_settings({"tk_a_action": "cursor"}).tk_a_action, "cursor")
+        self.assertEqual(Preferences().tk_a_action, "resolve")
