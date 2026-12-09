@@ -35,6 +35,66 @@ SHORT = {"Position X": "POS X", "Position Y": "POS Y", "Crop Left": "CROP L", "C
          "Crop Right": "CROP R", "Crop Btm": "CROP B"}
 
 
+SCENES = ("wheels", "contrast", "saturation", "hue", "reframe", "ofx")
+LABEL_STYLES = {"grey": GREY, "marker": MARK, "plain": 0}
+METER_STYLES = {"solid": 0, "grey": GREY}
+
+
+@dataclass(frozen=True)
+class ReadoutOptions:
+    """How nearby-panel readouts look and where they go. The defaults are the 1.3.0 behaviour."""
+
+    scenes: frozenset = frozenset(SCENES)
+    curves: bool = True  # text tone curves for Lift, Gamma, Gain and Contrast
+    balance: bool = True  # warm/cool and green/magenta bars for the wheels
+    reach: str = "all"  # "all": numbers next door, graphics further out; "one": numbers next door only
+    sides: str = "both"  # "both", "left" or "right" of the control's panel
+    kb: bool = True  # draw readouts on the Kb as text
+    labels: str = "grey"  # highlight for the name cell: grey, marker or plain
+    meters: str = "solid"  # meter fill: solid or grey
+    hue_names: bool = True  # "< RED-MAG" / "RED-YEL >" under the hue bar
+
+    @classmethod
+    def from_preferences(cls, preferences):
+        scenes = frozenset(scene for scene in SCENES if getattr(preferences, f"readout_{scene}", True))
+        return cls(scenes=scenes, curves=getattr(preferences, "readout_curves", True),
+                   balance=getattr(preferences, "readout_balance", True),
+                   reach=getattr(preferences, "readout_reach", "all"),
+                   sides=getattr(preferences, "readout_sides", "both"),
+                   kb=getattr(preferences, "readout_kb", True),
+                   labels=getattr(preferences, "readout_labels", "grey"),
+                   meters=getattr(preferences, "readout_meters", "solid"),
+                   hue_names=getattr(preferences, "readout_hue_names", True))
+
+
+DEFAULT_OPTIONS = ReadoutOptions()
+
+
+def styled(picture, options):
+    """Apply the chosen label highlight and meter fill to a grid picture (text pictures pass through)."""
+    if not isinstance(picture, GridPicture) or options == DEFAULT_OPTIONS:
+        return picture
+    label_attr, meter_attr = LABEL_STYLES.get(options.labels, GREY), METER_STYLES.get(options.meters, 0)
+    cells = {}
+    for cell, payload in picture.cells.items():
+        if payload[0] == "text" and payload[1] & GREY:
+            payload = ("text", label_attr, payload[2])
+        elif payload[0] == "meter" and payload != EMPTY_METER:
+            payload = ("meter", meter_attr, *payload[2:])
+        cells[cell] = payload
+    return GridPicture(cells, picture.title)
+
+
+def scene_for(fields):
+    """Which readout scene a moving Color control belongs to."""
+    fields = tuple(fields)
+    if len(fields) == 3 or any(name.endswith("_y") for name in fields):
+        return "wheels"
+    if fields and fields[0] in ("contrast", "pivot"):
+        return "contrast"
+    return fields[0] if fields else ""
+
+
 def label(text, attr=0):
     """A cell label: upper case, printable ASCII, at most nine characters."""
     raw = "".join(ch if 32 <= ord(ch) <= 126 else "?" for ch in str(text).upper())[:TEXT_LIMIT]
@@ -163,13 +223,16 @@ def saturation_rows(saturation):
     return picture
 
 
-def hue_rows(hue):
+def hue_rows(hue, names=True):
     # Resolve's hue runs 0-100 around a 50 centre; a full turn either way is 180 degrees.
     shift = hue - 50
     degrees = shift * 3.6
     picture = GridPicture(title="hue rotate")
     picture.row(0, label("HUE", GREY), *bipolar(shift / 50))
-    picture.row(1, label(f"{degrees:+.0f} DEG"), label("< RED-MAG"), label("RED-YEL >"))
+    if names:
+        picture.row(1, label(f"{degrees:+.0f} DEG"), label("< RED-MAG"), label("RED-YEL >"))
+    else:
+        picture.row(1, label(f"{degrees:+.0f} DEG"), BLANK, BLANK)
     return picture
 
 
@@ -217,8 +280,23 @@ def master_rows(name, amount):
     return picture
 
 
-def views_for(fields, values):
-    """Grid pictures for a moving Color control, nearest neighbour first."""
+def views_for(fields, values, options=DEFAULT_OPTIONS):
+    """Grid pictures for a moving Color control, nearest neighbour first, as the options allow."""
+    if scene_for(fields) not in options.scenes:
+        return []
+    views = all_views(fields, values, options)
+    if not options.curves:
+        views = [view for view in views if isinstance(view, GridPicture)]
+    if not options.balance and len(tuple(fields)) == 3:
+        wheel = tuple(fields)[0].split("_")[0]
+        views = [view for view in views if not (isinstance(view, GridPicture) and view.title == wheel)]
+    if options.reach == "one":
+        views = views[:1]
+    return [styled(view, options) for view in views]
+
+
+def all_views(fields, values, options=DEFAULT_OPTIONS):
+    """Every grid picture for a moving Color control, nearest neighbour first."""
     def value(key, default=None):
         found = values.get(key, default)
         try:
@@ -251,7 +329,7 @@ def views_for(fields, values):
     if name == "saturation" and value(name) is not None:
         return [saturation_rows(value(name))]
     if name == "hue" and value(name) is not None:
-        return [hue_rows(value(name))]
+        return [hue_rows(value(name), options.hue_names)]
     for wheel in ("lift", "gamma", "gain"):
         if name == f"{wheel}_y" and value(name) is not None:
             amount = (value(name) - WHEEL_NEUTRAL[wheel]) / WHEEL_SCALE[wheel]
@@ -322,7 +400,7 @@ def side_for(fields):
     return "right" if "gain" in names else "left"
 
 
-def place(route, source, pictures, prefer="left"):
+def place(route, source, pictures, prefer="left", options=DEFAULT_OPTIONS):
     """Give each picture its own neighbouring panel, nearest first: the first picture (the numbers)
     goes next to the control and each later one a panel further out, either side when the control's
     panel is in the middle of the desk.
@@ -332,7 +410,16 @@ def place(route, source, pictures, prefer="left"):
     """
     from element_spread import neighbours
     near = neighbours(route, source, prefer)
+    positions = [index for index, (name, _) in enumerate(route) if name == source]
+    if positions and options.sides in ("left", "right"):
+        first, last = positions[0], positions[-1]
+        keep = {route[index] for index in range(len(route))
+                if (index < first if options.sides == "left" else index > last)}
+        near = [surface for surface in near if surface in keep]
+    if not options.kb:
+        near = [surface for surface in near if surface[0] != "kb"]
     panels = list(dict.fromkeys(name for name, _ in near))
+    pictures = [styled(picture, options) for picture in pictures]
     placed = {}
     for picture, name in zip(pictures, panels):
         nearest = next(surface for surface in near if surface[0] == name)

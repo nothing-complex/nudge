@@ -98,7 +98,34 @@ FIELDS = {
     "desk_order": ("Desk order", "Your panels from left to right. Click a panel to move it one place left. "
                    "Nearby readouts and screensavers follow this order.", "disp", None),
     "panel_focus": ("Nearby panels", "While a value changes, the panels beside it show a picture of it.", "eye", None),
+    "readout_wheels": ("Wheels", "Lift, Gamma, Gain and Offset: each RGB channel, master and colour balance.", "ball", None),
+    "readout_contrast": ("Contrast", "Contrast and pivot, with a tone curve.", "grade", None),
+    "readout_saturation": ("Saturation", "Saturation from grey to vivid.", "rgb", None),
+    "readout_hue": ("Hue", "Hue rotation in degrees.", "ring", None),
+    "readout_reframe": ("Reframe", "Edit zoom, position, rotation, opacity and crops.", "clip", None),
+    "readout_ofx": ("OFX", "The turned OFX Knobs dial and the rest of its page.", "fx", None),
+    "readout_curves": ("Tone curves", "Draw a curve for Lift, Gamma, Gain and Contrast.", "grade", None),
+    "readout_balance": ("Balance bars", "Warm/cool and green/magenta bars for the wheels.", "ball", None),
+    "readout_hue_names": ("Hue directions", "Show which way the hue turns (< RED-MAG, RED-YEL >).", "ring", None),
+    "readout_kb": ("Kb as text", "The Kb has no meters, so it shows readouts as text. Turn off to keep its labels.",
+                   "knob", None),
+    "readout_reach": ("Reach", "Numbers go on the next panel. Graphics go one panel further out.", "spacing", None),
+    "readout_sides": ("Sides", "Which side of the control readouts may use when its panel sits mid-desk.",
+                      "layout", None),
+    "readout_labels": ("Name highlight", "How the name of the moving control stands out.", "eye", None),
+    "readout_meters": ("Meter fill", "Solid or grey meters.", "gauge", None),
+    "screensaver_signature": ("Name in corner", "Show NUDGE and the version in the corner of the last screen.",
+                              "disp", None),
+    "ofx_curated": ("Curated first page", "Known effects (Glow, Film Grain, Vignette…) start with their most used "
+                    "controls. Off lists every effect in Resolve’s order.", "fx", None),
+    "ofx_blend_last": ("Blend on knob 12", "Keep Blend on the last knob of every page. Off gives every page twelve "
+                       "controls.", "knob", None),
 }
+READOUT_SCENES = ("readout_wheels", "readout_contrast", "readout_saturation", "readout_hue", "readout_reframe",
+                  "readout_ofx")
+READOUT_EXTRAS = ("readout_curves", "readout_balance", "readout_hue_names", "readout_kb")
+READOUT_CHOICES = ("readout_reach", "readout_sides", "readout_labels", "readout_meters")
+OFX_FIELDS = ("ofx_curated", "ofx_blend_last")
 GROUP_PLACES = {
     "resolve_knobs": ("Grading", "Knobs"), "resolve_rgb": ("Grading", "RGB LGG"),
     "resolve_balls": ("Grading", "Trackballs"), "resolve_rings": ("Grading", "Rings"),
@@ -112,6 +139,7 @@ FIELD_PAGES = {
     "resolve_fine": "Grading", "wipe_speed": "Grading", "ripple_fine": "Grading", "offset_speed": "Grading",
     "mf_color_offset": "Grading", "offset_ball_speed": "Grading", "capture_fine": "Capture One",
     "capture_mode": "Capture One", "tk_layout": "Assignments", "tk_a_action": "Assignments",
+    "ofx_curated": OFX_PAGE, "ofx_blend_last": OFX_PAGE,
 }
 
 
@@ -879,6 +907,50 @@ class PreferencesWindow:
         refresh()
         return frame
 
+    def flags(self, card, title, description, icon, keys):
+        """One row of on/off chips, one per yes/no setting, for settings that belong together.
+        Without a title the row continues the one above: no divider and no icon."""
+        if not title:
+            card.first_row = True
+        frame = self.row(card, None, title, description, icon)
+        if not title:
+            frame.badge.grid_remove()
+            frame.configure(pady=0)
+        holder = tk.Frame(frame, bg=SURFACE)
+        holder.grid(row=0, column=3, sticky="e")
+        for key in keys:
+            self.row_widgets[key] = frame
+
+        def render(*_):
+            if not holder.winfo_exists():
+                return
+            for widget in holder.winfo_children():
+                widget.destroy()
+            box = tk.Frame(holder, bg=GROUND, highlightbackground=LINE, highlightthickness=1, padx=3, pady=3)
+            box.pack()
+            for key in keys:
+                on = bool(self.variables[key].get())
+                changed = on != bool(self.defaults[key])
+                chip = tk.Label(box, text=field_meta(key)[0], bg=ACCENT_SOFT if on else GROUND,
+                                fg=INK if on else FAINT, font=self.font(9, on), padx=7, pady=4, cursor="hand2",
+                                takefocus=True, highlightthickness=1,
+                                highlightbackground=ACCENT if on else GROUND, highlightcolor=ACCENT)
+                chip.pack(side="left", padx=1)
+                if changed:
+                    tk.Label(box, image=self.img("dot-mod"), bg=GROUND).pack(side="left", padx=(0, 3))
+                Tip(chip, field_meta(key)[1], self)
+                flip = (lambda _=None, k=key: self.variables[k].set(not self.variables[k].get()))
+                for sequence in ("<Button-1>", "<space>", "<Return>"):
+                    chip.bind(sequence, flip)
+            changed = any(bool(self.variables[key].get()) != bool(self.defaults[key]) for key in keys)
+            if title:
+                frame.badge.configure(image=self.icon(icon, "mod" if changed else "muted"))
+
+        tokens = [(key, self.variables[key].trace_add("write", render)) for key in keys]
+        holder.bind("<Destroy>", lambda _: [self.variables[k].trace_remove("write", t) for k, t in tokens])
+        render()
+        return frame
+
     def desk_order(self, card):
         """The panels as chips, left to right. Clicking one moves it one place left (the first wraps to the end)."""
         key = "desk_order"
@@ -1113,22 +1185,13 @@ class PreferencesWindow:
     def home_page(self):
         panels = self.card()
         strip = tk.Frame(panels, bg=SURFACE)
-        strip.pack(fill="x", padx=16, pady=14)
-        for name in PANEL_ORDER:
-            on = name in self.devices
-            tile = tk.Frame(strip, bg=SURFACE, cursor="hand2")
-            tile.pack(side="left", padx=(0, 18))
-            picture = tk.Label(tile, image=self.img(f"panel-{name}" + ("" if on else "-off")), bg=SURFACE)
-            picture.pack()
-            caption = tk.Label(tile, text=(" " if on else "") + PANELS[name].replace("Tangent ", ""),
-                               image=self.img("dot-ok") if on else "", compound="left", bg=SURFACE,
-                               fg=INK if on else FAINT, font=self.font(9, True))
-            caption.pack(pady=(6, 0))
-            for widget in (tile, picture, caption):
-                widget.bind("<Button-1>", lambda _, panel=name: self.goto_panel(panel))
-            Tip(picture, f"{PANELS[name]} · {'connected' if on else 'not connected'} · click to assign", self)
+        strip.pack(fill="x", padx=16, pady=(14, 4))
+        self.desk_strip(strip)
         count = sum(1 for name in PANEL_ORDER if name in self.devices)
-        self.tag(strip, f"{count} connected", "ok" if count else "muted").pack(side="right")
+        foot = tk.Frame(panels, bg=SURFACE)
+        foot.pack(fill="x", padx=16, pady=(0, 12))
+        self.text(foot, "Drag the panels into the order they sit on your desk", 9, MUTED, SURFACE).pack(side="left")
+        self.tag(foot, f"{count} connected", "ok" if count else "muted").pack(side="right")
 
         feel = tk.Frame(self.body, bg=GROUND)
         feel.pack(fill="x", pady=(0, 14))
@@ -1215,6 +1278,113 @@ class PreferencesWindow:
             if field != "inverted":
                 self.set_value(f"{key}.{field}", setting)
         self.show_page(HOME)
+
+    def desk_strip(self, parent):
+        """The Element panels left to right as they sit on the desk. Drag one sideways to reorder them
+        (this is the Desk order setting); a click without a drag opens its assignments. Ripple is
+        a trackball, not part of the OLED desk, so it stays put at the end."""
+        gap, pad, caption = 18, 4, 26
+        order = self.parse("desk_order").split(",")
+        names = order + ["ripple"]
+        images = {name: self.img(f"panel-{name}" + ("" if name in self.devices else "-off")) for name in names}
+        height = max(image.height() for image in images.values()) + caption + pad * 2
+        width = sum(image.width() for image in images.values()) + gap * (len(names) - 1) + pad * 2
+        canvas = tk.Canvas(parent, width=width, height=height, bg=SURFACE, highlightthickness=0)
+        canvas.pack(side="left")
+        state = {"drag": None}
+
+        def slots(sequence):
+            x, result = pad, {}
+            for name in sequence:
+                result[name] = x
+                x += images[name].width() + gap
+            return result
+
+        def draw(sequence, lifted=None, lifted_x=None):
+            canvas.delete("all")
+            for name, x in slots(sequence).items():
+                if name == lifted:
+                    # Where the panel will land: a dashed outline in its slot.
+                    canvas.create_rectangle(x, pad, x + images[name].width(), height - caption - pad + 2,
+                                            outline=LINE2, dash=(3, 3))
+                    continue
+                draw_panel(name, x)
+            if lifted is not None:
+                draw_panel(lifted, lifted_x, lifted=True)
+
+        def draw_panel(name, x, lifted=False):
+            image = images[name]
+            on = name in self.devices
+            top = pad + (height - caption - pad * 2 - image.height())
+            if lifted:
+                canvas.create_rectangle(x - 6, top - 6, x + image.width() + 6, height - 1,
+                                        fill=SURFACE, outline="", tags=(name,))
+                canvas.create_rectangle(x - 3, top - 3, x + image.width() + 3, top + image.height() + 3,
+                                        outline=ACCENT, width=2, tags=(name,))
+            canvas.create_image(x, top, image=image, anchor="nw", tags=(name,))
+            label = PANELS[name].replace("Tangent ", "")
+            centre = x + image.width() / 2
+            if on:
+                canvas.create_image(centre - len(label) * 3.6 - 8, height - caption / 2 - 2, image=self.img("dot-ok"),
+                                    tags=(name,))
+            canvas.create_text(centre, height - caption / 2 - 2, text=label, fill=INK if on else FAINT,
+                               font=self.font(9, True), tags=(name,))
+
+        def hit(event):
+            for name, x in slots(order_now()).items():
+                if x <= event.x <= x + images[name].width():
+                    return name
+            return None
+
+        def order_now():
+            return self.parse("desk_order").split(",") + ["ripple"]
+
+        def press(event):
+            name = hit(event)
+            if name is not None:
+                state["drag"] = (name, event.x, slots(order_now())[name], False)
+
+        def motion(event):
+            if state["drag"] is None:
+                return
+            name, start, origin, moved = state["drag"]
+            if name == "ripple":
+                return
+            if not moved and abs(event.x - start) < 6:
+                return
+            state["drag"] = (name, start, origin, True)
+            canvas.configure(cursor="fleur")
+            free_x = origin + event.x - start
+            x = max(pad, min(width - pad - images[name].width(), free_x))
+            rest = [item for item in order_now()[:-1] if item != name]
+            centre = free_x + images[name].width() / 2
+            index = sum(1 for item, slot in slots(rest).items() if slot + images[item].width() / 2 < centre)
+            draw(rest[:index] + [name] + rest[index:] + ["ripple"], lifted=name, lifted_x=x)
+            state["preview"] = rest[:index] + [name] + rest[index:]
+
+        def release(event):
+            if state["drag"] is None:
+                return
+            name, _, _, moved = state["drag"]
+            state["drag"] = None
+            canvas.configure(cursor="hand2")
+            if not moved:
+                self.goto_panel(name)
+                return
+            sequence = state.pop("preview", None)
+            if sequence and ",".join(sequence) != self.parse("desk_order"):
+                self.set_value("desk_order", ",".join(sequence))
+            draw(order_now())
+
+        canvas.configure(cursor="hand2")
+        canvas.bind("<ButtonPress-1>", press)
+        canvas.bind("<B1-Motion>", motion)
+        canvas.bind("<ButtonRelease-1>", release)
+        token = self.variables["desk_order"].trace_add("write", lambda *_: canvas.winfo_exists() and draw(order_now()))
+        canvas.bind("<Destroy>", lambda _: self.variables["desk_order"].trace_remove("write", token))
+        draw(names)
+        Tip(canvas, "Drag a panel left or right to match your desk · click one to assign its buttons", self)
+        return canvas
 
     def goto_panel(self, panel, page=None):
         if panel is None:
@@ -1449,6 +1619,13 @@ class PreferencesWindow:
         self.number(feedback, "feedback_hold")
         self.check(feedback, "panel_focus")
         self.desk_order(feedback)
+        readouts = self.card("Nearby readouts", left, icon="gauge")
+        self.flags(readouts, "Show for", "Which controls borrow the panels beside them.", "eye", READOUT_SCENES[:3])
+        self.flags(readouts, "", "Which controls borrow the panels beside them.", "eye", READOUT_SCENES[3:])
+        self.flags(readouts, "Draw", "Extras drawn around the numbers.", "grade", READOUT_EXTRAS[:2])
+        self.flags(readouts, "", "Extras drawn around the numbers.", "grade", READOUT_EXTRAS[2:])
+        for key in READOUT_CHOICES:
+            self.choice(readouts, key, small=True)
         look = self.card("Look", left, icon="disp")
         self.choice(look, "display_style", small=True, rebuild=True)
 
@@ -1481,6 +1658,7 @@ class PreferencesWindow:
         tk.Frame(pattern, bg=LINE, height=1).pack(fill="x")
         self.number(pattern, "animation_speed")
         self.number(pattern, "animation_gap")
+        self.check(pattern, "screensaver_signature")
 
     # Assignments ---------------------------------------------------------------------------------------------
 
@@ -1852,11 +2030,14 @@ class PreferencesWindow:
         band.pack(fill="x", pady=(0, 12))
         effects = tk.Frame(band, bg=GROUND, highlightthickness=1, highlightbackground=LINE, padx=3, pady=3)
         effects.pack(side="left")
-        tk.Label(effects, text=" Gaussian Blur", image=self.icon("fx", "accent"), compound="left", bg=RAISED,
+        tk.Label(effects, text=" Any Resolve OFX effect", image=self.icon("fx", "accent"), compound="left", bg=RAISED,
                  fg=INK, font=self.font(9, True), padx=11, pady=4, highlightthickness=1,
                  highlightbackground=LINE2).pack(side="left")
         self.button(band, "Bt · OFX Knobs", lambda: self.goto("Assignments", choice=("Color", "bt", "Tools")),
                     icon="assign", tip="Assign the Bt button that opens this bank").pack(side="right")
+        pages = self.card("Pages", icon="fx")
+        for key in OFX_FIELDS:
+            self.check(pages, key)
         self.assignment_editor(group, [OFX_GROUP], lambda _: None)
 
     # Search --------------------------------------------------------------------------------------------------
@@ -1887,9 +2068,12 @@ class PreferencesWindow:
                     + (["reframe_speed"] if kb or tk_panel else []) + (["ripple_reframe_speed"] if self.ripple else [])
                     + ["legacy_clip_at_playhead"],
             "Displays": ["screensaver", "idle_minutes", "standby_minutes", "startup_animation", "feedback_hold",
-                         "panel_focus", "desk_order", "display_style", "screensaver_pattern", "animation_speed", "animation_gap"]
+                         "panel_focus", "desk_order", *READOUT_SCENES, *READOUT_EXTRAS, *READOUT_CHOICES,
+                         "display_style", "screensaver_pattern", "animation_speed", "animation_gap",
+                         "screensaver_signature"]
                         if "Displays" in self.nav and self.devices != {"ripple"} else [],
             HOME: ["tk_layout", "tk_a_action"] if "Assignments" in self.nav else [],
+            OFX_PAGE: list(OFX_FIELDS) if OFX_PAGE in self.all_nav() else [],
         }
         for page, keys in extra.items():
             if page not in self.all_nav():
@@ -2190,7 +2374,8 @@ class PreferencesWindow:
             return
         else:
             fields.update(("display_style", "desk_order", "feedback_hold", "panel_focus", "screensaver", "screensaver_pattern", "startup_animation", "idle_minutes",
-                           "standby_minutes", "animation_speed", "animation_gap"))
+                           "standby_minutes", "animation_speed", "animation_gap", "screensaver_signature",
+                           *READOUT_SCENES, *READOUT_EXTRAS, *READOUT_CHOICES))
         for key, value in self.defaults.items():
             if key in fields or key.partition(".")[0] in motion_groups:
                 self.set_value(key, value)
