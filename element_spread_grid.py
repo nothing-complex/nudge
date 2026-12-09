@@ -133,19 +133,58 @@ def contrast_rows(contrast, pivot):
 
 def saturation_rows(saturation):
     picture = GridPicture(title="saturation")
-    picture.row(0, label("SAT", GREY), fill(saturation / 100), label(number(saturation, 1)))
-    # Grey to vivid: the bar sits left of the 50 mark below normal and right of it above.
-    picture.row(1, label("GREY"), *bipolar((saturation - 50) / 50))
+    # 50 is Resolve's untouched saturation: the bar grows left toward grey, right toward vivid.
+    picture.row(0, label("SAT", GREY), *bipolar((saturation - 50) / 50))
+    picture.row(1, label(number(saturation, 1)), label("< GREYER"), label("VIVID >"))
     return picture
 
 
 def hue_rows(hue):
+    # Resolve's hue runs 0-100 around a 50 centre; a full turn either way is 180 degrees.
     shift = hue - 50
-    picture = GridPicture(title="hue")
+    degrees = shift * 3.6
+    picture = GridPicture(title="hue rotate")
     picture.row(0, label("HUE", GREY), *bipolar(shift / 50))
-    picture.row(1, label("RED TO"), label("YELLOW" if shift > 0 else "MAGENTA" if shift < 0 else "-"),
-                label(number(hue, 1)))
+    picture.row(1, label(f"{degrees:+.0f} DEG"), label("< RED-MAG"), label("RED-YEL >"))
     return picture
+
+
+TEXT_ROWS, TEXT_COLUMNS = 5, 32
+# Four heights inside one text row, top to bottom. These are plain ASCII, which every panel shows.
+CURVE_MARKS = b"'-._"
+
+
+def curve_lines(function, title="", mark=None):
+    """A text-mode picture of a 0-1 tone curve across a whole screen, with an optional title.
+
+    Each column samples the curve; its height picks a row and one of four marks within it.
+    A pivot or chosen input shows as an inverted cell on the curve.
+    """
+    lines = [bytearray(b" " * TEXT_COLUMNS) for _ in range(TEXT_ROWS)]
+    levels = TEXT_ROWS * len(CURVE_MARKS)
+    for column in range(TEXT_COLUMNS):
+        x = column / (TEXT_COLUMNS - 1)
+        y = max(0.0, min(1.0, function(x)))
+        step = min(levels - 1, int((1 - y) * levels))
+        row, sub = divmod(step, len(CURVE_MARKS))
+        lines[row][column] = CURVE_MARKS[sub]
+        if mark is not None and column == round(mark * (TEXT_COLUMNS - 1)):
+            lines[row][column] |= 0x80
+    if title:
+        text = title.upper().encode("ascii")[:12]
+        lines[0][1:1 + len(text)] = text
+    return [bytes(line) for line in lines], ()
+
+
+def tone_function(name, amount):
+    if name == "lift":
+        return lambda x: x + amount * (1 - x)
+    if name == "gamma":
+        exponent = 2 ** (-amount * 4)
+        return lambda x: x ** exponent
+    if name == "gain":
+        return lambda x: x * (1 + amount)
+    return lambda x: x + amount
 
 
 def master_rows(name, amount):
@@ -170,20 +209,28 @@ def views_for(fields, values):
             if None in deltas:
                 return []
             deltas = [delta - neutral for delta in deltas]
-            return [channel_rows(name, deltas), balance_rows(name, deltas)]
+            views = [channel_rows(name, deltas), balance_rows(name, deltas)]
+            if name != "offset":
+                master = sum(deltas) / 3 / WHEEL_SCALE[name] * 0.25
+                views.append(curve_lines(tone_function(name, master), f"{name} curve"))
+            return views
     if len(fields) != 1:
         return []
     name = fields[0]
     if name in ("contrast", "pivot"):
         contrast, pivot = value("contrast", 1.0), value("pivot", DEFAULT_PIVOT)
-        return [] if contrast is None or pivot is None else [contrast_rows(contrast, pivot)]
+        if contrast is None or pivot is None:
+            return []
+        curve = curve_lines(lambda x: (x - pivot) * contrast + pivot, "contrast", mark=pivot)
+        return [contrast_rows(contrast, pivot), curve]
     if name == "saturation" and value(name) is not None:
         return [saturation_rows(value(name))]
     if name == "hue" and value(name) is not None:
         return [hue_rows(value(name))]
     for wheel in ("lift", "gamma", "gain"):
         if name == f"{wheel}_y" and value(name) is not None:
-            return [master_rows(wheel, (value(name) - WHEEL_NEUTRAL[wheel]) / WHEEL_SCALE[wheel])]
+            amount = (value(name) - WHEEL_NEUTRAL[wheel]) / WHEEL_SCALE[wheel]
+            return [master_rows(wheel, amount), curve_lines(tone_function(wheel, amount * 0.25), f"{wheel} curve")]
     return []
 
 
@@ -254,6 +301,24 @@ def grid_neighbours(surfaces):
 
 
 def place(route, source, pictures):
-    """Map each grid-capable neighbour panel to a picture, nearest first."""
+    """Give each picture a neighbour, nearest first.
+
+    A grid takes a whole grid-capable panel (both Mf screens). A text picture, (lines, glyphs),
+    takes one screen on any panel the grids left free, the Kb included.
+    """
     from element_spread import neighbours
-    return {(name, 0): picture for name, picture in zip(grid_neighbours(neighbours(route, source)), pictures)}
+    near = neighbours(route, source)
+    panels = grid_neighbours(near)
+    placed, used = {}, set()
+    for picture in pictures:
+        if isinstance(picture, GridPicture):
+            free = [name for name in panels if name not in used]
+            if free:
+                used.add(free[0])
+                placed[free[0], 0] = picture
+    for picture in pictures:
+        if not isinstance(picture, GridPicture):
+            free = [surface for surface in near if surface[0] not in used and surface not in placed]
+            if free:
+                placed[free[0]] = picture
+    return placed

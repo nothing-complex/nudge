@@ -32,10 +32,17 @@ class GridViewTests(unittest.TestCase):
             grid.ofx_rows({"effect": "Film Grain", "page": 2, "count": 2, "short": "Preset", "kind": "option",
                            "value": "35mm 200T", "start": "16mm 500T", "others": []}),
         ]
-        self.assertEqual(len(pictures), 9)
+        self.assertEqual(len(pictures), 12)
         for picture in pictures:
-            for panel in grid.GRID_PANELS:
-                check(picture, panel)
+            if isinstance(picture, grid.GridPicture):
+                for panel in grid.GRID_PANELS:
+                    check(picture, panel)
+            else:
+                lines, glyphs = picture
+                self.assertEqual(glyphs, ())
+                self.assertEqual([len(line) for line in lines], [32] * 5)
+                # Only ASCII, inverted ASCII and spaces: no custom or junk character codes.
+                self.assertTrue(all(32 <= code & 0x7F <= 126 for line in lines for code in line))
 
     def test_bipolar_bars_grow_from_the_shared_edge(self):
         self.assertEqual(grid.bipolar(0.4), (grid.EMPTY_METER, ("meter", 0, 0, 40)))
@@ -45,9 +52,17 @@ class GridViewTests(unittest.TestCase):
     def test_pictures_go_to_grid_panels_nearest_first(self):
         fields = ("lift_r", "lift_g", "lift_b")
         values = {"lift_r": D("0.05"), "lift_g": D(0), "lift_b": D(0)}
-        self.assertEqual(list(spread(DISPLAY_ROUTE, "kb", fields, values)), [("tk", 0), ("mf", 0)])
-        # The Kb has never been seen in grid mode, so a Tk ball skips it.
-        self.assertEqual(list(spread(DISPLAY_ROUTE, "tk", fields, values)), [("mf", 0), ("bt", 0)])
+        # Grids go to the nearest grid panels; the text curve takes the next free screen.
+        self.assertEqual(list(spread(DISPLAY_ROUTE, "kb", fields, values)), [("tk", 0), ("mf", 0), ("bt", 0)])
+        # The Kb has never been seen in grid mode, so a Tk ball's grids skip it and its curve goes there.
+        self.assertEqual(list(spread(DISPLAY_ROUTE, "tk", fields, values)), [("mf", 0), ("bt", 0), ("kb", 0)])
+
+    def test_curve_follows_contrast_and_marks_the_pivot(self):
+        lines, _ = grid.curve_lines(lambda x: (x - 0.5) * 1.6 + 0.5, "contrast", mark=0.5)
+        self.assertTrue(lines[0].startswith(b"'CONTRAST") or lines[0][1:9] == b"CONTRAST")
+        self.assertTrue(any(code & 0x80 for line in lines for code in line))
+        # Shadows sit on the bottom row, highlights on the top row.
+        self.assertIn(b"_", lines[4][:4])
 
 
 class GridBorrowTests(unittest.TestCase):
