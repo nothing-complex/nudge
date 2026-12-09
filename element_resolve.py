@@ -22,6 +22,8 @@ from element_assignments import OFX_GROUP, OFX_STRENGTH, TRACKER_ACTIONS, warp_b
 from element_ofx import FxSession, leaves_bank, parse_snapshot, status_text
 from element_display import DISPLAY_INTERVALS_MS, ElementPanel
 from element_spread import spread
+import element_spread_grid
+from element_glyphs import CUSTOM_GLYPHS_WORK
 from element_edit import JOG_LIFETIME, JUMP_LIFETIME, REFRAME_LIFETIME, EditSession, ResolveEditor
 from element_focus import ProjectWindow, ResolveProjectWindow
 from element_idle import PanelScreens
@@ -345,6 +347,20 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
                                 layout.readouts.hold)
 
         layout.readouts.listener = spread_value
+        if not CUSTOM_GLYPHS_WORK:
+            # Edit reframes and OFX dials have firmware-grid pictures only.
+            def spread_reframe(panel, recent):
+                pictures = element_spread_grid.place(screens.surfaces, panel,
+                                                     [element_spread_grid.reframe_rows(recent)])
+                screens.show_spread(panel, pictures, time.monotonic(), layout.preferences.feedback_hold)
+
+            def spread_ofx(index, info):
+                panel = info.get("source", "kb")
+                pictures = element_spread_grid.place(screens.surfaces, panel, [element_spread_grid.ofx_rows(info)])
+                screens.show_spread(panel, pictures, time.monotonic(), layout.readouts.hold)
+
+            layout.reframe_listener = spread_reframe
+            layout.ofx_listener = spread_ofx
     if waiting_for_color:
         layout.offline_color_status = "Waiting for Remote Panel"
     layout.ripple = "ripple" in workers.devices()

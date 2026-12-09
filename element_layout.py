@@ -243,6 +243,9 @@ class ElementLayout:
         # Called with (knob index, info dict from FxSession.changed) when an OFX value changes, so the
         # nearby panels can show it like a grading readout. None until the display side sets it.
         self.ofx_listener = None
+        # Called with (panel, [(knob label, value text)], most recent first) when an Edit reframe lands.
+        self.reframe_listener = None
+        self.reframe_source = "kb"
         self.extra_bank = None
         self.remote_color = None
         self.offline_color_status = "Open the Edit page"
@@ -357,6 +360,12 @@ class ElementLayout:
             self.reframe_message = ""
             self.reframe_values[index] = value, now + self.preferences.feedback_hold
             self.paint_reframe(index)
+            if self.reframe_listener is not None:
+                recent = sorted(((until, knob) for knob, (_, until) in self.reframe_values.items() if until > now),
+                                reverse=True)
+                order = [index] + [knob for _, knob in recent if knob != index]
+                self.reframe_listener(self.reframe_source, [(REFRAME_CONTROLS[knob].label, self.reframe_values[knob][0])
+                                                            for knob in order if REFRAME_CONTROLS[knob] is not None])
         self.paint("kb", 0, 0)
         if self.tk_preset:
             self.paint("tk", 0, 0)
@@ -1733,7 +1742,7 @@ class ElementLayout:
                         if self.reframe_edit:
                             ticks = self.motion_controls.move("tk", index, delta, now) * self.preferences.reframe_speed
                             if ticks:
-                                self.reframe_input(EDIT_TK_AXES[index], ticks, now)
+                                self.reframe_input(EDIT_TK_AXES[index], ticks, now, "tk")
                     elif index in DIALS:
                         self.navigate_edit(self.configured("Edit", "tk", "Rings", index),
                                            delta, input_time)
@@ -1780,7 +1789,8 @@ class ElementLayout:
         self.bt_hold_since = None
         self.bt_blocked = bool(buttons)
 
-    def reframe_input(self, index, delta, now):
+    def reframe_input(self, index, delta, now, source="kb"):
+        self.reframe_source = source
         message = self.reframe_edit(index, delta, now)
         if message:
             self.show_reframe_feedback(index, None, message, now)

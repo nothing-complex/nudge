@@ -1,6 +1,7 @@
 from dataclasses import replace
 from decimal import Decimal
 import unittest
+from unittest.mock import patch
 
 from element_idle import HANDBACK_STEP, PanelScreens
 from element_patterns import DISPLAY_ROUTE
@@ -12,6 +13,7 @@ from element_value_map import OFFSET_FIELDS, ValueTarget
 D = Decimal
 
 
+@patch("element_glyphs.CUSTOM_GLYPHS_WORK", True)
 class SpreadViewTests(unittest.TestCase):
     def test_neighbours_run_outward_from_the_source_panel(self):
         self.assertEqual(neighbours(DISPLAY_ROUTE, "tk"), [("mf", 1), ("kb", 0), ("mf", 0), ("bt", 0)])
@@ -68,6 +70,9 @@ class SpreadViewTests(unittest.TestCase):
 
 class ScreensSpreadTests(unittest.TestCase):
     def setUp(self):
+        glyphs = patch("element_glyphs.CUSTOM_GLYPHS_WORK", True)
+        glyphs.start()
+        self.addCleanup(glyphs.stop)
         self.rows, self.glyphs = [], []
         self.screens = PanelScreens(lambda *row, **_: self.rows.append(row[:4]), ("bt", "mf", "tk", "kb"),
                                     enabled=False, define_glyph=lambda *glyph: self.glyphs.append(glyph[:3]))
