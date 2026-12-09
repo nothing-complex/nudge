@@ -240,6 +240,9 @@ class ElementLayout:
         self.ofx_title = None
         self.ofx_pager = ""
         self.ofx_slots = {}
+        # Called with (knob index, info dict from FxSession.changed) when an OFX value changes, so the
+        # nearby panels can show it like a grading readout. None until the display side sets it.
+        self.ofx_listener = None
         self.extra_bank = None
         self.remote_color = None
         self.offline_color_status = "Open the Edit page"

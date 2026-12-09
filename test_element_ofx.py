@@ -198,6 +198,19 @@ class FxSessionTest(unittest.TestCase):
         self.assertEqual(self.session.change(mode, -OPTION_STEPS)[0], "prev")
         self.assertEqual(self.session.change(mode, None), (None, None))
 
+    def test_changes_describe_the_knob_for_nearby_panels(self):
+        slots, _ = self.session.bind(self.glow)
+        info = self.session.changed(0, "0.760", 10.0, 4.0)
+        self.assertEqual((info["effect"], info["page"], info["pages"], info["short"], info["kind"]),
+                         ("Glow", 1, 3, "Threshold", "slider"))
+        self.assertEqual((info["start"], info["value"]), ("0.750", "0.760"))
+        self.assertEqual(info["others"][1], ("Spread", "0.500"))
+        self.assertNotIn(0, info["others"])
+        self.assertEqual(self.session.changed(0, "0.770", 11.0, 4.0)["start"], "0.750")  # same turn
+        self.assertEqual(self.session.changed(0, "0.780", 20.0, 4.0)["start"], "0.770")  # a new turn
+        self.assertEqual(self.session.changed(1, "0.6", 20.0, 4.0)["others"][0], ("Threshold", "0.780"))
+        self.assertIsNone(self.session.changed(10 if 10 not in slots else 99, "1", 20.0, 4.0))
+
     def test_a_changed_dropdown_is_shown_again_after_the_re_read(self):
         self.session.bind(parse_snapshot(snapshot("Vignette")))
         self.assertTrue(self.session.rereads_after(3))
