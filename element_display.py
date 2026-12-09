@@ -8,6 +8,7 @@ from ctypes import wintypes as wt
 import sys
 import time
 
+from element_patterns import is_grid_row
 from element_hid import (
     ELEMENT_GEOMETRY, INPUT_BYTES, INVALID_HANDLE, OUTPUT_BYTES, PANELS, RIPPLE_INPUT_BYTES, USB_PANELS,
     WindowsHid, bind, decode_element, decode_ripple, trackball_device,
@@ -108,6 +109,52 @@ def element_glyph_report(panel, display, slot, rows):
     return bytes((0, 0x04, display, slot, *rows)).ljust(OUTPUT_BYTES, b"\0")
 
 
+# Cell mode limits. A long 0x0A write of 0x80+ bytes once switched an Mf's cell graphics off until
+# it was unplugged, so cell text stays short and printable.
+CELL_COUNT = 9
+CELL_TEXT_LIMIT = 9
+METER_SCALE = 100
+
+
+def cell_text(text):
+    if not isinstance(text, bytes) or len(text) > CELL_TEXT_LIMIT or any(not 32 <= b <= 126 for b in text):
+        raise ValueError(f"Element cell text must be at most {CELL_TEXT_LIMIT} printable ASCII characters")
+    return text
+
+
+def element_cell_report(panel, cell, payload):
+    """Encode one cell of the firmware's 3x3 grid (cells 0-8, across then down).
+
+    payload is ("text", attr, text) for 0x0A or ("meter", attr, a, b) for 0x0B. The meter fills
+    from the lower to the higher value out of 100 with an end tick at b. Attribute bit 0x02 gives
+    a grey background or fill and 0x04 a corner marker. Any cell write puts the whole panel in
+    grid mode; the next 0x01 text write takes it out again.
+    """
+    if panel not in ELEMENT_GEOMETRY or not 0 <= cell < CELL_COUNT:
+        raise ValueError("Element cell is out of range")
+    kind, attr, *rest = payload
+    attr &= 0x06
+    if kind == "text":
+        text = cell_text(rest[0])
+        return (bytes((0, 0x0A, cell, attr, len(text))) + text).ljust(OUTPUT_BYTES, b"\0")
+    if kind == "meter":
+        low, high = (max(0, min(METER_SCALE, int(round(value)))) for value in rest)
+        if low == high:
+            # Equal ends draw nothing, except 0,0 which fills the whole bar.
+            return bytes((0, 0x0B, cell, attr, 1, 1)).ljust(OUTPUT_BYTES, b"\0")
+        return bytes((0, 0x0B, cell, attr, low, high)).ljust(OUTPUT_BYTES, b"\0")
+    raise ValueError(f"Unknown Element cell payload {kind!r}")
+
+
+def mf_ruler_report(line, text, *, wide=0):
+    """Encode one of the three text lines above the ruler on the right Mf screen (0x0C, grid mode)."""
+    if not 0 <= line <= 2 or not 0 <= wide <= 3:
+        raise ValueError("Element-Mf ruler line is out of range")
+    if not isinstance(text, bytes) or len(text) > 32 or any(not 32 <= b <= 126 for b in text):
+        raise ValueError("Element-Mf ruler text must be at most 32 printable ASCII characters")
+    return (bytes((0, 0x0C, line, wide, len(text))) + text).ljust(OUTPUT_BYTES, b"\0")
+
+
 def element_row_report(panel, display, row, payload):
     """Encode a complete OLED row."""
     columns = ELEMENT_GEOMETRY[panel].columns
@@ -158,6 +205,7 @@ class ElementPanel:
         self.handle = None
         self.release_display = None
         self.last_rows = {}
+        self.grid_mode = False
         self.next_write = 0.0
         self.write_interval = write_interval_ms / 1000
         self.partial_rows = partial_rows
@@ -228,9 +276,29 @@ class ElementPanel:
         report = element_glyph_report(self.name, display, slot, tuple(rows))
         return self._write_report(display, ("glyph", slot), report)
 
+    def write_cell(self, cell, payload):
+        """Draw one firmware grid cell. The panel leaves text mode until the next text row."""
+        return self._write_report(0, ("cell", cell), element_cell_report(self.name, cell, payload))
+
+    def write_ruler(self, line, text, *, wide=0):
+        if self.name != "mf":
+            raise ValueError("Only Element-Mf has the ruler text area")
+        return self._write_report(1, ("ruler", line), mf_ruler_report(line, text, wide=wide))
+
+    def track_mode(self, row):
+        """Forget what the other mode showed: a grid write blanks the text and a text write clears the grid."""
+        grid = is_grid_row(row)
+        if (isinstance(row, tuple) and not grid) or grid == self.grid_mode:
+            return
+        self.grid_mode = grid
+        for key in [key for key in self.last_rows if not (isinstance(key[1], tuple) and key[1][0] == "glyph")]:
+            del self.last_rows[key]
+
     def _write_report(self, display, row, report, *, partial=False):
         if self.device == "ripple":
             return False
+        if self.handle is not None:
+            self.track_mode(row)
         if self.handle is None:
             raise OSError(f"Open Element-{self.name.capitalize()} before writing a line")
         key = (display, row)

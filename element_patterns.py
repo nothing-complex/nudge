@@ -251,6 +251,12 @@ def code_frames(drawing, surfaces, *, gap_frames):
     return single_row_frames(drawing(surfaces, gap_frames=gap_frames), surfaces)
 
 
+
+def is_grid_row(row):
+    """Grid cells and Mf ruler lines are queued under ("cell", n) and ("ruler", n) instead of a row number."""
+    return isinstance(row, tuple) and row[0] in ("cell", "ruler")
+
+
 @dataclass(frozen=True)
 class ScreensaverPattern:
     title: str
@@ -727,7 +733,187 @@ def clock(surfaces, *, gap_frames=2, steps=24):
     return (clock_frame(surfaces, moment) for _ in range(steps))
 
 
-DEFAULT_PATTERN = "tide" if CUSTOM_GLYPHS_WORK else "split_pulse"
+# Text-only patterns. Element panels ignore custom characters, but every display shows
+# printable ASCII, the same characters inverted (code | 0x80, 0xA0 = a lit cell), and the
+# codes below 0x20 as fixed speckled blocks. Those blocks come from the firmware reading
+# past its font table, so they look the same on every panel. Sorted from sparse to dense
+# (traced from photos of Bt and Tk, Dec 2026), they work as a coarse shading ramp.
+NOISE = bytes((0, 28, 27, 24, 19, 31, 23, 29, 4, 17, 14, 30, 18, 25, 2, 7,
+               16, 22, 26, 1, 3, 20, 21, 5, 10, 6, 9, 13, 15, 8, 11, 12))
+LIT = 0xA0
+
+
+def noise_cell(level):
+    """Shade one cell from 0 (blank) to 1 (lit), using the speckled blocks in between."""
+    if level <= 0.12:
+        return 0x20
+    if level >= 0.94:
+        return LIT
+    return NOISE[min(len(NOISE) - 1, int((level - 0.12) / 0.82 * len(NOISE)))]
+
+
+def stamp(lines, row, column, text, *, invert=False):
+    for i, value in enumerate(text):
+        if 0 <= column + i < WIDTH:
+            lines[row][column + i] = value | 0x80 if invert else value
+
+
+def static(surfaces, *, gap_frames=2, steps=60, seed=17):
+    """Television static that breathes across the desk, with a clear lit NUDGE window in the middle."""
+    rng = Random(seed)
+    columns, span = desk_columns(surfaces)
+    middle = surfaces[len(surfaces) // 2]
+    for step in range(steps):
+        t = tau * step / steps
+        screens = {}
+        for surface, xs in columns:
+            lines = blank_screen(surface)
+            for row in range(len(lines)):
+                for column, x in enumerate(xs):
+                    density = 0.45 + 0.35 * sin(x / 11 - t) * cos(row / 1.7 + t)
+                    if rng.random() < density:
+                        lines[row][column] = rng.choice(NOISE)
+            if surface == middle:
+                for row in (1, 2, 3):
+                    lines[row][9:23] = b" " * 14
+                stamp(lines, 2, 11, b"  NUDGE   ", invert=True)
+            screens[surface] = lines
+        yield frame_from(screens)
+
+
+def fog(surfaces, *, gap_frames=2, steps=90):
+    """Banks of speckled fog drift over the desk and thicken into lit cells at their densest."""
+    columns, span = desk_columns(surfaces)
+    for step in range(steps):
+        t = tau * step / steps
+        screens = {}
+        for surface, xs in columns:
+            lines = blank_screen(surface)
+            for row in range(len(lines)):
+                for column, x in enumerate(xs):
+                    v = 0.5 + 0.3 * sin(x / 13 + t) * cos(row / 1.4 - t) + 0.2 * sin((x - 2 * row) / 7 - 2 * t)
+                    lines[row][column] = noise_cell(max(0.0, (v - 0.4) / 0.6) ** 1.4)
+            screens[surface] = lines
+        yield frame_from(screens)
+
+
+def static_rain(surfaces, *, gap_frames=2, steps=120, seed=23):
+    """Speckled streams fall down every screen, each led by a lit head and thinning behind it."""
+    rng = Random(seed)
+    columns, span = desk_columns(surfaces)
+    drops = [[x, rng.uniform(-6, 5), rng.uniform(0.25, 0.6)] for x in rng.sample(range(span), max(8, span // 7))]
+    for step in range(steps):
+        screens = {surface: blank_screen(surface) for surface in surfaces}
+        where = {x: (surface, column) for surface, xs in columns for column, x in enumerate(xs)}
+        for drop in drops:
+            x, head, speed = drop
+            if x in where:
+                surface, column = where[x]
+                lines = screens[surface]
+                for tail in range(4):
+                    row = int(head) - tail
+                    if 0 <= row < len(lines):
+                        code = NOISE[(x * 7 + step) % len(NOISE)]
+                        lines[row][column] = code | 0x80 if tail == 0 else NOISE[len(NOISE) - 1 - tail * 7]
+            drop[1] += speed
+            if drop[1] - 4 > 5:
+                drop[0], drop[1], drop[2] = rng.randrange(span), rng.uniform(-3, 0), rng.uniform(0.25, 0.6)
+        yield frame_from(screens)
+
+
+DECODE_WORDS = (b"NUDGE", b"LIFT", b"GAMMA", b"GAIN", b"OFFSET", b"CONTRAST", b"PIVOT", b"HUE", b"SAT")
+
+
+def decode(surfaces, *, gap_frames=2, steps=96, seed=29):
+    """Words surface out of the static one letter at a time, hold, then fall back into noise."""
+    rng = Random(seed)
+    placed = []
+    for surface in surfaces:
+        for row in (1, 3):
+            word = rng.choice(DECODE_WORDS)
+            placed.append((surface, row, rng.randrange(1, WIDTH - len(word) - 1), word, rng.randrange(steps // 3)))
+    for step in range(steps):
+        screens = {surface: blank_screen(surface) for surface in surfaces}
+        for surface, row, column, word, start in placed:
+            lines = screens[surface]
+            age = step - start
+            for i, letter in enumerate(word):
+                if age < 0 or age > 2 * len(word) + 40:
+                    value = 0x20
+                elif age < 2 * i + 2:
+                    value = rng.choice(NOISE)
+                elif age > len(word) + 30 + i:
+                    value = rng.choice(NOISE) if rng.random() < 0.6 else 0x20
+                else:
+                    value = letter | 0x80 if age < 2 * i + 4 else letter
+                lines[row][column + i] = value
+        yield frame_from(screens)
+
+
+def ascii_tide(surfaces, *, gap_frames=2, steps=72):
+    """A wave drawn in plain characters rolls across the desk, with speckled water beneath it."""
+    columns, span = desk_columns(surfaces)
+    marks = b"'-._"
+    for step in range(steps):
+        t = tau * step / steps
+        screens = {}
+        for surface, xs in columns:
+            lines = blank_screen(surface)
+            rows = len(lines)
+            for column, x in enumerate(xs):
+                height = 0.5 + 0.28 * sin(x / 10 - t) + 0.12 * sin(x / 4.3 + 2 * t)
+                level = (1 - height) * rows * 4
+                crest = int(level // 4)
+                if 0 <= crest < rows:
+                    lines[crest][column] = marks[int(level % 4)]
+                for row in range(max(0, crest + 1), rows):
+                    lines[row][column] = noise_cell(0.25 + 0.6 * (row - crest) / rows)
+            screens[surface] = lines
+        yield frame_from(screens)
+
+
+
+# Firmware grid patterns. Any cell write puts a panel in its 3x3 grid (cells 0-8, across then
+# down); the Mf's grid takes both screens, with three text lines above a ruler on the right one.
+# Seen on Bt, Mf and Tk only, so the Kb keeps text rows and joins in with inverse cells.
+GRID_PANELS = frozenset(("bt", "mf", "tk"))
+GRID_GREY = 0x02
+
+
+def meter_wave(surfaces, *, gap_frames=2, steps=72):
+    """Firmware meters swell and travel across the desk as one wave, three bars deep."""
+    grid = [surface for surface in surfaces if surface[0] in GRID_PANELS and surface[1] == 0]
+    text = [surface for surface in surfaces if surface[0] not in GRID_PANELS]
+    for step in range(steps):
+        t = tau * step / steps
+
+        def band(x, r):
+            centre = 50 + 32 * sin(t - x * 0.62 + r * 0.5)
+            half = 11 + 6 * cos(2 * t - x * 0.31)
+            return max(0.0, centre - half), min(100.0, centre + half)
+
+        frame = {}
+        for index, (name, display) in enumerate(grid):
+            for cell in range(9):
+                r, c = divmod(cell, 3)
+                low, high = band(index * 3 + c, r)
+                frame[name, 0, ("cell", cell)] = ("meter", GRID_GREY if r == 1 else 0, low, high)
+            if name == "mf" and ("mf", 1) in surfaces:
+                frame["mf", 1, ("ruler", 1)] = (b"NUDGE", 0)
+        for index, surface in enumerate(text):
+            lines = blank_screen(surface)
+            for r in range(3):
+                for c in range(3):
+                    low, high = band(len(grid) * 3 + index * 3 + c, r)
+                    first = c * 11
+                    for column in range(first, first + 10):
+                        if low <= (column - first + 0.5) * 10 <= high:
+                            lines[r + 1][column] = LIT
+            frame.update(frame_from({surface: lines}))
+        yield frame
+
+# Luka picked a wave as the default. Without custom characters that is the text-mode Tide.
+DEFAULT_PATTERN = "tide" if CUSTOM_GLYPHS_WORK else "ascii_tide"
 SCREENSAVER_PATTERNS = {
     "split_pulse": ScreensaverPattern("Split Pulse", FRAME_SECONDS, partial(geometric_frames, split)),
     "signal_sweep": ScreensaverPattern("Signal Sweep", FRAME_SECONDS, partial(geometric_frames, sweep)),
@@ -752,4 +938,10 @@ SCREENSAVER_PATTERNS = {
     "heartbeat": ScreensaverPattern("Heartbeat", 0.1, partial(glyph_frames, heartbeat), glyphs="trace"),
     "aurora": ScreensaverPattern("Aurora", GLYPH_FRAME_SECONDS, partial(glyph_frames, aurora), glyphs="hang"),
     "clock": ScreensaverPattern("Clock", 0.5, partial(glyph_frames, clock), glyphs="halves", live=clock_frame),
+    "static": ScreensaverPattern("Static", 0.2, partial(glyph_frames, static)),
+    "fog": ScreensaverPattern("Fog", 0.16, partial(glyph_frames, fog)),
+    "static_rain": ScreensaverPattern("Static Rain", 0.12, partial(glyph_frames, static_rain)),
+    "decode": ScreensaverPattern("Decode", 0.12, partial(glyph_frames, decode)),
+    "ascii_tide": ScreensaverPattern("Tide (text)", 0.14, partial(glyph_frames, ascii_tide)),
+    "meter_wave": ScreensaverPattern("Meter Wave", 0.18, partial(glyph_frames, meter_wave)),
 }

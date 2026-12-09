@@ -6,7 +6,7 @@ from queue import Empty, Full, Queue
 from threading import Condition, Event, Thread
 import time
 
-from element_display import ElementPanel
+from element_display import ElementPanel, is_grid_row
 from element_hid import ELEMENT_GEOMETRY
 
 
@@ -152,7 +152,14 @@ class PanelWorkers:
                     payload, urgent, partial = pending.pop(key)
                     urgent_streak = min(2, urgent_streak + 1) if urgent else 0
                     display, row = key
-                if isinstance(row, tuple):
+                if is_grid_row(row) and row[0] == "cell":
+                    if hasattr(panel, "write_cell"):
+                        panel.write_cell(row[1], payload)
+                elif is_grid_row(row):
+                    if hasattr(panel, "write_ruler"):
+                        text, wide = payload
+                        panel.write_ruler(row[1], text, wide=wide)
+                elif isinstance(row, tuple):
                     # Panels without custom character support keep their built-in font.
                     if hasattr(panel, "define_glyph"):
                         panel.define_glyph(display, row[1], payload)
@@ -166,10 +173,20 @@ class PanelWorkers:
     def display(self, name, display, row, payload, *, priority=False, partial=False):
         with self.condition:
             key = display, row
+            self.forget_other_mode(name, row)
             self.latest[name][key] = payload
             if name in self.connected:
                 self.pending[name][key] = payload, priority, partial
                 self.condition.notify_all()
+
+    def forget_other_mode(self, name, row):
+        """A panel shows either text rows or grid cells, so a reconnect replays only the newest mode."""
+        if isinstance(row, tuple) and not is_grid_row(row):
+            return
+        other = (lambda key: not isinstance(key[1], tuple)) if is_grid_row(row) else (lambda key: is_grid_row(key[1]))
+        for table in (self.latest[name], self.pending[name]):
+            for key in [key for key in table if other(key)]:
+                del table[key]
 
     def glyph(self, name, display, slot, rows):
         """Queue a custom character ahead of the rows that show it. Reconnects upload it again."""
