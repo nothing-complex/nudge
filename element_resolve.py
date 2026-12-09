@@ -342,21 +342,31 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
                            toggle_screensaver=toggle_screensaver, mf_color_offset=mf_color_offset,
                            urgent_emit=screens.urgent if getattr(screens, "prioritize_live", False) else None)
     if not stock and hasattr(screens, "show_spread"):
+        def readout_options():
+            return element_spread_grid.ReadoutOptions.from_preferences(layout.preferences)
+
         def spread_value(panel, fields, values):
-            screens.show_spread(panel, spread(screens.surfaces, panel, fields, values), time.monotonic(),
-                                layout.readouts.hold)
+            screens.show_spread(panel, spread(screens.surfaces, panel, fields, values, readout_options()),
+                                time.monotonic(), layout.readouts.hold)
 
         layout.readouts.listener = spread_value
         if not CUSTOM_GLYPHS_WORK:
             # Edit reframes and OFX dials have firmware-grid pictures only.
             def spread_reframe(panel, recent):
+                options = readout_options()
+                if "reframe" not in options.scenes:
+                    return
                 pictures = element_spread_grid.place(screens.surfaces, panel,
-                                                     [element_spread_grid.reframe_rows(recent)])
+                                                     [element_spread_grid.reframe_rows(recent)], options=options)
                 screens.show_spread(panel, pictures, time.monotonic(), layout.preferences.feedback_hold)
 
             def spread_ofx(index, info):
                 panel = info.get("source", "kb")
-                pictures = element_spread_grid.place(screens.surfaces, panel, [element_spread_grid.ofx_rows(info)])
+                options = readout_options()
+                if "ofx" not in options.scenes:
+                    return
+                pictures = element_spread_grid.place(screens.surfaces, panel, [element_spread_grid.ofx_rows(info)],
+                                                     options=options)
                 screens.show_spread(panel, pictures, time.monotonic(), layout.readouts.hold)
 
             layout.reframe_listener = spread_reframe
@@ -425,7 +435,9 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
         nonlocal fx_bound
         fx_bound = None
         if binding is not None:
-            slots, title = fx_session.bind(binding, lambda i: layout.configured("Color", "kb", OFX_GROUP, i))
+            slots, title = fx_session.bind(binding, lambda i: layout.configured("Color", "kb", OFX_GROUP, i),
+                                           curated=layout.preferences.ofx_curated,
+                                           pin_blend=layout.preferences.ofx_blend_last)
             fx_bound = (request.project, request.epoch, binding, {i: p.key for i, (p, _) in slots.items()})
             layout.bind_ofx_slots(*title, {i: (p.key, label) for i, (p, label) in slots.items()})
             if not slots:

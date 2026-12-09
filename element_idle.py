@@ -104,6 +104,7 @@ class PanelScreens:
             self.surfaces = surfaces
             self.reset_animation(now)
         # Without custom characters the pictures use the panels' firmware cell grid instead.
+        self.signature = getattr(preferences, "screensaver_signature", True)
         self.spread_enabled = getattr(preferences, "panel_focus", True) and not self.classic
         if not self.spread_enabled:
             self.release_all()
@@ -390,7 +391,7 @@ class PanelScreens:
 
     def signed(self, rows):
         """Put a small Nudge name and version in the bottom right corner of the last screen."""
-        if not self.surfaces or self.classic:
+        if not self.surfaces or self.classic or not getattr(self, "signature", True):
             return rows
         name, display = self.surfaces[-1]
         last = max((row for panel, screen, row in rows if (panel, screen) == (name, display)

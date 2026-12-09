@@ -23,6 +23,10 @@ SETTING_CHOICES = {
     "screensaver_pattern": {key: pattern.title for key, pattern in SCREENSAVER_PATTERNS.items()
                             if CUSTOM_GLYPHS_WORK or pattern.glyphs is None},
     "display_style": {"current": "Current", "classic": "Classic Nudge"},
+    "readout_reach": {"all": "Numbers + graphics", "one": "Numbers only"},
+    "readout_sides": {"both": "Both sides", "left": "Left only", "right": "Right only"},
+    "readout_labels": {"grey": "Grey", "marker": "Marker", "plain": "Plain"},
+    "readout_meters": {"solid": "Solid", "grey": "Grey"},
     # The Element panels from left to right on the user's desk. Every order is allowed.
     "desk_order": {",".join(order): " · ".join(name.capitalize() for name in order)
                    for order in permutations(("bt", "mf", "tk", "kb"))},
@@ -92,6 +96,24 @@ class Preferences:
     panel_focus: bool = True
     display_style: str = "current"
     desk_order: str = "bt,mf,tk,kb"
+    # Nearby-panel readouts: which controls show them, what they draw and where.
+    readout_wheels: bool = True
+    readout_contrast: bool = True
+    readout_saturation: bool = True
+    readout_hue: bool = True
+    readout_reframe: bool = True
+    readout_ofx: bool = True
+    readout_curves: bool = True
+    readout_balance: bool = True
+    readout_hue_names: bool = True
+    readout_kb: bool = True
+    readout_reach: str = "all"
+    readout_sides: str = "both"
+    readout_labels: str = "grey"
+    readout_meters: str = "solid"
+    screensaver_signature: bool = True
+    ofx_curated: bool = True
+    ofx_blend_last: bool = True
     startup_animation: bool = True
     idle_minutes: float = 2.0
     standby_minutes: float = 15.0

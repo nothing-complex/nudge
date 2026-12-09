@@ -323,7 +323,7 @@ def generic_label(param, params, effect=""):
     return short_label(param.label, drop=drop)
 
 
-def knob_pages(binding, configured=None):
+def knob_pages(binding, configured=None, curated=True, pin_blend=True):
     """Return a list of pages, each {knob index: (FxParam, short label)}, for the bound effect.
 
     ``configured(index)`` reads the saved Color > Kb > OFX assignment, so a profile that moved
@@ -334,7 +334,7 @@ def knob_pages(binding, configured=None):
         counts[param.key] = counts.get(param.key, 0) + 1
     # A key that appears twice can't be addressed safely (the helper refuses it), so leave it out.
     params = tuple(param for param in binding.params if counts[param.key] == 1 and param.kind in KINDS)
-    blend = next((param for param in params if is_blend(param)), None)
+    blend = next((param for param in params if is_blend(param)), None) if pin_blend else None
     used = {blend.key} if blend is not None else set()
     first = {}
 
@@ -345,7 +345,7 @@ def knob_pages(binding, configured=None):
                 if configured(index) == OFX_STRENGTH:
                     first[index] = strength, "Strength"
                     used.add(strength.key)
-    curated = effect_map(binding.effect)
+    curated = effect_map(binding.effect) if curated else None
     if curated is not None:
         free = (index for index in range(BLEND_KNOB) if index not in first)
         for entry in curated[:BLEND_KNOB]:
@@ -362,9 +362,11 @@ def knob_pages(binding, configured=None):
 
     rest = [param for param in params if param.key not in used]
     pages = [first] if first else []
-    for start in range(0, len(rest), BLEND_KNOB):
+    # Without Blend pinned to the last knob, every page uses all twelve knobs.
+    per_page = BLEND_KNOB if blend is not None else BLEND_KNOB + 1
+    for start in range(0, len(rest), per_page):
         pages.append({index: (param, generic_label(param, params, binding.effect))
-                      for index, param in enumerate(rest[start:start + BLEND_KNOB])})
+                      for index, param in enumerate(rest[start:start + per_page])})
     if not pages:
         pages.append({})
     if blend is not None:
@@ -410,9 +412,9 @@ class FxSession:
     def request(self, advance=False):
         self.advance = self.advance or advance
 
-    def bind(self, binding, configured=None):
+    def bind(self, binding, configured=None, curated=True, pin_blend=True):
         """Lay out the binding; returns ({index: (FxParam, label)}, (name, pager)) for Kb."""
-        pages = knob_pages(binding, configured)
+        pages = knob_pages(binding, configured, curated, pin_blend)
         if binding.effect != self.effect:
             self.page = 0
             self.echo = None

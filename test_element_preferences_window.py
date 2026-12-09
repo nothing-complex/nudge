@@ -41,7 +41,12 @@ def customised():
         capture_knobs=MotionResponse(0.3, 0, 0, 0, False), capture_balls=MotionResponse(2, 0, 0, 0, True),
         capture_rings=MotionResponse(1, 1, 0, 0, False), capture_ripple_balls=MotionResponse(1, 0, 1, 0, False),
         capture_ripple_rings=MotionResponse(1, 0, 0, 4, False), feedback_hold=0.0, startup_animation=False,
-        idle_minutes=5.0, standby_minutes=0.0, animation_speed=1.5, animation_gap=7, assignments=assignments)
+        idle_minutes=5.0, standby_minutes=0.0, animation_speed=1.5, animation_gap=7, assignments=assignments,
+        desk_order="kb,tk,mf,bt", readout_wheels=False, readout_contrast=False, readout_saturation=False,
+        readout_hue=False, readout_reframe=False, readout_ofx=False, readout_curves=False, readout_balance=False,
+        readout_hue_names=False, readout_kb=False, readout_reach="one", readout_sides="right",
+        readout_labels="marker", readout_meters="grey", screensaver_signature=False, ofx_curated=False,
+        ofx_blend_last=False)
 
 
 @unittest.skipUnless(TK_AVAILABLE, "needs a display with Tk")
@@ -172,6 +177,50 @@ class PreferencesWindowTests(WindowCase):
         self.assertFalse(window.nav["Displays"][0].master.winfo_manager())
         self.visit_everything()
         self.assertEqual(window.changes(), {"resolve_balls.sensitivity": 2.0})
+
+
+class DeskAndReadoutTests(WindowCase):
+    def find_desk(self, widget):
+        import tkinter
+        for child in widget.winfo_children():
+            if isinstance(child, tkinter.Canvas) and child.bind("<B1-Motion>"):
+                return child
+            found = self.find_desk(child)
+            if found is not None:
+                return found
+        return None
+
+    def test_dragging_a_panel_on_home_sets_desk_order(self):
+        window = self.window
+        window.root.deiconify()
+        window.show_page("Home")
+        window.root.update()
+        desk = self.find_desk(window.root)
+        self.assertIsNotNone(desk)
+        left, top, right, bottom = desk.bbox(desk.find_withtag("kb")[0])
+        x, y = (left + right) // 2, (top + bottom) // 2
+        desk.event_generate("<ButtonPress-1>", x=x, y=y)
+        for step in range(x, 0, -20):
+            desk.event_generate("<B1-Motion>", x=step, y=y)
+        desk.event_generate("<ButtonRelease-1>", x=1, y=y)
+        self.assertEqual(window.draft().desk_order, "kb,bt,mf,tk")
+
+    def test_click_without_drag_opens_assignments(self):
+        window = self.window
+        window.root.deiconify()
+        window.show_page("Home")
+        window.root.update()
+        desk = self.find_desk(window.root)
+        left, top, right, bottom = desk.bbox(desk.find_withtag("tk")[0])
+        desk.event_generate("<ButtonPress-1>", x=left + 5, y=top + 5)
+        desk.event_generate("<ButtonRelease-1>", x=left + 5, y=top + 5)
+        self.assertEqual(window.page, "Assignments")
+        self.assertEqual(window.draft().desk_order, "bt,mf,tk,kb")
+
+    def test_readout_settings_are_searchable(self):
+        titles = {entry[0] for entry in self.window.search_index()}
+        for title in ("Wheels", "Tone curves", "Reach", "Sides", "Meter fill", "Name in corner"):
+            self.assertIn(title, titles)
 
 
 class CustomisedProfileWindowTests(WindowCase):
