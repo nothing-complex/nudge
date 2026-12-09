@@ -462,9 +462,11 @@ class FxSession:
     def changed(self, index, shown, now, hold):
         """Record a knob's new value (display text) and describe it for nearby-panel readouts.
 
-        Returns a dict, or None when the knob is not on the page: effect, page, pages, index, label,
-        short, group, kind, value (display text), start (the value when this turn began; a turn ends
-        ``hold`` seconds after its last change), and others {knob: (short label, display text)}.
+        Returns a dict, or None when the knob is not on the page: source ("kb"), effect, page, count,
+        index, label, short, group, kind, value and start (Decimals for a slider, display text for a
+        checkbox or dropdown; start is the value when this turn began, and a turn ends ``hold``
+        seconds after its last change), and others [(short label, display text)] for the rest of the
+        page in knob order. Text values, like "1.00" or "On", are as Resolve shows them.
         """
         slot = self.slots.get(index)
         if slot is None or self.binding is None:
@@ -476,11 +478,19 @@ class FxSession:
             start = before
         self.turns[index] = start, now
         self.current[param.key] = shown
-        return {"effect": self.binding.effect, "page": self.page + 1, "pages": self.count, "index": index,
-                "label": param.label, "short": short, "group": param.group, "kind": param.kind,
-                "value": shown, "start": start,
-                "others": {knob: (label, self.current.get(other.key, other.display))
-                           for knob, (other, label) in sorted(self.slots.items()) if knob != index}}
+        def typed(text):
+            if param.kind != SLIDER:
+                return text
+            try:
+                return Decimal(text)
+            except (InvalidOperation, TypeError):
+                return None
+
+        return {"source": "kb", "effect": self.binding.effect, "page": self.page + 1, "count": self.count,
+                "index": index, "label": param.label, "short": short, "group": param.group, "kind": param.kind,
+                "value": typed(shown), "start": typed(start),
+                "others": [(label, self.current.get(other.key, other.display))
+                           for knob, (other, label) in sorted(self.slots.items()) if knob != index]}
 
     def echo_index(self):
         """Knob of the row changed before the last re-read, with the row, or None."""
