@@ -243,6 +243,7 @@ class ElementLayout:
         # Called with (knob index, info dict from FxSession.changed) when an OFX value changes, so the
         # nearby panels can show it like a grading readout. None until the display side sets it.
         self.ofx_listener = None
+        self.press_hint = None  # called with the time of each fresh Bt/Mf/Tk press on Color
         # Called with (panel, [(knob label, value text)], most recent first) when an Edit reframe lands.
         self.reframe_listener = None
         self.reframe_source = "kb"
@@ -1459,6 +1460,15 @@ class ElementLayout:
         if self.extra_bank == OFX_KNOBS:
             self.refresh_controls()  # Kb rows, and the Bt title and Next Page key
 
+    def enter_ofx(self):
+        """Switch Kb to the (still empty) OFX pages; the caller reads the effect next."""
+        self.clear_readouts()
+        self.ofx_title = None
+        self.ofx_pager = ""
+        self.ofx_slots = {}
+        self.extra_bank = OFX_KNOBS
+        self.refresh_controls()
+
     def leave_ofx(self, notice, now):
         """Drop back to the normal Color layout on the same node, e.g. when it has no effect."""
         if self.extra_bank != OFX_KNOBS:
@@ -1827,6 +1837,8 @@ class ElementLayout:
             return
         if self.extra_bank == OFX_KNOBS and panel != "kb":
             self.clear_readouts()
+        if self.press_hint is not None and panel != "kb" and self.page == "color":
+            self.press_hint(now)
         if self.page == "color" and self.host is None:
             if self.remote_color is not None and panel == "bt" and index in (BT_A, BT_B):
                 self.remote_color.tool_modifier(index, now)
@@ -1982,12 +1994,7 @@ class ElementLayout:
                     # Pressed again on a bound effect: read it again and turn to its next page.
                     self.arm_ofx(captured, True)
                     return
-                self.clear_readouts()
-                self.ofx_title = None
-                self.ofx_pager = ""
-                self.ofx_slots = {}
-                self.extra_bank = OFX_KNOBS
-                self.refresh_controls()
+                self.enter_ofx()
                 self.arm_ofx(captured)
                 return
             if action == RGB_LGG:

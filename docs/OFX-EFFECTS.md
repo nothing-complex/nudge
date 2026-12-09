@@ -10,6 +10,14 @@ Evidence levels follow docs/COMPATIBILITY.md. Nothing here has been run with pan
 4. **Kb A** (tap) or **Kb B** returns to normal grading on the same node. A node with no effect drops back on its own.
 5. Hold **Kb A** for fine turns, as on the grading pages.
 
+**Load effects automatically** (Settings → Resolve OFX → Pages, off by default): Kb switches to the
+effect's pages by itself when the selected node has an effect and Resolve's Effects panel is open.
+Nudge looks once your mouse and keyboard go quiet (after clicking a node or dropping an effect) or a
+panel press settles (Prev/Next Node), never on a timer. It only switches for an effect it hasn't seen
+on that node yet, so leaving the pages with Kb A or B keeps them closed until you pick another node or
+effect. It doesn't open the Effects panel; pressing OFX Knobs still does. While the pages are up, a
+node without an effect drops back to normal grading, and mouse use no longer needs a re-arm.
+
 Under **Settings → Resolve OFX → Pages**, **Curated first page** (on by default) starts known effects with their most used controls, and **Blend on knob 12** (on by default) keeps Blend on the last knob. Turn it off to give every page twelve controls.
 
 | Row kind | Turn | Press |
@@ -56,6 +64,9 @@ Transform: Match Move, Picture In Picture, Surface Tracker, Transform, Video Col
 ## Still to check live (needs Luka at the desk)
 
 - Build the helper (.NET 10) and run the full loop with panels: arm, turn, reset, pages, Kb A exit.
+- Load effects automatically: whether the inspector identity changes when two nodes carry the same
+  effect (if it doesn't, moving between them keeps the pages but doesn't re-enter after leaving), and
+  how often the look runs during normal grading (one helper read per pause in mouse use).
 - Checkbox clicks and dropdown stepping (the popup must be an owned window of Resolve; virtualised
   colour-space lists step only to on-screen neighbours).
 - Opening a collapsed group: the helper clicks the header's single button and never a header check box.

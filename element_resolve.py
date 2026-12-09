@@ -18,8 +18,8 @@ import sys
 from threading import Thread
 import time
 
-from element_assignments import OFX_GROUP, OFX_STRENGTH, TRACKER_ACTIONS, warp_button_masks
-from element_ofx import FxSession, leaves_bank, parse_snapshot, status_text
+from element_assignments import OFX_GROUP, OFX_KNOBS, OFX_STRENGTH, TRACKER_ACTIONS, warp_button_masks
+from element_ofx import AutoLoad, FxSession, leaves_bank, parse_snapshot, status_text
 from element_display import DISPLAY_INTERVALS_MS, ElementPanel
 from element_spread import spread
 import element_spread_grid
@@ -46,6 +46,7 @@ HDR_LIFETIME = 0.35
 GRADE_KNOB_LIFETIME = 0.65
 FX_FIELD = "ofx_strength"
 FX_ARM = "ofx-arm"
+FX_AUTO = "ofx-auto"  # look at the inspector without opening it (Load effects automatically)
 FX_PARAM = "ofx_param"
 HDR_BATCH_TIME = 0.025
 RGB_BATCH_TIME = 0.008
@@ -278,6 +279,22 @@ def fx_values(reader, project, expires, *, binding=None, movement=None):
         return {}, "Re-arm FX"
 
 
+def last_input():
+    """Windows: (tick of the last mouse or keyboard input, seconds since). (None, None) elsewhere."""
+    if sys.platform != "win32":
+        return None, None
+    import ctypes
+
+    class LastInputInfo(ctypes.Structure):
+        _fields_ = [("cbSize", ctypes.c_uint), ("dwTime", ctypes.c_uint)]
+
+    info = LastInputInfo(ctypes.sizeof(LastInputInfo), 0)
+    if not ctypes.windll.user32.GetLastInputInfo(ctypes.byref(info)):
+        return None, None
+    elapsed = (ctypes.windll.kernel32.GetTickCount() - info.dwTime) & 0xFFFFFFFF
+    return int(info.dwTime), elapsed / 1000
+
+
 def fx_params_probe(reader, project, expires):
     """Experimental: read every numeric row of the visible effect. Returns (FxBinding or None, reason)."""
     remaining = expires - time.monotonic()
@@ -394,7 +411,9 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
     ofx_binding = None
     fx_bound = None  # experimental generic OFX: (project, epoch, FxBinding, {index: key})
     fx_session = FxSession()
+    fx_auto = AutoLoad()
     rgb_worker = read_worker = None
+    auto_ofx = False
 
     def show_fx(index, values, status):
         value = values.get("ofx_strength")
@@ -498,6 +517,10 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
 
     def write_hdr(request, binding=None):
         if isinstance(request, HdrOpen):
+            if request.action == FX_AUTO:
+                if not hdr_current(request):
+                    return None, "busy"
+                return fx_params_probe(reader, request.project, request.deadline)
             if request.action == FX_ARM:
                 if not hdr_current(request):
                     return {}, "Re-arm FX"
@@ -549,6 +572,9 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
             layout.resolve_color_action = lambda action, captured: queue_hdr_open(captured, action)
             layout.set_rgb_channel = queue_rgb
             layout.arm_ofx = bind_ofx
+            if sys.platform == "win32" and not stock:
+                auto_ofx = True
+                layout.press_hint = fx_auto.hint
             layout.set_ofx_param = set_ofx_param
             layout.set_ofx_strength = set_ofx
     elif linux_transport is not None and host is None:
@@ -731,7 +757,21 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
                     request, result = hdr_job
                     if active and hdr_current(request):
                         if isinstance(request, HdrOpen) and request.action == FX_ARM:
-                            apply_fx_arm(request, *result.result(), now)
+                            binding, reason = result.result()
+                            fx_auto.seen(binding)
+                            apply_fx_arm(request, binding, reason, now)
+                        elif isinstance(request, HdrOpen) and request.action == FX_AUTO:
+                            binding, reason = result.result()
+                            step = fx_auto.result(binding, reason, layout.extra_bank == OFX_KNOBS)
+                            if step == "enter":
+                                layout.enter_ofx()
+                                apply_fx_arm(replace(request, epoch=layout.feedback_epoch), binding, None, now)
+                            elif step == "rebind":
+                                apply_fx_arm(request, binding, None, now)  # same effect keeps its page
+                            elif step == "leave":
+                                apply_fx_arm(request, None, reason, now)
+                            if trace and step:
+                                log(f"COLOR OFX auto: {step} {binding.effect if binding else reason}")
                         elif isinstance(request, HdrOpen):
                             status = result.result()
                             layout.show_hdr_tool_notice(status, now)
@@ -767,6 +807,7 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
                                     values, reason = fx_param_adjust(reader, request.project, request.deadline,
                                                                      binding, fx_bound[3][request.index], change)
                                 tick = values.get("fx_input_tick")
+                                fx_auto.own_input(tick)
                                 if tick:
                                     fx_bound = (*fx_bound[:2], replace(binding, tick=int(tick)), fx_bound[3])
                                     if fx_session.rereads_after(request.index):
@@ -798,6 +839,13 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
                                 log(f"COLOR OFX Strength: {values.get(FX_FIELD, status)}")
                         else:
                             hdr_job = request, hdr_writer.submit(write_hdr, request)
+                if (auto_ofx and active and layout.preferences.ofx_auto and hdr_job is None
+                        and pending_hdr_open is None and not pending_values and layout.page == "color"
+                        and {"kb", "bt"} <= layout.connected and layout.offset_hop is None
+                        and not layout.is_transitioning(now)):
+                    tick, idle = last_input()
+                    if fx_auto.due(now, tick, idle):
+                        pending_hdr_open = HdrOpen(active_project, layout.feedback_epoch, now, FX_AUTO)
                 if sample is not None and sample.done():
                     if active and sample_epoch == layout.feedback_epoch:
                         values = sample.result()

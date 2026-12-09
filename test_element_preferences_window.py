@@ -45,7 +45,7 @@ def customised():
         desk_order="kb,tk,mf,bt", readout_wheels=False, readout_contrast=False, readout_saturation=False,
         readout_hue=False, readout_reframe=False, readout_ofx=False, readout_curves=False, readout_balance=False,
         readout_hue_names=False, readout_kb=False, readout_reach="one", readout_sides="right",
-        readout_labels="marker", readout_meters="grey", screensaver_signature=False, ofx_curated=False,
+        readout_labels="marker", readout_meters="grey", screensaver_signature=False, ofx_curated=False, ofx_auto=True,
         ofx_blend_last=False)
 
 

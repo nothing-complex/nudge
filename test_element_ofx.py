@@ -3,7 +3,7 @@ from decimal import Decimal
 from unittest.mock import Mock
 
 from element_assignments import OFX_STRENGTH
-from element_ofx import (BLEND_KNOB, EFFECT_MAPS, LIVE_EFFECTS, FxBinding, effect_map, OPTION_STEPS, FxSession, find_param, knob_pages, knob_slots,
+from element_ofx import (AUTO_QUIET, AUTO_SETTLE, AutoLoad, BLEND_KNOB, EFFECT_MAPS, LIVE_EFFECTS, FxBinding, effect_map, OPTION_STEPS, FxSession, find_param, knob_pages, knob_slots,
                          leaves_bank, page_title, parse_snapshot, short_label, status_text)
 from fixture_ofx_rows import LIVE_ROWS
 
@@ -224,6 +224,63 @@ class FxSessionTest(unittest.TestCase):
         self.assertIsNone(self.session.echo_index())
 
 
+class AutoLoadTest(unittest.TestCase):
+    def binding(self, effect="Glow", token=77, tick=1234):
+        payload = snapshot(effect)
+        payload.update(token=token, input_tick=tick)
+        return parse_snapshot(payload)
+
+    def test_looks_only_after_input_goes_quiet_or_a_press_settles(self):
+        auto = AutoLoad()
+        self.assertFalse(auto.due(1.0, 500, AUTO_QUIET / 2))  # still clicking
+        self.assertTrue(auto.due(1.1, 500, AUTO_QUIET))
+        self.assertFalse(auto.due(5.0, 500, 9.0))  # nothing new since
+        auto.hint(5.0)
+        self.assertFalse(auto.due(5.0 + AUTO_SETTLE / 2, 500, 9.0))
+        self.assertTrue(auto.due(5.01 + AUTO_SETTLE, 500, 9.0))
+        self.assertFalse(auto.due(9.0, None, None))  # not Windows and no press: never
+
+    def test_rate_limited(self):
+        auto = AutoLoad()
+        self.assertTrue(auto.due(1.0, 500, 1.0))
+        self.assertFalse(auto.due(1.1, 600, 1.0))
+        self.assertTrue(auto.due(2.0, 600, 1.0))
+
+    def test_new_effect_enters_once_and_leaving_keeps_it_closed(self):
+        auto = AutoLoad()
+        self.assertEqual(auto.result(self.binding(), None, False), "enter")
+        self.assertEqual(auto.result(self.binding(), None, True), "rebind")
+        # The user left the pages on the same node: don't pull them back.
+        self.assertIsNone(auto.result(self.binding(), None, False))
+        # Another node or effect: enter again.
+        self.assertEqual(auto.result(self.binding("Vignette", 88), None, False), "enter")
+        self.assertEqual(auto.result(None, "fx_unavailable", True), "leave")
+        self.assertEqual(auto.result(self.binding("Vignette", 88), None, False), "enter")
+
+    def test_busy_or_wrong_window_changes_nothing(self):
+        auto = AutoLoad()
+        auto.result(self.binding(), None, False)
+        for reason in ("wrong_foreground_window", "busy", "hdr_expired"):
+            self.assertIsNone(auto.result(None, reason, True))
+        self.assertIsNone(auto.result(self.binding(), None, False))
+
+    def test_no_effect_outside_the_pages_does_nothing(self):
+        self.assertIsNone(AutoLoad().result(None, "fx_inspector_closed", False))
+
+    def test_own_clicks_and_manual_arms_do_not_count(self):
+        auto = AutoLoad()
+        auto.own_input(700)
+        self.assertFalse(auto.due(1.0, 700, 2.0))
+        auto.seen(self.binding(tick=900))
+        self.assertFalse(auto.due(2.0, 900, 2.0))
+        self.assertIsNone(auto.result(self.binding(tick=900), None, False))
+
+    def test_setting_is_off_by_default(self):
+        from element_settings import Preferences, read_settings
+        self.assertFalse(Preferences().ofx_auto)
+        self.assertTrue(read_settings({"ofx_auto": True}).ofx_auto)
+
+
 class LayoutRoutingTest(unittest.TestCase):
     def setUp(self):
         from test_element_layout import ElementLayoutTests
@@ -278,6 +335,16 @@ class LayoutRoutingTest(unittest.TestCase):
         self.layout.leave_ofx("No FX on node", 1.1)
         self.assertIsNone(self.layout.extra_bank)
         self.assertEqual(self.layout.ofx_slots, {})
+
+    def test_auto_entry_shows_empty_pages_and_presses_hint(self):
+        hints = []
+        self.layout.press_hint = hints.append
+        self.layout.enter_ofx()
+        self.assertEqual(self.layout.extra_bank, "ofx-knobs")
+        self.layout.arm_ofx.assert_not_called()
+        self.layout.button("mf", 0, True, 2.0, True)
+        self.layout.button("kb", 0, True, 2.1, True)
+        self.assertEqual(hints, [2.0])
 
 
 if __name__ == "__main__":

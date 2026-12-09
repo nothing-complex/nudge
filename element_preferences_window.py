@@ -120,12 +120,14 @@ FIELDS = {
                     "controls. Off lists every effect in Resolve’s order.", "fx", None),
     "ofx_blend_last": ("Blend on knob 12", "Keep Blend on the last knob of every page. Off gives every page twelve "
                        "controls.", "knob", None),
+    "ofx_auto": ("Load effects automatically", "When the selected node has an effect and Resolve’s Effects panel "
+                 "is open, Kb shows its pages. Off: press OFX Knobs.", "fx", None),
 }
 READOUT_SCENES = ("readout_wheels", "readout_contrast", "readout_saturation", "readout_hue", "readout_reframe",
                   "readout_ofx")
 READOUT_EXTRAS = ("readout_curves", "readout_balance", "readout_hue_names", "readout_kb")
 READOUT_CHOICES = ("readout_reach", "readout_sides", "readout_labels", "readout_meters")
-OFX_FIELDS = ("ofx_curated", "ofx_blend_last")
+OFX_FIELDS = ("ofx_auto", "ofx_curated", "ofx_blend_last")
 GROUP_PLACES = {
     "resolve_knobs": ("Grading", "Knobs"), "resolve_rgb": ("Grading", "RGB LGG"),
     "resolve_balls": ("Grading", "Trackballs"), "resolve_rings": ("Grading", "Rings"),
@@ -139,7 +141,7 @@ FIELD_PAGES = {
     "resolve_fine": "Grading", "wipe_speed": "Grading", "ripple_fine": "Grading", "offset_speed": "Grading",
     "mf_color_offset": "Grading", "offset_ball_speed": "Grading", "capture_fine": "Capture One",
     "capture_mode": "Capture One", "tk_layout": "Assignments", "tk_a_action": "Assignments",
-    "ofx_curated": OFX_PAGE, "ofx_blend_last": OFX_PAGE,
+    "ofx_curated": OFX_PAGE, "ofx_blend_last": OFX_PAGE, "ofx_auto": OFX_PAGE,
 }
 
 
