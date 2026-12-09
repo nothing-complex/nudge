@@ -24,6 +24,7 @@ from element_settings import Preferences  # noqa: E402
 from element_spread import (contrast_view, hue_view, rgb_view, saturation_view, tone_ruler_view,  # noqa: E402
                             tone_view, wheel_view)
 import screensaver_playthrough  # noqa: E402
+from ofx_scenes import ofx_layout_scenes  # noqa: E402
 
 ORDER = ("bt", "mf", "tk", "kb")
 WIDTH, ROWS = 32, 5
@@ -227,6 +228,12 @@ def layout_scenes():
     primary(layout)
     press(layout, "tk", TK_A, 2)
     yield "Any page", "Tk A cursor control", layout
+    def color_layout():
+        layout = fresh()
+        primary(layout)
+        return layout
+
+    yield from ofx_layout_scenes(color_layout)
     layout = fresh()
     layout.set_page("edit", 0)
     layout.set_active(True, 0)

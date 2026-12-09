@@ -143,10 +143,10 @@ class EffectMapTest(unittest.TestCase):
 
     def test_titles_show_the_page_and_off_state(self):
         binding = parse_snapshot(snapshot("Glow", enabled=False))
-        self.assertEqual(page_title(binding, 1, 3), "FX Glow (off) 2/3")
-        self.assertEqual(page_title(parse_snapshot(snapshot("Sharpen")), 0, 1), "FX Sharpen")
+        self.assertEqual(page_title(binding, 1, 3), ("Glow Off", "2/3"))
+        self.assertEqual(page_title(parse_snapshot(snapshot("Sharpen")), 0, 1), ("Sharpen", ""))
         long = FxBinding("Chromatic Aberration Removal Extra", True, 1, 1, ())
-        self.assertLessEqual(len(page_title(long, 0, 4)), 32)
+        self.assertLessEqual(len(page_title(long, 0, 4)[0]), 22)
 
     def test_status_words_and_bank_exit(self):
         self.assertEqual(status_text("fx_param_hidden"), "Open group")
@@ -163,20 +163,20 @@ class FxSessionTest(unittest.TestCase):
 
     def test_pressing_again_turns_pages_and_wraps(self):
         _, title = self.session.bind(self.glow)
-        self.assertEqual(title, "FX Glow 1/3")
+        self.assertEqual(title, ("Glow", "1/3"))
         titles = []
         for _ in range(3):
             self.session.request(True)
             titles.append(self.session.bind(self.glow)[1])
-        self.assertEqual(titles, ["FX Glow 2/3", "FX Glow 3/3", "FX Glow 1/3"])
+        self.assertEqual([pager for _, pager in titles], ["2/3", "3/3", "1/3"])
 
     def test_a_plain_re_read_keeps_the_page_and_a_new_effect_starts_over(self):
         self.session.bind(self.glow)
         self.session.request(True)
         self.session.bind(self.glow)
         self.session.request(False)
-        self.assertEqual(self.session.bind(self.glow)[1], "FX Glow 2/3")
-        self.assertEqual(self.session.bind(parse_snapshot(snapshot("Halation")))[1], "FX Halation 1/2")
+        self.assertEqual(self.session.bind(self.glow)[1], ("Glow", "2/3"))
+        self.assertEqual(self.session.bind(parse_snapshot(snapshot("Halation")))[1], ("Halation", "1/2"))
 
     def test_knob_kinds_send_the_right_change(self):
         slots, _ = self.session.bind(self.glow)
@@ -224,8 +224,8 @@ class LayoutRoutingTest(unittest.TestCase):
     def test_bound_effect_routes_every_mapped_knob_and_press_resets(self):
         from element_layout import plain
         self.layout.open_bt_tool("ofx-knobs", 1)
-        self.layout.bind_ofx_slots("FX Vignette", {0: ("Shape/Size", "Size"), 11: ("Global Blend/Blend", "Blend")})
-        self.assertIn("FX Vignette", plain(self.layout.feedback("kb", 0, 0)))
+        self.layout.bind_ofx_slots("Vignette", "", {0: ("Shape/Size", "Size"), 11: ("Global Blend/Blend", "Blend")})
+        self.assertIn("Vignette", plain(self.layout.feedback("kb", 0, 0)))
         self.assertIn("Blend", plain(self.layout.feedback("kb", 0, 4)))
         self.layout.move("kb", 0, 3, 1.2, captured_at=1.18)
         self.layout.move("kb", 5, 3, 1.3)
@@ -235,6 +235,28 @@ class LayoutRoutingTest(unittest.TestCase):
         self.assertIsNone(calls[1].args[1])
         self.layout.set_ofx_strength.assert_not_called()
         self.assertEqual(self.host.events, [])
+
+    def test_pages_look_like_the_grading_pages(self):
+        from element_layout import plain
+        self.layout.open_bt_tool("ofx-knobs", 1)
+        self.layout.bind_ofx_slots("Glow", "2/3", {0: ("Shine Threshold", "Threshold")})
+        title = plain(self.layout.feedback("kb", 0, 0))
+        self.assertEqual(title, f"{'':<5}{'Glow':^22}{'2/3':>5}")
+        self.layout.fine = True
+        self.assertTrue(plain(self.layout.feedback("kb", 0, 0)).startswith("Fine "))
+        self.assertEqual(plain(self.layout.feedback("bt", 0, 0)), f"A Prim A {'Glow':^13} B Keys".ljust(32))
+
+    def test_the_ofx_key_on_bt_reads_next_page_when_there_is_one(self):
+        from element_layout import plain
+        from element_settings import Preferences
+        self.layout.apply_preferences(Preferences(assignments={"Color/bt/Tools/5": "ofx-knobs"}))
+        rows = lambda: " ".join(plain(self.layout.feedback("bt", 0, row)) for row in range(1, 5))
+        self.assertIn("OFX Knobs", rows())
+        self.layout.open_bt_tool("ofx-knobs", 1)
+        self.layout.bind_ofx_slots("Glow", "1/3", {0: ("Shine Threshold", "Threshold")})
+        self.assertIn("Next Page", rows())
+        self.layout.bind_ofx_slots("Sharpen", "", {0: ("Sharpen Amount", "Amount")})
+        self.assertIn("OFX Knobs", rows())
 
     def test_node_without_effect_drops_back_to_normal_grading(self):
         self.layout.open_bt_tool("ofx-knobs", 1)

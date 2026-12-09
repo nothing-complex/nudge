@@ -41,7 +41,7 @@ def kb_rows(binding, page=0, turned=None):
     layout.open_bt_tool("ofx-knobs", 1)
     pages = knob_pages(binding)
     slots = pages[page]
-    layout.bind_ofx_slots(page_title(binding, page, len(pages)),
+    layout.bind_ofx_slots(*page_title(binding, page, len(pages)),
                           {i: (p.key, label) for i, (p, label) in slots.items()})
     if turned is not None:
         layout.show_hdr_feedback(turned[0], None, turned[1], 1.0)
