@@ -4,9 +4,7 @@
 
 *Your tangent panels, but better.*
 
-**Nudge 1.2.13.** RGB Lift, Gamma and Gain on Windows use a faster adjustment path. Tune those knobs separately in **Settings → Grading → RGB LGG**. [Settings](docs/SETTINGS.md#rgb-lift-gamma-and-gain) · [Changelog](CHANGELOG.md)
-
-The Element displays show Nudge and its version before and after the animation plays. The label steps right one character, then drops off the screen. [Display settings](docs/SETTINGS.md#displays)
+**Nudge 1.3.0 (Windows).** Turn a control and the Element panels beside it show its value with the panels' own meters, numbers and a text tone curve, for grading, Edit reframes and OFX. Drag the panels on the Settings Home page into your desk order, and shape the readouts under **Displays → Nearby readouts**. OFX Knobs reaches every control of any Resolve OFX effect, the screens update about 4.7 times faster, Settings is redesigned and there are six new screensavers. Linux stays on 1.2.13 for now; the 1.3.0 features are coming soon. [Settings](docs/SETTINGS.md#displays) · [OFX effects](docs/OFX-EFFECTS.md) · [Changelog](CHANGELOG.md)
 
 Nudge gives the Tangent Element Bt, Mf, Tk and Kb custom Resolve Color and Edit layouts on Windows and Linux. The panels connect over USB, and their displays show control names and confirmed values where the host provides them. Windows also supports stock Capture One.
 
