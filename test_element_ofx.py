@@ -201,13 +201,15 @@ class FxSessionTest(unittest.TestCase):
     def test_changes_describe_the_knob_for_nearby_panels(self):
         slots, _ = self.session.bind(self.glow)
         info = self.session.changed(0, "0.760", 10.0, 4.0)
-        self.assertEqual((info["effect"], info["page"], info["pages"], info["short"], info["kind"]),
-                         ("Glow", 1, 3, "Threshold", "slider"))
-        self.assertEqual((info["start"], info["value"]), ("0.750", "0.760"))
-        self.assertEqual(info["others"][1], ("Spread", "0.500"))
-        self.assertNotIn(0, info["others"])
-        self.assertEqual(self.session.changed(0, "0.770", 11.0, 4.0)["start"], "0.750")  # same turn
-        self.assertEqual(self.session.changed(0, "0.780", 20.0, 4.0)["start"], "0.770")  # a new turn
+        self.assertEqual((info["source"], info["effect"], info["page"], info["count"], info["short"], info["kind"]),
+                         ("kb", "Glow", 1, 3, "Threshold", "slider"))
+        self.assertEqual((info["start"], info["value"]), (Decimal("0.750"), Decimal("0.760")))
+        self.assertEqual(info["others"][0], ("Spread", "0.500"))
+        self.assertEqual(len(info["others"]), 11)
+        self.assertEqual(self.session.changed(0, "0.770", 11.0, 4.0)["start"], Decimal("0.750"))  # same turn
+        self.assertEqual(self.session.changed(0, "0.780", 20.0, 4.0)["start"], Decimal("0.770"))  # new turn
+        toggle = self.session.changed(9, "On", 21.0, 4.0)
+        self.assertEqual((toggle["kind"], toggle["start"], toggle["value"]), ("toggle", "Off", "On"))
         self.assertEqual(self.session.changed(1, "0.6", 20.0, 4.0)["others"][0], ("Threshold", "0.780"))
         self.assertIsNone(self.session.changed(10 if 10 not in slots else 99, "1", 20.0, 4.0))
 
