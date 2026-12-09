@@ -3,7 +3,7 @@ import unittest
 
 from element_display import element_cell_report, mf_ruler_report
 from element_idle import PanelScreens
-from element_patterns import DISPLAY_ROUTE, is_grid_row
+from element_patterns import DISPLAY_ROUTE, desk_route, is_grid_row
 from element_spread import spread
 import element_spread_grid as grid
 
@@ -49,13 +49,29 @@ class GridViewTests(unittest.TestCase):
         self.assertEqual(grid.bipolar(-0.4), (("meter", 0, 100, 60), grid.EMPTY_METER))
         self.assertEqual(grid.bipolar(0), (grid.EMPTY_METER, grid.EMPTY_METER))
 
-    def test_pictures_go_to_grid_panels_nearest_first(self):
+    def test_numbers_go_next_to_the_control_and_graphics_further_out(self):
         fields = ("lift_r", "lift_g", "lift_b")
         values = {"lift_r": D("0.05"), "lift_g": D(0), "lift_b": D(0)}
-        # Grids go to the nearest grid panels; the text curve takes the next free screen.
-        self.assertEqual(list(spread(DISPLAY_ROUTE, "kb", fields, values)), [("tk", 0), ("mf", 0), ("bt", 0)])
-        # The Kb has never been seen in grid mode, so a Tk ball's grids skip it and its curve goes there.
-        self.assertEqual(list(spread(DISPLAY_ROUTE, "tk", fields, values)), [("mf", 0), ("bt", 0), ("kb", 0)])
+        # Kb at the right end: numbers on the Tk, the curve on the Mf screen nearer to it, balance on the Bt.
+        pictures = spread(DISPLAY_ROUTE, "kb", fields, values)
+        self.assertEqual(list(pictures), [("tk", 0), ("mf", 1), ("bt", 0)])
+        self.assertIsInstance(pictures["tk", 0], grid.GridPicture)
+        # Tk in the middle: numbers on one side (the Mf, left for Lift), the curve on the other (the Kb).
+        pictures = spread(DISPLAY_ROUTE, "tk", fields, values)
+        self.assertEqual(list(pictures), [("mf", 0), ("kb", 0), ("bt", 0)])
+        # Gain prefers the right side, so its numbers land on the Kb, drawn as text there.
+        gain = {"gain_r": D("1.1"), "gain_g": D(1), "gain_b": D(1)}
+        pictures = spread(DISPLAY_ROUTE, "tk", ("gain_r", "gain_g", "gain_b"), gain)
+        self.assertEqual(list(pictures)[0], ("kb", 0))
+        lines, _ = pictures["kb", 0]
+        self.assertIn(b"R +0.100", lines[1])
+
+    def test_placement_follows_the_desk_order(self):
+        fields = ("contrast",)
+        values = {"contrast": D("1.3"), "pivot": D("0.4")}
+        route = desk_route("kb,tk,bt,mf")
+        self.assertEqual(list(spread(route, "bt", fields, values)), [("tk", 0), ("mf", 0)])
+        self.assertEqual(list(spread(route, "kb", fields, values)), [("tk", 0), ("bt", 0)])
 
     def test_curve_follows_contrast_and_marks_the_pivot(self):
         lines, _ = grid.curve_lines(lambda x: (x - 0.5) * 1.6 + 0.5, "contrast", mark=0.5)
@@ -63,6 +79,17 @@ class GridViewTests(unittest.TestCase):
         self.assertTrue(any(code & 0x80 for line in lines for code in line))
         # Shadows sit on the bottom row, highlights on the top row.
         self.assertIn(b"_", lines[4][:4])
+
+
+class DeskOrderTests(unittest.TestCase):
+    def test_screens_follow_the_saved_desk_order(self):
+        from element_settings import Preferences, read_settings
+        screens = PanelScreens(lambda *_: None, ("bt", "mf", "tk", "kb"), enabled=False)
+        screens.apply_preferences(Preferences(desk_order="kb,mf,tk,bt"), 0)
+        self.assertEqual(screens.surfaces, (("kb", 0), ("mf", 0), ("mf", 1), ("tk", 0), ("bt", 0)))
+        # Old profiles have no desk order and keep today's layout; nonsense falls back too.
+        self.assertEqual(read_settings({}).desk_order, "bt,mf,tk,kb")
+        self.assertEqual(read_settings({"desk_order": "bt,bt,tk,kb"}).desk_order, "bt,mf,tk,kb")
 
 
 class GridBorrowTests(unittest.TestCase):

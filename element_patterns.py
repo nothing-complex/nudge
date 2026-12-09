@@ -18,6 +18,14 @@ from tangent_native import PANELS
 
 # Follow the physical placement from left to right, including both Mf screens.
 DISPLAY_ROUTE = (("bt", 0), ("mf", 0), ("mf", 1), ("tk", 0), ("kb", 0))
+
+
+def desk_route(order="bt,mf,tk,kb"):
+    """The screens from left to right for a desk order such as "bt,mf,tk,kb". The Mf has two."""
+    names = [name for name in str(order).split(",") if name in PANELS]
+    if sorted(names) != sorted({name for name, _ in DISPLAY_ROUTE}):
+        return DISPLAY_ROUTE
+    return tuple(surface for name in names for surface in DISPLAY_ROUTE if surface[0] == name)
 SQUARE_FRAME_SECONDS = 0.1
 SQUARE_STRIDE = 4
 SQUARE = b"\xa0"  # A single inverse space lights one display cell.

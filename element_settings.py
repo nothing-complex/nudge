@@ -1,6 +1,7 @@
 """Preferences for the standalone Element bridge."""
 
 from dataclasses import asdict, dataclass, field, fields, replace
+from itertools import permutations
 import json
 import os
 import sys
@@ -22,6 +23,9 @@ SETTING_CHOICES = {
     "screensaver_pattern": {key: pattern.title for key, pattern in SCREENSAVER_PATTERNS.items()
                             if CUSTOM_GLYPHS_WORK or pattern.glyphs is None},
     "display_style": {"current": "Current", "classic": "Classic Nudge"},
+    # The Element panels from left to right on the user's desk. Every order is allowed.
+    "desk_order": {",".join(order): " · ".join(name.capitalize() for name in order)
+                   for order in permutations(("bt", "mf", "tk", "kb"))},
 }
 # Classic Nudge shows the panel displays as they were up to 1.2.13: labels and values only,
 # no pictures on nearby panels, no custom characters and no name in the screensaver.
@@ -87,6 +91,7 @@ class Preferences:
     feedback_hold: float = 4.0
     panel_focus: bool = True
     display_style: str = "current"
+    desk_order: str = "bt,mf,tk,kb"
     startup_animation: bool = True
     idle_minutes: float = 2.0
     standby_minutes: float = 15.0

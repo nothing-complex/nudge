@@ -95,6 +95,8 @@ FIELDS = {
     "capture_mode": ("Connection", "Restart Nudge to switch modes.", "cam", None),
     "screensaver_pattern": ("Pattern", "Used at startup and when idle.", "pattern", None),
     "display_style": ("Style", "Classic Nudge shows the panels as they looked in 1.2.13.", "disp", None),
+    "desk_order": ("Desk order", "Your panels from left to right. Click a panel to move it one place left. "
+                   "Nearby readouts and screensavers follow this order.", "disp", None),
     "panel_focus": ("Nearby panels", "While a value changes, the panels beside it show a picture of it.", "eye", None),
 }
 GROUP_PLACES = {
@@ -877,6 +879,37 @@ class PreferencesWindow:
         refresh()
         return frame
 
+    def desk_order(self, card):
+        """The panels as chips, left to right. Clicking one moves it one place left (the first wraps to the end)."""
+        key = "desk_order"
+        frame = self.row(card, key)
+        holder = tk.Frame(frame, bg=SURFACE)
+        holder.grid(row=0, column=3, sticky="e")
+
+        def move(name):
+            order = self.parse(key).split(",")
+            index = order.index(name)
+            if index == 0:
+                order = order[1:] + order[:1]
+            else:
+                order[index - 1], order[index] = order[index], order[index - 1]
+            self.set_value(key, ",".join(order))
+
+        def render(*_):
+            if not holder.winfo_exists():
+                return
+            for widget in holder.winfo_children():
+                widget.destroy()
+            order = self.parse(key).split(",")
+            self.segmented(holder, [(name, name.capitalize(), None, False) for name in order], None, move,
+                           small=True).pack()
+            self.mark_row(frame, key)
+
+        token = self.variables[key].trace_add("write", render)
+        holder.bind("<Destroy>", lambda _: self.variables[key].trace_remove("write", token))
+        render()
+        return frame
+
     def choice(self, card, key, options=None, *, small=False, title=None, rebuild=False, short=None):
         """A segmented control bound to a named setting such as the Tk layout."""
         frame = self.row(card, key, title)
@@ -1415,6 +1448,7 @@ class PreferencesWindow:
         feedback = self.card("Feedback", left, icon="eye")
         self.number(feedback, "feedback_hold")
         self.check(feedback, "panel_focus")
+        self.desk_order(feedback)
         look = self.card("Look", left, icon="disp")
         self.choice(look, "display_style", small=True, rebuild=True)
 
@@ -1853,7 +1887,7 @@ class PreferencesWindow:
                     + (["reframe_speed"] if kb or tk_panel else []) + (["ripple_reframe_speed"] if self.ripple else [])
                     + ["legacy_clip_at_playhead"],
             "Displays": ["screensaver", "idle_minutes", "standby_minutes", "startup_animation", "feedback_hold",
-                         "panel_focus", "display_style", "screensaver_pattern", "animation_speed", "animation_gap"]
+                         "panel_focus", "desk_order", "display_style", "screensaver_pattern", "animation_speed", "animation_gap"]
                         if "Displays" in self.nav and self.devices != {"ripple"} else [],
             HOME: ["tk_layout", "tk_a_action"] if "Assignments" in self.nav else [],
         }
@@ -2155,7 +2189,7 @@ class PreferencesWindow:
         elif self.page == HOME:
             return
         else:
-            fields.update(("display_style", "feedback_hold", "panel_focus", "screensaver", "screensaver_pattern", "startup_animation", "idle_minutes",
+            fields.update(("display_style", "desk_order", "feedback_hold", "panel_focus", "screensaver", "screensaver_pattern", "startup_animation", "idle_minutes",
                            "standby_minutes", "animation_speed", "animation_gap"))
         for key, value in self.defaults.items():
             if key in fields or key.partition(".")[0] in motion_groups:

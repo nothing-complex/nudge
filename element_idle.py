@@ -5,7 +5,7 @@ from time import localtime
 
 from element_patterns import (
     CODE_SETTLE_SECONDS, DEFAULT_PATTERN, DISPLAY_ROUTE, GAP_FRAMES, MIN_FRAME_SECONDS,
-    SCREENSAVER_PATTERNS, is_grid_row,
+    SCREENSAVER_PATTERNS, desk_route, is_grid_row,
 )
 from element_glyphs import CUSTOM_GLYPHS_WORK, GLYPH_SETS
 from element_settings import APP_NAME, APP_VERSION, CLASSIC_PATTERN
@@ -42,6 +42,7 @@ class PanelScreens:
         self.enabled = enabled
         self.trace = trace
         self.prioritize_live = prioritize_live
+        self.panels = tuple(panels)
         self.surfaces = tuple((name, display) for name, display in DISPLAY_ROUTE if name in panels)
         self.waiting_rows = {
             (name, display, row): (b"Waiting for Resolve" if (display, row) == (0, 0) else b"")
@@ -95,6 +96,13 @@ class PanelScreens:
 
     def apply_preferences(self, preferences, now):
         self.classic = getattr(preferences, "display_style", "current") == "classic"
+        surfaces = tuple(surface for surface in desk_route(getattr(preferences, "desk_order", ""))
+                         if surface[0] in self.panels)
+        if surfaces != self.surfaces:
+            # Screensavers and nearby readouts follow the panels' order on the desk.
+            self.release_all()
+            self.surfaces = surfaces
+            self.reset_animation(now)
         # Without custom characters the pictures use the panels' firmware cell grid instead.
         self.spread_enabled = getattr(preferences, "panel_focus", True) and not self.classic
         if not self.spread_enabled:
