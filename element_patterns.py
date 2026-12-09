@@ -912,8 +912,8 @@ def meter_wave(surfaces, *, gap_frames=2, steps=72):
             frame.update(frame_from({surface: lines}))
         yield frame
 
-# Luka picked Static Rain as the default while custom characters are unavailable.
-DEFAULT_PATTERN = "tide" if CUSTOM_GLYPHS_WORK else "static_rain"
+# Luka picked a wave as the default. Without custom characters that is the text-mode Tide.
+DEFAULT_PATTERN = "tide" if CUSTOM_GLYPHS_WORK else "ascii_tide"
 SCREENSAVER_PATTERNS = {
     "split_pulse": ScreensaverPattern("Split Pulse", FRAME_SECONDS, partial(geometric_frames, split)),
     "signal_sweep": ScreensaverPattern("Signal Sweep", FRAME_SECONDS, partial(geometric_frames, sweep)),
