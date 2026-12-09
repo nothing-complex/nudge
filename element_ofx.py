@@ -1,9 +1,14 @@
 """Experimental: map the effect in Resolve's OFX inspector onto the 12 Element Kb knobs.
 
-The Windows helper reads every numeric row of the visible effect (``--probe-ofx-params``) as
-``Group/Label`` keys. A curated map places the useful ones for known effects; any other effect gets
-its visible numeric rows in inspector order. Knob 12 (bottom right) is always the effect's Blend
-when the effect has one, so mix-back sits in the same place for every effect.
+The Windows helper reads every slider, checkbox and dropdown of the visible effect
+(``--probe-ofx-params``) as ``Group/Label`` keys. A curated map places the useful ones for known
+effects on the first page; every other row follows on further pages in inspector order, so nothing
+in an effect is out of reach. An effect without a curated map gets all its rows in inspector order.
+Knob 12 (bottom right) is the effect's Blend on every page, so mix-back sits in the same place for
+every effect. Pressing OFX Knobs again while an effect is bound turns to the next page.
+
+Knob behaviour by kind: a slider turns (drag) and resets on press; a checkbox toggles on press; a
+dropdown steps one option per few detents of a turn.
 """
 
 from dataclasses import dataclass
@@ -14,30 +19,109 @@ from element_assignments import OFX_GROUP, OFX_STRENGTH
 KNOBS = 12
 BLEND_KNOB = 11
 LABEL_WIDTH = 10
+TITLE_WIDTH = 32
 
 # Resolve OFX sliders move 0.0008 per dragged pixel against 0.001 for Primaries (live, 21.0.4.5).
 DRAG_SCALE = 1.25
+HELPER_STEP = 0.001  # helper pixels per knob step, as for the HDR and Strength writes
+# Knob steps (helper pixels) per dropdown option, so a turn doesn't skip through long lists.
+OPTION_STEPS = 6
 
-# label (optionally "Group/Label"), short label. None leaves a knob empty.
+SLIDER, TOGGLE, OPTION = "slider", "toggle", "option"
+KINDS = (SLIDER, TOGGLE, OPTION)
+
+# Curated first pages: (key, short label) per knob in Kb order (rows of three, top left first).
+# Keys are "Group/Label" as the helper reports them; a bare label matches when it is unique in the
+# effect. None leaves a knob empty. Rows were read live from Resolve Studio 21.0.4.5 (Dec 8 2026),
+# see docs/OFX-EFFECTS.md. Every row a map leaves out still appears on the following pages.
 EFFECT_MAPS = {
+    "Gaussian Blur": (
+        ("Strength", "Strength"), ("Split Horizontal and Vertical", "Split H/V"), None,
+        ("Horizontal Channel Adjustment/Red", "H Red"), ("Horizontal Channel Adjustment/Green", "H Green"),
+        ("Horizontal Channel Adjustment/Blue", "H Blue"),
+        ("Vertical Channel Adjustment/Red", "V Red"), ("Vertical Channel Adjustment/Green", "V Green"),
+        ("Vertical Channel Adjustment/Blue", "V Blue"),
+        ("Advanced Controls/Border Type", "Border"), ("Advanced Controls/Blur Alpha", "Blur Alpha"),
+    ),
     "Vignette": (
         ("Shape/Size", "Size"), ("Appearance/Softness", "Softness"), ("Shape/Anamorphism", "Anamorph"),
+        ("Operating Mode", "Mode"),
     ),
     "Film Grain": (
         ("Opacity", "Opacity"), ("Grain Params/Grain Strength", "Strength"), ("Grain Params/Grain Size", "Size"),
         ("Grain Params/Texture", "Texture"), ("Grain Params/Softness", "Softness"),
         ("Grain Params/Saturation", "Sat"),
-        ("Grain Params/Grain Aspect Ratio", "Aspect"), ("Grain Params/Offset", "Offset"), ("Grain Params/Symmetry", "Symmetry"),
+        ("Grain Params/Grain Aspect Ratio", "Aspect"), ("Grain Params/Offset", "Offset"),
+        ("Grain Params/Symmetry", "Symmetry"),
+        ("Film Grain Presets", "Preset"), ("Composite Type", "Composite"),
     ),
     "Sharpen": (
-        ("Sharpen Amount", "Amount"), ("Detail Levels/Fine Detail Size", "Fine Size"), ("Sharpen Chroma", "Chroma"),
+        ("Sharpen Amount", "Amount"), ("Detail Levels/Fine Detail Size", "Fine Size"), ("Chroma/Sharpen Chroma", "Chroma"),
         ("Detail Levels/Fine Details", "Fine"), ("Detail Levels/Medium Details", "Medium"),
         ("Detail Levels/Large Details", "Large"),
     ),
-    "Gaussian Blur": (("Strength", "Strength"),),
+    "Glow": (
+        ("Shine Threshold", "Threshold"), ("Shape And Spread/Spread", "Spread"), ("Color and Composite/Gain", "Gain"),
+        ("Color and Composite/Gamma", "Gamma"), ("Color and Composite/Saturation", "Sat"),
+        ("Shape And Spread/H vs V Ratio", "H/V Ratio"),
+        ("Shape And Spread/Relative Spread Red", "Spread R"), ("Shape And Spread/Relative Spread Green", "Spread G"),
+        ("Shape And Spread/Relative Spread Blue", "Spread B"),
+        ("Secondary Glow/Add Secondary Glow", "2nd Glow"), ("Secondary Glow/Gain", "2nd Gain"),
+    ),
+    "Halation": (
+        ("Isolation/Threshold", "Threshold"), ("Dye Layer Reflections/Strength", "Strength"),
+        ("Dye Layer Reflections/Spread", "Spread"),
+        ("Dye Layer Reflections/Gamma", "Gamma"), ("Dye Layer Reflections/Saturation", "Sat"),
+        ("Isolation/Normalization", "Normalize"),
+        ("Isolation/Film Saturation Level", "Film Sat"), ("Global Adjustments/Reduce Highlights", "Reduce Hi"),
+        ("Global Adjustments/Detail Loss", "Det Loss"),
+        ("Isolation/View Isolated Regions", "Isolate"), ("Global Adjustments/View Glow Alone", "Glow Only"),
+    ),
+    "Lens Blur": (
+        ("Controls/Blur Size", "Size"), ("Controls/Blade Curvature", "Curvature"), ("Controls/Rotation", "Rotation"),
+        ("Controls/Anamorphism", "Anamorph"), ("Controls/Chroma Shift", "Chroma"), ("Controls/Highlights", "Highlights"),
+        ("Controls/Apodization", "Apodize"), ("Controls/Catadioptric", "Catadiopt"), ("Shape/Aperture Shape", "Aperture"),
+        ("Shape/Shape Type", "Shape"), ("Speed Options/Quality", "Quality"),
+    ),
+    "Mosaic Blur": (
+        ("Pixel Frequency", "Frequency"), ("Aliasing", "Aliasing"), ("Cell Shape", "Cell"),
+        ("Advanced Controls/X Offset", "X Offset"), ("Advanced Controls/Y Offset", "Y Offset"),
+        ("Advanced Controls/Aspect", "Aspect"),
+        ("Advanced Controls/Antialias Result", "Antialias"), ("Advanced Controls/Whole Cells Only", "Whole Only"),
+        ("Advanced Controls/Blur Alpha", "Blur Alpha"),
+    ),
+    "Color Space Transform": (
+        ("Color Space Transform/Input Color Space", "In Space"), ("Color Space Transform/Input Gamma", "In Gamma"),
+        ("Tone Mapping/Tone Mapping Method", "Tone Map"),
+        ("Color Space Transform/Output Color Space", "Out Space"), ("Color Space Transform/Output Gamma", "Out Gamma"),
+        ("Gamut Mapping/Gamut Mapping Method", "Gamut Map"),
+        ("Tone Mapping/Max. Input (nits)", "Max In"), ("Tone Mapping/Max. Output (nits)", "Max Out"),
+        ("Tone Mapping/Adaptation", "Adaptation"),
+        ("Tone Mapping/Use Custom Max. Input", "Custom In"), ("Tone Mapping/Use Custom Max. Output", "Custom Out"),
+    ),
 }
 
-SHORT = {"Strength": "Strength", "Saturation": "Sat", "Threshold": "Thresh", "Highlights": "Highlight"}
+# Whole-label, phrase and per-word abbreviations so generic rows fit a 10-character knob label.
+SHORT = {"Saturation": "Sat", "Anamorphism": "Anamorph", "Normalization": "Normalize",
+         "Composite Type": "Composite", "Aspect Ratio": "Aspect"}
+PHRASES = {"Color Space": "CS", "White Point": "WP", "Fine Tune": "Fine", "Color Filter": "Filter",
+           "H vs V": "HvsV", "On Every": "", "Grain Internally": "Grain"}
+WORDS = {"Strength": "Str", "Saturation": "Sat", "Threshold": "Thresh", "Highlights": "Hi", "Midtones": "Mid",
+         "Shadows": "Shad", "Relative": "Rel", "Spread": "Sprd", "Details": "Det", "Detail": "Det",
+         "Composite": "Comp", "Rotation": "Rot", "Horizontal": "H", "Vertical": "V", "Frequency": "Freq",
+         "Amount": "Amt", "Opacity": "Opac", "Contrast": "Con", "Softness": "Soft", "Brightness": "Bright",
+         "Position": "Pos", "Radius": "Rad", "Intensity": "Int", "Distance": "Dist", "Direction": "Dir",
+         "Secondary": "2nd", "Advanced": "Adv", "Adjustment": "", "Adjustments": "", "Channel": "",
+         "Controls": "", "Color": "Col", "Colour": "Col", "Amplitude": "Amp", "Temperature": "Temp",
+         "Luminance": "Lum", "Maximum": "Max", "Minimum": "Min", "Red": "R", "Green": "G", "Blue": "B",
+         "Alpha": "A", "and": "&", "Use": "", "Apply": "", "Custom": "Cust", "Method": "", "Enable": "",
+         "Show": "", "Add": "", "Append": "+", "Effect": "", "Nits": "", "Forward": "Fwd", "Inverse": "Inv",
+         "Standard": "Std", "Conversions": "Conv", "Diffuse": "Dif", "White": "Wht", "Processing": "Proc",
+         "Preview": "Prev", "Source": "Src", "Recovery": "Recov", "Adaptation": "Adapt", "Animate": "Anim",
+         "Refresh": "Refresh", "Framing": "Framing", "Reflections": "Refl", "Isolated": "Iso", "Regions": "",
+         "Correction": "Corr", "Compression": "Comp", "Transform": "Xform", "Reduction": "Red",
+         "Smoothing": "Smooth", "Sharpness": "Sharp", "Background": "BG", "Foreground": "FG",
+         "Horizontal/Vertical": "H/V", "Percentage": "%", "Level": "Lvl", "Levels": "Lvls"}
 
 STATUS = {
     "fx_inspector_closed": "No FX", "fx_unavailable": "No FX", "fx_disabled": "FX off",
@@ -45,6 +129,8 @@ STATUS = {
     "fx_target_changed": "Re-arm FX", "hdr_editing": "Close edit", "hdr_expired": "Turn again",
     "hdr_no_change": "No change", "wrong_foreground_window": "Re-arm FX",
     "fx_param_disabled": "Disabled", "field_unavailable": "Disabled", "fx_param_ambiguous": "Re-arm FX",
+    "fx_param_offscreen": "Scroll FX", "fx_option_open": "Close list", "fx_option_end": "End of list",
+    "fx_press_to_toggle": "Press", "hdr_read_only": "No reset",
 }
 
 
@@ -57,6 +143,18 @@ class FxParam:
     visible: bool = True
     keyed: bool = False
     enabled: bool = True
+    kind: str = SLIDER
+    text: str = ""
+    collapsed: bool = False
+
+    @property
+    def display(self):
+        """What the knob shows for the current value."""
+        if self.kind == TOGGLE:
+            return "On" if self.value else "Off"
+        if self.kind == OPTION:
+            return self.text[:LABEL_WIDTH] if self.text else "?"
+        return format(self.value, "f")
 
 
 @dataclass(frozen=True)
@@ -88,20 +186,54 @@ def parse_snapshot(payload):
     params = []
     for item in payload.get("params") or ():
         try:
-            value = Decimal(str(item["value"]))
+            kind = str(item.get("kind", SLIDER))
+            if kind not in KINDS:
+                continue
+            value = Decimal(str(item.get("value", "0")))
             if not value.is_finite():
                 continue
             params.append(FxParam(str(item["key"]), str(item.get("group", "")), str(item["label"]), value,
                                   bool(item.get("visible", True)), bool(item.get("keyed", False)),
-                                  bool(item.get("enabled", True))))
-        except (KeyError, TypeError, InvalidOperation):
+                                  bool(item.get("enabled", True)), kind, str(item.get("text") or ""),
+                                  bool(item.get("collapsed", False))))
+        except (KeyError, TypeError, AttributeError, InvalidOperation):
             continue
     return FxBinding(effect.strip(), bool(payload.get("enabled", True)), token, tick, tuple(params))
 
 
-def short_label(text):
-    text = SHORT.get(text, text)
-    return text if len(text) <= LABEL_WIDTH else text[:LABEL_WIDTH]
+def short_label(text, width=LABEL_WIDTH, drop=()):
+    """Fit a parameter label into one Kb knob label (``drop``: leading words to leave out, e.g. the effect)."""
+    text = " ".join(text.replace("(", " ").replace(")", " ").split())
+    if text in SHORT and len(SHORT[text]) <= width:
+        return SHORT[text]
+    if len(text) <= width:
+        return text
+    words = text.split()
+    while len(words) > 1 and words[0] in drop:
+        words = words[1:]
+    text = " ".join(words)
+    if len(text) <= width:
+        return text
+    for phrase, short in PHRASES.items():
+        text = text.replace(phrase, short)
+    words = [WORDS.get(word, word) for word in text.split()]
+    words = [word for word in words if word] or [text[:width]]
+    for candidate in (" ".join(words), "".join(words)):
+        if len(candidate) <= width:
+            return candidate
+    while len(words) > 1 and len(" ".join(words)) > width:
+        words = words[:-1]
+    return " ".join(words)[:width]
+
+
+def group_prefix(group):
+    if group.split()[:1] == ["Secondary"]:
+        return "2nd"
+    words = [WORDS.get(word, word) for word in group.split() if word.lower() != "and"]
+    words = [word for word in words if word]
+    if not words:
+        return ""
+    return words[0][:3] if len(words) == 1 else "".join(word[0] for word in words).upper()
 
 
 def find_param(params, wanted):
@@ -115,43 +247,155 @@ def find_param(params, wanted):
 
 
 def is_blend(param):
-    return param.label == "Blend"
+    return param.label == "Blend" and param.kind == SLIDER
 
 
-def knob_slots(binding, configured=None):
-    """Return {knob index: (FxParam, short label)} for the bound effect.
+def generic_label(param, params, effect=""):
+    """Short label; a label repeated in the effect (Glow has two Gains) gets its group's initials."""
+    drop = tuple(effect.split()[:1])
+    if sum(1 for other in params if other.label == param.label) > 1 and param.group:
+        prefix = group_prefix(param.group)
+        return f"{prefix} {short_label(param.label, LABEL_WIDTH - len(prefix) - 1, drop)}".strip()
+    return short_label(param.label, drop=drop)
+
+
+def knob_pages(binding, configured=None):
+    """Return a list of pages, each {knob index: (FxParam, short label)}, for the bound effect.
 
     ``configured(index)`` reads the saved Color > Kb > OFX assignment, so a profile that moved
-    Gaussian Blur Strength to another knob keeps working exactly as before.
+    Gaussian Blur Strength to another knob keeps it there exactly as before.
     """
-    params = binding.params
-    slots = {}
-    curated = EFFECT_MAPS.get(binding.effect)
+    counts = {}
+    for param in binding.params:
+        counts[param.key] = counts.get(param.key, 0) + 1
+    # A key that appears twice can't be addressed safely (the helper refuses it), so leave it out.
+    params = tuple(param for param in binding.params if counts[param.key] == 1 and param.kind in KINDS)
+    blend = next((param for param in params if is_blend(param)), None)
+    used = {blend.key} if blend is not None else set()
+    first = {}
+
     if binding.effect == "Gaussian Blur" and configured is not None:
         strength = find_param(params, "Strength")
-        for index in range(KNOBS):
-            if strength is not None and configured(index) == OFX_STRENGTH:
-                slots[index] = strength, "Strength"
-    elif curated is not None:
-        for index, entry in enumerate(curated[:BLEND_KNOB]):
-            if entry is None:
-                continue
-            param = find_param(params, entry[0])
-            if param is not None:
-                slots[index] = param, entry[1]
-    else:
-        index = 0
-        for param in params:
-            if index >= BLEND_KNOB:
+        if strength is not None:
+            for index in range(BLEND_KNOB):
+                if configured(index) == OFX_STRENGTH:
+                    first[index] = strength, "Strength"
+                    used.add(strength.key)
+    curated = EFFECT_MAPS.get(binding.effect)
+    if curated is not None:
+        free = (index for index in range(BLEND_KNOB) if index not in first)
+        for entry in curated[:BLEND_KNOB]:
+            if entry is not None:
+                param = find_param(params, entry[0])
+                if param is None or param.key in used:
+                    continue
+            index = next(free, None)
+            if index is None:
                 break
-            if is_blend(param) or not param.visible:
-                continue
-            slots[index] = param, short_label(param.label)
-            index += 1
-    blend = next((param for param in params if is_blend(param)), None)
-    if blend is not None and BLEND_KNOB not in slots:
-        slots[BLEND_KNOB] = blend, "Blend"
-    return slots
+            if entry is not None:
+                first[index] = param, entry[1]
+                used.add(param.key)
+
+    rest = [param for param in params if param.key not in used]
+    pages = [first] if first else []
+    for start in range(0, len(rest), BLEND_KNOB):
+        pages.append({index: (param, generic_label(param, params, binding.effect))
+                      for index, param in enumerate(rest[start:start + BLEND_KNOB])})
+    if not pages:
+        pages.append({})
+    if blend is not None:
+        for page in pages:
+            page[BLEND_KNOB] = blend, "Blend"
+    return pages
+
+
+def knob_slots(binding, configured=None, page=0):
+    """One page of :func:`knob_pages` (the first by default)."""
+    pages = knob_pages(binding, configured)
+    return pages[page % len(pages)]
+
+
+def page_title(binding, page, count):
+    suffix = "" if binding.enabled else " (off)"
+    pager = f" {page + 1}/{count}" if count > 1 else ""
+    room = TITLE_WIDTH - len(pager) - len(suffix) - 3
+    return f"FX {binding.effect[:room]}{suffix}{pager}"
+
+
+class FxSession:
+    """Page and per-knob state for the bound effect, kept across re-reads of the same effect.
+
+    Pressing OFX Knobs while an effect is bound asks for the next page; any other arm (first press,
+    re-arm after mouse use, the automatic re-read after a checkbox or dropdown change) keeps the page
+    when the effect is the same and starts at page one for a different effect.
+    """
+
+    def __init__(self):
+        self.effect = None
+        self.page = 0
+        self.count = 1
+        self.advance = False
+        self.slots = {}
+        self.option_steps = {}
+        self.echo = None  # key of a checkbox or dropdown just changed, shown again after the re-read
+
+    def request(self, advance=False):
+        self.advance = self.advance or advance
+
+    def bind(self, binding, configured=None):
+        """Lay out the binding; returns ({index: (FxParam, label)}, Kb title)."""
+        pages = knob_pages(binding, configured)
+        if binding.effect != self.effect:
+            self.page = 0
+            self.echo = None
+        elif self.advance:
+            self.page += 1
+        self.effect = binding.effect
+        self.count = len(pages)
+        self.page %= self.count
+        self.advance = False
+        self.option_steps.clear()
+        self.slots = pages[self.page]
+        return self.slots, page_title(binding, self.page, self.count)
+
+    def clear(self):
+        self.__init__()
+
+    def change(self, index, movement):
+        """Translate a knob turn (movement) or press (None) into a helper change, or (None, reason)."""
+        param = self.slots.get(index, (None, ""))[0]
+        if param is None:
+            return None, "fx_param_missing"
+        if param.kind == TOGGLE:
+            return ("toggle", None) if movement is None else (None, "fx_press_to_toggle")
+        if param.kind == OPTION:
+            if movement is None:
+                return None, None
+            total = self.option_steps.get(index, 0) + movement
+            if abs(total) < OPTION_STEPS:
+                self.option_steps[index] = total
+                return None, None
+            self.option_steps[index] = 0
+            return ("next" if total > 0 else "prev"), None
+        if movement is None:
+            return "reset", None
+        return f"{max(-1, min(1, movement * HELPER_STEP * DRAG_SCALE)):.9f}", None
+
+    def rereads_after(self, index):
+        """Checkboxes and dropdowns can rewrite the effect's other rows (presets, modes, enables)."""
+        param = self.slots.get(index, (None, ""))[0]
+        if param is not None and param.kind in (TOGGLE, OPTION):
+            self.echo = param.key
+            return True
+        return False
+
+    def echo_index(self):
+        """Knob of the row changed before the last re-read, with the row, or None."""
+        key, self.echo = self.echo, None
+        for index, (param, _) in self.slots.items():
+            if param.key == key:
+                return index, param
+        return None
 
 
 def status_text(reason):
@@ -163,5 +407,5 @@ def leaves_bank(reason):
     return (reason or "").strip() in ("fx_inspector_closed", "fx_unavailable")
 
 
-__all__ = ["EFFECT_MAPS", "FxBinding", "FxParam", "knob_slots", "parse_snapshot", "status_text", "leaves_bank",
-           "OFX_GROUP", "BLEND_KNOB"]
+__all__ = ["EFFECT_MAPS", "FxBinding", "FxSession", "FxParam", "knob_pages", "knob_slots", "page_title", "parse_snapshot",
+           "status_text", "leaves_bank", "OFX_GROUP", "BLEND_KNOB", "SLIDER", "TOGGLE", "OPTION", "OPTION_STEPS"]

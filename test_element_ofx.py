@@ -3,76 +3,190 @@ from decimal import Decimal
 from unittest.mock import Mock
 
 from element_assignments import OFX_STRENGTH
-from element_ofx import knob_slots, leaves_bank, parse_snapshot, status_text
+from element_ofx import (BLEND_KNOB, EFFECT_MAPS, FxBinding, OPTION_STEPS, FxSession, find_param, knob_pages, knob_slots,
+                         leaves_bank, page_title, parse_snapshot, short_label, status_text)
+from fixture_ofx_rows import LIVE_ROWS
 
 
-def snapshot(effect, rows, enabled=True):
-    """rows: (group, label, value, visible). Mirrors --probe-ofx-params from Resolve Studio 21.0.4.5."""
+def snapshot(effect, rows=None, enabled=True):
+    """Build --probe-ofx-params JSON from the live rows. Colour pickers and buttons aren't reported."""
+    rows = LIVE_ROWS[effect] if rows is None else rows
     return {"effect": effect, "enabled": enabled, "token": 77, "input_tick": 1234, "params": [
-        {"key": f"{group}/{label}" if group else label, "group": group, "label": label, "value": value,
-         "visible": visible, "keyed": False} for group, label, value, visible in rows]}
+        {"key": f"{group}/{label}" if group else label, "group": group, "label": label, "kind": kind,
+         "value": value, "text": text, "visible": not collapsed, "collapsed": collapsed, "keyed": False}
+        for group, label, kind, value, text, collapsed in rows if kind in ("slider", "toggle", "option")]}
 
 
-VIGNETTE = snapshot("Vignette", [("Shape", "Size", "0.500", True), ("Shape", "Anamorphism", "1.780", True),
-                                 ("Appearance", "Softness", "0.500", True), ("Global Blend", "Blend", "1.000", False)])
-SHARPEN = snapshot("Sharpen", [("", "Sharpen Amount", "1.800", True),
-                               ("Detail Levels", "Fine Detail Size", "0.050", True),
-                               ("Detail Levels", "Fine Details", "1.000", True),
-                               ("Detail Levels", "Medium Details", "1.000", True),
-                               ("Detail Levels", "Large Details", "1.000", True),
-                               ("Chroma", "Sharpen Chroma", "1.000", True), ("Global Blend", "Blend", "1.000", False)])
-FILM_GRAIN = snapshot("Film Grain", [("", "Opacity", "0.500", True)] + [
-    ("Grain Params", name, value, True) for name, value in (
-        ("Texture", "0.704"), ("Grain Size", "0.660"), ("Grain Aspect Ratio", "1.000"), ("Grain Strength", "0.149"),
-        ("Offset", "0.482"), ("Symmetry", "0.500"), ("Softness", "0.298"), ("Saturation", "0"))] + [
-    ("Advanced", "Red", "1", False), ("Global Blend", "Blend", "1.000", False)])
-GLOW = snapshot("Glow", [("", "Shine Threshold", "0.750", True), ("Shape And Spread", "Spread", "0.5", True),
-                         ("Color and Composite", "Gain", "0.5", True), ("Secondary Glow", "Gain", "0.75", True),
-                         ("Atmosphere", "Strength", "0.25", False), ("Global Blend", "Blend", "1", False)])
+def labels(effect, configured=None, page=0):
+    binding = parse_snapshot(snapshot(effect))
+    return {index: (param.key, label) for index, (param, label) in knob_slots(binding, configured, page).items()}
 
 
-def labels(payload, configured=None):
-    binding = parse_snapshot(payload)
-    return {index: (param.key, label) for index, (param, label) in knob_slots(binding, configured).items()}
+def all_keys(effect, configured=None):
+    binding = parse_snapshot(snapshot(effect))
+    return [param.key for page in knob_pages(binding, configured) for index, (param, _) in sorted(page.items())
+            if index != BLEND_KNOB]
 
 
 class EffectMapTest(unittest.TestCase):
+    def test_every_curated_entry_matches_a_live_row(self):
+        for effect, entries in EFFECT_MAPS.items():
+            binding = parse_snapshot(snapshot(effect))
+            for entry in entries:
+                if entry is not None:
+                    with self.subTest(effect=effect, key=entry[0]):
+                        self.assertIsNotNone(find_param(binding.params, entry[0]))
+                        self.assertLessEqual(len(entry[1]), 10)
+
+    def test_every_drivable_row_is_reachable_exactly_once(self):
+        for effect, rows in LIVE_ROWS.items():
+            with self.subTest(effect=effect):
+                expected = sorted(f"{g}/{l}" if g else l for g, l, kind, *_ in rows
+                                  if kind in ("slider", "toggle", "option") and l != "Blend")
+                self.assertEqual(sorted(all_keys(effect)), expected)
+
+    def test_blend_sits_on_knob_twelve_of_every_page(self):
+        binding = parse_snapshot(snapshot("Glow"))
+        pages = knob_pages(binding)
+        self.assertEqual(len(pages), 3)
+        for page in pages:
+            self.assertEqual(page[BLEND_KNOB][0].key, "Global Blend/Blend")
+
     def test_vignette_puts_shape_on_the_top_row_and_blend_on_knob_twelve(self):
-        self.assertEqual(labels(VIGNETTE), {0: ("Shape/Size", "Size"), 1: ("Appearance/Softness", "Softness"),
-                                            2: ("Shape/Anamorphism", "Anamorph"), 11: ("Global Blend/Blend", "Blend")})
+        self.assertEqual(labels("Vignette"), {0: ("Shape/Size", "Size"), 1: ("Appearance/Softness", "Softness"),
+                                              2: ("Shape/Anamorphism", "Anamorph"), 3: ("Operating Mode", "Mode"),
+                                              11: ("Global Blend/Blend", "Blend")})
 
     def test_film_grain_and_sharpen_use_curated_rows(self):
-        grain = labels(FILM_GRAIN)
-        self.assertEqual([grain[i][1] for i in range(9)],
-                         ["Opacity", "Strength", "Size", "Texture", "Softness", "Sat", "Aspect", "Offset", "Symmetry"])
-        sharpen = labels(SHARPEN)
+        grain = labels("Film Grain")
+        self.assertEqual([grain[i][1] for i in range(11)],
+                         ["Opacity", "Strength", "Size", "Texture", "Softness", "Sat", "Aspect", "Offset", "Symmetry",
+                          "Preset", "Composite"])
+        sharpen = labels("Sharpen")
         self.assertEqual([sharpen[i][1] for i in range(6)], ["Amount", "Fine Size", "Chroma", "Fine", "Medium", "Large"])
 
-    def test_unknown_effect_falls_back_to_visible_rows_with_group_keys(self):
-        glow = labels(GLOW)
-        self.assertEqual(glow[2], ("Color and Composite/Gain", "Gain"))
-        self.assertEqual(glow[3], ("Secondary Glow/Gain", "Gain"))
-        self.assertNotIn("Atmosphere/Strength", [key for key, _ in glow.values()])
-        self.assertEqual(glow[11][0], "Global Blend/Blend")
+    def test_rows_a_map_leaves_out_follow_on_the_next_page(self):
+        grain = labels("Film Grain", page=1)
+        self.assertEqual(grain[0], ("Grain Only", "Grain Only"))
+        self.assertEqual(grain[2][0], "Advanced Controls/Red")
+
+    def test_unknown_effect_gets_every_row_in_inspector_order(self):
+        rows = [("", "Amount", "slider", "0.5", "", False), ("Look", "Mode", "option", "0", "Soft", False),
+                ("Look", "Invert", "toggle", "0", "", True), ("Look", "Amount", "slider", "1", "", True),
+                ("Global Blend", "Blend", "slider", "1", "", True)]
+        binding = parse_snapshot(snapshot("Mystery", rows))
+        slots = knob_slots(binding)
+        self.assertEqual([(slots[i][0].key, slots[i][1]) for i in range(4)],
+                         [("Amount", "Amount"), ("Look/Mode", "Mode"), ("Look/Invert", "Invert"),
+                          ("Look/Amount", "Loo Amount")])
+        self.assertEqual(slots[BLEND_KNOB][1], "Blend")
+
+    def test_repeated_labels_get_group_initials(self):
+        glow = labels("Glow", page=1)
+        names = {key: label for key, label in glow.values()}
+        self.assertEqual(names["Secondary Glow/Spread"], "2nd Spread")
+        self.assertEqual(names["Atmosphere/H vs V Ratio"], "Atm HvsV")
+        self.assertEqual(names["Atmosphere/Add Atmosphere"], "Atmosphere")
+        self.assertEqual(names["Advanced Controls/Glow Framing"], "Framing")  # the effect's name is dropped
+        halation = {key: label for page in range(2) for key, label in labels("Halation", page=page).values()}
+        self.assertEqual(halation["Basic Grain/Strength"], "BG Str")
+
+    def test_long_labels_fit_a_knob(self):
+        for rows in LIVE_ROWS.values():
+            for _, label, *_ in rows:
+                self.assertLessEqual(len(short_label(label)), 10, label)
+        self.assertEqual(short_label("Use HDR 203 Nits Diffuse White"), "HDR 203")
+        self.assertEqual(short_label("Apply Inverse OOTF"), "Inv OOTF")
 
     def test_gaussian_blur_keeps_the_saved_strength_knob(self):
-        blur = snapshot("Gaussian Blur", [("", "Strength", "0.400", True), ("Global Blend", "Blend", "1", False)])
-        moved = labels(blur, lambda index: OFX_STRENGTH if index == 4 else "off")
+        moved = labels("Gaussian Blur", lambda index: OFX_STRENGTH if index == 4 else "off")
         self.assertEqual(moved[4], ("Strength", "Strength"))
-        self.assertNotIn(0, moved)
+        self.assertEqual(moved[0], ("Split Horizontal and Vertical", "Split H/V"))
+        self.assertEqual(sorted(all_keys("Gaussian Blur")), sorted(all_keys("Gaussian Blur", lambda i: "off")))
+
+    def test_duplicate_keys_are_left_out(self):
+        rows = [("", "Gain", "slider", "1", "", False), ("", "Gain", "slider", "2", "", False),
+                ("", "Lift", "slider", "0", "", False)]
+        binding = parse_snapshot(snapshot("Twins", rows))
+        self.assertEqual([p.key for p, _ in knob_slots(binding).values()], ["Lift"])
 
     def test_snapshot_rejects_bad_tokens_and_skips_bad_values(self):
         self.assertIsNone(parse_snapshot({"effect": "Glow", "token": 0, "input_tick": 1}))
         self.assertIsNone(parse_snapshot({"effect": "", "token": 1, "input_tick": 1}))
-        binding = parse_snapshot(snapshot("Glow", [("", "A", "nan", True), ("", "B", "x", True), ("", "C", "2", True)]))
-        self.assertEqual([p.key for p in binding.params], ["C"])
+        binding = parse_snapshot({"effect": "Glow", "token": 1, "input_tick": 1, "params": [
+            {"key": "A", "label": "A", "value": "nan"}, {"key": "B", "label": "B", "value": "x"},
+            {"key": "C", "label": "C", "value": "2"}, {"key": "D", "label": "D", "kind": "colour", "value": "0"},
+            {"key": "E", "label": "E", "kind": "option", "text": "Square"}]})
+        self.assertEqual([p.key for p in binding.params], ["C", "E"])
         self.assertEqual(binding.params[0].value, Decimal("2"))
+        self.assertEqual(binding.params[1].display, "Square")
+
+    def test_titles_show_the_page_and_off_state(self):
+        binding = parse_snapshot(snapshot("Glow", enabled=False))
+        self.assertEqual(page_title(binding, 1, 3), "FX Glow (off) 2/3")
+        self.assertEqual(page_title(parse_snapshot(snapshot("Sharpen")), 0, 1), "FX Sharpen")
+        long = FxBinding("Chromatic Aberration Removal Extra", True, 1, 1, ())
+        self.assertLessEqual(len(page_title(long, 0, 4)), 32)
 
     def test_status_words_and_bank_exit(self):
         self.assertEqual(status_text("fx_param_hidden"), "Open group")
         self.assertEqual(status_text("fx_param_keyed"), "Keyframed")
+        self.assertEqual(status_text("fx_press_to_toggle"), "Press")
         self.assertTrue(leaves_bank("fx_inspector_closed"))
         self.assertFalse(leaves_bank("fx_target_changed"))
+
+
+class FxSessionTest(unittest.TestCase):
+    def setUp(self):
+        self.session = FxSession()
+        self.glow = parse_snapshot(snapshot("Glow"))
+
+    def test_pressing_again_turns_pages_and_wraps(self):
+        _, title = self.session.bind(self.glow)
+        self.assertEqual(title, "FX Glow 1/3")
+        titles = []
+        for _ in range(3):
+            self.session.request(True)
+            titles.append(self.session.bind(self.glow)[1])
+        self.assertEqual(titles, ["FX Glow 2/3", "FX Glow 3/3", "FX Glow 1/3"])
+
+    def test_a_plain_re_read_keeps_the_page_and_a_new_effect_starts_over(self):
+        self.session.bind(self.glow)
+        self.session.request(True)
+        self.session.bind(self.glow)
+        self.session.request(False)
+        self.assertEqual(self.session.bind(self.glow)[1], "FX Glow 2/3")
+        self.assertEqual(self.session.bind(parse_snapshot(snapshot("Halation")))[1], "FX Halation 1/2")
+
+    def test_knob_kinds_send_the_right_change(self):
+        slots, _ = self.session.bind(self.glow)
+        kinds = {slots[i][1]: i for i in slots}
+        threshold, second, = kinds["Threshold"], kinds["2nd Glow"]
+        self.assertEqual(self.session.change(threshold, 4), ("0.005000000", None))
+        self.assertEqual(self.session.change(threshold, None), ("reset", None))
+        self.assertEqual(self.session.change(second, None), ("toggle", None))
+        self.assertEqual(self.session.change(second, 3), (None, "fx_press_to_toggle"))
+        self.assertTrue(self.session.rereads_after(second))
+        self.assertFalse(self.session.rereads_after(threshold))
+        self.assertEqual(FxSession().change(0, 1), (None, "fx_param_missing"))
+
+    def test_dropdowns_step_once_per_few_detents(self):
+        self.session.bind(parse_snapshot(snapshot("Vignette")))
+        mode = 3
+        steps = [self.session.change(mode, 2)[0] for _ in range(OPTION_STEPS)]
+        self.assertEqual(steps.count("next"), 2)
+        self.assertEqual(self.session.change(mode, -OPTION_STEPS)[0], "prev")
+        self.assertEqual(self.session.change(mode, None), (None, None))
+
+    def test_a_changed_dropdown_is_shown_again_after_the_re_read(self):
+        self.session.bind(parse_snapshot(snapshot("Vignette")))
+        self.assertTrue(self.session.rereads_after(3))
+        rows = [row if row[1] != "Operating Mode" else ("", "Operating Mode", "option", "0", "Advanced", False)
+                for row in LIVE_ROWS["Vignette"]]
+        self.session.bind(parse_snapshot(snapshot("Vignette", rows)))
+        index, param = self.session.echo_index()
+        self.assertEqual((index, param.display), (3, "Advanced"))
+        self.assertIsNone(self.session.echo_index())
 
 
 class LayoutRoutingTest(unittest.TestCase):
