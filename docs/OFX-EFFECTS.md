@@ -7,10 +7,10 @@ Evidence levels follow docs/COMPATIBILITY.md. Nothing here has been run with pan
 1. Select a node that has an effect, then press **OFX Knobs** on Bt.
 2. Kb shows `FX <effect>` and up to 11 parameters. Knob 12 (bottom right) is the effect's **Blend** on every page.
 3. Press **OFX Knobs** again to turn to the next page (`FX Glow 2/3`). After the last page it wraps to page 1.
-
-Under **Settings → Resolve OFX → Pages**, **Curated first page** (on by default) starts known effects with their most used controls, and **Blend on knob 12** (on by default) keeps Blend on the last knob. Turn it off to give every page twelve controls.
 4. **Kb A** (tap) or **Kb B** returns to normal grading on the same node. A node with no effect drops back on its own.
 5. Hold **Kb A** for fine turns, as on the grading pages.
+
+Under **Settings → Resolve OFX → Pages**, **Curated first page** (on by default) starts known effects with their most used controls, and **Blend on knob 12** (on by default) keeps Blend on the last knob. Turn it off to give every page twelve controls.
 
 | Row kind | Turn | Press |
 |---|---|---|
