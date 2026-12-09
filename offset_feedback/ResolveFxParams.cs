@@ -412,7 +412,7 @@ internal static partial class OffsetReader
         var type = kind == FxToggle ? ControlType.CheckBox : ControlType.ComboBox;
         var controls = widget.FindAll(TreeScope.Descendants, new PropertyCondition(
             AutomationElement.ControlTypeProperty, type)).Cast<AutomationElement>()
-            .Where(e => e.Current.ProcessId == processId).ToList();
+            .Where(e => e.Current.ProcessId == processId && !InsideKeyframes(e, widget)).ToList();
         if (controls.Count != 1)
             return null;
         var control = controls[0];
@@ -424,6 +424,17 @@ internal static partial class OffsetReader
         string key = group.Length == 0 ? label : group + "/" + label;
         return new(new FxParam(key, group, label, kind, value, text, !collapsed && IsVisible(control), collapsed,
             false, control.Current.IsEnabled), widget, control, null, collapsed ? expander : null);
+    }
+
+    // A row's keyframe controls include a check box of their own (on = animated).
+    private static bool InsideKeyframes(AutomationElement element, AutomationElement stop)
+    {
+        var walker = TreeWalker.RawViewWalker;
+        for (var parent = walker.GetParent(element); parent is not null && !Automation.Compare(parent, stop);
+             parent = walker.GetParent(parent))
+            if ((parent.Current.ClassName ?? "").EndsWith("UiKeyframeWidgetContainer", StringComparison.Ordinal))
+                return true;
+        return false;
     }
 
     private static FxRow? ReadDoubleRow(AutomationElement widget, AutomationElement? labelElement, string group,
