@@ -399,6 +399,12 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
             return
         queue_hdr(index, movement, captured, f"{FX_PARAM}:{index}")
 
+    def ofx_changed(index, shown, now):
+        if layout.ofx_listener is not None:
+            info = fx_session.changed(index, shown, now, layout.readouts.hold)
+            if info is not None:
+                layout.ofx_listener(index, info)
+
     def apply_fx_arm(request, binding, reason, now):
         nonlocal fx_bound
         fx_bound = None
@@ -410,6 +416,7 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
                 layout.show_hdr_tool_notice("No knob params", now)
             elif echo := fx_session.echo_index():
                 layout.show_hdr_feedback(echo[0], None, echo[1].display, now)
+                ofx_changed(echo[0], echo[1].display, now)
         elif leaves_bank(reason):
             fx_session.clear()
             layout.leave_ofx("No FX on node", now)
@@ -748,6 +755,8 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
                             elif hdr_current(request) and not (tick and fx_session.echo):
                                 layout.show_hdr_feedback(request.index, value if isinstance(value, Decimal) else None,
                                                          status_text(reason), now)
+                                if isinstance(value, Decimal) and tick:
+                                    ofx_changed(request.index, format(value, "f"), now)
                             if trace:
                                 log(f"COLOR OFX {field}: {value if value is not None else reason}")
                         elif field == FX_FIELD:

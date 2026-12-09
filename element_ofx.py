@@ -403,6 +403,9 @@ class FxSession:
         self.slots = {}
         self.option_steps = {}
         self.echo = None  # key of a checkbox or dropdown just changed, shown again after the re-read
+        self.binding = None
+        self.current = {}  # key -> latest display text, from the last read and later writes
+        self.turns = {}  # knob -> (display text when the turn started, time of its last change)
 
     def request(self, advance=False):
         self.advance = self.advance or advance
@@ -421,6 +424,8 @@ class FxSession:
         self.advance = False
         self.option_steps.clear()
         self.slots = pages[self.page]
+        self.binding = binding
+        self.current = {param.key: param.display for param in binding.params}
         return self.slots, page_title(binding, self.page, self.count)
 
     def clear(self):
@@ -453,6 +458,29 @@ class FxSession:
             self.echo = param.key
             return True
         return False
+
+    def changed(self, index, shown, now, hold):
+        """Record a knob's new value (display text) and describe it for nearby-panel readouts.
+
+        Returns a dict, or None when the knob is not on the page: effect, page, pages, index, label,
+        short, group, kind, value (display text), start (the value when this turn began; a turn ends
+        ``hold`` seconds after its last change), and others {knob: (short label, display text)}.
+        """
+        slot = self.slots.get(index)
+        if slot is None or self.binding is None:
+            return None
+        param, short = slot
+        before = self.current.get(param.key, param.display)
+        start, last = self.turns.get(index, (before, None))
+        if last is None or now - last > hold:
+            start = before
+        self.turns[index] = start, now
+        self.current[param.key] = shown
+        return {"effect": self.binding.effect, "page": self.page + 1, "pages": self.count, "index": index,
+                "label": param.label, "short": short, "group": param.group, "kind": param.kind,
+                "value": shown, "start": start,
+                "others": {knob: (label, self.current.get(other.key, other.display))
+                           for knob, (other, label) in sorted(self.slots.items()) if knob != index}}
 
     def echo_index(self):
         """Knob of the row changed before the last re-read, with the row, or None."""
