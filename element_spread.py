@@ -287,8 +287,8 @@ def views_for(fields, values):
     return []
 
 
-def neighbours(route, source):
-    """Order the other screens by distance from the source panel, left first when tied."""
+def neighbours(route, source, prefer="left"):
+    """Order the other screens by distance from the source panel. Ties go to the preferred side."""
     positions = [index for index, (name, _) in enumerate(route) if name == source]
     if not positions:
         return []
@@ -297,8 +297,11 @@ def neighbours(route, source):
     def distance(index):
         return first - index if index < first else index - last
 
+    def side(index):
+        return (index > last) if prefer == "left" else (index < first)
+
     others = [index for index, (name, _) in enumerate(route) if name != source]
-    return [route[index] for index in sorted(others, key=lambda index: (distance(index), index > last))]
+    return [route[index] for index in sorted(others, key=lambda index: (distance(index), side(index)))]
 
 
 def spread(route, source, fields, values):
@@ -310,7 +313,8 @@ def spread(route, source, fields, values):
     from element_glyphs import CUSTOM_GLYPHS_WORK
     if not CUSTOM_GLYPHS_WORK:
         import element_spread_grid
-        return element_spread_grid.place(route, source, element_spread_grid.views_for(fields, values))
+        return element_spread_grid.place(route, source, element_spread_grid.views_for(fields, values),
+                                         prefer=element_spread_grid.side_for(fields))
     views = views_for(tuple(fields), values)
     return {surface: view.payload() for surface, view in zip(neighbours(route, source), views)}
 

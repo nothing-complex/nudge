@@ -91,6 +91,30 @@ class GridPicture:
         for column, payload in enumerate(payloads):
             self.cells[row * 3 + column] = payload
 
+    def text_lines(self):
+        """The same picture in plain text, for a panel without the cell grid (the Kb).
+
+        Row 0 is the title; rows 1-3 are the grid rows as three 10-character cells. Meters become
+        runs of lit cells.
+        """
+        lines = [bytearray(b" " * 32) for _ in range(5)]
+        title = (self.title or "").upper().encode("ascii", "replace")[:30]
+        lines[0][1:1 + len(title)] = title
+        for cell in range(9):
+            row, column = divmod(cell, 3)
+            start = column * 11
+            payload = self.cells.get(cell, BLANK)
+            if payload[0] == "text":
+                text = payload[2][:10]
+                lines[row + 1][start:start + len(text)] = text
+            elif payload != EMPTY_METER:
+                low, high = sorted(payload[2:4])
+                for position in range(10):
+                    middle = (position + 0.5) * 10
+                    if low <= middle <= high or (high - low < 10 and position == min(9, int(high // 10))):
+                        lines[row + 1][start + position] = 0xA0
+        return [bytes(line) for line in lines], ()
+
     def rows_for(self, panel):
         """Map (display, row key) to payloads for one panel. Every cell is written so none is stale."""
         rows = {(0, ("cell", cell)): self.cells.get(cell, BLANK) for cell in range(9)}
@@ -209,11 +233,12 @@ def views_for(fields, values):
             if None in deltas:
                 return []
             deltas = [delta - neutral for delta in deltas]
-            views = [channel_rows(name, deltas), balance_rows(name, deltas)]
+            # Numbers nearest the control, then the curve, then the balance bars further out.
+            views = [channel_rows(name, deltas)]
             if name != "offset":
                 master = sum(deltas) / 3 / WHEEL_SCALE[name] * 0.25
                 views.append(curve_lines(tone_function(name, master), f"{name} curve"))
-            return views
+            return views + [balance_rows(name, deltas)]
     if len(fields) != 1:
         return []
     name = fields[0]
@@ -291,34 +316,31 @@ def ofx_rows(info):
     return picture
 
 
-def grid_neighbours(surfaces):
-    """One entry per grid-capable panel, nearest first. The Mf's two screens count once."""
-    seen = []
-    for name, _ in surfaces:
-        if name in GRID_PANELS and name not in seen:
-            seen.append(name)
-    return seen
+def side_for(fields):
+    """Which side a control sits on, to break ties: Tk's left ball is Lift and its right ball Gain."""
+    names = " ".join(fields)
+    return "right" if "gain" in names else "left"
 
 
-def place(route, source, pictures):
-    """Give each picture a neighbour, nearest first.
+def place(route, source, pictures, prefer="left"):
+    """Give each picture its own neighbouring panel, nearest first: the first picture (the numbers)
+    goes next to the control and each later one a panel further out, either side when the control's
+    panel is in the middle of the desk.
 
-    A grid takes a whole grid-capable panel (both Mf screens). A text picture, (lines, glyphs),
-    takes one screen on any panel the grids left free, the Kb included.
+    A grid goes on a grid-capable panel (both Mf screens); on the Kb it is drawn as text instead.
+    A text picture, (lines, glyphs), takes the screen of its panel nearest the control.
     """
     from element_spread import neighbours
-    near = neighbours(route, source)
-    panels = grid_neighbours(near)
-    placed, used = {}, set()
-    for picture in pictures:
+    near = neighbours(route, source, prefer)
+    panels = list(dict.fromkeys(name for name, _ in near))
+    placed = {}
+    for picture, name in zip(pictures, panels):
+        nearest = next(surface for surface in near if surface[0] == name)
         if isinstance(picture, GridPicture):
-            free = [name for name in panels if name not in used]
-            if free:
-                used.add(free[0])
-                placed[free[0], 0] = picture
-    for picture in pictures:
-        if not isinstance(picture, GridPicture):
-            free = [surface for surface in near if surface[0] not in used and surface not in placed]
-            if free:
-                placed[free[0]] = picture
+            if name in GRID_PANELS:
+                placed[name, 0] = picture
+            else:
+                placed[nearest] = picture.text_lines()
+        else:
+            placed[nearest] = picture
     return placed
