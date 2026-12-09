@@ -512,5 +512,70 @@ def leaves_bank(reason):
     return (reason or "").strip() in ("fx_inspector_closed", "fx_unavailable")
 
 
-__all__ = ["EFFECT_MAPS", "LIVE_EFFECTS", "effect_map", "FxBinding", "FxSession", "FxParam", "knob_pages", "knob_slots", "page_title", "parse_snapshot",
+AUTO_QUIET = 0.4  # seconds without mouse or keyboard use before a look at the inspector
+AUTO_SETTLE = 0.35  # seconds after a panel press (Prev/Next Node, a tool) before a look
+AUTO_INTERVAL = 0.6  # at most one look this often
+
+
+class AutoLoad:
+    """Decide when to look at Resolve's Effects inspector by itself, and what to do with the answer.
+
+    Nudge looks after mouse or keyboard use has gone quiet (clicking a node, dropping an effect) or a
+    panel press has settled, never on a timer, and only switches Kb to an effect it has not seen on the
+    selected node yet. Leaving the pages on an effect node keeps them closed until the node or effect
+    changes; Nudge's own clicks and drags don't count as use.
+    """
+
+    def __init__(self):
+        self.seen_tick = None  # last mouse or keyboard tick already looked at
+        self.hint_at = None  # a panel press waiting for a look
+        self.next_at = 0.0
+        self.signature = None  # (effect, inspector identity) last seen; None = no effect
+
+    def hint(self, now):
+        self.hint_at = now
+
+    def own_input(self, tick):
+        """A click or drag by Nudge itself (helper writes, opening the Effects panel)."""
+        if tick:
+            self.seen_tick = int(tick)
+            self.hint_at = None
+
+    def due(self, now, tick, idle):
+        """tick: the last mouse or keyboard input tick; idle: seconds since then (None if unknown)."""
+        if now < self.next_at:
+            return False
+        typed = tick is not None and tick != self.seen_tick and idle is not None and idle >= AUTO_QUIET
+        pressed = self.hint_at is not None and now - self.hint_at >= AUTO_SETTLE
+        if not (typed or pressed):
+            return False
+        if typed:
+            self.seen_tick = tick
+        self.hint_at = None
+        self.next_at = now + AUTO_INTERVAL
+        return True
+
+    def result(self, binding, reason, in_bank):
+        """Returns "enter", "rebind", "leave" or None (nothing to do, or ask again later)."""
+        if binding is None:
+            if not leaves_bank(reason):
+                return None  # Resolve busy, not in front, or input during the read
+            self.signature = None
+            return "leave" if in_bank else None
+        self.own_input(binding.tick)
+        signature = (binding.effect, binding.token)
+        new = signature != self.signature
+        self.signature = signature
+        if in_bank:
+            return "rebind"
+        return "enter" if new else None
+
+    def seen(self, binding):
+        """A manual arm saw this effect: leaving its pages must not bring them straight back."""
+        if binding is not None:
+            self.signature = (binding.effect, binding.token)
+            self.own_input(binding.tick)
+
+
+__all__ = ["AutoLoad", "EFFECT_MAPS", "LIVE_EFFECTS", "effect_map", "FxBinding", "FxSession", "FxParam", "knob_pages", "knob_slots", "page_title", "parse_snapshot",
            "status_text", "leaves_bank", "OFX_GROUP", "BLEND_KNOB", "SLIDER", "TOGGLE", "OPTION", "OPTION_STEPS"]

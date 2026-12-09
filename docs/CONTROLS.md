@@ -127,7 +127,7 @@ On Windows, assign **RGB LGG** to a Bt button. Press it on the Color page to ope
 
 ### OFX Knobs
 
-On Windows, assign **OFX Knobs** to a Bt button and select a node with a Resolve OFX effect. Press the button: the Kb takes the effect’s sliders, checkboxes and dropdowns. Press it again for the next page; it reads **Next Page** while there are more. Push a knob to toggle a checkbox, turn it to step through a dropdown. Blend stays on knob 12 unless you turn off **Resolve OFX → Pages → Blend on knob 12**. Known effects start with a hand-picked first page; turn off **Curated first page** to list every control in Resolve’s order. A saved Gaussian Blur Strength knob stays where the profile put it. [OFX effects](OFX-EFFECTS.md)
+On Windows, assign **OFX Knobs** to a Bt button and select a node with a Resolve OFX effect. Press the button: the Kb takes the effect’s sliders, checkboxes and dropdowns. Press it again for the next page; it reads **Next Page** while there are more. Push a knob to toggle a checkbox, turn it to step through a dropdown. Blend stays on knob 12 unless you turn off **Resolve OFX → Pages → Blend on knob 12**. Known effects start with a hand-picked first page; turn off **Curated first page** to list every control in Resolve’s order. A saved Gaussian Blur Strength knob stays where the profile put it. Turn on **Resolve OFX → Pages → Load effects automatically** to have the Kb switch to an effect's pages when you select its node with Resolve's Effects panel open. [OFX effects](OFX-EFFECTS.md)
 
 After using the mouse or keyboard, changing tools, or leaving Resolve, press your OFX Knobs button again to re-read the effect.
 

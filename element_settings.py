@@ -114,6 +114,7 @@ class Preferences:
     screensaver_signature: bool = True
     ofx_curated: bool = True
     ofx_blend_last: bool = True
+    ofx_auto: bool = False
     startup_animation: bool = True
     idle_minutes: float = 2.0
     standby_minutes: float = 15.0

@@ -68,7 +68,7 @@ class SettingsRoundTripTests(unittest.TestCase):
     def test_new_settings_round_trip(self):
         changed = {"readout_hue": False, "readout_reach": "one", "readout_sides": "left", "readout_labels": "plain",
                    "readout_meters": "grey", "screensaver_signature": False, "ofx_curated": False,
-                   "ofx_blend_last": False}
+                   "ofx_blend_last": False, "ofx_auto": True}
         preferences = read_settings(json.loads(json.dumps(changed)))
         for key, value in changed.items():
             self.assertEqual(getattr(preferences, key), value)
