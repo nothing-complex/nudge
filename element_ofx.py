@@ -19,7 +19,7 @@ from element_assignments import OFX_GROUP, OFX_STRENGTH
 KNOBS = 12
 BLEND_KNOB = 11
 LABEL_WIDTH = 10
-TITLE_WIDTH = 32
+NAME_WIDTH = 22  # the centred middle of a Kb title row, as on the grading pages
 
 # Resolve OFX sliders move 0.0008 per dragged pixel against 0.001 for Primaries (live, 21.0.4.5).
 DRAG_SCALE = 1.25
@@ -380,10 +380,11 @@ def knob_slots(binding, configured=None, page=0):
 
 
 def page_title(binding, page, count):
-    suffix = "" if binding.enabled else " (off)"
-    pager = f" {page + 1}/{count}" if count > 1 else ""
-    room = TITLE_WIDTH - len(pager) - len(suffix) - 3
-    return f"FX {binding.effect[:room]}{suffix}{pager}"
+    """(name, pager) for the Kb title row, laid out like the grading pages: the name centred in the
+    middle 22 characters (where Primary A sits), the page in the right corner ("2/3")."""
+    suffix = "" if binding.enabled else " Off"
+    name = f"{binding.effect[:NAME_WIDTH - len(suffix)]}{suffix}"
+    return name, f"{page + 1}/{count}" if count > 1 else ""
 
 
 class FxSession:
@@ -407,7 +408,7 @@ class FxSession:
         self.advance = self.advance or advance
 
     def bind(self, binding, configured=None):
-        """Lay out the binding; returns ({index: (FxParam, label)}, Kb title)."""
+        """Lay out the binding; returns ({index: (FxParam, label)}, (name, pager)) for Kb."""
         pages = knob_pages(binding, configured)
         if binding.effect != self.effect:
             self.page = 0

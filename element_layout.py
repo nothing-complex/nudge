@@ -238,6 +238,7 @@ class ElementLayout:
         self.set_ofx_strength = None
         self.set_ofx_param = None  # experimental: any numeric parameter of the bound effect
         self.ofx_title = None
+        self.ofx_pager = ""
         self.ofx_slots = {}
         self.extra_bank = None
         self.remote_color = None
@@ -1186,6 +1187,8 @@ class ElementLayout:
             if action:
                 group = self.assigned_group(page, panel, name)
                 label = "Circle Win" if action == CIRCLE_WINDOW else group.name(action)
+                if action == OFX_KNOBS and self.extra_bank == OFX_KNOBS and self.ofx_pager:
+                    label = "Next Page"  # pressing it again turns the effect's page
                 kind, _, color = action.partition(":")
                 if kind in ("timeline", "clip"):
                     label = ("TL " if kind == "timeline" else "Clip ") + CLIP_COLOR_LABELS.get(color, color)
@@ -1309,6 +1312,13 @@ class ElementLayout:
                         title = tool.label
                     return line(f"{title[:14]:<14} A Prim A B Tools")
                 title = "Tools" if self.tool == GRADE else self.tool.label
+                if self.extra_bank == RGB_LGG:
+                    title = "RGB LGG"
+                elif self.extra_bank == OFX_KNOBS:
+                    title = self.ofx_title or "OFX"
+                    if len(title) > 13 and len(title.split()) > 1:  # Color Space Transform -> CST
+                        title = "".join(word[0] for word in title.split() if word[0].isalnum()).upper()
+                    title = title[:13]
                 return line(f"A Prim A {title:^13} B Keys")
             if self.tracker_keys:
                 labels = next(grid(tuple(TRACKER_ACTIONS.values()))) if row == 1 else BLANK
@@ -1371,9 +1381,13 @@ class ElementLayout:
     def knob_feedback(self, row, native):
         if self.extra_bank is not None:
             if row == 0:
-                title = ("RGB Lift Gamma Gain" if self.extra_bank == RGB_LGG
-                         else self.ofx_title or "OFX Gaussian Blur")
-                return line(title[:ROW_BYTES].center(ROW_BYTES))
+                # Laid out like the grading pages: Fine on the left, the page name centred, and for
+                # effects with more than one page the page number in the right corner.
+                if self.extra_bank == RGB_LGG:
+                    title, pager = "RGB Lift Gamma Gain", ""
+                else:
+                    title, pager = self.ofx_title or "OFX", self.ofx_pager
+                return line(f"{'Fine' if self.fine else '':<5}{title[:22]:^22}{pager:>5}")
             group = RGB_GROUP if self.extra_bank == RGB_LGG else OFX_GROUP
             start = (row - 1) * 3
             return next(grid(tuple(
@@ -1425,13 +1439,13 @@ class ElementLayout:
             return self.ofx_slots.get(index, ("", ""))[1]
         return "Strength" if action == OFX_STRENGTH else ""
 
-    def bind_ofx_slots(self, title, slots):
-        """Show the bound effect's parameters on Kb: {index: (key, short label)}."""
+    def bind_ofx_slots(self, title, pager, slots):
+        """Show the bound effect's parameters on Kb: {index: (key, short label)}; pager is "2/3" or ""."""
         self.ofx_title = title
+        self.ofx_pager = pager
         self.ofx_slots = dict(slots)
         if self.extra_bank == OFX_KNOBS:
-            for row in range(5):
-                self.paint("kb", 0, row)
+            self.refresh_controls()  # Kb rows, and the Bt title and Next Page key
 
     def leave_ofx(self, notice, now):
         """Drop back to the normal Color layout on the same node, e.g. when it has no effect."""
@@ -1439,6 +1453,7 @@ class ElementLayout:
             return
         self.extra_bank = None
         self.ofx_title = None
+        self.ofx_pager = ""
         self.ofx_slots = {}
         self.clear_readouts()
         self.refresh_controls()
@@ -1956,6 +1971,7 @@ class ElementLayout:
                     return
                 self.clear_readouts()
                 self.ofx_title = None
+                self.ofx_pager = ""
                 self.ofx_slots = {}
                 self.extra_bank = OFX_KNOBS
                 self.refresh_controls()

@@ -405,7 +405,7 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
         if binding is not None:
             slots, title = fx_session.bind(binding, lambda i: layout.configured("Color", "kb", OFX_GROUP, i))
             fx_bound = (request.project, request.epoch, binding, {i: p.key for i, (p, _) in slots.items()})
-            layout.bind_ofx_slots(title, {i: (p.key, label) for i, (p, label) in slots.items()})
+            layout.bind_ofx_slots(*title, {i: (p.key, label) for i, (p, label) in slots.items()})
             if not slots:
                 layout.show_hdr_tool_notice("No knob params", now)
             elif echo := fx_session.echo_index():
