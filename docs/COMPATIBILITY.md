@@ -84,5 +84,10 @@ Evidence level: physical (owner photos). Not used by Nudge yet.
   - `0A b attr len text` writes cell text. Attribute 7 gives a grey half-brightness highlight with a square marker, so the panel has at least 2 brightness levels. Other attributes give bold, large or underlined text. Byte `b` (0-8) chooses the cell in a 3x3 grid, filling across then down (0 1 2 / 3 4 5 / 6 7 8). `0B disp ...` probably uses the same cell numbering, but that is untested.
   - `0C line flag len text` (Mf) writes lines 0-2 above a firmware ruler (a dashed line with 2 ticks). Line 3 is hidden. The flag did not change the text size in the re-run. Large text was seen once.
   - Once the cell mode is drawn (Bt: 3 columns and 3 row dividers; Mf: the ruler), a 0x01 text clear does not remove the grid.
-- Open: whether 0x0B's first byte uses the same cell numbering, how to leave grid mode, and what the attribute values mean.
+- Tk time-lapse sweep (Dec 9, 81 frames, physical):
+  - Any 0x0A/0x0B write switches the display to a 3x3 cell grid. Cells are numbered 0-8, across then down.
+  - The attribute byte uses only 2 bits. 0x02 = grey background (on 0x0B, a grey fill). 0x04 = a small square marker at the top-left of the cell. Every other bit from 0 to 255 changes nothing, so there are 4 looks.
+  - 0x0B fills value/max solid and hatches the rest. Values from 10 to 80 out of 100 step cleanly.
+  - No zero-length or out-of-range cell write left grid mode. The screen briefly went dark right after 0x01 row clears, so 0x01 is the likely exit. This is not yet confirmed.
+- Open: confirm that 0x01 exits grid mode, the 0x0C sweep, and Tk displays 1-2.
 - Script and logs on HomeDesktop: `nudge-next-test-shots\re\hubcmd_*.py` and `*.json`.
