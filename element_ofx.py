@@ -101,6 +101,70 @@ EFFECT_MAPS = {
     ),
 }
 
+# Luka's own plug-ins, from their source (Dec 2026), not yet read live. Bare labels: each is unique in
+# its effect. Rows hidden in Simple view are skipped and the rest close up, so Advanced view adds knobs.
+EFFECT_MAPS.update({
+    "Canopy Chroma": (
+        ("Muted Contrast (%)", "Muted"), ("Vivid Contrast (%)", "Vivid"), ("Saturation Split (%)", "Sat Split"),
+        ("Feather (%)", "Feather"), ("Response Blend (%)", "Resp Blend"), ("Contrast Range", "Range"),
+        ("Skin Tones", "Skin"), ("Tone Range", "Tones"), ("Viewer Preview", "Preview"),
+        ("Inspector View", "View"), ("Input Color Space", "Input CS"),
+    ),
+    "Canopy Cohesion": (
+        ("Consistent Contrast (%)", "Consistent"), ("Mixed Contrast (%)", "Mixed"),
+        ("Neighbourhood (% of height)", "Neighbour"),
+        ("Feather (%)", "Feather"), ("Response Blend (%)", "Resp Blend"), ("Pivot (stops)", "Pivot"),
+        ("Skin Tones", "Skin"), ("Tone Range", "Tones"), ("Viewer Preview", "Preview"),
+        ("Inspector View", "View"), ("Input Color Space", "Input CS"),
+    ),
+    "CanopyForm": (
+        ("Ridge Lift (stops)", "Ridge Lift"), ("Form Contrast (%)", "Form Con"), ("Shadow Depth (stops)", "Shad Depth"),
+        ("Detection Reach (%)", "Reach"), ("Lift Feather (%)", "Lift Feath"), ("Connect Lift (%)", "Connect"),
+        ("Temporal Stability (%)", "Temporal"), ("Skin Tones", "Skin"), ("Tone Range", "Tones"),
+        ("Hue Range", "Hues"), ("Viewer Preview", "Preview"),
+    ),
+    "Canopy Turn": (
+        ("Light Transition (%)", "Transition"), ("Area Feather (%)", "Feather"), ("Apply To", "Apply To"),
+        ("Skin Tones", "Skin"), ("Tone Range", "Tones"), ("Tonal Protection", "Protect"),
+        ("Shadow Cutoff (stops)", "Shad Cut"), ("Highlight Cutoff (stops)", "Hi Cut"),
+        ("Tone Feather (stops)", "Tone Feath"),
+        ("Viewer Preview", "Preview"), ("Inspector View", "View"),
+    ),
+    "CanopyPivot": (
+        ("Contrast Pivot (stops)", "Pivot"), ("A Minus B (stops)", "A - B"), ("Colour Feather (%)", "Feather"),
+        ("Colour Transition (%)", "Transition"), ("Saturation Roll-Off (%)", "Sat Roll"), ("Hold", "Hold"),
+        ("Skin Tones", "Skin"), ("Tone Range", "Tones"), ("Tonal Protection", "Protect"),
+        ("Viewer Preview", "Preview"), ("Inspector View", "View"),
+    ),
+    "Petal": (
+        ("Effect Amount (%)", "Amount"), ("Hue Turn (deg)", "Hue Turn"), ("Saturation Rollback (%)", "Sat Roll"),
+        ("Hue Angle (deg)", "Hue Angle"), ("Hue Width per Side (deg)", "Hue Width"), ("Hue Edge Feather (%)", "Edge Feath"),
+        ("Start (%)", "Start"), ("Peak (%)", "Peak"), ("Tightness", "Tightness"),
+        ("Sensitivity (×)", "Sensitive"), ("Preserve Luminance (%)", "Keep Luma"),
+    ),
+    "PetalSpin": (
+        ("Effect Amount (%)", "Amount"), ("Sweep (deg)", "Sweep"), ("Return Depth (%)", "Return"),
+        ("Hue Angle (deg)", "Hue Angle"), ("Hue Width per Side (deg)", "Hue Width"), ("Hue Edge Feather (%)", "Edge Feath"),
+        ("Start (%)", "Start"), ("Peak (%)", "Peak"), ("Tightness", "Tightness"),
+        ("Hue Cohesion/Amount (%)", "Cohesion"), ("Toward Hue (deg)", "Toward"),
+    ),
+    "Petalhue": (
+        ("Effect Amount (%)", "Amount"), ("Low Twist (deg)", "Low Twist"), ("High Twist (deg)", "High Twist"),
+        ("Global Saturation Gain (%)", "Sat Gain"), ("Low Fan (%)", "Low Fan"), ("High Fan (%)", "High Fan"),
+        ("Hue Adjustment", "Adjust"), ("Curve Type", "Curve"), ("Change Range (%)", "Chg Range"),
+        ("Sensitivity (×)", "Sensitive"), ("Preserve Luminance (%)", "Keep Luma"),
+    ),
+})
+LIVE_EFFECTS = ("Gaussian Blur", "Vignette", "Film Grain", "Sharpen", "Glow", "Halation", "Lens Blur", "Mosaic Blur",
+                "Color Space Transform")
+
+
+def effect_map(effect):
+    """The curated map for an inspector header, ignoring case and spaces ("Canopy Pivot" = "CanopyPivot")."""
+    wanted = "".join(effect.split()).casefold()
+    return next((entries for name, entries in EFFECT_MAPS.items() if "".join(name.split()).casefold() == wanted),
+                None)
+
 # Whole-label, phrase and per-word abbreviations so generic rows fit a 10-character knob label.
 SHORT = {"Saturation": "Sat", "Anamorphism": "Anamorph", "Normalization": "Normalize",
          "Composite Type": "Composite", "Aspect Ratio": "Aspect"}
@@ -281,7 +345,7 @@ def knob_pages(binding, configured=None):
                 if configured(index) == OFX_STRENGTH:
                     first[index] = strength, "Strength"
                     used.add(strength.key)
-    curated = EFFECT_MAPS.get(binding.effect)
+    curated = effect_map(binding.effect)
     if curated is not None:
         free = (index for index in range(BLEND_KNOB) if index not in first)
         for entry in curated[:BLEND_KNOB]:
@@ -407,5 +471,5 @@ def leaves_bank(reason):
     return (reason or "").strip() in ("fx_inspector_closed", "fx_unavailable")
 
 
-__all__ = ["EFFECT_MAPS", "FxBinding", "FxSession", "FxParam", "knob_pages", "knob_slots", "page_title", "parse_snapshot",
+__all__ = ["EFFECT_MAPS", "LIVE_EFFECTS", "effect_map", "FxBinding", "FxSession", "FxParam", "knob_pages", "knob_slots", "page_title", "parse_snapshot",
            "status_text", "leaves_bank", "OFX_GROUP", "BLEND_KNOB", "SLIDER", "TOGGLE", "OPTION", "OPTION_STEPS"]
