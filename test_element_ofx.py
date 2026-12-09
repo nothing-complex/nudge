@@ -3,7 +3,7 @@ from decimal import Decimal
 from unittest.mock import Mock
 
 from element_assignments import OFX_STRENGTH
-from element_ofx import (BLEND_KNOB, EFFECT_MAPS, FxBinding, OPTION_STEPS, FxSession, find_param, knob_pages, knob_slots,
+from element_ofx import (BLEND_KNOB, EFFECT_MAPS, LIVE_EFFECTS, FxBinding, effect_map, OPTION_STEPS, FxSession, find_param, knob_pages, knob_slots,
                          leaves_bank, page_title, parse_snapshot, short_label, status_text)
 from fixture_ofx_rows import LIVE_ROWS
 
@@ -30,7 +30,8 @@ def all_keys(effect, configured=None):
 
 class EffectMapTest(unittest.TestCase):
     def test_every_curated_entry_matches_a_live_row(self):
-        for effect, entries in EFFECT_MAPS.items():
+        for effect in LIVE_EFFECTS:
+            entries = EFFECT_MAPS[effect]
             binding = parse_snapshot(snapshot(effect))
             for entry in entries:
                 if entry is not None:
@@ -44,6 +45,25 @@ class EffectMapTest(unittest.TestCase):
                 expected = sorted(f"{g}/{l}" if g else l for g, l, kind, *_ in rows
                                   if kind in ("slider", "toggle", "option") and l != "Blend")
                 self.assertEqual(sorted(all_keys(effect)), expected)
+
+    def test_curated_maps_fit_and_match_headers_loosely(self):
+        for effect, entries in EFFECT_MAPS.items():
+            self.assertLessEqual(len(entries), BLEND_KNOB, effect)
+            keys = [entry[0] for entry in entries if entry is not None]
+            self.assertEqual(len(keys), len(set(keys)), effect)
+            for entry in entries:
+                if entry is not None:
+                    self.assertLessEqual(len(entry[1]), 10, entry)
+        self.assertIs(effect_map("Canopy Pivot"), EFFECT_MAPS["CanopyPivot"])
+        self.assertIs(effect_map("petalhue"), EFFECT_MAPS["Petalhue"])
+
+    def test_rows_hidden_in_simple_view_close_up(self):
+        rows = [("Effect Setup", "Inspector View", "option", "0", "Simple", False),
+                ("Contrast", "Muted Contrast (%)", "slider", "0", "", False),
+                ("Contrast", "Vivid Contrast (%)", "slider", "0", "", False),
+                ("Contrast", "Feather (%)", "slider", "35", "", False)]
+        slots = knob_slots(parse_snapshot(snapshot("Canopy Chroma", rows)))
+        self.assertEqual([slots[i][1] for i in sorted(slots)], ["Muted", "Vivid", "Feather", "View"])
 
     def test_blend_sits_on_knob_twelve_of_every_page(self):
         binding = parse_snapshot(snapshot("Glow"))

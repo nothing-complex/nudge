@@ -120,12 +120,12 @@ internal static class Program
                  && long.TryParse(paramHandleText, NumberStyles.None, CultureInfo.InvariantCulture, out long paramHandle)
                  && paramHandle > 0
                  && long.TryParse(paramDeadlineText, NumberStyles.None, CultureInfo.InvariantCulture, out long paramDeadline)
-                 && TryParseHdrDelta(paramChange, out decimal? paramDelta))
+                 && TryParseFxChange(paramChange, out decimal? paramDelta, out string? paramOp))
         {
             long now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
             if (paramDeadline <= now || paramDeadline - now > 950)
                 return Unavailable("hdr_expired");
-            read = () => OffsetReader.EditFxParam(paramTitle, paramKey,
+            read = () => OffsetReader.EditFxParam(paramTitle, paramKey, paramOp,
                 new HdrEdit(new IntPtr(paramHandle), paramDeadline, paramDelta), paramToken, paramInput);
             controls = true;
             timeoutMs = 950;
@@ -228,6 +228,14 @@ internal static class Program
     {
         Console.Error.WriteLine(reason);
         return 1;
+    }
+
+    // An OFX parameter change: a signed drag amount, or reset | toggle | next | prev (op).
+    private static bool TryParseFxChange(string change, out decimal? delta, out string? op)
+    {
+        op = change is "reset" or "toggle" or "next" or "prev" ? change : null;
+        delta = null;
+        return op is not null || TryParseHdrDelta(change, out delta) && delta is not null;
     }
 
     private static bool TryParseHdrDelta(string change, out decimal? delta)
