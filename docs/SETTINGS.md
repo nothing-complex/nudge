@@ -90,7 +90,7 @@ On Windows, the same Bt banks offer **Circle Window**, **Tracker**, **Track Back
 
 ![Nudge Assignments with Color, Element Bt and Tools selected. The first four buttons are assigned to Circle Window, Tracker, RGB LGG and OFX Knobs.](settings-color-shortcuts.png)
 
-[See the RGB LGG assignments](settings-rgb-lgg.png) · [See the Gaussian Blur Strength assignment](settings-ofx.png)
+[See the RGB LGG assignments](settings-rgb-lgg.png) · [OFX effects](OFX-EFFECTS.md)
 
 On Windows and Linux, **Element Tk layout** defaults to **Nudge default**. Choose **Baselight-style** and apply the change to use the Tk wheels for clip transforms on Edit and Contrast, Pivot and Offset on Color Primary A. The Tangent route requires a connected Kb for the Color preset. Linux Remote Panel sends those adjustments directly. Select **Nudge default** again to restore your usual assignments. [Baselight-style control map](CONTROLS.md#baselight-style-tk-preset)
 
@@ -138,30 +138,46 @@ This page is available on Windows.
 
 ## Displays
 
-![Nudge Settings on Displays with Split Pulse selected, a two-minute screensaver delay, and a fifteen-minute blanking delay.](settings-displays.png)
+![Nudge Settings on Displays with the idle timeline, Feedback, Nearby readouts and the screensaver picker with Tide (text) selected.](settings-displays.png)
 
-Open **Displays → Panel animation → Pattern**, choose a screensaver, then click **Apply changes**. The choice applies to both idle and startup playback. **Reset page** returns the Displays settings to their defaults.
+Choose a screensaver on the right of **Displays**, then click **Apply**. The choice applies to both idle and startup playback. **Reset page** returns the Displays settings to their defaults.
 
-The Element displays show **Nudge** and the installed version before and after startup playback. The same label introduces the idle screensaver and closes it before the displays go dark. It steps right one character, then drops off the bottom. Move any panel control to bring back the live labels immediately.
+The Element displays show **Nudge** and the installed version before and after startup playback. Move any panel control to bring back the live labels immediately.
 
 | Setting | What it changes |
 | --- | --- |
-| **Value hold (seconds)** | How long supported live values replace labels after you move a control. The default is **4 seconds**. Set it to **0** for labels only. The separate Edit jog timecode stays visible after Resolve reports it. |
 | **Screensaver** | Turns the selected animation on or off. This switch also controls startup playback and idle blanking. The tray’s **Screensaver** item and holding **Bt A + B** for two seconds with Resolve in front change the same switch. |
-| **Start after (minutes)** | Inactivity before the selected pattern starts. Default **2 minutes**. |
-| **Blank after (minutes)** | Total inactivity before the screens go dark. Default **15 minutes**. Set **0** to keep animating while idle. If you enter an earlier time than **Start after**, blanking waits until the start time. Move a control to wake the screens. |
-| **Pattern** | **Split Pulse** is the default. Choose **Signal Sweep**, **Shutters**, **Code Rain**, **Cipher Rail**, **Glyph Relay** or **Travelling Square**. |
-| **Startup animation** | Play one pass when Nudge starts or Resolve connects. Turn this off to keep the idle animation without the startup pass. |
-| **Animation speed** | Sets how quickly the pattern moves, within the panels’ write timing. |
-| **Gap pause (frames)** | Changes the pause between **Mf and Tk** and **Tk and Kb** in patterns that travel across the desk. |
+| **Start · min** | Inactivity before the selected pattern starts. Default **2 minutes**. |
+| **Blank · min** | Total inactivity before the screens go dark. Default **15 minutes**. Set **0** to keep animating while idle. |
+| **Startup pass** | Play one pass when Nudge starts or Resolve connects. |
+| **Value hold · s** | How long live values replace labels after you move a control. Default **4 seconds**. **0** shows labels only. |
+| **Nearby panels** | While a value changes, the panels beside the control show it with the panels’ own meters and labels. On by default. |
+| **Desk order** | Your Element panels from left to right. Drag them on the **Home** page, or click a chip here to move it one place left. Readouts and screensavers follow it. Default **Bt, Mf, Tk, Kb**. |
+| **Style** | **Classic Nudge** keeps the panels as they looked in 1.2.13: no nearby readouts and no name in the screensaver. |
+| **Pattern** | **Tide (text)** is the default for new settings; saved settings keep theirs. Also **Split Pulse**, **Signal Sweep**, **Shutters**, **Code Rain**, **Cipher Rail**, **Glyph Relay**, **Travelling Square**, **Static**, **Fog**, **Static Rain**, **Decode** and **Meter Wave**. |
+| **Speed** · **Gap pause** | How quickly the pattern moves, and the pause at the Mf to Tk and Tk to Kb gaps. |
+| **Name in corner** | Show NUDGE and the version in the bottom right corner of the last screen during screensavers. |
 
-**Split Pulse** sends a pair of lights outward and back. **Code Rain** sends scattered drops through a screenful of characters, changing one character at a time on each module. Ripple has no OLED, so the animations appear on the connected Element displays.
+### Nearby readouts
+
+![Settings Home with the Element panels in desk order. Drag one sideways to reorder them.](settings-home.png)
+
+Numbers go on the panel next to the control and graphics one panel further out, on either side when the control’s panel sits mid-desk. Bt, Mf and Tk draw meters with their built-in cell grid; the Kb shows the same readouts as text. Every option below starts at that behaviour.
+
+| Setting | What it changes |
+| --- | --- |
+| **Show for** | Which controls borrow nearby panels: **Wheels**, **Contrast**, **Saturation**, **Hue**, **Reframe** (Edit) and **OFX**. |
+| **Draw** | **Tone curves** for Lift, Gamma, Gain and Contrast, **Balance bars** (warm/cool, green/magenta), **Hue directions** (< RED-MAG, RED-YEL >) and **Kb as text**. |
+| **Reach** | **Numbers + graphics**, or **Numbers only** on the next panel. |
+| **Sides** | **Both sides**, **Left only** or **Right only** of the control’s panel. |
+| **Name highlight** | **Grey**, **Marker** or **Plain** for the moving control’s name. |
+| **Meter fill** | **Solid** or **Grey** meters. |
 
 While Capture One is in front, its controls and status occupy the OLEDs. **Value hold** affects confirmed Capture One values there. The screensaver and standby blanking use Nudge’s Resolve or waiting display path.
 
 On Resolve Color, numeric readback from Primaries uses the Windows feedback helper. On Edit, Nudge shows confirmed feedback such as the Mf jog timecode on both platforms. [Platform compatibility](COMPATIBILITY.md)
 
-[See all seven choices in the Pattern menu](settings-patterns.png) · [Run the Windows display test](DISPLAY-PREVIEW.md)
+[Run the Windows display test](DISPLAY-PREVIEW.md)
 
 ## Linux with Ripple
 

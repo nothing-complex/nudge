@@ -125,11 +125,11 @@ In **Nodes → Bt B**, **Prev Node** and **Next Node** use Resolve’s confirmed
 
 On Windows, assign **RGB LGG** to a Bt button. Press it on the Color page to open Primaries and switch Kb to individual channels. The first three rows hold Lift, Gamma and Gain, each ordered red, green, blue. Turn a knob and watch the confirmed number on Kb. Press the knob to reset a channel when Resolve exposes its reset. Hold **Kb A** for finer movement, or tap **Kb A** or **B** to return to the regular Primary banks. Reassign channels in **Color → Element Kb → RGB LGG**. To tune the knobs independently, use [Grading → RGB LGG](SETTINGS.md#rgb-lift-gamma-and-gain).
 
-### OFX Knobs preview
+### OFX Knobs
 
-On Windows, select a node with **Gaussian Blur** applied. Assign **OFX Knobs** to a Bt button, then press it to arm the visible **Effects → Settings** inspector. Wait for the current **Strength** value before turning the top-left Kb knob. If Nudge shows **Open FX**, select **Settings** in the Effects pane and press the button again. Resolve Undo reverses the adjustment. Move Strength to another knob in **Color → Element Kb → OFX**.
+On Windows, assign **OFX Knobs** to a Bt button and select a node with a Resolve OFX effect. Press the button: the Kb takes the effect’s sliders, checkboxes and dropdowns. Press it again for the next page; it reads **Next Page** while there are more. Push a knob to toggle a checkbox, turn it to step through a dropdown. Blend stays on knob 12 unless you turn off **Resolve OFX → Pages → Blend on knob 12**. Known effects start with a hand-picked first page; turn off **Curated first page** to list every control in Resolve’s order. A saved Gaussian Blur Strength knob stays where the profile put it. [OFX effects](OFX-EFFECTS.md)
 
-After using the mouse or keyboard, changing tools, or leaving Resolve, press your OFX Knobs button again. **Re-arm FX** means the earlier binding is closed. **Check Blur** means the visible inspector does not have a supported Strength field. The preview targets enabled, unsplit, unkeyframed Gaussian Blur.
+After using the mouse or keyboard, changing tools, or leaving Resolve, press your OFX Knobs button again to re-read the effect.
 
 ### OLED feedback
 
