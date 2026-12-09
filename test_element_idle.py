@@ -33,6 +33,13 @@ def unsigned(rows):
     return {key: row for key, row in rows.items() if key != SIGNED_ROW}
 
 
+def first_frame(screens):
+    """What the first animation frame leaves on screen: grid panels drop their text rows."""
+    frame = screens.animation_frames[0]
+    grid = {name for name, _, row in frame if isinstance(row, tuple)}
+    return screens.signed({key: row for key, row in screens.blank_rows.items() if key[0] not in grid} | frame)
+
+
 class ElementIdleTests(unittest.TestCase):
     def square_column(self, frame):
         rows = desk_rows(frame)
@@ -177,13 +184,13 @@ class ElementIdleTests(unittest.TestCase):
                 screens.waiting(0, play_intro=True)
                 self.assertEqual(screens.mode, "startup")
                 screens.advance(VERSION_CARD_SECONDS)
-                self.assertEqual(screens.shown_rows, screens.signed(screens.blank_rows | screens.animation_frames[0]))
+                self.assertEqual(screens.shown_rows, first_frame(screens))
                 screens.advance(screens.intro_until)
                 self.assertIsNone(screens.mode)
                 screens.advance(IDLE_SECONDS)
                 self.assertEqual(screens.mode, "idle")
                 screens.advance(IDLE_SECONDS + VERSION_CARD_SECONDS)
-                self.assertEqual(screens.shown_rows, screens.signed(screens.blank_rows | screens.animation_frames[0]))
+                self.assertEqual(screens.shown_rows, first_frame(screens))
                 screens.report("mf", {"buttons": 0, "deltas": (1,)}, IDLE_SECONDS + VERSION_CARD_SECONDS + 1, fresh=True)
                 self.assertEqual(screens.shown_rows, screens.waiting_rows)
 
