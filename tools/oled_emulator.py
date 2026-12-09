@@ -164,8 +164,8 @@ def surface_levels(frame, surface):
     return text_levels([frame.get((name, display, row), b" " * 32) for row in range(5)])
 
 
-def draw_screen(levels, scale=2, *, background=(7, 9, 13), ink=(222, 234, 248), off=(16, 20, 27)):
-    """Render dots as small squares with a hairline gap, like the OLED up close."""
+def draw_screen(levels, scale=2, *, background=(7, 9, 13), ink=(222, 234, 248), off=(16, 20, 27), gap=1):
+    """Render dots as small squares with a hairline gap (gap=0 for solid dots that scale down cleanly)."""
     image = Image.new("RGB", (WIDTH * scale, HEIGHT * scale), background)
     draw = ImageDraw.Draw(image)
     for y, line in enumerate(levels):
@@ -174,5 +174,5 @@ def draw_screen(levels, scale=2, *, background=(7, 9, 13), ink=(222, 234, 248), 
             if scale == 1:
                 image.putpixel((x, y), colour)
             else:
-                draw.rectangle((x * scale, y * scale, x * scale + scale - 2, y * scale + scale - 2), fill=colour)
+                draw.rectangle((x * scale, y * scale, x * scale + scale - 1 - gap, y * scale + scale - 1 - gap), fill=colour)
     return image
