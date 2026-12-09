@@ -1950,6 +1950,10 @@ class ElementLayout:
                 self.show_hdr_tool_notice("Unavailable", now)
                 return
             if action == OFX_KNOBS:
+                if self.extra_bank == OFX_KNOBS and self.ofx_slots:
+                    # Pressed again on a bound effect: read it again and turn to its next page.
+                    self.arm_ofx(captured, True)
+                    return
                 self.clear_readouts()
                 self.ofx_title = None
                 self.ofx_slots = {}
