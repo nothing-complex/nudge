@@ -5,7 +5,7 @@ from time import localtime
 
 from element_patterns import (
     CODE_SETTLE_SECONDS, DEFAULT_PATTERN, DISPLAY_ROUTE, GAP_FRAMES, MIN_FRAME_SECONDS,
-    SCREENSAVER_PATTERNS,
+    SCREENSAVER_PATTERNS, is_grid_row,
 )
 from element_glyphs import CUSTOM_GLYPHS_WORK, GLYPH_SETS
 from element_settings import APP_NAME, APP_VERSION, CLASSIC_PATTERN
@@ -50,6 +50,7 @@ class PanelScreens:
         self.blank_rows = {key: b" " * len(row) for key, row in self.waiting_rows.items()}
         self.base_rows = self.waiting_rows.copy()
         self.shown_rows = {}
+        self.grid_panels = set()
         self.buttons = {}
         self.mode = None
         self.intro_until = 0.0
@@ -227,6 +228,13 @@ class PanelScreens:
             self.write(key, payload, priority=priority)
 
     def write(self, key, payload, *, priority=False, partial=False):
+        name, _, row = key
+        grid = is_grid_row(row)
+        if grid != (name in self.grid_panels):
+            # Switching between text rows and grid cells blanks what the other mode showed.
+            (self.grid_panels.add if grid else self.grid_panels.discard)(name)
+            for shown in [shown for shown in self.shown_rows if shown[0] == name]:
+                del self.shown_rows[shown]
         if self.shown_rows.get(key) != payload:
             self.shown_rows[key] = payload
             if priority and self.prioritize_live:
@@ -339,14 +347,21 @@ class PanelScreens:
         if phase != self.phase:
             self.phase = phase
             self.load_glyphs(pattern.glyphs)
-            self.draw(self.signed(self.blank_rows | self.animation_frames[phase]), partial=pattern.partial_rows)
+            frame = self.animation_frames[phase]
+            # Panels drawing grid cells this frame must not get text rows, which would end grid mode.
+            grid = {name for name, _, row in frame if is_grid_row(row)}
+            rows = {key: payload for key, payload in self.blank_rows.items() if key[0] not in grid} | frame
+            self.draw(self.signed(rows), partial=pattern.partial_rows)
 
     def signed(self, rows):
         """Put a small Nudge name and version in the bottom right corner of the last screen."""
         if not self.surfaces or self.classic:
             return rows
         name, display = self.surfaces[-1]
-        last = max((row for panel, screen, row in rows if (panel, screen) == (name, display)), default=None)
+        last = max((row for panel, screen, row in rows if (panel, screen) == (name, display)
+                    and not isinstance(row, tuple)), default=None)
+        if any(panel == name and is_grid_row(row) for panel, _, row in rows):
+            return rows
         if last is None:
             return rows
         key = name, display, last

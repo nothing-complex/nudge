@@ -91,3 +91,11 @@ Evidence level: physical (owner photos). Not used by Nudge yet.
   - No zero-length or out-of-range cell write left grid mode. The screen briefly went dark right after 0x01 row clears, so 0x01 is the likely exit. This is not yet confirmed.
 - Open: confirm that 0x01 exits grid mode, the 0x0C sweep, and Tk displays 1-2.
 - Script and logs on HomeDesktop: `nudge-next-test-shots\re\hubcmd_*.py` and `*.json`.
+- Mf garble lab (Dec 9, two filmed runs, physical; analysis in HomeDesktop `nudge-next-test-shots\re\garble\analysis`):
+  - `0B cell attr v1 v2` fills between the lower and higher value on a 0-100 scale (above 100 clamps), with the end tick at v2. Two-ended meters work. Equal values draw an empty bar, except 0,0, which fills it.
+  - Every 0x0A/0x0B write replaces its cell. Nothing accumulates.
+  - Grid mode covers the whole Mf: 9 cells on the left screen and the 0x0C ruler area on the right. A 0x01 write clears the grid on both screens, and a grid write clears the text. Cells 9-11 draw in a bottom strip; 12 and up are ignored.
+  - Cell text clips at about 10 characters. Bytes 0x80 and up are not inverted in cells (A0 is blank). The attribute only shades.
+  - 0x01 accepts counts 4-31. Counts 33-64 and 255 reject the whole write.
+  - Once, a 40-byte 0x0A write of 0x80+ bytes into cell 8 switched off all Mf cell graphics until the panel was unplugged; 0x01 text kept working. It did not happen again in the second run. Nudge caps cell text at 9 printable ASCII characters.
+- Nudge uses grid mode only in the **Meter Wave** screensaver, on the Bt, Mf and Tk. The Kb has not been seen in grid mode.
