@@ -10,6 +10,7 @@ from element_patterns import (
 from element_glyphs import CUSTOM_GLYPHS_WORK, GLYPH_SETS
 from element_settings import APP_NAME, APP_VERSION, CLASSIC_PATTERN
 from element_spread import neighbours
+from element_spread_grid import GridPicture
 from tangent_native import PANELS
 
 
@@ -94,8 +95,8 @@ class PanelScreens:
 
     def apply_preferences(self, preferences, now):
         self.classic = getattr(preferences, "display_style", "current") == "classic"
-        self.spread_enabled = (getattr(preferences, "panel_focus", True) and not self.classic
-                               and CUSTOM_GLYPHS_WORK)
+        # Without custom characters the pictures use the panels' firmware cell grid instead.
+        self.spread_enabled = getattr(preferences, "panel_focus", True) and not self.classic
         if not self.spread_enabled:
             self.release_all()
         self.startup_animation = preferences.startup_animation
@@ -118,6 +119,8 @@ class PanelScreens:
         """The default labels, with any screens a moving control has borrowed drawn over them."""
         rows = self.base_rows.copy()
         for (name, display), lines in self.borrowed.items():
+            if isinstance(lines, GridPicture):
+                continue
             for row, payload in enumerate(lines):
                 rows[name, display, row] = payload
         return rows
@@ -132,15 +135,31 @@ class PanelScreens:
         self.surface_glyphs[surface] = tuple(glyphs) + tuple(loaded[len(glyphs):])
 
     def show_spread(self, source, pictures, now, hold):
-        """Borrow the screens beside a moving control until hold seconds after its last change."""
+        """Borrow the screens beside a moving control until hold seconds after its last change.
+
+        pictures maps a screen to (lines, glyphs), or to a GridPicture that takes over the
+        whole panel (both Mf screens) in the firmware's cell grid.
+        """
         if (not self.spread_enabled or hold <= 0 or self.mode is not None
                 or self.display_override is not None):
             return
-        for surface in [surface for surface in self.borrowed if surface not in pictures]:
+        grid_panels = {surface[0] for surface, picture in pictures.items() if isinstance(picture, GridPicture)}
+        for surface in [surface for surface in self.borrowed
+                        if surface not in pictures and surface[0] not in grid_panels]:
             self.release(surface)
-        for surface, (lines, glyphs) in pictures.items():
+        for surface, picture in pictures.items():
             if surface not in self.surfaces or surface[0] == source:
                 continue
+            name = surface[0]
+            if isinstance(picture, GridPicture):
+                for screen in self.surfaces:
+                    if screen[0] == name:
+                        self.borrowed[screen] = picture
+                for (display, row), payload in picture.rows_for(name).items():
+                    if (name, display) in self.surfaces:
+                        self.write((name, display, row), payload, priority=True)
+                continue
+            lines, glyphs = picture
             self.load_surface_glyphs(surface, glyphs)
             self.borrowed[surface] = tuple(lines)
             for row, payload in enumerate(lines):
@@ -150,14 +169,22 @@ class PanelScreens:
         self.handback.clear()
 
     def release(self, surface):
-        if self.borrowed.pop(surface, None) is None:
+        picture = self.borrowed.pop(surface, None)
+        if picture is None:
             return
         self.handback.pop(surface, None)
+        # A grid takes the whole panel, so every screen of it is handed back together.
+        screens = [surface]
+        if isinstance(picture, GridPicture):
+            screens += [screen for screen in tuple(self.borrowed) if screen[0] == surface[0]]
+            for screen in screens[1:]:
+                self.borrowed.pop(screen, None)
+                self.handback.pop(screen, None)
         if self.mode is None and self.display_override is None:
-            name, display = surface
-            for row in range(PANELS[name].rows):
-                key = name, display, row
-                self.write(key, self.base_rows[key])
+            for name, display in screens:
+                for row in range(PANELS[name].rows):
+                    key = name, display, row
+                    self.write(key, self.base_rows[key])
 
     def release_all(self):
         for surface in tuple(self.borrowed):
