@@ -41,7 +41,7 @@ class PatternTests(unittest.TestCase):
 
     def test_wave_is_the_default(self):
         from element_glyphs import CUSTOM_GLYPHS_WORK
-        self.assertEqual(DEFAULT_PATTERN, "tide" if CUSTOM_GLYPHS_WORK else "split_pulse")
+        self.assertEqual(DEFAULT_PATTERN, "tide" if CUSTOM_GLYPHS_WORK else "ascii_tide")
         self.assertEqual(Preferences().screensaver_pattern, DEFAULT_PATTERN)
 
     def test_every_frame_fills_each_screen_with_safe_codes(self):
