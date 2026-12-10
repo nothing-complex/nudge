@@ -2,6 +2,8 @@
 
 The table below describes the Windows Element checks. Linux uses Local scripting and Remote Panel by default. A tester used a physical Ripple for Edit navigation and Color grading on Fedora 44 KDE Wayland. A physical grading pass with the full Element set on native Linux remains open. [Linux setup and evidence](../linux/RIPPLE-PREVIEW.md) · [Published releases](https://github.com/nothing-complex/nudge/releases)
 
+**Nudge 1.3.1 on Windows.** Automated tests cover the startup logo frames, **Fixed panels** and **Ties** placement, the **Mf cursor** modes and screensaver gaps in any desk order, and check that saved and imported profiles keep the 1.3.0 behaviour. The installed 1.3.1 build connected to physical Bt, Mf, Tk and Kb with Tangent Hub closed and wrote the settled NUDGE logo rows (lit cells, 0xA0) to the panels with no write errors. How the decode looks on the panels is a visual check for the owner. Fixed panels and the Mf cursor still need a physical session with Resolve.
+
 **Nudge 1.3.0 on Windows.** Evidence levels below: automated tests, replayed or helper-driven runs in live Resolve, and physical panels. They are kept apart.
 
 | 1.3.0 area | Verification |
@@ -59,7 +61,7 @@ In Nudge 1.2.12 on Windows, replayed Mf reports passed all eight Resolve Studio 
 
 ## Settings
 
-The 1.3.0 Settings screenshots were rendered from the release code on an isolated virtual display with sample Element and Ripple profiles and the Windows-only options shown. They use the Inter font, where Windows uses Segoe UI. The Linux Ripple screenshot shows the 1.2.13 window that Linux still uses. Windows and Linux tests cover assignment routing, resets and profile validation. [Settings screenshots and walkthrough](SETTINGS.md)
+The Settings screenshots were rendered from the release code (Home, Displays, Nearby readouts, Edit and OFX from 1.3.1, the rest from 1.3.0) on an isolated virtual display with sample Element and Ripple profiles and the Windows-only options shown. They use the Inter font, where Windows uses Segoe UI. The Linux Ripple screenshot shows the 1.2.13 window that Linux still uses. Windows and Linux tests cover assignment routing, resets and profile validation. [Settings screenshots and walkthrough](SETTINGS.md)
 
 Windows 1.2.2 tests simulate the Warp button press, release of the panel handles, Tangent Hub exit, and Nudge reclaiming the connection. A live round trip with Resolve, Tangent Hub and the physical panels is pending. [Warp setup](SETUP.md#switch-between-nudge-and-tangent-hub)
 
