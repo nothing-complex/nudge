@@ -14,15 +14,20 @@ from element_patterns import DEFAULT_PATTERN, SCREENSAVER_PATTERNS
 
 DEFAULT_OFFSET_SPEED = 0.5
 APP_NAME = "Nudge"
-APP_VERSION = "1.3.0"
+APP_VERSION = "1.3.1"
 CAPTURE_MODES = {"off": "Resolve only", "stock": "Stock Capture One", "bridge": "Spektrafilm bridge"}
 SETTING_CHOICES = {
     "capture_mode": CAPTURE_MODES,
     "tk_layout": {"standard": "Nudge default", "baselight": "Baselight-style"},
     "tk_a_action": {"resolve": "Resolve", "offset": "LGG / Offset", "cursor": "Cursor"},
+    "mf_cursor": {"off": "Off", "outside": "Outside Resolve", "on": "Always"},
     "screensaver_pattern": {key: pattern.title for key, pattern in SCREENSAVER_PATTERNS.items()
                             if CUSTOM_GLYPHS_WORK or pattern.glyphs is None},
     "display_style": {"current": "Current", "classic": "Classic Nudge"},
+    "readout_layout": {"nearby": "Nearby", "fixed": "Fixed panels"},
+    "readout_numbers": {"bt": "Bt", "mf": "Mf", "tk": "Tk", "kb": "Kb"},
+    "readout_graphics": {"bt": "Bt", "mf": "Mf", "tk": "Tk", "kb": "Kb", "off": "Off"},
+    "readout_ties": {"ball": "Follow the ball", "left": "Left", "right": "Right"},
     "readout_reach": {"all": "Numbers + graphics", "one": "Numbers only"},
     "readout_sides": {"both": "Both sides", "left": "Left only", "right": "Right only"},
     "readout_labels": {"grey": "Grey", "marker": "Marker", "plain": "Plain"},
@@ -85,6 +90,7 @@ class Preferences:
     mf_playback_shortcuts: bool = True
     tk_layout: str = "standard"
     tk_a_action: str = "resolve"
+    mf_cursor: str = "off"
     capture_mode: str = "off"
     capture_fine: float = 0.25
     capture_knobs: MotionResponse = MotionResponse()
@@ -107,6 +113,10 @@ class Preferences:
     readout_balance: bool = True
     readout_hue_names: bool = True
     readout_kb: bool = True
+    readout_layout: str = "nearby"
+    readout_numbers: str = "bt"
+    readout_graphics: str = "mf"
+    readout_ties: str = "ball"
     readout_reach: str = "all"
     readout_sides: str = "both"
     readout_labels: str = "grey"

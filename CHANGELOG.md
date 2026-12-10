@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.3.1 · Windows
+
+- Nudge now opens with a big NUDGE logo on the panels that decodes out of garbled characters, with the version on the last screen, before the startup screensaver. Classic Nudge keeps the old opening card.
+- Add **Displays → Nearby readouts → Placement**. **Fixed panels** puts the numbers and the graphics on panels you choose, whichever control moves, in place of Reach and Sides. **Ties** picks the side when two panels are equally close to the control; by default it follows the ball, so Gain reads to the right.
+- Rename **Kb as text** to **Kb for readouts** and explain that it only decides whether nearby readouts may borrow the Kb's screen.
+- Add **Mf cursor** (Home → Quick, Windows): the Mf ball, ring and reset dots drive the mouse on their own, **Always** or **Outside Resolve** (whenever Resolve isn't the window in front). The Tk keeps grading.
+- Screensavers now place their wide gaps beside the Tk in any desk order, not only Bt, Mf, Tk, Kb.
+
 ## v1.3.0 · Windows
 
 - Redesign Settings: a frameless dark window with its own minimise and close buttons, a Home page with panel status, feel presets and a list of everything changed from the defaults, Ctrl+K search across every setting, sliders and segmented controls instead of dropdowns, and clickable panel drawings for assignments. Set `NUDGE_NATIVE_FRAME=1` to keep the standard Windows title bar. Saved and imported profiles are unchanged.

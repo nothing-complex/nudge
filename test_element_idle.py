@@ -5,6 +5,7 @@ from unittest.mock import patch
 from element_patterns import DEFAULT_PATTERN
 from dataclasses import replace
 
+from element_logo import LOGO_SECONDS
 from element_idle import IDLE_SECONDS, VERSION_CARD_SECONDS, VERSION_FALL_STEP, VERSION_HOLD_SECONDS, PanelScreens
 from element_patterns import SCREENSAVER_PATTERNS, square_frames
 from element_settings import APP_VERSION, Preferences
@@ -81,6 +82,7 @@ class ElementIdleTests(unittest.TestCase):
 
     def test_version_card_shifts_one_column_and_falls_off_each_oled(self):
         screens = PanelScreens(lambda *_: None, ("bt", "mf", "tk", "kb"))
+        screens.classic = True  # Classic opens with the version card; the current look opens with the logo.
         version = f"Nudge {APP_VERSION}".encode("ascii")
         center = (32 - len(version)) // 2
         screens.waiting(0, play_intro=True)
@@ -98,6 +100,23 @@ class ElementIdleTests(unittest.TestCase):
         self.assertIn(version, screens.shown_rows["mf", 1, 0])
         screens.report("kb", {"buttons": 0, "deltas": (1,)}, screens.intro_until - 0.5, fresh=True)
         self.assertEqual(screens.shown_rows, screens.waiting_rows)
+
+    def test_startup_logo_decodes_on_every_screen_and_keeps_the_version_on_the_last(self):
+        screens = PanelScreens(lambda *_: None, ("bt", "mf", "tk", "kb"))
+        version = f"Nudge {APP_VERSION}".encode("ascii")
+        screens.waiting(0, play_intro=True)
+        self.assertEqual(screens.mode, "startup")
+        logo, last = DESK_ORDER[:-1], DESK_ORDER[-1]
+        self.assertTrue(all(any(byte < 0x20 for byte in screens.shown_rows[panel, display, 1]) for panel, display in logo))
+        self.assertEqual(screens.shown_rows[(*last, 2)], version.center(32))
+        screens.advance(LOGO_SECONDS - 0.01)
+        for panel, display in logo:
+            rows = [screens.shown_rows[panel, display, row] for row in range(5)]
+            self.assertTrue(all(byte in (0x20, 0xA0) for row in rows for byte in row))
+            self.assertIn(b"\xa0" * 5, rows[0])
+        self.assertEqual(screens.shown_rows[(*last, 2)], version.center(32))
+        screens.advance(screens.started)
+        self.assertEqual(screens.shown_rows, first_frame(screens))
 
     def test_wake_restores_newest_labels_and_ignores_empty_or_stale_reports(self):
         shown = {}
@@ -183,7 +202,7 @@ class ElementIdleTests(unittest.TestCase):
                 screens.apply_preferences(settings, 0)
                 screens.waiting(0, play_intro=True)
                 self.assertEqual(screens.mode, "startup")
-                screens.advance(VERSION_CARD_SECONDS)
+                screens.advance(screens.started)
                 self.assertEqual(screens.shown_rows, first_frame(screens))
                 screens.advance(screens.intro_until)
                 self.assertIsNone(screens.mode)

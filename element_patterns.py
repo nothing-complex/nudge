@@ -30,14 +30,23 @@ SQUARE_FRAME_SECONDS = 0.1
 SQUARE_STRIDE = 4
 SQUARE = b"\xa0"  # A single inverse space lights one display cell.
 GAP_FRAMES = 3
+# The Tk's screen sits in the middle of a wide panel, so either side of it is a longer jump.
+# Kept for the default desk; use is_wide_gap for any desk order.
 WIDE_GAPS = {(("mf", 1), ("tk", 0)), (("tk", 0), ("kb", 0))}
+
+
+def is_wide_gap(previous, surface):
+    """Whether the step between two neighbouring screens crosses the wide gap beside the Tk."""
+    if previous is None or surface is None or previous[0] == surface[0]:
+        return False
+    return "tk" in (previous[0], surface[0])
 
 
 def travel_path(surfaces, gap_frames=GAP_FRAMES):
     path = []
     previous = None
     for surface in surfaces:
-        if (previous, surface) in WIDE_GAPS:
+        if is_wide_gap(previous, surface):
             path.extend([None] * gap_frames)
         name, display = surface
         panel = PANELS[name]
@@ -71,7 +80,7 @@ CODE_GLYPHS = b"0123456789ABCDEF<>:;+=/?!"
 def panel_gap(previous, surface, gap_frames):
     if previous is None:
         return 0
-    return gap_frames if (previous, surface) in WIDE_GAPS else 1
+    return gap_frames if is_wide_gap(previous, surface) else 1
 
 
 def travel(surfaces, gap_frames=2):
@@ -292,7 +301,7 @@ def desk_columns(surfaces):
     previous = None
     for surface in surfaces:
         if previous is not None:
-            x += WIDE_GAP_COLUMNS if (previous, surface) in WIDE_GAPS else PANEL_GAP_COLUMNS
+            x += WIDE_GAP_COLUMNS if is_wide_gap(previous, surface) else PANEL_GAP_COLUMNS
         columns.append((surface, [x + column for column in range(WIDTH)]))
         x += WIDTH
         previous = surface

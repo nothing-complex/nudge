@@ -315,7 +315,7 @@ def spread(route, source, fields, values, options=None):
         import element_spread_grid
         options = options or element_spread_grid.DEFAULT_OPTIONS
         return element_spread_grid.place(route, source, element_spread_grid.views_for(fields, values, options),
-                                         prefer=element_spread_grid.side_for(fields), options=options)
+                                         prefer=element_spread_grid.side_for(fields, options), options=options)
     views = views_for(tuple(fields), values)
     return {surface: view.payload() for surface, view in zip(neighbours(route, source), views)}
 

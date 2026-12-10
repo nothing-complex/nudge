@@ -136,6 +136,9 @@ BT_A, BT_B = 12, 13
 BT_AB = (1 << BT_A) | (1 << BT_B)
 KB_A, KB_B = 12, 13
 TK_A, TK_B = 0, 7
+# With the Mf as a cursor its ball reset dot left-clicks and its ring reset dot right-clicks.
+MF_CURSOR_CLICKS = {19: "left", 20: "right"}
+MF_CURSOR_MASK = sum(1 << index for index in MF_CURSOR_CLICKS)
 KB_A_TAP_SECONDS = 0.35
 SCREENSAVER_HOLD = 2.0
 SCREENSAVER_MESSAGE_TIME = 2.0
@@ -377,6 +380,8 @@ class ElementLayout:
         previous, self.preferences = self.preferences, preferences
         if previous.tk_layout != preferences.tk_layout:
             self.tk_use_standard_wheels = False
+        if getattr(previous, "mf_cursor", "off") != getattr(preferences, "mf_cursor", "off"):
+            self.mf_cursor_changed()
         if previous.tk_a_action != preferences.tk_a_action or previous.tk_layout != preferences.tk_layout:
             self.set_tk_a_modes(offset=False, cursor=False)
             for row in range(PANELS["tk"].rows):
@@ -415,7 +420,10 @@ class ElementLayout:
     def set_active(self, active, now):
         if active == self.active:
             return
+        was_cursor = self.mf_cursor_active()
         self.active = active
+        if was_cursor != self.mf_cursor_active():
+            self.mf_cursor_changed()
         self.ripple_controls.clear()
         self.reset_bt_gesture(self.buttons.get("bt", 0) & BT_AB)
         self.screensaver_message = None
@@ -1234,6 +1242,8 @@ class ElementLayout:
             return native
         if panel == "tk" and self.cursor_mode:
             return self.cursor_feedback(row)
+        if panel == "mf" and display == 1 and self.mf_cursor_active():
+            return self.mf_cursor_feedback(row)
         if self.page == "color" and self.host is None:
             if self.remote_color is not None:
                 return self.remote_color.feedback(panel, display, row)
@@ -1573,6 +1583,27 @@ class ElementLayout:
             if ring:
                 self.offset_input(now, ring)
 
+    def mf_cursor_active(self):
+        """Settings → Mf cursor: the Mf ball, ring and reset dots drive the mouse on their own, always or
+        only while Resolve isn't the window in front."""
+        if self.stock:
+            return False
+        choice = getattr(self.preferences, "mf_cursor", "off")
+        return choice == "on" or (choice == "outside" and not self.active)
+
+    def mf_cursor_changed(self):
+        if self.pointer is not None and not self.cursor_mode:
+            self.pointer.release()
+        self.motion_controls.clear()
+        for row in range(PANELS["mf"].rows):
+            self.paint("mf", 1, row)
+
+    def mf_cursor_feedback(self, row):
+        return {0: line("Mf cursor".center(ROW_BYTES)),
+                1: line("Ball moves the pointer"),
+                2: line("Ring scrolls"),
+                3: line("Dots: left / right click")}.get(row, BLANK)
+
     def cursor_input(self, panel, current, changes, report, now, fresh):
         """Tk A toggles cursor control when chosen in Settings. Returns the report left for the layout, or None."""
         a_pressed = panel == "tk" and changes & current & (1 << TK_A)
@@ -1580,13 +1611,18 @@ class ElementLayout:
                 self.cursor_mode or self.page == "color"):
             self.set_tk_a_modes(offset=False, cursor=not self.cursor_mode)
             return None
-        if not self.cursor_mode:
+        mf_own = panel == "mf" and self.mf_cursor_active()
+        if not self.cursor_mode and not mf_own:
             return report
         if self.pointer is None:
             from element_pointer import Pointer
             self.pointer = Pointer()
         deltas = tuple(report["deltas"])
         if panel == "mf":
+            if mf_own:
+                for index, button in MF_CURSOR_CLICKS.items():
+                    if changes & (1 << index):
+                        self.pointer.click(button, bool(current & (1 << index)))
             x, y, ring = (deltas + (0, 0, 0))[:3]
             if fresh:
                 if x or y:
@@ -1679,10 +1715,15 @@ class ElementLayout:
         self.buttons[panel] = current
         changes = old ^ current
         if panel in ("tk", "mf") and not self.stock and (
-                self.cursor_mode or (self.active and panel == "tk" and changes & current & (1 << TK_A))):
+                self.cursor_mode or (panel == "mf" and self.mf_cursor_active())
+                or (self.active and panel == "tk" and changes & current & (1 << TK_A))):
             report = self.cursor_input(panel, current, changes, report, now, fresh)
             if report is None:
                 return
+            if panel == "mf" and self.mf_cursor_active():
+                # The reset dots clicked; the Mf's other buttons keep their jobs.
+                current &= ~MF_CURSOR_MASK
+                changes &= ~MF_CURSOR_MASK
         if not self.active:
             return
         if (not self.stock and self.host is None and panel == "mf" and self.page in ("color", "edit")

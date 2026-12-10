@@ -73,6 +73,31 @@ class GridViewTests(unittest.TestCase):
         self.assertEqual(list(spread(route, "bt", fields, values)), [("tk", 0), ("mf", 0)])
         self.assertEqual(list(spread(route, "kb", fields, values)), [("tk", 0), ("bt", 0)])
 
+    def test_ties_follow_the_ball_or_a_chosen_side(self):
+        # Kb, Bt, Tk, Mf: the Bt and Mf are both next to the Tk, so Gain reads right and Lift left.
+        route = desk_route("kb,bt,tk,mf")
+        gain = {"gain_y": D("1.1")}
+        self.assertEqual(list(spread(route, "tk", ("gain_y",), gain))[0], ("mf", 0))
+        self.assertEqual(list(spread(route, "tk", ("lift_y",), {"lift_y": D("0.02")}))[0], ("bt", 0))
+        left = grid.ReadoutOptions(ties="left")
+        self.assertEqual(list(spread(route, "tk", ("gain_y",), gain, left))[0], ("bt", 0))
+
+    def test_fixed_layout_uses_the_chosen_panels(self):
+        route = desk_route("kb,bt,tk,mf")
+        lift = {"lift_r": D("0.01"), "lift_g": D(0), "lift_b": D(0)}
+        fields = ("lift_r", "lift_g", "lift_b")
+        fixed = grid.ReadoutOptions(layout="fixed", numbers="kb", graphics="bt")
+        pictures = spread(route, "tk", fields, lift, fixed)
+        self.assertEqual(list(pictures), [("kb", 0), ("bt", 0)])
+        self.assertIn(b"R +0.010", pictures["kb", 0][0][1])
+        # Gain lands in the same places as Lift.
+        gain = spread(route, "tk", ("gain_y",), {"gain_y": D("1.1")}, fixed)
+        self.assertEqual(list(gain), [("kb", 0), ("bt", 0)])
+        # A panel's own control skips its fixed picture, and graphics can be turned off.
+        self.assertEqual(list(spread(route, "kb", ("gain_y",), {"gain_y": D("1.1")}, fixed)), [("bt", 0)])
+        off = grid.ReadoutOptions(layout="fixed", numbers="mf", graphics="off")
+        self.assertEqual(list(spread(route, "tk", fields, lift, off)), [("mf", 0)])
+
     def test_curve_follows_contrast_and_marks_the_pivot(self):
         lines, _ = grid.curve_lines(lambda x: (x - 0.5) * 1.6 + 0.5, "contrast", mark=0.5)
         self.assertTrue(lines[0].startswith(b"'CONTRAST") or lines[0][1:9] == b"CONTRAST")
@@ -90,6 +115,18 @@ class DeskOrderTests(unittest.TestCase):
         # Old profiles have no desk order and keep today's layout; nonsense falls back too.
         self.assertEqual(read_settings({}).desk_order, "bt,mf,tk,kb")
         self.assertEqual(read_settings({"desk_order": "bt,bt,tk,kb"}).desk_order, "bt,mf,tk,kb")
+
+
+class DeskGapTests(unittest.TestCase):
+    def test_wide_gaps_sit_beside_the_tk_on_any_desk(self):
+        from element_patterns import WIDE_GAPS, desk_columns, is_wide_gap
+        default = DISPLAY_ROUTE
+        self.assertEqual({pair for pair in zip(default, default[1:]) if is_wide_gap(*pair)}, WIDE_GAPS)
+        route = desk_route("kb,bt,tk,mf")
+        self.assertEqual([pair for pair in zip(route, route[1:]) if is_wide_gap(*pair)],
+                         [(("bt", 0), ("tk", 0)), (("tk", 0), ("mf", 0))])
+        # The desk is equally wide in any order: two wide gaps, two narrow ones.
+        self.assertEqual(desk_columns(route)[1], desk_columns(default)[1])
 
 
 class GridBorrowTests(unittest.TestCase):

@@ -8,6 +8,7 @@ from element_patterns import (
     SCREENSAVER_PATTERNS, desk_route, is_grid_row,
 )
 from element_glyphs import CUSTOM_GLYPHS_WORK, GLYPH_SETS
+from element_logo import FRAME_SECONDS as LOGO_FRAME_SECONDS, LOGO_SECONDS, logo_frames
 from element_settings import APP_NAME, APP_VERSION, CLASSIC_PATTERN
 from element_spread import neighbours
 from element_spread_grid import GridPicture
@@ -70,6 +71,8 @@ class PanelScreens:
         self.rain_cycle = 0
         self.wall_clock = localtime
         self.classic = False
+        self.logo_from = None
+        self.logo_frames = ()
 
     def reset_animation(self, now):
         self.started, self.phase = now, None
@@ -90,7 +93,9 @@ class PanelScreens:
         return tuple(frames(self.surfaces, gap_frames=self.gap_frames))
 
     def start_intro(self, now):
-        self.reset_animation(now + VERSION_CARD_SECONDS)
+        # The startup logo opens the intro in place of the version card (Classic keeps the card).
+        self.logo_from = None if self.classic else now
+        self.reset_animation(now + (VERSION_CARD_SECONDS if self.classic else LOGO_SECONDS))
         self.animation_frames = self.make_animation(startup=True)
         self.intro_until = self.started + len(self.animation_frames) * self.animation_interval() + VERSION_CARD_SECONDS
 
@@ -331,7 +336,10 @@ class PanelScreens:
         if now >= closing:
             self.draw_version(now - closing)
         elif now < self.started:
-            self.draw_version(now - (self.started - VERSION_CARD_SECONDS))
+            if mode == "startup" and self.logo_from is not None:
+                self.draw_logo(now - self.logo_from)
+            else:
+                self.draw_version(now - (self.started - VERSION_CARD_SECONDS))
         else:
             self.draw_animation(now, startup=mode == "startup")
 
@@ -341,6 +349,25 @@ class PanelScreens:
             return
         for surface in self.surfaces:
             self.load_surface_glyphs(surface, GLYPH_SETS[name])
+
+    def draw_logo(self, elapsed):
+        """Big NUDGE on every screen, decoding out of junk characters into solid letters."""
+        # The last screen on the desk shows the version instead of the logo (unless it is the only one).
+        version = self.surfaces[-1] if len(self.surfaces) > 1 else None
+        targets = tuple(surface for surface in self.surfaces if surface != version)
+        if not self.logo_frames or {key[:2] for key in self.logo_frames[0]} != set(targets):
+            self.logo_frames = tuple(logo_frames(targets))
+        step = min(int(elapsed / LOGO_FRAME_SECONDS), len(self.logo_frames) - 1)
+        rows = self.blank_rows | self.logo_frames[step]
+        if version is None:
+            self.draw(rows)
+            return
+        name, display = version
+        for row in range(PANELS[name].rows):
+            key = name, display, row
+            width = len(self.blank_rows[key])
+            rows[key] = VERSION_LABEL.center(width) if row == 2 else b" " * width
+        self.draw(rows)
 
     def draw_version(self, elapsed):
         falling = elapsed >= VERSION_HOLD_SECONDS

@@ -4,7 +4,7 @@ On **Windows**, open Nudge, then right-click its dot-tile icon near the clock an
 
 On **Linux**, stop Nudge with **Ctrl+C** in its terminal, then open **Nudge Settings** from your applications menu or run `nudge-element settings`. Save your changes, close Settings and open **Nudge for Resolve** again. [Linux setup](../linux/INSTALL.md#adjust-the-controls)
 
-This guide shows the **Nudge 1.3.0** Settings window on Windows. Linux stays on 1.2.13 for now, with the earlier Settings window: the same settings, with **Apply changes**, **Reset page**, **Export profile…** and **Import profile…** buttons along the bottom. [Linux with Ripple](#linux-with-ripple)
+This guide shows the **Nudge 1.3.1** Settings window on Windows. Linux stays on 1.2.13 for now, with the earlier Settings window: the same settings, with **Apply changes**, **Reset page**, **Export profile…** and **Import profile…** buttons along the bottom. [Linux with Ripple](#linux-with-ripple)
 
 [Find a setting](#find-a-setting) · [Home](#home) · [Grading](#grading) · [Edit](#edit) · [Assignments](#assignments) · [Capture One](#capture-one) · [Displays](#displays) · [Resolve OFX](#resolve-ofx) · [Linux with Ripple](#linux-with-ripple) · [Save, reset and share profiles](#save-reset-and-share-profiles)
 
@@ -35,7 +35,7 @@ Home opens first and puts the everyday settings on one page.
 - **Your desk.** Each Element panel and Ripple, with a green dot when it’s connected. Drag the panels sideways into the order they sit on your desk. Nearby readouts and screensavers follow that order. [Nearby readouts](#nearby-readouts)
 - **Knobs, Trackballs and Rings.** A small response curve and the **Balanced**, **Precision** and **Fast sweep** presets for each group. The arrow opens the full group on **Grading**.
 - **Changed.** Every setting that differs from its default, with its old and new value. Click one to go to it. **All** shows the full list.
-- **Quick.** **Tk layout** (Nudge or Baselight), **Tk A** (Resolve, Offset or Cursor), **J / K / L** for Mf playback, the **Screensaver** switch and the **Warp** shortcut.
+- **Quick.** **Tk layout** (Nudge or Baselight), **Tk A** (Resolve, Offset or Cursor), **Mf cursor** (Off, Outside Resolve or Always, Windows), **J / K / L** for Mf playback, the **Screensaver** switch and the **Warp** shortcut.
 - **Profile.** **Import** and **Export** your settings as a JSON file. [Profiles](#save-reset-and-share-profiles)
 
 ## Grading
@@ -126,6 +126,8 @@ On Windows and Linux, the Tk layout defaults to **Nudge default**. Choose **Assi
 
 On Windows with the Nudge default Tk layout, **Tk A** (on Home, and on the Tk Color page of Assignments) chooses what Tk **A** does on Color. **Resolve** keeps Resolve’s own A action and is the default. **Offset** makes A switch every Tk ball to RGB Offset and every ring to Master Offset, with the reset dots resetting Offset, until you press A again. It goes through the Kb Offset route, so connect a Kb. **Cursor** turns the Tk balls and the Mf ball into a mouse until you press A again: the rings scroll, the left reset dots left-click and the right ones right-click. Cursor works without Resolve in front. [Tk controls](CONTROLS.md#tk-wheels)
 
+**Mf cursor** (on Home under **Quick**, Windows) turns the Mf into a mouse on its own, whatever the Tk does: the ball moves the pointer, the ring scrolls, the ball reset dot left-clicks and the ring reset dot right-clicks. The Mf’s other buttons keep their jobs and its right screen says it is a cursor. **Always** keeps it that way. **Outside Resolve** switches it on whenever Resolve isn’t the window in front and back to Offset when you return, with nothing to press. **Off** is the default.
+
 | Page | What you can assign |
 | --- | --- |
 | **Resolve Color** | Bt Tools and Keys, Mf Shortcuts, Timeline and Nodes & Stills, Kb Primary A/B knobs, and the Tk/Ripple rings or dials and their reset buttons. Under **Mf → Offset**, choose **Master Offset**, **Resolve jog/shuttle** or **Disabled**. |
@@ -179,17 +181,21 @@ The Element displays show **Nudge** and the installed version before and after s
 | **Desk order** | Your Element panels from left to right. Drag them on the **Home** page, or click a chip here to move it one place left. Readouts and screensavers follow it. Default **Bt, Mf, Tk, Kb**. |
 | **Style** (under **Look**) | **Classic Nudge** keeps the panels as they looked in 1.2.13: no nearby readouts and no name in the screensaver. |
 | **Pattern** | The tiles on the right. **Tide (text)** is the default for new settings; saved settings keep theirs. Also **Split Pulse**, **Signal Sweep**, **Shutters**, **Code Rain**, **Cipher Rail**, **Glyph Relay**, **Travelling Square**, **Static**, **Fog**, **Static Rain**, **Decode** and **Meter Wave**. |
-| **Speed** · **Gap pause** | How quickly the pattern moves, and the pause at the Mf to Tk and Tk to Kb gaps. |
+| **Speed** · **Gap pause** | How quickly the pattern moves, and the pause at the wide gaps either side of the Tk, wherever it sits in your desk order. |
 | **Name in corner** | Show NUDGE and the version in the bottom right corner of the last screen during screensavers. |
 
 ### Nearby readouts
 
-Drag the panels on [Home](#home) into your desk order first. Numbers go on the panel next to the control and graphics one panel further out, on either side when the control’s panel sits mid-desk. Bt, Mf and Tk draw meters with their built-in cell grid; the Kb shows the same readouts as text. Every option below starts at that behaviour.
+Drag the panels on [Home](#home) into your desk order first. Numbers go on the panel next to the control and graphics one panel further out, on either side when the control’s panel sits mid-desk. When two panels are equally close, the side follows the ball: Gain, the Tk’s right ball, reads to the right, and Lift and Gamma to the left. Bt, Mf and Tk draw meters with their built-in cell grid; the Kb shows the same readouts as text. Every option below starts at that behaviour.
+
+![Nearby readouts set to Fixed panels on a Kb, Bt, Tk, Mf desk: numbers on the Tk, graphics on the Mf.](settings-readouts.png)
 
 | Setting | What it changes |
 | --- | --- |
 | **Show for** | Which controls borrow nearby panels: **Wheels**, **Contrast**, **Saturation**, **Hue**, **Reframe** (Edit) and **OFX**. |
-| **Draw** | **Tone curves** for Lift, Gamma, Gain and Contrast, **Balance bars** (warm/cool, green/magenta), **Hue directions** (< RED-MAG, RED-YEL >) and **Kb as text**. |
+| **Draw** | **Tone curves** for Lift, Gamma, Gain and Contrast, **Balance bars** (warm/cool, green/magenta), **Hue directions** (< RED-MAG, RED-YEL >) and **Kb for readouts** (off keeps the Kb’s labels when readouts would borrow it; the Kb’s own knob values always show). |
+| **Placement** | **Nearby** follows the control as described above. **Fixed panels** always uses the same panels: **Numbers on** picks the panel for the numbers and **Graphics on** the panel for the curve or bars (or **Off**). A fixed picture is skipped while its panel’s own control moves. |
+| **Ties** (Nearby) | **Follow the ball**, or always **Left** or **Right** when two panels are equally close. |
 | **Reach** | **Numbers + graphics**, or **Numbers only** on the next panel. |
 | **Sides** | **Both sides**, **Left only** or **Right only** of the control’s panel. |
 | **Name highlight** | **Grey**, **Marker** or **Plain** for the moving control’s name. |
