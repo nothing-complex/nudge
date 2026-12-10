@@ -8,7 +8,7 @@ Open **Assignments** to change Bt, Mf, Tk, Kb and Ripple controls. Ripple has a 
 
 **Nudge 1.2.13 for Linux** uses Local scripting for Edit and localhost Remote Panel for selected-node Color. The app-menu launcher selects both automatically. Mf playback, the HDR Wheels button and HDR Black Offset are experimental. [Linux setup](INSTALL.md) · [Supported controls and evidence](RIPPLE-PREVIEW.md)
 
-**Nudge 1.3.0 is Windows-only for now.** Its nearby-panel readouts, OFX Knobs pages, faster OLED writes, redesigned Settings window and new screensavers are coming to Linux. Until then the Linux RPM stays on 1.2.13 with the earlier Settings window, and the [Settings guide](../docs/SETTINGS.md) notes where Linux differs.
+**Nudge 1.3 is Windows-only for now.** Its nearby-panel readouts, OFX Knobs pages, faster OLED writes, redesigned Settings window and new screensavers are coming to Linux. Until then the Linux RPM stays on 1.2.13 with the earlier Settings window, and the [Settings guide](../docs/SETTINGS.md) notes where Linux differs.
 
 **Upgrading from 1.2.6?** Follow the new Resolve setup. The earlier RPM waited for a native Tangent connection that some Linux Resolve builds never open.
 

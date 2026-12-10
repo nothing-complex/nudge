@@ -38,6 +38,8 @@ The three trackballs, rings and resets keep Resolve’s native Lift, Gamma and G
 
 On Windows, **Settings → Home → Tk A** changes what **A** does with the Nudge default layout. **Offset** switches every ball to RGB Offset and every ring to Master Offset until you press A again; the reset dots reset Offset. It needs a connected Kb. **Cursor** turns the Tk balls and the Mf ball into a mouse: the rings scroll, the left reset dots left-click and the right ones right-click, until you press A again. **Resolve** is the default. [Tk A setting](SETTINGS.md#assignments)
 
+On Windows, **Settings → Home → Mf cursor** (1.3.1) makes the Mf a mouse on its own while the Tk keeps grading: the ball moves the pointer, the ring scrolls, the ball reset dot left-clicks and the ring reset dot right-clicks. **Outside Resolve** switches it on whenever Resolve isn’t the window in front; **Always** keeps it on. [Mf cursor](SETTINGS.md#assignments)
+
 ### Kb knobs
 
 Tap **A** for Primary A or **B** for Primary B. Hold **A** while turning a control to adjust it more finely. Push a knob to reset the mapped control. Both Primary pages adjust the same grade and put different controls within reach.
@@ -137,9 +139,13 @@ After using the mouse or keyboard, changing tools, or leaving Resolve, press you
 
 Nudge reads the displayed values from Resolve’s Primaries Color Wheels and Color Bars. A moved Kb knob shows its value in its normal label box. Tk rings show luminance and Tk trackballs show RGB values. The Kb Master Offset uses the top row, and the Mf Offset uses the bottom row of its right display. Values stay up for four seconds by default. Change the hold time in **Settings → Displays**.
 
-In Windows 1.3.0, the panels beside the moving control show its value too, using the Element firmware’s own meters and labels: each RGB channel, master, warm/cool and green/magenta for the wheels, contrast and pivot, saturation and hue rotation. Lift, Gamma, Gain and Contrast also draw a text tone curve. Numbers go on the panel next to the control and graphics one panel further out, on either side when the panel sits mid-desk. Edit reframes and OFX Knobs dials get the same treatment. Bt, Mf and Tk draw meters; the Kb shows numbers and curves as text. Drag the panels on **Settings → Home** into your desk order, and shape or turn off the readouts under **Displays → Nearby readouts**. [Nearby readouts](SETTINGS.md#nearby-readouts)
+In Windows 1.3, the panels beside the moving control show its value too, using the Element firmware’s own meters and labels: each RGB channel, master, warm/cool and green/magenta for the wheels, contrast and pivot, saturation and hue rotation. Lift, Gamma, Gain and Contrast also draw a text tone curve. Numbers go on the panel next to the control and graphics one panel further out, on either side when the panel sits mid-desk, or on panels you fix under **Placement** (1.3.1). Edit reframes and OFX Knobs dials get the same treatment. Bt, Mf and Tk draw meters; the Kb shows numbers and curves as text. Drag the panels on **Settings → Home** into your desk order, and shape or turn off the readouts under **Displays → Nearby readouts**. [Nearby readouts](SETTINGS.md#nearby-readouts)
 
 Primaries numeric overlays use the Windows feedback helper. On both platforms, the display writer prioritizes new bank titles and confirmed values and can replace a pending row with newer content. [Display verification](COMPATIBILITY.md)
+
+Since 1.3.1, Nudge opens with a big NUDGE logo that decodes out of the panels' garbled characters across every screen but the last, which shows the version. The startup screensaver follows. **Classic Nudge** keeps the old opening card.
+
+![The NUDGE startup logo decoding on one Element screen, drawn by the OLED emulator](startup-logo.gif)
 
 **Tide (text)** is the default startup and idle animation for new settings in Windows 1.3.0, and **Split Pulse** on Linux 1.2.13. Saved settings keep their pattern. You can pick another of the 13 patterns in **Settings → Displays**, including **Meter Wave**, which runs one wave through the firmware meters, and the original **Travelling Square**. By default the idle pass starts after two minutes and the displays go dark after 15 minutes. Hold **Bt A and B together for two seconds** with Resolve in front to toggle the screensaver. Nudge remembers that choice. [Display settings](SETTINGS.md#displays)
 

@@ -22,7 +22,7 @@ For the Linux build, see [Linux setup](../linux/README.md). Run `python3 -B -m u
 Install [NSIS](https://nsis.sourceforge.io/Download), CMake 3.21+ and Visual Studio 2022 with the Desktop development with C++ workload and Windows SDK. Pass the root folder of NSIS, which contains `makensis.exe` and `COPYING`.
 
 ~~~powershell
-.\Package.ps1 -Version 1.3.0 -NsisDirectory 'C:\Tools\NSIS'
+.\Package.ps1 -Version 1.3.1 -NsisDirectory 'C:\Tools\NSIS'
 ~~~
 
 The script builds the Windows x64 launcher and self-contained .NET feedback helper, makes the installer and portable ZIP from one file set, verifies each ZIP entry, and writes hashes for the three assets. The source archive includes the Windows and Linux packaging recipes. [Windows setup](SETUP.md) · [Build the Linux RPM](../linux/README.md#rebuild-the-rpm)
