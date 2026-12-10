@@ -36,6 +36,8 @@ The custom OLED layout lines up boxed labels with the three columns of physical 
 
 The three trackballs, rings and resets keep Resolve’s native Lift, Gamma and Gain mappings. Tk A and B keep the alternate control and grade bypass actions supplied by Resolve.
 
+On Windows, **Settings → Home → Tk A** changes what **A** does with the Nudge default layout. **Offset** switches every ball to RGB Offset and every ring to Master Offset until you press A again; the reset dots reset Offset. It needs a connected Kb. **Cursor** turns the Tk balls and the Mf ball into a mouse: the rings scroll, the left reset dots left-click and the right ones right-click, until you press A again. **Resolve** is the default. [Tk A setting](SETTINGS.md#assignments)
+
 ### Kb knobs
 
 Tap **A** for Primary A or **B** for Primary B. Hold **A** while turning a control to adjust it more finely. Push a knob to reset the mapped control. Both Primary pages adjust the same grade and put different controls within reach.
@@ -135,9 +137,11 @@ After using the mouse or keyboard, changing tools, or leaving Resolve, press you
 
 Nudge reads the displayed values from Resolve’s Primaries Color Wheels and Color Bars. A moved Kb knob shows its value in its normal label box. Tk rings show luminance and Tk trackballs show RGB values. The Kb Master Offset uses the top row, and the Mf Offset uses the bottom row of its right display. Values stay up for four seconds by default. Change the hold time in **Settings → Displays**.
 
+In Windows 1.3.0, the panels beside the moving control show its value too, using the Element firmware’s own meters and labels: each RGB channel, master, warm/cool and green/magenta for the wheels, contrast and pivot, saturation and hue rotation. Lift, Gamma, Gain and Contrast also draw a text tone curve. Numbers go on the panel next to the control and graphics one panel further out, on either side when the panel sits mid-desk. Edit reframes and OFX Knobs dials get the same treatment. Bt, Mf and Tk draw meters; the Kb shows numbers and curves as text. Drag the panels on **Settings → Home** into your desk order, and shape or turn off the readouts under **Displays → Nearby readouts**. [Nearby readouts](SETTINGS.md#nearby-readouts)
+
 Primaries numeric overlays use the Windows feedback helper. On both platforms, the display writer prioritizes new bank titles and confirmed values and can replace a pending row with newer content. [Display verification](COMPATIBILITY.md)
 
-**Split Pulse** is the default startup and idle animation. You can pick another pattern in **Settings → Displays**, including the original **Travelling Square**. By default the idle pass starts after two minutes and the displays go dark after 15 minutes. Hold **Bt A and B together for two seconds** with Resolve in front to toggle the screensaver. Nudge remembers that choice. [Display settings](SETTINGS.md#displays)
+**Tide (text)** is the default startup and idle animation for new settings in Windows 1.3.0, and **Split Pulse** on Linux 1.2.13. Saved settings keep their pattern. You can pick another of the 13 patterns in **Settings → Displays**, including **Meter Wave**, which runs one wave through the firmware meters, and the original **Travelling Square**. By default the idle pass starts after two minutes and the displays go dark after 15 minutes. Hold **Bt A and B together for two seconds** with Resolve in front to toggle the screensaver. Nudge remembers that choice. [Display settings](SETTINGS.md#displays)
 
 ## Resolve Edit
 

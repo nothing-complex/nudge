@@ -4,7 +4,7 @@
 
 *Your tangent panels, but better.*
 
-**Nudge 1.3.0 (Windows).** Turn a control and the Element panels beside it show its value with the panels' own meters, numbers and a text tone curve, for grading, Edit reframes and OFX. Drag the panels on the Settings Home page into your desk order, and shape the readouts under **Displays → Nearby readouts**. OFX Knobs reaches every control of any Resolve OFX effect, the screens update about 4.7 times faster, Settings is redesigned and there are six new screensavers. Linux stays on 1.2.13 for now; the 1.3.0 features are coming soon. [Settings](docs/SETTINGS.md#displays) · [OFX effects](docs/OFX-EFFECTS.md) · [Changelog](CHANGELOG.md)
+**Nudge 1.3.0 (Windows).** Turn a control and the Element panels beside it show its value with the panels' own meters, numbers and a text tone curve, for grading, Edit reframes and OFX. Drag the panels on the Settings Home page into your desk order, and shape the readouts under **Displays → Nearby readouts**. OFX Knobs reaches every control of any Resolve OFX effect and can load an effect’s pages by itself when you select its node. The screens update about 4.7 times faster, Settings is redesigned with Ctrl+K search, Tk A can switch to Offset or drive the mouse, Nudge has a new dot-tile icon and there are six new screensavers. Linux stays on 1.2.13 for now; the 1.3.0 features are coming soon. [Settings](docs/SETTINGS.md) · [Nearby readouts](docs/SETTINGS.md#nearby-readouts) · [OFX effects](docs/OFX-EFFECTS.md) · [Changelog](CHANGELOG.md)
 
 Nudge gives the Tangent Element Bt, Mf, Tk and Kb custom Resolve Color and Edit layouts on Windows and Linux. The panels connect over USB, and their displays show control names and confirmed values where the host provides them. Windows also supports stock Capture One.
 
@@ -81,10 +81,11 @@ Install the x86-64 RPM, reconnect the panels, and run `nudge-element doctor` as 
 The full layout below uses the native Tangent route on Windows. The Linux Remote Panel route has a smaller set of available controls. [Linux controls](linux/RIPPLE-PREVIEW.md#color-via-remote-panel)
 
 - **Kb** gives you Primary A and B. Tap A or B to choose a bank, hold A for fine adjustment, and push a knob to reset its value.
-- **Tk** defaults to Lift, Gamma and Gain with their resets. The **Mf** ring defaults to Master Offset in Primary A, Primary B and Log. Choose **Resolve jog/shuttle** in Assignments to pass the ring through to Resolve. Enable RGB Offset on the Mf ball in Settings or from the Windows tray.
+- **Tk** defaults to Lift, Gamma and Gain with their resets. On Windows, **Tk A** can instead switch the Tk to Offset or turn the balls into a mouse. The **Mf** ring defaults to Master Offset in Primary A, Primary B and Log. Choose **Resolve jog/shuttle** in Assignments to pass the ring through to Resolve. Enable RGB Offset on the Mf ball in Settings or from the Windows tray. [Tk A options](docs/SETTINGS.md#assignments)
 - **Bt** opens Curves, Qualifier, Windows, Sizing, Key, Nodes, Gallery, Log and other tools. **Last Tool** takes you back after a quick adjustment on a Primary page.
 - **Soft Clip** uses Bt to open High Clip or Low Clip and Kb to adjust master and RGB clip thresholds and softness. Add either shortcut under **Assignments → Color → Element Bt → Tools** or **Keys**. [Soft Clip positions](docs/CONTROLS.md#soft-clip)
-- **Mf** softkeys give you timeline and node navigation, stills, Undo and Redo. On Windows, values read from **Primaries Color Wheels** or **Color Bars** briefly replace labels on the OLEDs. Resolve controls which values it exposes and the minimum visible Gallery Wipe step.
+- **OFX Knobs** on a Bt button puts every slider, checkbox and dropdown of the selected node’s Resolve OFX effect on the Kb, a page at a time. [OFX effects](docs/OFX-EFFECTS.md)
+- **Mf** softkeys give you timeline and node navigation, stills, Undo and Redo. On Windows, values read from **Primaries Color Wheels** or **Color Bars** briefly replace labels on the OLEDs, and the panels beside the moving control show its value with meters, numbers and a text tone curve. [Nearby readouts](docs/SETTINGS.md#nearby-readouts) Resolve controls which values it exposes and the minimum visible Gallery Wipe step.
 
 ### Edit
 
@@ -113,18 +114,22 @@ Halide’s Windows panels were tested on **16.9.1.3943** (.NET 10) and **16.4.6.
 
 ## Nudge Settings
 
-On Windows, right-click Nudge’s icon near the clock and choose **Settings…**. On Linux, stop Nudge and open **Nudge Settings** from your applications menu. Try **Grading → Knobs → Precision**, click **Apply changes**, then test a small turn in Resolve. On Linux, reopen **Nudge for Resolve** after saving. [Settings walkthrough](docs/SETTINGS.md)
+On Windows, right-click Nudge’s icon near the clock and choose **Settings…**. Settings opens on **Home**: drag the panels into your desk order, pick a feel for knobs, trackballs and rings, and see everything you’ve changed. Press **Ctrl+K** to search every setting. Try **Grading → Knobs → Precision**, click **Apply** in the bar at the bottom, then test a small turn in Resolve. [Settings walkthrough](docs/SETTINGS.md)
 
-[<img src="docs/settings-grading.png" width="760" alt="Nudge Settings on Grading, showing the Precision preset, response curve and Apply changes">](docs/SETTINGS.md#grading)
+On Linux, stop Nudge and open **Nudge Settings** from your applications menu. Linux 1.2.13 keeps the earlier Settings window with **Apply changes** at the bottom. Reopen **Nudge for Resolve** after saving.
+
+[<img src="docs/settings-home.png" width="760" alt="Nudge Settings Home with the Element panels in desk order, feel presets, the Changed list and Quick settings">](docs/SETTINGS.md#home)
 
 | Page | What you can tune |
 | --- | --- |
-| [**Grading**](docs/SETTINGS.md#grading) | Tune knobs, trackballs, rings and Mf Offset separately. Pick a preset or adjust sensitivity, acceleration, rolloff, dead zone and direction. |
+| [**Home**](docs/SETTINGS.md#home) | Drag the panels into your desk order, choose a preset for knobs, trackballs and rings, review every changed setting, flip the quick switches (Tk layout, Tk A, J/K/L, screensaver, Warp) and import or export a profile. |
+| [**Grading**](docs/SETTINGS.md#grading) | Tune knobs, RGB LGG, trackballs, rings and Mf Offset separately. Pick a preset or adjust sensitivity, acceleration, rolloff, dead zone and direction. |
 | [**Edit**](docs/SETTINGS.md#edit) | Tune the first step and faster sweeps independently for Mf jog and Tk navigation. Reframe speed applies to Kb and the optional Tk preset. |
-| [**Assignments**](docs/SETTINGS.md#assignments) | Choose button, knob and ring functions by page, panel and bank. Select the optional Tk preset or assign a Windows Warp shortcut. Restore defaults for one control, one bank or all assignments. |
+| [**Assignments**](docs/SETTINGS.md#assignments) | Choose button, knob and ring functions by page, panel and bank. Select the optional Tk preset, choose what Tk A does or assign a Windows Warp shortcut. Restore defaults for one control, one bank or all assignments. |
 | [**Capture One**](docs/SETTINGS.md#capture-one) | Choose a connection mode and tune Capture One’s knobs, trackballs, rings and fine multiplier. |
-| [**Displays**](docs/SETTINGS.md#displays) | Choose a screensaver, starting with **Split Pulse**. Adjust value hold, startup playback and when the displays go dark. |
+| [**Displays**](docs/SETTINGS.md#displays) | Choose one of 13 screensavers (**Tide (text)** for new settings), shape the nearby-panel readouts, and adjust value hold, startup playback and when the displays go dark. |
+| [**Resolve OFX**](docs/SETTINGS.md#resolve-ofx) | Load effect pages automatically, start known effects on a curated page and keep Blend on knob 12. Windows only. |
 
-Use **Apply changes** to save edits across all pages. Reset a page to its defaults or use **Export profile…** to back up your setup. [Profiles and resets](docs/SETTINGS.md#save-reset-and-share-profiles)
+**Apply** saves edits across all pages. Reset a page with the arrow at its top right, or use **Export** on Home to back up your setup. [Profiles and resets](docs/SETTINGS.md#save-reset-and-share-profiles)
 
 Nudge is an independent project. [Troubleshooting](docs/TROUBLESHOOTING.md) · [Development](docs/DEVELOPMENT.md) · [GPL-3.0-or-later license](LICENSE) · [Changelog](CHANGELOG.md) · [Support Luka on Ko-fi](https://ko-fi.com/lukakauzlaric)
