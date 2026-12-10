@@ -10,7 +10,7 @@ Before updating an existing install, choose **Exit Nudge** from the tray.
 2. Download the Windows **setup.exe** for your Nudge version and run it. Setup installs Nudge for your Windows account and adds it to Start. The installer is unsigned. For a portable copy, extract the **win-x64.zip** and keep the extracted files together. [Nudge Windows downloads](https://github.com/nothing-complex/nudge/releases)
 3. Connect the panels and quit **Tangent Hub** from its tray icon. Open **Nudge** from Start or open the portable **Nudge.exe**.
 
-Nudge runs in the Windows notification area. Check the hidden icons under the arrow near the clock if you do not see its blue icon. Right-click it for status, **Settings**, and **Exit Nudge**. The Windows builds include the feedback helper and its .NET runtime.
+Nudge runs in the Windows notification area. Check the hidden icons under the arrow near the clock if you do not see its dot-tile icon. Right-click it for status, **Settings**, and **Exit Nudge**. The Windows builds include the feedback helper and its .NET runtime.
 
 ## DaVinci Resolve
 
@@ -35,23 +35,23 @@ Stock support targets Capture One **16.4.6.2414** and **16.9.1.3943**. The Spekt
 
 ## Settings and exit
 
-On Windows, Mf Reverse, Stop and Forward use **J**, **K** and **L**. You can switch to the native Element buttons under **Settings → Edit → Mf transport**. [Transport settings](SETTINGS.md#mf-transport)
+On Windows, Mf Reverse, Stop and Forward use **J**, **K** and **L**. You can switch to the native Element buttons with **Settings → Edit → Playback and clips → J / K / L**. [Transport settings](SETTINGS.md#mf-transport)
 
-Right-click the Nudge tray icon and choose **Settings…**. Adjust a control, click **Apply changes**, then bring your editor back to the front to test it. Edits carry across pages before you apply them. Changing the Capture One connection mode also requires a Nudge restart. [Screenshots and steps for each Settings page](SETTINGS.md)
+Right-click the Nudge tray icon and choose **Settings…**. Settings opens on **Home**. Adjust a control, click **Apply** in the bar at the bottom (or press **Ctrl+Enter**), then bring your editor back to the front to test it. Edits carry across pages before you apply them. Press **Ctrl+K** to search for a setting. Changing the Capture One connection mode also requires a Nudge restart. [Screenshots and steps for each Settings page](SETTINGS.md)
 
-Choose **Assignments** to change button and dial functions. Select a page, panel and bank, then click **Apply changes**. To undo your changes, select **Default** on one control, **Reset to defaults** for the selected bank, or **Reset all assignments…**. [Assignment walkthrough](SETTINGS.md#assignments)
+Choose **Assignments** to change button and dial functions. Select a page, panel and bank, click a control on the panel drawing, pick its function, then click **Apply**. To undo your changes, click **Default** for one control, **Bank** for the selected bank, or **Reset all**. [Assignment walkthrough](SETTINGS.md#assignments)
 
-To try the optional **Baselight-style** Tk preset, set **Element Tk layout** in **Assignments** and click **Apply changes**. Select one video clip on an unlocked track for the Edit transforms. For Color, connect the Kb and open Primary A. [Preset controls](CONTROLS.md#baselight-style-tk-preset)
+To try the optional **Baselight-style** Tk preset, set **Tk layout** on Home or in **Assignments → Tk** and click **Apply**. Select one video clip on an unlocked track for the Edit transforms. For Color, connect the Kb and open Primary A. [Preset controls](CONTROLS.md#baselight-style-tk-preset)
 
 To add Soft Clip, connect Bt and Kb. In **Assignments**, set **Page** to **Color**, **Panel** to **Element Bt** and **Bank** to **Tools** or **Keys**. Assign **High Clip** or **Low Clip** to a button, then apply. Tap the button in Resolve Color and use Kb for the master and RGB controls. [Soft Clip positions](CONTROLS.md#soft-clip)
 
 Assign **HDR Wheels** from **Assignments → Color → Element Bt → Tools** or **Keys**. Press that Bt button from the Color page to open the palette. To adjust Black Offset, assign **HDR Black Offset** under **Color → Element Kb → HDR shortcut**. Turn that knob while HDR Wheels is visible, or press it to reset. [HDR controls](CONTROLS.md#hdr-wheels-and-black-offset)
 
-The Bt Tools and Keys assignment lists also include **Circle Window**, **Tracker**, **RGB LGG**, and the **OFX Knobs** preview on Windows. [Color bank walkthrough](CONTROLS.md#circle-window-and-tracker)
+The Bt Tools and Keys assignment lists also include **Circle Window**, **Tracker**, **RGB LGG**, and **OFX Knobs** on Windows. **OFX Knobs** pages through every control of the selected node’s Resolve OFX effect. [OFX effects](OFX-EFFECTS.md) [Color bank walkthrough](CONTROLS.md#circle-window-and-tracker)
 
 The tray also has **Screensaver**, **Mf RGB Offset**, and **Offset speed** shortcuts. Quick changes from this menu apply immediately.
 
-To pick a screensaver, open **Settings → Displays**, choose a **Pattern**, then click **Apply changes**. **Split Pulse** is the default. [Display settings](SETTINGS.md#displays)
+To pick a screensaver, open **Settings → Displays**, click a pattern tile, then click **Apply**. **Tide (text)** is the default for new settings in 1.3.0; saved settings keep their pattern. Under **Displays → Nearby readouts** you can shape how the panels beside a moving control show its value. [Display settings](SETTINGS.md#displays)
 
 Choose **Exit Nudge** from the tray to release the panels. To uninstall an installed copy, use **Settings → Apps → Installed apps → Nudge → Uninstall**. Your preferences remain available for the next install.
 
@@ -59,7 +59,7 @@ Choose **Exit Nudge** from the tray to release the panels. To uninstall an insta
 
 With Tangent Hub installed in its standard Windows location, close the Nudge Settings window and choose **Switch to Tangent Hub / Warp** from the Nudge tray. Nudge releases the panels and starts Tangent Hub. Use your existing Warp map in Tangent Hub and reconnect Resolve if needed.
 
-To make the switch from a panel, open **Settings → Assignments → Warp shortcut**, select your panel, and assign **Switch to Tangent Hub / Warp** to a button. Apply the change and close Settings. The shortcut replaces that button’s normal press in every bank. [Assignment walkthrough](SETTINGS.md#assignments)
+To make the switch from a panel, open **Settings → Assignments → Warp**, select your panel, and assign **Switch to Tangent Hub / Warp** to a button. Apply the change and close Settings. The shortcut replaces that button’s normal press in every bank. [Assignment walkthrough](SETTINGS.md#assignments)
 
 To switch back, quit Tangent Hub from its tray icon. Nudge stays in the tray and takes the panels back once Tangent Hub releases the connection. If Resolve has stayed disconnected, reconnect it to the panels. **Exit Nudge** still works during the handoff and leaves Tangent Hub running.
 

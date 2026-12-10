@@ -38,7 +38,7 @@ Exit regular Nudge and Tangent Hub, then choose **7** and type **START**. The th
 - **Split pulse** sends two lights outward from the centre, then brings them back together.
 - **Shutters** opens a dark slit in a bright strip on each screen before passing it on.
 
-The test writes at panel pace. Watch whether the handoffs feel natural, especially between the two Mf screens and across the larger gaps. In Nudge, choose **Settings → Displays → Pattern** to use these patterns, the code patterns or Travelling Square. Split Pulse is the default.
+The test writes at panel pace. Watch whether the handoffs feel natural, especially between the two Mf screens and across the larger gaps. In Nudge, choose a pattern tile under **Settings → Displays** to use these patterns, the code patterns, the six 1.3.0 patterns or Travelling Square. **Tide (text)** is the default for new settings on Windows 1.3.0.
 
 ## Slow snail
 
