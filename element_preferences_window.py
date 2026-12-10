@@ -559,8 +559,13 @@ class PreferencesWindow:
         brand.pack_propagate(False)
         mark = tk.Label(brand, image=self.img("mark"), bg=RAIL)
         mark.pack(side="left")
-        name = tk.Label(brand, text=f" {self.app_name}", bg=RAIL, fg=INK, font=self.font(10, True))
-        name.pack(side="left")
+        if self.app_name == "Nudge":
+            # The NUDGE wordmark in the panel font, the G nudged up and lit blue.
+            name = tk.Label(brand, image=self.img("wordmark"), bg=RAIL)
+            name.pack(side="left", padx=(9, 0))
+        else:
+            name = tk.Label(brand, text=f" {self.app_name}", bg=RAIL, fg=INK, font=self.font(10, True))
+            name.pack(side="left")
         crumb = tk.Label(brand, text=" Settings", bg=RAIL, fg=MUTED, font=self.font(10))
         crumb.pack(side="left")
         search = tk.Label(bar, text="  Search", image=self.icon("search"), compound="left", bg=SURFACE, fg=MUTED,

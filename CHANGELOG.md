@@ -16,6 +16,7 @@
 - Add **Assignments → Tk → Color → Tk A** (also on Home) for the Nudge default Tk layout. **Resolve** keeps today's behaviour and stays the default. **LGG / Offset** makes A switch every Tk ball to RGB Offset and every ring to Master Offset, with the reset dots resetting Offset, and back. **Cursor** makes A turn the Tk balls and the Mf ball into a mouse: rings scroll, the left reset dots left-click and the right ones right-click, until A is pressed again. Profiles without the setting keep **Resolve**.
 - Assign the Warp shortcut to Tk **A** as well as its reset dots. Tk shows **A Warp** in its button legend on Color and Edit while the shortcut is set, including with the Baselight-style preset, whose A switch it replaces.
 - Element panels ignore custom characters, so the custom-character screensavers and pictures built during this release stay switched off. Their code stays in place behind one switch.
+- New app icon (hotfix): the dot tiles logo on Nudge.exe, the installer, the tray and the Settings title bar, with the NUDGE wordmark beside it.
 
 ## v1.2.13 · Windows and Linux
 
