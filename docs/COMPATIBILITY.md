@@ -2,6 +2,18 @@
 
 The table below describes the Windows Element checks. Linux uses Local scripting and Remote Panel by default. A tester used a physical Ripple for Edit navigation and Color grading on Fedora 44 KDE Wayland. A physical grading pass with the full Element set on native Linux remains open. [Linux setup and evidence](../linux/RIPPLE-PREVIEW.md) · [Published releases](https://github.com/nothing-complex/nudge/releases)
 
+**Nudge 1.3.0 on Windows.** Evidence levels below: automated tests, replayed or helper-driven runs in live Resolve, and physical panels. They are kept apart.
+
+| 1.3.0 area | Verification |
+| --- | --- |
+| Faster OLED writes | Physical Mf, Kb and Bt, then all four modules with Tk: every row write took a 16 ms USB slot (median 16.0 ms, p95 16.1 ms) with no errors, and a full ten-row Mf repaint took about 160 ms instead of 750 ms. Clean rendering at full rate is a visual check for the owner. |
+| Nearby-panel readouts | The firmware meters and 3×3 cell grid were mapped from filmed physical probes on Bt, Mf and Tk (see the OLED section below). `tools/readout_tour.py` played every readout on the physical panels twice without errors. Readout timing against live Resolve values and the Kb in grid mode remain open; the Kb uses text. |
+| Persistent feedback reads | Automated tests cover the persistent helper and 60 ms sampling. Live Resolve readout timing on the release build remains open. |
+| Screensavers | `tools/screensaver_tour.py` played the screensavers on the physical panels. Automated tests cover all 13 patterns, Classic Nudge and the corner name. |
+| OFX Knobs | On Resolve Studio 21.0.4.5, a lab copy of the helper read the rows of nine effects from the live inspector and changed and reset OFX sliders. Paging, checkboxes, dropdowns and **Load effects automatically** are covered by automated tests. The full loop with physical panels remains open. [OFX effects](OFX-EFFECTS.md) |
+| Tk A Offset and Cursor | Automated tests cover both modes and the Resolve default. Physical feel, including the pointer gain, remains open. |
+| Settings window | Windows checks of the frameless window passed for the taskbar button, minimise, restore, move and close. Snapping with Win+Left or Win+Right is not expected to work. `NUDGE_NATIVE_FRAME=1` keeps the standard title bar. Automated tests check that saved and imported profiles stay byte-identical. |
+
 **Ripple preview for Windows and Linux.** USB captures from a physical Ripple covered all six reset buttons and motion. The follow-up Fedora test used the installed balls and confirmed the dials and trackballs in Resolve Color with 1.2.10. The tester reported reversed horizontal trackball motion and a slight delay in Resolve’s wheel dots while the Viewer responded promptly. The horizontal correction is covered by automated routing tests and still needs a physical check. Physical Ripple grading on Windows remains open. [Ripple controls](CONTROLS.md#tangent-ripple)
 
 **RGB LGG response in 1.2.13.** In a disposable Windows Resolve Studio 21.2.1 build 7 project, twelve alternating Red Gain writes had a median helper-to-confirmation time of 57 ms with the persistent helper, compared with 190 ms when launching it for each write. All nine RGB channels adjusted and reset. The measurement starts at the adjustment request and ends at Resolve value confirmation. Physical Kb feel and Viewer/OLED timing remain open. Automated settings tests verify profile migration and separate response curves.
@@ -24,12 +36,12 @@ The table below describes the Windows Element checks. Linux uses Local scripting
 | OFX Knobs | Windows Studio 21.0.4.5 changed Gaussian Blur Strength from 0.400 to 0.420, and Resolve Undo returned it to 0.400. Two consecutive guarded drags also returned confirmed values. The previous bind was rejected after a mouse-driven switch to a different node with the same effect. |
 | Mf Offset | Live tests verified the ring’s Master Offset and restore path on Primary B. A physical Mf ball test changed RGB Offset and updated the display. |
 | Project and USB recovery | The bridge connected to the foreground project in follow mode. Tests simulate switching projects and unplugging and replugging individual modules. |
-| OLED feedback and animations | Automated checks cover bank and readout priority, all seven patterns, sparse Code Rain updates, standby blanking, and restoring live labels on wake. The version card’s one-character shift, five-row fall and interruption were tested in software. Physical timing of the card remains open. |
+| OLED feedback and animations | Automated checks cover bank and readout priority, all 13 patterns, sparse Code Rain updates, standby blanking, and restoring live labels on wake. The version card’s one-character shift, five-row fall and interruption were tested in software. Physical timing of the card remains open. |
 | OLED write pace | On Windows with Tangent Hub closed, physical Mf, Kb and Bt modules accepted one row per 16 ms USB slot with no pause between writes. A full ten-row Mf repaint completed in 151 to 160 ms over five runs. Kb, Bt and Mf written together took the same 16 ms per row, and no write failed or timed out. A pause of 16 ms or more after each write doubled the time per row to about 32 ms. These are USB completion times. Clean rendering at this pace still needs a visual check, and Tk was not connected. |
 
 Live switching between two projects, physical USB replug, and a full press and turn sweep of every physical button and knob are open checks. The Windows results apply to the tested Resolve Studio build and Element set.
 
-Nudge controls tools available through the Element profile and reads values exposed by the visible Primaries view. The optional OFX bank covers Gaussian Blur Strength on Windows. Resolve sets the minimum visible Gallery Wipe increment. Last Tool recalls a tool’s main page within the current project session.
+Nudge controls tools available through the Element profile and reads values exposed by the visible Primaries view. On Windows, OFX Knobs pages through the sliders, checkboxes and dropdowns of any Resolve OFX effect. Resolve sets the minimum visible Gallery Wipe increment. Last Tool recalls a tool’s main page within the current project session.
 
 <a id="resolve-edit-development"></a>
 
@@ -47,7 +59,7 @@ In Nudge 1.2.12 on Windows, replayed Mf reports passed all eight Resolve Studio 
 
 ## Settings
 
-The Settings screenshots use an isolated virtual display with sample Element and Ripple profiles. They show the platform-specific Settings pages and include the Windows Mf transport option, Bt shortcuts and Kb RGB LGG and OFX assignments. Windows and Linux tests cover assignment routing, resets and profile validation. [Settings screenshots and walkthrough](SETTINGS.md)
+The 1.3.0 Settings screenshots were rendered from the release code on an isolated virtual display with sample Element and Ripple profiles and the Windows-only options shown. They use the Inter font, where Windows uses Segoe UI. The Linux Ripple screenshot shows the 1.2.13 window that Linux still uses. Windows and Linux tests cover assignment routing, resets and profile validation. [Settings screenshots and walkthrough](SETTINGS.md)
 
 Windows 1.2.2 tests simulate the Warp button press, release of the panel handles, Tangent Hub exit, and Nudge reclaiming the connection. A live round trip with Resolve, Tangent Hub and the physical panels is pending. [Warp setup](SETUP.md#switch-between-nudge-and-tangent-hub)
 
