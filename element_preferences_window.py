@@ -92,6 +92,9 @@ FIELDS = {
     "tk_a_action": ("Tk A", "With the Nudge default Tk layout on Color, A can switch the balls and rings to Offset, or "
                     "turn the Tk balls and Mf ball into a mouse: rings scroll, reset dots click left and right. "
                     "Press A again to go back.", "ball", None),
+    "mf_cursor": ("Mf cursor", "Turn the Mf into a mouse on its own: the ball moves the pointer, the ring scrolls, "
+                  "the ball dot left-clicks and the ring dot right-clicks. Outside Resolve switches it on whenever "
+                  "Resolve isn't the window in front, with nothing to press.", "ball", None),
     "capture_mode": ("Connection", "Restart Nudge to switch modes.", "cam", None),
     "screensaver_pattern": ("Pattern", "Used at startup and when idle.", "pattern", None),
     "display_style": ("Style", "Classic Nudge shows the panels as they looked in 1.2.13.", "disp", None),
@@ -107,8 +110,15 @@ FIELDS = {
     "readout_curves": ("Tone curves", "Draw a curve for Lift, Gamma, Gain and Contrast.", "grade", None),
     "readout_balance": ("Balance bars", "Warm/cool and green/magenta bars for the wheels.", "ball", None),
     "readout_hue_names": ("Hue directions", "Show which way the hue turns (< RED-MAG, RED-YEL >).", "ring", None),
-    "readout_kb": ("Kb as text", "The Kb has no meters, so it shows readouts as text. Turn off to keep its labels.",
-                   "knob", None),
+    "readout_kb": ("Kb for readouts", "Let nearby readouts borrow the Kb's screen (drawn as text, as the Kb has no "
+                   "meters). Off keeps its labels. Its own knob values always show.", "knob", None),
+    "readout_layout": ("Placement", "Nearby puts pictures on the panels beside the moving control. Fixed panels "
+                       "always uses the same panels, whichever control moves.", "layout", None),
+    "readout_numbers": ("Numbers on", "Fixed panels: where the numbers go. Skipped while that panel's own "
+                        "control moves.", "disp", None),
+    "readout_graphics": ("Graphics on", "Fixed panels: where the curve or bars go.", "grade", None),
+    "readout_ties": ("Ties", "When two panels are equally close: follow the ball (Gain reads right, Lift and "
+                     "Gamma left), or always use one side.", "spacing", None),
     "readout_reach": ("Reach", "Numbers go on the next panel. Graphics go one panel further out.", "spacing", None),
     "readout_sides": ("Sides", "Which side of the control readouts may use when its panel sits mid-desk.",
                       "layout", None),
@@ -126,7 +136,9 @@ FIELDS = {
 READOUT_SCENES = ("readout_wheels", "readout_contrast", "readout_saturation", "readout_hue", "readout_reframe",
                   "readout_ofx")
 READOUT_EXTRAS = ("readout_curves", "readout_balance", "readout_hue_names", "readout_kb")
-READOUT_CHOICES = ("readout_reach", "readout_sides", "readout_labels", "readout_meters")
+READOUT_PLACEMENT = ("readout_layout", "readout_numbers", "readout_graphics", "readout_reach", "readout_sides",
+                     "readout_ties")
+READOUT_CHOICES = (*READOUT_PLACEMENT, "readout_labels", "readout_meters")
 OFX_FIELDS = ("ofx_auto", "ofx_curated", "ofx_blend_last")
 GROUP_PLACES = {
     "resolve_knobs": ("Grading", "Knobs"), "resolve_rgb": ("Grading", "RGB LGG"),
@@ -1253,6 +1265,8 @@ class PreferencesWindow:
             if self.parse("tk_layout") == "standard" and self.has_element("tk"):
                 self.choice(quick, "tk_a_action", self.tk_a_options(), small=True,
                             short={"LGG / Offset": "Offset"})
+        if self.mf_cursor_offered():
+            self.choice(quick, "mf_cursor", small=True, short={"Outside Resolve": "Outside"})
         if sys.platform == "win32" and self.has_element("mf") and "Edit" in self.nav:
             self.check(quick, "mf_playback_shortcuts")
         if "Displays" in self.nav and self.devices != {"ripple"}:
@@ -1631,8 +1645,8 @@ class PreferencesWindow:
         self.flags(readouts, "", "Which controls borrow the panels beside them.", "eye", READOUT_SCENES[3:])
         self.flags(readouts, "Draw", "Extras drawn around the numbers.", "grade", READOUT_EXTRAS[:2])
         self.flags(readouts, "", "Extras drawn around the numbers.", "grade", READOUT_EXTRAS[2:])
-        for key in READOUT_CHOICES:
-            self.choice(readouts, key, small=True)
+        for key in self.readout_choices():
+            self.choice(readouts, key, small=True, rebuild=key == "readout_layout")
         look = self.card("Look", left, icon="disp")
         self.choice(look, "display_style", small=True, rebuild=True)
 
@@ -1789,6 +1803,16 @@ class PreferencesWindow:
                  font=self.font(9, True)).pack(side="left", padx=(0, 8))
         self.segmented(holder, [(value, value, None, False) for value in values], self.variables["tk_layout"].get(),
                        pick, small=True).pack(side="left")
+
+    def mf_cursor_offered(self):
+        """The pointer is Windows-only; elsewhere the row only shows to switch a copied profile's choice off."""
+        return self.has_element("mf") and (sys.platform == "win32" or self.parse("mf_cursor") != "off")
+
+    def readout_choices(self):
+        """Fixed panels shows where each picture goes; Nearby shows how far and which way they spread."""
+        hidden = (("readout_reach", "readout_sides", "readout_ties") if self.parse("readout_layout") == "fixed"
+                  else ("readout_numbers", "readout_graphics"))
+        return tuple(key for key in READOUT_CHOICES if key not in hidden)
 
     def tk_a_options(self):
         return tuple(title for key, title in SETTING_CHOICES["tk_a_action"].items()
@@ -2075,11 +2099,12 @@ class PreferencesWindow:
                     + (["reframe_speed"] if kb or tk_panel else []) + (["ripple_reframe_speed"] if self.ripple else [])
                     + ["legacy_clip_at_playhead"],
             "Displays": ["screensaver", "idle_minutes", "standby_minutes", "startup_animation", "feedback_hold",
-                         "panel_focus", "desk_order", *READOUT_SCENES, *READOUT_EXTRAS, *READOUT_CHOICES,
+                         "panel_focus", "desk_order", *READOUT_SCENES, *READOUT_EXTRAS, *self.readout_choices(),
                          "display_style", "screensaver_pattern", "animation_speed", "animation_gap",
                          "screensaver_signature"]
                         if "Displays" in self.nav and self.devices != {"ripple"} else [],
-            HOME: ["tk_layout", "tk_a_action"] if "Assignments" in self.nav else [],
+            HOME: (["tk_layout", "tk_a_action"] if "Assignments" in self.nav else [])
+                  + (["mf_cursor"] if self.mf_cursor_offered() else []),
             OFX_PAGE: list(OFX_FIELDS) if OFX_PAGE in self.all_nav() else [],
         }
         for page, keys in extra.items():

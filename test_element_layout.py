@@ -1247,6 +1247,56 @@ class TkAOptionTests(ElementLayoutTests.__base__):
         self.assertFalse(self.layout.cursor_mode)
 
 
+class MfCursorTests(TkAOptionTests.__base__):
+    """Settings → Mf cursor: the Mf drives the mouse without the Tk's cursor mode."""
+
+    setUp = ElementLayoutTests.setUp
+    display = ElementLayoutTests.display
+    primary = ElementLayoutTests.primary
+    report = ElementLayoutTests.report
+
+    def choose(self, choice, **changes):
+        self.layout.apply_preferences(Preferences(mf_cursor=choice, **changes))
+
+    def test_off_by_default(self):
+        self.assertEqual(Preferences().mf_cursor, "off")
+        self.assertFalse(self.layout.mf_cursor_active())
+
+    def test_always_moves_scrolls_and_clicks_while_tk_keeps_grading(self):
+        self.primary()
+        self.choose("on")
+        pointer = self.layout.pointer = FakePointer()
+        self.assertIn("Mf cursor", plain(self.rows["mf", 1, 0]))
+        self.host.events.clear()
+        self.report("mf", 0, (5, 1, -2), 2)
+        self.report("mf", 1 << 19, now=3)
+        self.report("mf", 0, now=3.1)
+        self.report("mf", 1 << 20, now=4)
+        self.report("mf", 0, now=4.1)
+        self.assertEqual(pointer.events, [
+            ("move", 5, 1), ("scroll", -2), ("click", "left", True), ("click", "left", False),
+            ("click", "right", True), ("click", "right", False)])
+        self.assertEqual(self.host.events, [])
+        self.assertFalse(self.layout.cursor_mode)
+        # The Tk is untouched: its ring still goes to Resolve.
+        self.report("tk", 0, (0, 0, -5), 5)
+        self.assertEqual(self.host.events, [("move", "tk", 2, -5)])
+
+    def test_outside_resolve_follows_focus(self):
+        self.primary()
+        self.choose("outside")
+        pointer = self.layout.pointer = FakePointer()
+        self.assertFalse(self.layout.mf_cursor_active())
+        self.layout.set_active(False, 2)
+        self.assertTrue(self.layout.mf_cursor_active())
+        pointer.events.clear()
+        self.report("mf", 0, (2, 0), 3)
+        self.assertEqual(pointer.events, [("move", 2, 0)])
+        self.layout.set_active(True, 4)
+        self.assertFalse(self.layout.mf_cursor_active())
+        self.assertEqual(pointer.events[-1], ("release",))
+
+
 class PointerTests(unittest.TestCase):
     def test_pointer_accumulates_fractions_and_wheel_notches(self):
         from element_pointer import Pointer, WHEEL_DELTA, RING_COUNTS_PER_NOTCH

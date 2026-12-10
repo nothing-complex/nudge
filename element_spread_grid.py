@@ -53,6 +53,10 @@ class ReadoutOptions:
     labels: str = "grey"  # highlight for the name cell: grey, marker or plain
     meters: str = "solid"  # meter fill: solid or grey
     hue_names: bool = True  # "< RED-MAG" / "RED-YEL >" under the hue bar
+    layout: str = "nearby"  # "nearby": pictures go beside the control; "fixed": each kind has its own panel
+    numbers: str = "bt"  # fixed layout: the panel that shows the numbers
+    graphics: str = "mf"  # fixed layout: the panel that shows curves and bars, or "off"
+    ties: str = "ball"  # nearby layout, two panels equally close: "ball" follows the ball's side, or "left"/"right"
 
     @classmethod
     def from_preferences(cls, preferences):
@@ -64,7 +68,11 @@ class ReadoutOptions:
                    kb=getattr(preferences, "readout_kb", True),
                    labels=getattr(preferences, "readout_labels", "grey"),
                    meters=getattr(preferences, "readout_meters", "solid"),
-                   hue_names=getattr(preferences, "readout_hue_names", True))
+                   hue_names=getattr(preferences, "readout_hue_names", True),
+                   layout=getattr(preferences, "readout_layout", "nearby"),
+                   numbers=getattr(preferences, "readout_numbers", "bt"),
+                   graphics=getattr(preferences, "readout_graphics", "mf"),
+                   ties=getattr(preferences, "readout_ties", "ball"))
 
 
 DEFAULT_OPTIONS = ReadoutOptions()
@@ -394,10 +402,29 @@ def ofx_rows(info):
     return picture
 
 
-def side_for(fields):
-    """Which side a control sits on, to break ties: Tk's left ball is Lift and its right ball Gain."""
+def side_for(fields, options=DEFAULT_OPTIONS):
+    """Which side wins when two panels are equally close. By default it follows the ball:
+    Tk's left ball is Lift and its right ball Gain, so Gain reads to the right."""
+    if options.ties in ("left", "right"):
+        return options.ties
     names = " ".join(fields)
     return "right" if "gain" in names else "left"
+
+
+def fixed_place(route, source, pictures):
+    """Fixed layout: the first picture (the numbers) goes on one chosen panel and the next one (a curve or
+    bars) on another. A picture whose panel is the control's own, or not on the desk, is left out, since
+    the control's panel already shows its value."""
+    placed = {}
+    for picture, name in pictures:
+        surfaces = [surface for surface in route if surface[0] == name]
+        if name == source or not surfaces or surfaces[0] in placed:
+            continue
+        if isinstance(picture, GridPicture):
+            placed[name, 0] = picture if name in GRID_PANELS else picture.text_lines()
+        else:
+            placed[surfaces[0]] = picture
+    return placed
 
 
 def place(route, source, pictures, prefer="left", options=DEFAULT_OPTIONS):
@@ -409,6 +436,11 @@ def place(route, source, pictures, prefer="left", options=DEFAULT_OPTIONS):
     A text picture, (lines, glyphs), takes the screen of its panel nearest the control.
     """
     from element_spread import neighbours
+    if options.layout == "fixed":
+        pictures = [styled(picture, options) for picture in pictures]
+        targets = (options.numbers, options.graphics)
+        return fixed_place(route, source, [(picture, name) for picture, name in zip(pictures, targets)
+                                           if name != "off"])
     near = neighbours(route, source, prefer)
     positions = [index for index, (name, _) in enumerate(route) if name == source]
     if positions and options.sides in ("left", "right"):
