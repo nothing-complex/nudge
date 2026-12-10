@@ -115,10 +115,12 @@ def build():
     images["ring-on"] = knob(80, ACCENT)
     for name, color in (("dot-ok", "#6FD3A3"), ("dot-off", "#3A4759"), ("dot-mod", MOD), ("dot-accent", ACCENT)):
         images[name] = dot(color)
-    images["mark"] = png(22, 22, '<defs><linearGradient id="m" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9CC6F7"/>'
-                                 '<stop offset="1" stop-color="#4E86CF"/></linearGradient></defs>'
-                                 '<rect width="22" height="22" rx="6" fill="url(#m)"/>'
-                                 f'<path d="M7 15V7l8 8V7" fill="none" stroke="{DARK}" stroke-width="2.2" stroke-linecap="round"/>')
+    # The Nudge logo: dot tiles icon and NUDGE wordmark (logo/ in the repository).
+    logo = Path(__file__).resolve().parent.parent / "logo"
+    images["mark"] = base64.b64encode(cairosvg.svg2png(url=str(logo / "nudge-icon-32.svg"),
+                                                       output_width=22, output_height=22)).decode()
+    images["wordmark"] = base64.b64encode(cairosvg.svg2png(url=str(logo / "nudge-wordmark.svg"),
+                                                           output_height=14)).decode()
     for name, color in (("min", INK), ("close", INK), ("close-hot", "#FFFFFF")):
         shape = "M0 5.5h10" if name == "min" else "M0.5 0.5l9 9M9.5 0.5l-9 9"
         images[f"win-{name}"] = png(10, 10, f'<path d="{shape}" stroke="{color}" stroke-width="1.1" fill="none"/>')
