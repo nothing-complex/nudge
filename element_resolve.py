@@ -42,7 +42,7 @@ WORKER_READBACK_INTERVAL = 0.06
 READ_TIMEOUT = 1.25
 PROJECT_SETTLE = 0.2
 LINUX_PAGE_LIFETIME = 0.75
-HDR_LIFETIME = 0.35
+HDR_LIFETIME = 0.5
 GRADE_KNOB_LIFETIME = 0.65
 FX_FIELD = "ofx_strength"
 FX_ARM = "ofx-arm"
@@ -51,9 +51,67 @@ FX_PARAM = "ofx_param"
 HDR_BATCH_TIME = 0.025
 RGB_BATCH_TIME = 0.008
 HDR_STEP = 0.001
+# The helper drags at most 96 pixels per write (one pixel per knob step). A faster turn is sent in
+# pieces instead of losing the rest; OFX rows drag 1.25 pixels per step.
+MAX_WRITE_STEPS = 96
+MAX_FX_WRITE_STEPS = 76
 HDR_OPEN_LIFETIME = 0.9
 DEFAULT_READER = (Path(__file__).resolve().parent / "offset_feedback" / "bin" / "Release"
                   / "net10.0-windows" / "ResolveOffsetFeedback.exe")
+
+
+OWN_MOVE_SLACK_MS = 60
+PREVIEW_MEMORY = 2.0
+
+
+class WritePreview:
+    """Predict a knob-written value while the helper is still writing it.
+
+    Keeps the last value the helper read for each field and how far one knob step moved it, so the
+    Kb can show the value the moment the knob turns. The helper's own reading always wins.
+    """
+
+    def __init__(self):
+        self.known = {}  # field: (epoch, value, per_step, read at)
+        self.unsent = {}  # field: steps queued but not yet written
+        self.in_flight = {}  # field: steps being written
+
+    def guess(self, field, queued, epoch):
+        self.unsent[field] = queued
+        known = self.known.get(field)
+        # An old reading may belong to another node or clip: wait for the helper instead.
+        if known is None or known[0] != epoch or time.monotonic() - known[3] > PREVIEW_MEMORY:
+            return None
+        _, value, per_step, _ = known
+        ahead = queued + self.in_flight.get(field, 0)
+        try:
+            return (value + Decimal(str(ahead * per_step))).quantize(value)
+        except (ArithmeticError, ValueError):
+            return None
+
+    def sent(self, field, movement, remaining=0):
+        self.in_flight[field] = movement or 0
+        self.unsent[field] = remaining or 0
+
+    def confirmed(self, field, movement, value, epoch):
+        """Learn from a finished write and return the value to show (the reading plus steps still queued)."""
+        self.in_flight.pop(field, None)
+        if not isinstance(value, Decimal) or not value.is_finite():
+            return value
+        known = self.known.get(field)
+        per_step = HDR_STEP if known is None else known[2]
+        if known is not None and known[0] == epoch and movement:
+            observed = float(value - known[1]) / movement
+            if 0.2 * HDR_STEP <= observed <= 5 * HDR_STEP:
+                per_step = 0.7 * per_step + 0.3 * abs(observed)
+        self.known[field] = (epoch, value, per_step, time.monotonic())
+        queued = self.unsent.get(field, 0)
+        if not queued:
+            return value
+        try:
+            return (value + Decimal(str(queued * per_step))).quantize(value)
+        except (ArithmeticError, ValueError):
+            return value
 
 
 def read_control_values(reader, title, fields, worker=None):
@@ -148,6 +206,16 @@ class RgbWorker:
                        Change=delta, Deadline=int((time.time() + remaining) * 1000))
         return self.send(command, remaining + 0.1)
 
+    def fx_param(self, project, expires, token, tick, key, change):
+        """One OFX row change through the running helper, guarded like --adjust-ofx-param."""
+        remaining = expires - time.monotonic()
+        if remaining <= 0:
+            return {}, "hdr_expired"
+        command = dict(Title=project.title, Handle=project.handle, Field="ofx_param", Change=change, Key=key,
+                       Target=int(token), Input=int(tick), Deadline=int((time.time() + remaining) * 1000))
+        values, reason = self.send(command, remaining + 0.1)
+        return (values, None) if values else ({}, reason or "fx_target_changed")
+
     def read(self, title, fields):
         """Read Color values through the running helper instead of launching it for every sample."""
         values, _ = self.send(dict(Title=title, Fields=list(fields)), READ_TIMEOUT)
@@ -182,12 +250,13 @@ def adjust_black_offset(reader, adjustment, rgb_worker=None):
     project = adjustment.project
     field = adjustment.field
     change = ["--hdr-black-offset", delta] if field == "hdr_black_offset" else ["--adjust-rgb", field, delta]
-    if rgb_worker is not None and field != "hdr_black_offset":
+    if rgb_worker is not None:
+        # Black Offset and RGB Lift Gamma Gain both go through the running helper.
         values, reason = rgb_worker.adjust(adjustment, delta)
         value = values.get(field)
         if isinstance(value, Decimal) and value.is_finite():
             return value, ""
-        return None, {"hdr_expired": "Turn again", "hdr_no_change": "No change", "hdr_read_only": "Read only",
+        return None, {"hdr_unavailable": "Open HDR", "hdr_expired": "Turn again", "hdr_no_change": "No change", "hdr_read_only": "Read only",
                       "hdr_editing": "Close edit", "open_primaries": "Open Prim"}.get(reason, "Unavailable")
     try:
         result = subprocess.run(
@@ -312,12 +381,14 @@ def fx_params_probe(reader, project, expires):
         return None, "fx_unavailable"
 
 
-def fx_param_adjust(reader, project, expires, binding, key, change):
+def fx_param_adjust(reader, project, expires, binding, key, change, worker=None):
     """Apply one change to a parameter of the bound effect. Returns (values, reason).
 
     ``change`` is a signed drag amount, "reset" (slider reset button), "toggle" (checkbox) or
     "next"/"prev" (dropdown option).
     """
+    if worker is not None:
+        return worker.fx_param(project, expires, binding.token, binding.tick, key, change)
     remaining = expires - time.monotonic()
     if remaining <= 0:
         return {}, "hdr_expired"
@@ -411,6 +482,21 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
     ofx_binding = None
     fx_bound = None  # experimental generic OFX: (project, epoch, FxBinding, {index: key})
     fx_session = FxSession()
+    previews = WritePreview()
+
+    def own_pointer_tick(bound_tick):
+        """The current input tick when the only input since bound_tick was Nudge's own Mf cursor moves."""
+        pointer = layout.pointer
+        tick, _ = last_input()
+        if pointer is None or tick is None or tick == bound_tick or not pointer.moved_at:
+            return bound_tick
+        def after(a, b):  # GetTickCount wraps every 49.7 days
+            return 0 < (a - b) % 2 ** 32 < 2 ** 31
+
+        if pointer.clicked_at and after(pointer.clicked_at, bound_tick):
+            return bound_tick  # an Mf dot click or scroll may have picked another node
+        ours = abs(((tick - pointer.moved_at + 2 ** 31) % 2 ** 32) - 2 ** 31) <= OWN_MOVE_SLACK_MS
+        return tick if ours else bound_tick
     fx_auto = AutoLoad()
     rgb_worker = read_worker = None
     auto_ofx = False
@@ -502,6 +588,11 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
         elif movement is not None:
             request = replace(request, movement=max(-1000, min(1000, movement)))
         pending_values[field] = request
+        if movement is not None and not field.startswith(FX_PARAM) and field != FX_FIELD:
+            guess = previews.guess(field, request.movement, epoch)
+            if guess is not None:
+                # Show where the value is heading now; the helper's reading replaces it.
+                layout.show_hdr_feedback(index, guess, "", time.monotonic())
 
     def queue_rgb(field, index, movement, captured_at):
         queue_hdr(index, movement, captured_at, field)
@@ -779,6 +870,7 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
                                 log(f"COLOR TOOL {request.action}: {status}")
                         else:
                             value, status = result.result()
+                            value = previews.confirmed(request.field, request.movement, value, layout.feedback_epoch)
                             layout.show_hdr_feedback(request.index, value, status, now)
                             if trace:
                                 log(f"COLOR VALUE {request.field}: {value if value is not None else status}")
@@ -797,6 +889,12 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
                         del pending_values[field]
                     elif hdr_job is None and (request.movement is None or age >= batch_time):
                         del pending_values[field]
+                        limit = MAX_FX_WRITE_STEPS if field.startswith(FX_PARAM) else MAX_WRITE_STEPS
+                        if request.movement is not None and abs(request.movement) > limit:
+                            # Send what one drag can carry now and keep the rest for the next write.
+                            step = math.copysign(limit, request.movement)
+                            pending_values[field] = replace(request, movement=request.movement - step, started=now)
+                            request = replace(request, movement=step)
                         if field.startswith(FX_PARAM):
                             # Like Strength: synchronous, so no node switch is dispatched mid-write.
                             values, reason, change, tick = {}, "fx_target_changed", None, None
@@ -804,8 +902,15 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
                                 binding = fx_bound[2]
                                 change, reason = fx_session.change(request.index, request.movement)
                                 if change is not None:
+                                    tick = own_pointer_tick(binding.tick)
+                                    if tick != binding.tick:
+                                        # Only the Mf cursor moved since: keep the effect bound.
+                                        binding = replace(binding, tick=tick)
+                                        fx_bound = (*fx_bound[:2], binding, fx_bound[3])
+                                        fx_auto.own_input(tick)
                                     values, reason = fx_param_adjust(reader, request.project, request.deadline,
-                                                                     binding, fx_bound[3][request.index], change)
+                                                                     binding, fx_bound[3][request.index], change,
+                                                                     rgb_worker)
                                 tick = values.get("fx_input_tick")
                                 fx_auto.own_input(tick)
                                 if tick:
@@ -839,6 +944,8 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
                                 log(f"COLOR OFX Strength: {values.get(FX_FIELD, status)}")
                         else:
                             hdr_job = request, hdr_writer.submit(write_hdr, request)
+                            rest = pending_values.get(field)
+                            previews.sent(field, request.movement, rest.movement if rest else 0)
                 if (auto_ofx and active and layout.preferences.ofx_auto and hdr_job is None
                         and pending_hdr_open is None and not pending_values and layout.page == "color"
                         and {"kb", "bt"} <= layout.connected and layout.offset_hop is None
@@ -853,7 +960,9 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
                         if trace and values:
                             log("VALUES " + " ".join(f"{field}={value:f}" for field, value in values.items()))
                     sample = None
-                if reader and active and sample is None and now >= next_readback:
+                # Knob writes report their own value; readout samples wait so both don't query Resolve at once.
+                if (reader and active and sample is None and now >= next_readback
+                        and hdr_job is None and not pending_values):
                     fields = layout.readouts.pending(now)
                     if fields:
                         sample_epoch, sample_time = layout.feedback_epoch, now

@@ -187,8 +187,10 @@ internal static class Program
     }
 
     // A request with Fields reads those Color values, as --controls --fields does, without a write.
+    // Field "hdr_black_offset" writes Black Offset; Field "ofx_param" changes the OFX row Key of the effect
+    // Target, guarded by the last-input tick Input.
     private sealed record RgbRequest(string Title, string Field, string Change, long Handle, long Deadline,
-        string[]? Fields = null);
+        string[]? Fields = null, string? Key = null, long Target = 0, uint Input = 0);
 
     private static int RunRgbWorker()
     {
@@ -205,13 +207,24 @@ internal static class Program
                 }
                 else if (request is not null && request.Fields is null && request.Handle > 0
                     && !string.IsNullOrWhiteSpace(request.Title) && request.Field is not null
-                    && OffsetReader.IsRgbField(request.Field)
+                    && (OffsetReader.IsRgbField(request.Field) || request.Field == "hdr_black_offset")
                     && TryParseHdrDelta(request.Change, out var delta))
                 {
                     long remaining = request.Deadline - DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-                    result = remaining is > 0 and <= 650
-                        ? OffsetReader.EditRgb(request.Title, request.Field,
-                            new HdrEdit(new IntPtr(request.Handle), request.Deadline, delta))
+                    var edit = new HdrEdit(new IntPtr(request.Handle), request.Deadline, delta);
+                    result = remaining is <= 0 or > 950 ? new(null, "hdr_expired")
+                        : request.Field == "hdr_black_offset" ? OffsetReader.ReadBlackOffset(request.Title, edit)
+                        : OffsetReader.EditRgb(request.Title, request.Field, edit);
+                }
+                else if (request is { Field: "ofx_param", Fields: null, Key: { Length: > 0 } key, Target: > 0, Input: > 0 }
+                    && request.Handle > 0 && !string.IsNullOrWhiteSpace(request.Title)
+                    && TryParseFxChange(request.Change, out var fxDelta, out var fxOp))
+                {
+                    // The same guarded OFX change as --adjust-ofx-param, without starting a process for it.
+                    long remaining = request.Deadline - DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+                    result = remaining is > 0 and <= 950
+                        ? OffsetReader.EditFxParam(request.Title, key, fxOp,
+                            new HdrEdit(new IntPtr(request.Handle), request.Deadline, fxDelta), request.Target, request.Input)
                         : new(null, "hdr_expired");
                 }
             }

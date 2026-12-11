@@ -25,9 +25,14 @@ class Pointer:
         self.available = sys.platform == "win32"
         self.remainder = [0.0, 0.0]
         self.wheel = 0.0
+        # GetTickCount at the last pointer move, so OFX writes can tell these moves from the user's own.
+        self.moved_at = 0
+        self.clicked_at = 0  # the same for clicks and scrolls, which can change Resolve's selection
+        self.tick = lambda: 0
         if self.available:
             import ctypes
             self.mouse_event = ctypes.windll.user32.mouse_event
+            self.tick = ctypes.windll.kernel32.GetTickCount
 
     def send(self, flags, dx=0, dy=0, data=0):
         if self.available:
@@ -41,6 +46,7 @@ class Pointer:
         self.remainder = [self.remainder[0] - dx, self.remainder[1] - dy]
         if dx or dy:
             self.send(MOUSEEVENTF_MOVE, dx, dy)
+            self.moved_at = self.tick() & 0xFFFFFFFF
         return dx, dy
 
     def scroll(self, counts):
@@ -50,10 +56,13 @@ class Pointer:
         self.wheel -= amount
         if amount:
             self.send(MOUSEEVENTF_WHEEL, data=amount)
+            self.clicked_at = self.tick() & 0xFFFFFFFF
         return amount
 
     def click(self, button, pressed):
         self.send(BUTTON_FLAGS[button, pressed])
+        if pressed:
+            self.clicked_at = self.tick() & 0xFFFFFFFF
 
     def release(self):
         for button in ("left", "right"):
