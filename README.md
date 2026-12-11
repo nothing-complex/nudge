@@ -4,7 +4,7 @@
 
 *Your tangent panels, but better.*
 
-**Nudge 1.3.3 (Windows)** adds **Labels only** for people who watch the reference monitor, not the panels: control names only, and no value reads from Resolve. It builds on 1.3.2, which turns Black Offset and RGB Lift Gamma Gain like a mouse dial: one held drag per turn, about 20 ms a step. Opening HDR Wheels gives Kb an HDR page, knobs open the palette they need, and you can put your own name on the panels in six styles. [What's new](CHANGELOG.md)
+**Nudge 1.3.4 (Windows)** lets **Mf cursor → Always** keep the Mf ring on Resolve jog/shuttle or Offset while Resolve is in front, scrolling only in other windows. 1.3.3 added **Labels only**: control names only, and no value reads from Resolve. It builds on 1.3.2, which turns Black Offset and RGB Lift Gamma Gain like a mouse dial: one held drag per turn, about 20 ms a step. Opening HDR Wheels gives Kb an HDR page, knobs open the palette they need, and you can put your own name on the panels in six styles. [What's new](CHANGELOG.md)
 
 ![Your name on the panels: six styles](docs/brand-styles.png)
 

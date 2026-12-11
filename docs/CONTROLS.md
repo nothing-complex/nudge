@@ -38,7 +38,7 @@ The three trackballs, rings and resets keep Resolve’s native Lift, Gamma and G
 
 On Windows, **Settings → Home → Tk A** changes what **A** does with the Nudge default layout. **Offset** switches every ball to RGB Offset and every ring to Master Offset until you press A again; the reset dots reset Offset. It needs a connected Kb. **Cursor** turns the Tk balls and the Mf ball into a mouse: the rings scroll, the left reset dots left-click and the right ones right-click, until you press A again. **Resolve** is the default. [Tk A setting](SETTINGS.md#assignments)
 
-On Windows, **Settings → Home → Mf cursor** (1.3.1) makes the Mf a mouse on its own while the Tk keeps grading: the ball moves the pointer, the ring scrolls, the ball reset dot left-clicks and the ring reset dot right-clicks. **Outside Resolve** switches it on whenever Resolve isn’t the window in front; **Always** keeps it on. [Mf cursor](SETTINGS.md#assignments)
+On Windows, **Settings → Home → Mf cursor** (1.3.1) makes the Mf a mouse on its own while the Tk keeps grading: the ball moves the pointer, the ring keeps its job in Resolve and scrolls in other windows, the ball reset dot left-clicks and the ring reset dot right-clicks. **Outside Resolve** switches it on whenever Resolve isn’t the window in front; **Always** keeps it on. [Mf cursor](SETTINGS.md#assignments)
 
 ### Kb knobs
 

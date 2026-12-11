@@ -430,6 +430,8 @@ class ElementLayout:
         self.active = active
         if was_cursor != self.mf_cursor_active():
             self.mf_cursor_changed()
+        elif was_cursor:
+            self.paint("mf", 1, 2)  # Always: the ring line says whether it scrolls or keeps its job
         self.ripple_controls.clear()
         self.reset_bt_gesture(self.buttons.get("bt", 0) & BT_AB)
         self.screensaver_message = None
@@ -1663,10 +1665,26 @@ class ElementLayout:
         for row in range(PANELS["mf"].rows):
             self.paint("mf", 1, row)
 
+    def mf_cursor_keeps_ring(self):
+        """Always: while Resolve is in front the Mf ring keeps its Assignments job (Master Offset, Resolve
+        jog/shuttle, Edit jog); it scrolls only when another window is in front."""
+        return self.active
+
+    def mf_cursor_ring_label(self):
+        if not self.mf_cursor_keeps_ring():
+            return "Ring scrolls"
+        if self.page == "edit":
+            action = self.assignment("Edit", "mf", "Ring", 2)
+            name = self.assigned_group("Edit", "mf", "Ring").name(action) if action else "Timeline Jog"
+            return f"Ring: {name}"
+        if self.configured("Color", "mf", "Offset", 2) == NATIVE_MF_RING:
+            return f"Ring: {NATIVE_MF_LABEL}"
+        return "Ring: Master Offset"
+
     def mf_cursor_feedback(self, row):
         return {0: line("Mf cursor".center(ROW_BYTES)),
                 1: line("Ball moves the pointer"),
-                2: line("Ring scrolls"),
+                2: line(self.mf_cursor_ring_label()[:ROW_BYTES]),
                 3: line("Dots: left / right click")}.get(row, BLANK)
 
     def cursor_input(self, panel, current, changes, report, now, fresh):
@@ -1689,12 +1707,13 @@ class ElementLayout:
                     if changes & (1 << index):
                         self.pointer.click(button, bool(current & (1 << index)))
             x, y, ring = (deltas + (0, 0, 0))[:3]
+            keep_ring = mf_own and self.mf_cursor_keeps_ring()
             if fresh:
                 if x or y:
                     self.pointer.move(x, y)
-                if ring:
+                if ring and not keep_ring:
                     self.pointer.scroll(ring)
-            return {**report, "deltas": (0, 0, 0) + deltas[3:]}
+            return {**report, "deltas": (0, 0, ring if keep_ring else 0) + deltas[3:]}
         deltas += (0,) * (9 - len(deltas))
         for index in RESET_BUTTONS:
             if changes & (1 << index):
