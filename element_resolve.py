@@ -20,6 +20,7 @@ import time
 
 from element_assignments import OFX_GROUP, OFX_KNOBS, OFX_STRENGTH, TRACKER_ACTIONS, warp_button_masks
 from element_ofx import AutoLoad, FxSession, leaves_bank, parse_snapshot, status_text
+from element_palettes import HDR_BUTTON, HDR_PAGE, PRIMARIES_BUTTON, PaletteWatch, palette_tool, parse_palettes
 from element_display import DISPLAY_INTERVALS_MS, ElementPanel
 from element_spread import spread
 import element_spread_grid
@@ -47,6 +48,9 @@ GRADE_KNOB_LIFETIME = 0.65
 FX_FIELD = "ofx_strength"
 FX_ARM = "ofx-arm"
 FX_AUTO = "ofx-auto"  # look at the inspector without opening it (Load effects automatically)
+PALETTE_LOOK = "palette-look"  # which palettes are lit under Resolve's viewer (Follow palettes)
+# A knob turn that needs the other palette opens it (one helper click) and tries once more.
+PALETTE_FOR = {"Open HDR": "hdr-wheels", "Open Prim": "primaries"}
 FX_PARAM = "ofx_param"
 HDR_BATCH_TIME = 0.025
 RGB_BATCH_TIME = 0.008
@@ -54,6 +58,14 @@ HDR_STEP = 0.001
 # The helper drags at most 96 pixels per write (one pixel per knob step). A faster turn is sent in
 # pieces instead of losing the rest; OFX rows drag 1.25 pixels per step.
 MAX_WRITE_STEPS = 96
+# Black Offset and RGB LGG hold one drag per knob gesture (Windows running helper) and let go when the
+# knob has rested this long.
+HOLD_IDLE = 0.3
+HOLD_FIELDS = frozenset({"hdr_black_offset", *(f"{wheel}_{channel}" for wheel in ("lift", "gamma", "gain")
+                                               for channel in "rgb")})
+HOLD_REASONS = {"mouse_moved": "Mouse moved", "wrong_foreground_window": "Turn again", "hdr_editing": "Close edit",
+                "open_primaries": "Open Prim", "hdr_unavailable": "Open HDR", "hdr_expired": "Turn again",
+                "hdr_read_only": "Read only"}
 MAX_FX_WRITE_STEPS = 76
 HDR_OPEN_LIFETIME = 0.9
 DEFAULT_READER = (Path(__file__).resolve().parent / "offset_feedback" / "bin" / "Release"
@@ -147,6 +159,15 @@ class HdrAdjustment:
 
 
 @dataclass(frozen=True)
+class HoldRelease:
+    """Let go of a held Black Offset or RGB drag; shows the settled value on the knob that held it."""
+    project: ProjectWindow
+    epoch: int
+    index: int
+    field: str
+
+
+@dataclass(frozen=True)
 class HdrOpen:
     project: ProjectWindow
     epoch: int
@@ -165,11 +186,13 @@ class RgbWorker:
         self.reader = reader
         self.process = None
         self.responses = None
+        self.holding = False
 
     def start(self):
         if self.process is not None and self.process.poll() is None:
             return
-        self.close()
+        if self.process is not None:
+            self.close()
         process = subprocess.Popen([self.reader, "--rgb-worker"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                    stderr=subprocess.DEVNULL, encoding="utf-8", creationflags=subprocess.CREATE_NO_WINDOW)
         responses = Queue(maxsize=1)
@@ -191,12 +214,45 @@ class RgbWorker:
         Thread(target=read, daemon=True).start()
 
     def close(self):
+        stuck = self.holding
+        if stuck and self.process is not None:
+            _, reason = self.release()  # let the helper put the cursor back if it still answers
+            stuck = reason == "automation_unavailable"
+        self.holding = False
         if self.process is not None:
             process, self.process = self.process, None
             if process.poll() is None:
                 process.kill()
             process.wait()
             process.stdin.close()
+        if stuck:
+            # The helper went away mid-gesture: make sure Resolve doesn't keep a button held.
+            release_left_button()
+
+    def hold(self, request, pixels):
+        """Move the held drag on request.field by pixels, pressing first if needed. Returns (values, reason)."""
+        remaining = request.deadline - time.monotonic()
+        if remaining <= 0:
+            return {}, "hdr_expired"
+        command = dict(Op="hold", Title=request.project.title, Handle=request.project.handle, Field=request.field,
+                       Change=str(int(pixels)), Deadline=int((time.time() + remaining) * 1000))
+        self.holding = True
+        values, reason = self.send(command, max(remaining, 0.3) + 0.1)
+        if reason in ("mouse_moved", "wrong_foreground_window", "field_unavailable", "automation_unavailable",
+                      "hdr_read_only", "hdr_unavailable", "open_primaries", "hdr_editing"):
+            self.holding = False  # the helper let go (or never pressed)
+        return values, reason
+
+    def palettes(self, project):
+        """Which palette buttons are lit, and the HDR palette's sliders when it is open."""
+        return self.send(dict(Op="palettes", Title=project.title, Handle=project.handle), 0.6)
+
+    def release(self):
+        """Let go of the held drag and read the value it settled on. Returns (values, reason)."""
+        if not self.holding or self.process is None:
+            return {}, "not_held"
+        self.holding = False
+        return self.send(dict(Op="release"), 0.4)
 
     def adjust(self, request, delta):
         remaining = request.deadline - time.monotonic()
@@ -237,6 +293,28 @@ class RgbWorker:
             # A request may already have reached Resolve. Restart on the next turn without replaying it.
             self.close()
             return {}, "automation_unavailable"
+
+
+def holdable(field):
+    """Fields written by one held drag per knob gesture (the running helper only)."""
+    return field in HOLD_FIELDS or field.startswith("hdr:")
+
+
+def release_left_button():
+    if sys.platform == "win32":
+        import ctypes
+        ctypes.windll.user32.mouse_event(0x0004, 0, 0, 0, 0)  # MOUSEEVENTF_LEFTUP
+
+
+def hold_write(rgb_worker, request):
+    """One step of a held drag: (value or None, status). status "fallback" means use a plain write."""
+    values, reason = rgb_worker.hold(request, round(request.movement))
+    value = values.get(request.field)
+    if isinstance(value, Decimal) and value.is_finite():
+        return value, ""
+    if reason == "hdr_read_only":
+        return None, "fallback"
+    return None, HOLD_REASONS.get(reason, "Unavailable")
 
 
 def adjust_black_offset(reader, adjustment, rgb_worker=None):
@@ -479,6 +557,8 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
     pending_values = {}
     pending_hdr_open = None
     hdr_job = None
+    held = None  # HoldRelease for the drag the helper is holding, and when it last moved
+    held_at = 0.0
     ofx_binding = None
     fx_bound = None  # experimental generic OFX: (project, epoch, FxBinding, {index: key})
     fx_session = FxSession()
@@ -498,6 +578,26 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
         ours = abs(((tick - pointer.moved_at + 2 ** 31) % 2 ** 32) - 2 ** 31) <= OWN_MOVE_SLACK_MS
         return tick if ours else bound_tick
     fx_auto = AutoLoad()
+    palette_watch = PaletteWatch()
+
+    def follow_palettes(values, now):
+        """Kb's HDR page while HDR is open; with All palettes, Bt and Kb follow a palette clicked in Resolve."""
+        lit, sliders = parse_palettes(values)
+        new = palette_watch.changed(lit)
+        moved = []
+        if HDR_BUTTON in lit and (HDR_BUTTON in new or layout.extra_bank == HDR_PAGE):
+            if layout.enter_hdr_page(sliders):
+                moved.append("HDR page")
+        elif HDR_BUTTON not in lit and layout.leave_hdr_page():
+            moved.append("left HDR page")
+        if layout.preferences.palette_follow == "all":
+            for button in sorted(new - {HDR_BUTTON}, key=lambda name: name == PRIMARIES_BUTTON):
+                label = palette_tool(button)
+                if label and layout.follow_palette(label, now):
+                    moved.append(label)
+                    break
+        if trace:
+            log(f"COLOR PALETTES {sorted(lit)} new={sorted(new)} -> {', '.join(moved) or 'stay'}")
     rgb_worker = read_worker = None
     auto_ofx = False
 
@@ -612,6 +712,10 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
                 if not hdr_current(request):
                     return None, "busy"
                 return fx_params_probe(reader, request.project, request.deadline)
+            if request.action == PALETTE_LOOK:
+                if not hdr_current(request) or rgb_worker is None:
+                    return {}, "busy"
+                return rgb_worker.palettes(request.project)
             if request.action == FX_ARM:
                 if not hdr_current(request):
                     return {}, "Re-arm FX"
@@ -644,6 +748,30 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
             return linux_hdr.adjust(request, lambda: hdr_current(request))
         if not hdr_current(request):
             return None, "Turn again"
+        value, status = write_value(request)
+        palette = PALETTE_FOR.get(status) if value is None else None
+        if palette and layout.preferences.palette_open and rgb_worker is not None and hdr_current(request):
+            opening = HdrOpen(request.project, request.epoch, time.monotonic(), palette)
+            opened = (open_hdr_palette(reader, opening) == "HDR Wheels open" if palette == "hdr-wheels"
+                      else resolve_action(reader, request.project, palette, opening.deadline - time.monotonic()) == "sent")
+            if trace:
+                log(f"COLOR PALETTE {palette} for {request.field}: {'opened' if opened else 'unavailable'}")
+            if opened and hdr_current(request) and time.monotonic() < request.deadline + HDR_OPEN_LIFETIME:
+                palette_watch.hint(time.monotonic())
+                request = replace(request, started=time.monotonic())
+                value, status = write_value(request)
+        return value, status
+
+    def write_value(request):
+        if rgb_worker is not None and holdable(request.field):
+            if request.movement is None:
+                rgb_worker.release()  # a press resets: let go of any drag first
+            else:
+                value, status = hold_write(rgb_worker, request)
+                if status != "fallback":
+                    return value, status
+        if request.field.startswith("hdr:"):
+            return None, "Read only"
         return adjust_black_offset(reader, request, rgb_worker)
 
     if sys.platform == "win32" and follow_project and not stock:
@@ -654,6 +782,8 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
             return queued
 
         layout.playback_key = playback_key
+        layout.send_resolve_key = lambda modifiers, key: bool(
+            ready and resolve_project.shortcut(active_project, modifiers, key))
         if reader:
             rgb_worker = RgbWorker(reader)
             # A second helper keeps OLED readouts from waiting behind RGB writes.
@@ -665,7 +795,7 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
             layout.arm_ofx = bind_ofx
             if sys.platform == "win32" and not stock:
                 auto_ofx = True
-                layout.press_hint = fx_auto.hint
+                layout.press_hint = lambda now: (fx_auto.hint(now), palette_watch.hint(now))
             layout.set_ofx_param = set_ofx_param
             layout.set_ofx_strength = set_ofx
     elif linux_transport is not None and host is None:
@@ -863,6 +993,20 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
                                 apply_fx_arm(request, None, reason, now)
                             if trace and step:
                                 log(f"COLOR OFX auto: {step} {binding.effect if binding else reason}")
+                        elif isinstance(request, HdrOpen) and request.action == PALETTE_LOOK:
+                            values, reason = result.result()
+                            if values:
+                                follow_palettes(values, now)
+                            elif trace:
+                                log(f"COLOR PALETTES: {reason}")
+                        elif isinstance(request, HoldRelease):
+                            values, reason = result.result()
+                            value = values.get(request.field)
+                            if isinstance(value, Decimal) and value.is_finite():
+                                value = previews.confirmed(request.field, 0, value, layout.feedback_epoch)
+                                layout.show_hdr_feedback(request.index, value, "", now)
+                            if trace:
+                                log(f"COLOR HOLD released {request.field}: {value if value is not None else reason}")
                         elif isinstance(request, HdrOpen):
                             status = result.result()
                             layout.show_hdr_tool_notice(status, now)
@@ -881,16 +1025,22 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
                     elif hdr_job is None:
                         hdr_job = pending_hdr_open, hdr_writer.submit(write_hdr, pending_hdr_open)
                         pending_hdr_open = None
+                if held is not None and hdr_job is None and held.field not in pending_values and (
+                        now - held_at >= HOLD_IDLE or not active or not hdr_current(held)):
+                    hdr_job = held, hdr_writer.submit(rgb_worker.release)
+                    held = None
                 for field, request in tuple(pending_values.items()):
                     age = now - request.started
-                    batch_time = (HDR_BATCH_TIME if field in ("hdr_black_offset", FX_FIELD) or field.startswith(FX_PARAM)
+                    holds = rgb_worker is not None and linux_hdr is None and holdable(field)
+                    batch_time = (HDR_BATCH_TIME if not holds and (field in ("hdr_black_offset", FX_FIELD)
+                                                                   or field.startswith(FX_PARAM))
                                   else RGB_BATCH_TIME)
                     if not active or not hdr_current(request) or now >= request.deadline:
                         del pending_values[field]
                     elif hdr_job is None and (request.movement is None or age >= batch_time):
                         del pending_values[field]
                         limit = MAX_FX_WRITE_STEPS if field.startswith(FX_PARAM) else MAX_WRITE_STEPS
-                        if request.movement is not None and abs(request.movement) > limit:
+                        if request.movement is not None and abs(request.movement) > limit and not holds:
                             # Send what one drag can carry now and keep the rest for the next write.
                             step = math.copysign(limit, request.movement)
                             pending_values[field] = replace(request, movement=request.movement - step, started=now)
@@ -944,6 +1094,10 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
                                 log(f"COLOR OFX Strength: {values.get(FX_FIELD, status)}")
                         else:
                             hdr_job = request, hdr_writer.submit(write_hdr, request)
+                            if holds and request.movement is not None:
+                                held, held_at = HoldRelease(request.project, request.epoch, request.index, field), now
+                            elif holds:
+                                held = None  # a reset press lets go inside the write
                             rest = pending_values.get(field)
                             previews.sent(field, request.movement, rest.movement if rest else 0)
                 if (auto_ofx and active and layout.preferences.ofx_auto and hdr_job is None
@@ -953,6 +1107,13 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
                     tick, idle = last_input()
                     if fx_auto.due(now, tick, idle):
                         pending_hdr_open = HdrOpen(active_project, layout.feedback_epoch, now, FX_AUTO)
+                if (auto_ofx and active and layout.preferences.palette_follow != "off" and hdr_job is None
+                        and pending_hdr_open is None and not pending_values and held is None
+                        and layout.page == "color" and {"kb", "bt"} <= layout.connected
+                        and layout.offset_hop is None and not layout.is_transitioning(now)):
+                    tick, idle = last_input()
+                    if palette_watch.due(now, tick, idle):
+                        pending_hdr_open = HdrOpen(active_project, layout.feedback_epoch, now, PALETTE_LOOK)
                 if sample is not None and sample.done():
                     if active and sample_epoch == layout.feedback_epoch:
                         values = sample.result()
@@ -962,7 +1123,9 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
                     sample = None
                 # Knob writes report their own value; readout samples wait so both don't query Resolve at once.
                 if (reader and active and sample is None and now >= next_readback
-                        and hdr_job is None and not pending_values):
+                        and hdr_job is None and not pending_values and held is None
+                        and not (palette_watch.lit and HDR_BUTTON in palette_watch.lit)):
+                    # (Primaries readouts can't be read while HDR has the palette slot.)
                     fields = layout.readouts.pending(now)
                     if fields:
                         sample_epoch, sample_time = layout.feedback_epoch, now
@@ -999,6 +1162,15 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
                     fresh = fresh and now - timestamp <= lifetime
                 if edit is not None and layout.page == "edit" and name == "kb":
                     fresh = fresh and now - timestamp <= REFRAME_LIFETIME
+                settings = getattr(tray, "settings_window", None) if tray is not None else None
+                if settings is not None and timely and settings.wants_presses():
+                    # Settings is open on Assignments: a press selects that control there instead of acting.
+                    pressed = report["buttons"] & ~layout.buttons.get(name, 0)
+                    for bit in range(32):
+                        if pressed >> bit & 1:
+                            settings.panel_pressed(name, bit)
+                    layout.buttons[name] = report["buttons"]
+                    continue
                 screens.report(name, report, now, timely)
                 if trace and (any(report["deltas"]) or report["buttons"] != layout.buttons.get(name, 0)):
                     state = "paused" if not layout.active else "active" if fresh else "stale"
@@ -1144,6 +1316,10 @@ def run_bridge(args, reader, *, tray=None, should_stop=None, listener_factory=No
                         changes, completed = value
                         saved = apply_preferences(changes, now)
                         completed(preferences, saved)
+                    elif name == "brand_preview":
+                        # Settings' Test button: the name as typed, before it is saved.
+                        options, replay = value
+                        screens.preview_brand(options, now, replay)
                     else:
                         apply_preferences({name: value}, now)
             devices = workers.devices()

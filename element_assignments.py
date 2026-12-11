@@ -75,6 +75,9 @@ def groups():
     from element_workflow import MF_BANK_NAMES, MF_NATIVE_BANKS, MF_NATIVE_KEYS, MF_SOFTKEYS
     from element_capture_one_stock import BANKS, COMMANDS, PARAMETERS, CaptureOneStock
     from element_capture_one import THREE_WAY, TK_RESETS
+    from element_keys import RESOLVE_KEYS
+    # Shown in Settings as "Key · <what it does>" so they read apart from Nudge's own actions.
+    RESOLVE_KEY_NAMES = {key: f"Key · {name}" for key, (_, name, _, _) in RESOLVE_KEYS.items()}
 
     result = {}
 
@@ -92,24 +95,28 @@ def groups():
     bt_actions = {**bt_tools, **{key: tool.label for key, tool in BT_NAMED_TOOLS.items()},
                   HDR_WHEELS: "HDR Wheels", CIRCLE_WINDOW: "Circle Window", TRACKER: "Tracker",
                   RGB_LGG: "RGB LGG", OFX_KNOBS: "OFX Knobs", **TRACKER_ACTIONS,
-                  "previous-node": "Prev Node", "next-node": "Next Node"}
+                  "previous-node": "Prev Node", "next-node": "Next Node", **RESOLVE_KEY_NAMES}
     add("Color", "bt", "Tools", slots("Button"), bt_actions, {int(key): key for key in bt_tools})
     add("Color", "bt", "Keys", slots("Button"), bt_actions, {})
     shortcuts = indexed([key.label for key in MF_SOFTKEYS])
     native_keys = {key: ("Add Parallel" if action.label == "Add Par." else action.label)
                    for key, action in MF_NATIVE_KEYS.items()}
     extra_keys = {key: native_keys[key] for key, action in MF_NATIVE_KEYS.items() if action not in MF_SOFTKEYS}
-    add("Color", "mf", "Shortcuts", slots("Button"), {**shortcuts, **extra_keys}, {i: str(i) for i in range(12)})
+    add("Color", "mf", "Shortcuts", slots("Button"), {**shortcuts, **extra_keys, **RESOLVE_KEY_NAMES},
+        {i: str(i) for i in range(12)})
     for bank, title in MF_BANK_NAMES.items():
         add("Color", "mf", title, slots("Button"), native_keys,
             {i: f"menu:{bank}:{i}" for i in range(len(MF_NATIVE_BANKS[bank]))})
     primary_a = indexed([label for label, _ in KNOBS])
     primary_b = indexed(PRIMARY_B_KNOBS)
-    for title, own, prefix, other in (("Primary A", primary_a, "b", primary_b),
-                                      ("Primary B", primary_b, "a", primary_a)):
+    # 1.3.2: Primary B's empty rows 3 and 4 borrow Contrast, Pivot, Saturation and Offset from Primary A,
+    # so Temperature work needs no A/B flip. Those knobs did nothing before, so no habit changes.
+    primary_b_extras = {6: "a:0", 7: "a:1", 8: "a:2", 9: "a:5"}
+    for title, own, prefix, other, extras in (("Primary A", primary_a, "b", primary_b, {}),
+                                              ("Primary B", primary_b, "a", primary_a, primary_b_extras)):
         add("Color", "kb", title, slots("Knob"),
             {**own, **{f"{prefix}:{key}": label for key, label in other.items()}},
-            {int(key): key for key in own})
+            {**{int(key): key for key in own}, **extras})
     add("Color", "kb", HDR_GROUP, slots("Knob"), {HDR_BLACK_OFFSET: "HDR Black Offset"}, {})
     add("Color", "kb", RGB_GROUP, slots("Knob"), RGB_LABELS, dict(enumerate(RGB_LABELS)))
     add("Color", "kb", OFX_GROUP, slots("Knob"), {OFX_STRENGTH: "Blur Strength"}, {0: OFX_STRENGTH})

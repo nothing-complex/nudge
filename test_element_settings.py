@@ -31,7 +31,8 @@ class ElementSettingsTests(unittest.TestCase):
         with TemporaryDirectory() as directory:
             path = Path(directory) / "screens.json"
             path.write_text('{"screensaver": false}', encoding="utf-8")
-            self.assertEqual(load_preferences(path), Preferences(screensaver=False))
+            # An older settings file keeps the older behaviour of options whose new-install default changed.
+            self.assertEqual(load_preferences(path), Preferences(screensaver=False, ofx_auto=False, palette_follow="off"))
             from element_patterns import DEFAULT_PATTERN
             self.assertEqual(load_preferences(path).screensaver_pattern, DEFAULT_PATTERN)
             configured = Preferences(screensaver=False, screensaver_pattern="code_rain",

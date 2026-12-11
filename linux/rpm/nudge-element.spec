@@ -38,7 +38,7 @@ install -d "$app"
 install -m 0644 nudge_linux.py eclipse_probe.py mf_offset.py tangent_native.py \
     element_assignments.py element_capture_one.py element_capture_one_stock.py \
     element_display.py element_edit*.py element_focus.py element_glyphs.py element_hid.py element_idle.py \
-    element_layout.py element_linux_*.py element_motion.py element_patterns.py element_preferences_window.py element_settings_assets.py element_settings_assets_hidpi.py \
+    element_brand.py element_palettes.py element_keys.py element_layout.py element_linux_*.py element_motion.py element_patterns.py element_preferences_window.py element_settings_assets.py element_settings_assets_hidpi.py \
     element_logo.py element_ofx.py element_readout.py element_resolve.py element_ripple.py element_settings.py element_spread.py element_spread_grid.py element_value_map.py \
     element_workers.py element_workflow.py "$app/"
 install -Dm0644 docs/nudge-logo.png "$app/docs/nudge-logo.png"

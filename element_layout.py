@@ -12,6 +12,8 @@ from element_assignments import (CIRCLE_WINDOW, DIALS, HDR_BLACK_OFFSET, HDR_GRO
                                  RGB_LABELS, RGB_LGG, TRACKER, TRACKER_ACTIONS, WARP_GROUP, WARP_SHORTCUT,
                                  WINDOWS_COLOR_ACTIONS, groups, selected)
 from element_edit_controls import EDIT_TK_AXES, EDIT_TK_RESETS, REFRAME_CONTROLS, REFRAME_KNOBS
+from element_keys import KEY_LABELS, RESOLVE_KEYS
+from element_palettes import BLACK_OFFSET, HDR_PAGE, hdr_label, hdr_slots
 from element_readout import Readouts
 from element_motion import MotionControls
 from element_ripple import RippleControls
@@ -71,6 +73,7 @@ class PrimaryKnob:
     delta: float | None
 
 
+CIRCLE_GUARD = 0.4  # seconds between Windows presses before the second one adds a Circle Window
 WIPE_BANK = "Gallery/Wipe Position"
 GRADE = Tool("Primary A", 12, 1, "Primary")
 PRIMARY_ADJ = Tool("Primary B", 12, 7, "Primary Adj")
@@ -210,6 +213,9 @@ class ElementLayout:
         self.urgent_emit = urgent_emit
         self.offset_speed = offset_speed
         self.stock = stock
+        self.windows_pressed_at = float("-inf")
+        self.send_resolve_key = None  # (modifiers, virtual key) -> sent; set where keystrokes can reach Resolve
+        self.hdr_slots = {}
         self.preferences = Preferences(offset_speed=offset_speed, mf_color_offset=mf_color_offset)
         self.motion_controls = MotionControls("resolve")
         self.ripple = False
@@ -1054,7 +1060,13 @@ class ElementLayout:
                 return
         else:
             self.hdr_fraction.pop(index, None)
-        if self.extra_bank == RGB_LGG:
+        if self.extra_bank == HDR_PAGE:
+            field = self.hdr_slots.get(index)
+            if field == BLACK_OFFSET and self.set_hdr_black_offset is not None:
+                self.set_hdr_black_offset(index, movement, captured)
+            elif field is not None and self.set_rgb_channel is not None:
+                self.set_rgb_channel(field, index, movement, captured)
+        elif self.extra_bank == RGB_LGG:
             action = self.configured("Color", "kb", RGB_GROUP, index)
             if action != OFF:
                 self.set_rgb_channel(action, index, movement, captured)
@@ -1215,6 +1227,8 @@ class ElementLayout:
                     label = ("TL " if kind == "timeline" else "Clip ") + CLIP_COLOR_LABELS.get(color, color)
                 if action in MF_NATIVE_KEYS:
                     label = MF_NATIVE_KEYS[action].label[:LABEL_WIDTH]
+                if action in KEY_LABELS:
+                    label = KEY_LABELS[action][:LABEL_WIDTH]
                 if action.startswith(("a:", "b:")):
                     label = label[:LABEL_WIDTH]
                 row_bytes = with_box(row_bytes, column, "-" if action == OFF else label)
@@ -1337,6 +1351,8 @@ class ElementLayout:
                 title = "Tools" if self.tool == GRADE else self.tool.label
                 if self.extra_bank == RGB_LGG:
                     title = "RGB LGG"
+                elif self.extra_bank == HDR_PAGE:
+                    title = "HDR"
                 elif self.extra_bank == OFX_KNOBS:
                     title = self.ofx_title or "OFX"
                     if len(title) > 13 and len(title.split()) > 1:  # Color Space Transform -> CST
@@ -1408,10 +1424,12 @@ class ElementLayout:
                 # effects with more than one page the page number in the right corner.
                 if self.extra_bank == RGB_LGG:
                     title, pager = "RGB Lift Gamma Gain", ""
+                elif self.extra_bank == HDR_PAGE:
+                    title, pager = "HDR Wheels", ""
                 else:
                     title, pager = self.ofx_title or "OFX", self.ofx_pager
                 return line(f"{'Fine' if self.fine else '':<5}{title[:22]:^22}{pager:>5}")
-            group = RGB_GROUP if self.extra_bank == RGB_LGG else OFX_GROUP
+            group = RGB_GROUP if self.extra_bank == RGB_LGG else HDR_PAGE if self.extra_bank == HDR_PAGE else OFX_GROUP
             start = (row - 1) * 3
             return next(grid(tuple(
                 self.hdr_feedback.get(i, (self.extra_knob_label(group, i), 0))[0]
@@ -1455,6 +1473,9 @@ class ElementLayout:
         return native
 
     def extra_knob_label(self, group, index):
+        if group == HDR_PAGE:
+            field = self.hdr_slots.get(index)
+            return hdr_label(field) if field else ""
         action = self.configured("Color", "kb", group, index)
         if group == RGB_GROUP:
             return RGB_LABELS.get(action, "")
@@ -1478,6 +1499,50 @@ class ElementLayout:
         self.ofx_slots = {}
         self.extra_bank = OFX_KNOBS
         self.refresh_controls()
+
+    def hdr_page_knob(self):
+        """Where Black Offset sits on the HDR page: its knob in the HDR shortcut bank, else the first."""
+        return next((index for index in range(12)
+                     if self.assignment("Color", "kb", HDR_GROUP, index) == HDR_BLACK_OFFSET), 0)
+
+    def enter_hdr_page(self, sliders):
+        """Kb shows the HDR palette's sliders while it is open (Follow palettes)."""
+        if "kb" not in self.connected or self.extra_bank == OFX_KNOBS:
+            return False
+        slots = hdr_slots(sliders, self.hdr_page_knob())
+        if self.extra_bank == HDR_PAGE and slots == self.hdr_slots:
+            return False
+        self.clear_readouts()
+        self.hdr_slots = slots
+        self.extra_bank = HDR_PAGE
+        self.refresh_controls()
+        return True
+
+    def leave_hdr_page(self):
+        if self.extra_bank != HDR_PAGE:
+            return False
+        self.extra_bank = None
+        self.hdr_slots = {}
+        self.clear_readouts()
+        self.refresh_controls()
+        return True
+
+    def follow_palette(self, label, now):
+        """Switch Bt and Kb to the tool for a palette clicked in Resolve, as its Bt key would."""
+        if (self.is_transitioning(now) or self.offset_hop is not None or not {"kb", "bt"} <= self.connected
+                or self.extra_bank == OFX_KNOBS):
+            return False
+        tool = GRADE if label == "Primary A" else next((tool for tool in TOOLS if tool.label == label), None)
+        if tool is None:
+            return False
+        if self.extra_bank == HDR_PAGE:
+            self.leave_hdr_page()
+        if tool == GRADE and self.tool in (GRADE, PRIMARY_ADJ):
+            return False
+        if self.tool == tool:
+            return False
+        self.select_tool(tool, now, keep_keys=self.tool_keys)
+        return True
 
     def leave_ofx(self, notice, now):
         """Drop back to the normal Color layout on the same node, e.g. when it has no effect."""
@@ -1939,6 +2004,9 @@ class ElementLayout:
             if panel == "mf" and index < len(MF_SOFTKEYS):
                 group = MF_BANK_NAMES.get(self.mf_bank, "Shortcuts")
                 action = self.configured("Color", "mf", group, index)
+                if action in RESOLVE_KEYS:
+                    self.press_resolve_key(action, now)
+                    return
                 if action != OFF:
                     shortcut = MF_SOFTKEYS[int(action)] if action.isdecimal() else MF_NATIVE_KEYS[action]
                     self.cancel_offset_motion()
@@ -2013,8 +2081,20 @@ class ElementLayout:
         if target in self.paired.values() or self.host.button(*target, True):
             self.paired[source] = target
 
+    def press_resolve_key(self, action, now):
+        """A Resolve keyboard action assigned to a panel button (element_keys.py)."""
+        if self.send_resolve_key is None or self.is_transitioning(now):
+            self.show_hdr_tool_notice("Unavailable", now)
+            return
+        label, _, modifiers, key = RESOLVE_KEYS[action]
+        if not self.send_resolve_key(modifiers, key):
+            self.show_hdr_tool_notice("Release keys", now)
+
     def open_bt_tool(self, action, now, *, captured_at=None):
         captured = now if captured_at is None else captured_at
+        if action in RESOLVE_KEYS:
+            self.press_resolve_key(action, now)
+            return
         if action in BT_NODE_NAVIGATION:
             if "mf" not in self.connected:
                 self.show_hdr_tool_notice("Connect Mf", now)
@@ -2054,10 +2134,15 @@ class ElementLayout:
                 self.select_tool(self.last_tool, now, keep_keys=self.tool_keys)
         else:
             tool = BT_NAMED_TOOLS[action] if action in BT_NAMED_TOOLS else TOOLS[int(action)]
-            if (tool == WINDOWS and self.tool == WINDOWS and self.native_text("bt", 0) == WINDOWS.native_bank
-                    and not self.is_transitioning(now) and self.resolve_color_action is not None):
-                self.resolve_color_action(CIRCLE_WINDOW, captured)
-                return
+            if tool == WINDOWS:
+                # A quick double tap must not add a stray Circle Window in front of a client: only a press
+                # at least CIRCLE_GUARD seconds after the last Windows press adds one.
+                previous, self.windows_pressed_at = self.windows_pressed_at, now
+                if (self.tool == WINDOWS and self.native_text("bt", 0) == WINDOWS.native_bank
+                        and not self.is_transitioning(now) and self.resolve_color_action is not None):
+                    if now - previous >= CIRCLE_GUARD:
+                        self.resolve_color_action(CIRCLE_WINDOW, captured)
+                    return
             self.select_tool(tool, now, keep_keys=self.tool_keys)
 
     def move(self, panel, index, movement, now, *, scale=1.0, captured_at=None):

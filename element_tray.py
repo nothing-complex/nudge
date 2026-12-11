@@ -268,6 +268,7 @@ class Tray:
             self.settings_window = PreferencesWindow(
                 self.preferences(), lambda changes, completed: self.commands.put(("preferences", (changes, completed))),
                 APP_NAME, ICON_PATH, self.exiting, devices=lambda: self.devices, warp_shortcuts=True,
+                preview=lambda options, replay: self.commands.put(("brand_preview", (options, replay))),
             )
             self.settings_window.root.mainloop()
         except Exception as error:

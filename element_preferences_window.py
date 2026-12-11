@@ -5,16 +5,19 @@ import json
 import os
 from pathlib import Path
 from queue import Empty, SimpleQueue
+from time import monotonic
 import sys
 import tkinter as tk
 from tkinter import filedialog, font as tkfont, messagebox
 
 from element_motion import response_gain
-from element_assignments import DEFAULT, HDR_GROUP, OFF, OFX_GROUP, PANELS, RGB_GROUP, WINDOWS_COLOR_ACTIONS, groups
+from element_assignments import (DEFAULT, HDR_BLACK_OFFSET, HDR_GROUP, OFF, OFX_GROUP, OFX_KNOBS, PANELS, RGB_GROUP,
+                                 RGB_LGG, WINDOWS_COLOR_ACTIONS, groups)
 from element_glyphs import CUSTOM_GLYPHS_WORK
 from element_patterns import SCREENSAVER_PATTERNS
+from element_brand import BRAND_CHOICES, PREVIEW_SECONDS, clean
 from element_settings import (
-    APP_VERSION, CAPTURE_MODES, JOG_LIMITS, MOTION_LIMITS, NUMBER_LIMITS, SETTING_CHOICES, MotionResponse, Preferences,
+    TEXT_SETTINGS, APP_VERSION, CAPTURE_MODES, JOG_LIMITS, MOTION_LIMITS, NUMBER_LIMITS, SETTING_CHOICES, MotionResponse, Preferences,
     apply_changes, read_settings, save_preferences,
 )
 from element_settings_assets import IMAGES
@@ -127,6 +130,26 @@ FIELDS = {
     "readout_meters": ("Meter fill", "Solid or grey meters.", "gauge", None),
     "screensaver_signature": ("Name in corner", "Show NUDGE and the version in the corner of the last screen.",
                               "disp", None),
+    "brand_text": ("Your name", "Your name or studio, drawn on the panels. Letters, numbers and & - . ! ' + / : ? # "
+                   "in big letters; anything printable as text.", "disp", None),
+    "brand_tagline": ("Tagline", "A second line in small text: a website, a client, a hello.", "disp", None),
+    "brand_show": ("Show it", "At startup, on the screensavers (it opens them and comes back every minute, and "
+                   "takes the corner), or both.", "play", None),
+    "brand_lettering": ("Lettering", "Big draws each letter dot as a cell, like the NUDGE logo. Text uses the "
+                        "panels' font. Names too long for big letters switch to text.", "disp", None),
+    "brand_style": ("Style", "Solid letters, junk-character fill, solid on static, inverted, a shimmer that keeps "
+                    "twinkling, or wide double-size letters.", "pattern", None),
+    "brand_reveal": ("Reveal", "How it appears: decoding out of junk, typed along the desk, swept in by a band "
+                     "of static, or at once.", "speed", None),
+    "brand_spread": ("Spread", "Across the desk flows it over your panels in desk order, gaps included. Every "
+                     "screen repeats it on each one.", "spacing", None),
+    "brand_startup": ("At startup", "Play it after the NUDGE logo, or in its place.", "play", None),
+    "palette_follow": ("Follow palettes", "When you open HDR Wheels in Resolve, Kb shows its sliders (Black Offset "
+                       "keeps its knob); Kb A or B goes back. All palettes also switches Bt and Kb when you click "
+                       "Curves, Qualifier, Window and the rest, once the mouse goes quiet.", "layout", None),
+    "palette_open": ("Open palettes for knobs", "Turning Black Offset with Primaries showing opens HDR "
+                     "Wheels, and an RGB LGG knob with HDR showing opens Primaries, instead of asking you to.",
+                     "layout", None),
     "ofx_curated": ("Curated first page", "Known effects (Glow, Film Grain, Vignette…) start with their most used "
                     "controls. Off lists every effect in Resolve’s order.", "fx", None),
     "ofx_blend_last": ("Blend on knob 12", "Keep Blend on the last knob of every page. Off gives every page twelve "
@@ -155,6 +178,7 @@ FIELD_PAGES = {
     "mf_color_offset": "Grading", "offset_ball_speed": "Grading", "capture_fine": "Capture One",
     "capture_mode": "Capture One", "tk_layout": "Assignments", "tk_a_action": "Assignments",
     "ofx_curated": OFX_PAGE, "ofx_blend_last": OFX_PAGE, "ofx_auto": OFX_PAGE,
+    "palette_follow": HOME, "palette_open": HOME,
 }
 
 
@@ -441,8 +465,10 @@ class Slider(tk.Canvas):
 
 class PreferencesWindow:
     def __init__(self, preferences, submit, app_name, icon, exiting, *, pages=PAGES, devices=frozenset,
-                 warp_shortcuts=False):
+                 warp_shortcuts=False, preview=None):
         self.submit = submit
+        self.preview = preview
+        self.preview_until = 0.0
         self.exiting = exiting
         self.app_name = app_name
         self.pages = tuple(pages)
@@ -453,6 +479,7 @@ class PreferencesWindow:
         self.assignment_choice = None
         self.assignment_slot = {}
         self.results = SimpleQueue()
+        self.presses = SimpleQueue()  # (panel, control index) pressed on the desk while Assignments is open
         self.pending = False
         self.needs_save = False
         self.closed = False
@@ -1081,11 +1108,14 @@ class PreferencesWindow:
         render()
         return frame
 
-    def choice(self, card, key, options=None, *, small=False, title=None, rebuild=False, short=None):
-        """A segmented control bound to a named setting such as the Tk layout."""
+    def choice(self, card, key, options=None, *, small=False, title=None, rebuild=False, short=None, below=False):
+        """A segmented control bound to a named setting such as the Tk layout (below: on its own line)."""
         frame = self.row(card, key, title)
         holder = tk.Frame(frame, bg=SURFACE)
-        holder.grid(row=0, column=3, sticky="e")
+        if below:
+            holder.grid(row=1, column=1, columnspan=5, sticky="w", pady=px((6, 0)))
+        else:
+            holder.grid(row=0, column=3, sticky="e")
         values = options or tuple(SETTING_CHOICES[key].values())
 
         def pick(value):
@@ -1347,6 +1377,11 @@ class PreferencesWindow:
                             short={"LGG / Offset": "Offset"})
         if self.mf_cursor_offered():
             self.choice(quick, "mf_cursor", small=True, short={"Outside Resolve": "Outside"})
+        if OFX_PAGE in self.all_nav():
+            self.check(quick, "ofx_auto")
+        if sys.platform == "win32" and self.has_element("kb") and "Grading" in self.nav:
+            self.choice(quick, "palette_follow", small=True, short={"HDR page": "HDR", "All palettes": "All"})
+            self.check(quick, "palette_open")
         if sys.platform == "win32" and self.has_element("mf") and "Edit" in self.nav:
             self.check(quick, "mf_playback_shortcuts")
         if "Displays" in self.nav and self.devices != {"ripple"}:
@@ -1359,6 +1394,8 @@ class PreferencesWindow:
                                                         if g.page == "Global" and self.assignments.get(k)), None),
                                                   page="Global"),
                           "Assign a panel button that hands the controls to Tangent Hub.")
+        if "Assignments" in self.nav and sys.platform == "win32":
+            self.extras_card(right)
         profile = self.card("Profile", right, icon="profile")
         buttons = tk.Frame(profile, bg=SURFACE)
         buttons.pack(fill="x", padx=px(14), pady=px((4, 14)))
@@ -1366,6 +1403,54 @@ class PreferencesWindow:
                     tip="Load a profile into the draft. Review it, then Apply.").pack(side="left")
         self.button(buttons, "Export", self.export_profile, icon="export",
                     tip="Save the whole draft, including unapplied edits, as a JSON file.").pack(side="left", padx=px(8))
+
+    # (title, description, (page, panel, bank), action, preferred slot, panel needed)
+    EXTRAS = (
+        ("Black Offset on Kb", "HDR Black Offset on a Kb knob in every Color bank, held-drag fast.",
+         ("Color", "kb", HDR_GROUP), HDR_BLACK_OFFSET, 4, "kb"),
+        ("RGB LGG on Bt", "A Bt tool that opens Kb's RGB Lift Gamma Gain page.", ("Color", "bt", "Tools"), RGB_LGG, 11, "bt"),
+        ("OFX Knobs on Bt", "A Bt tool that puts the node's effect on Kb.", ("Color", "bt", "Tools"), OFX_KNOBS, 10, "bt"),
+    )
+
+    def extra_slot(self, bank, action):
+        """Where an extra sits now (index or None)."""
+        group = groups()[bank]
+        return next((index for index in group.slots if group.configured(self.assignments, index) == action), None)
+
+    def extras_card(self, parent):
+        """Turn the extras on in one click each, seeing where they land before Apply."""
+        card = self.card("Extras", parent, icon="assign")
+        for title, description, bank, action, preferred, panel in self.EXTRAS:
+            group = groups()[bank]
+            current = self.extra_slot(bank, action)
+            frame = self.row(card, None, title, description, "assign")
+            slot = current if current is not None else preferred
+            replaced = group.name(group.configured(self.assignments, slot)) if current is None else None
+            where = f"{PANEL_SHORT[panel]} {slot + 1}" + (f" · was {replaced}" if replaced and replaced != "Disabled"
+                                                           and replaced != "Unassigned" else "")
+            self.text(frame, where, 8, MOD if current is not None else MUTED, SURFACE).grid(row=0, column=3,
+                                                                                             padx=px((0, 8)))
+            switch = tk.Label(frame, bg=SURFACE, cursor="hand2", takefocus=True,
+                              image=self.img("toggle-on" if current is not None else "toggle-off"))
+            switch.grid(row=0, column=4, sticky="e")
+            switch.bind("<Button-1>", lambda _, b=bank, a=action, p=preferred: self.toggle_extra(b, a, p))
+            frame.bind("<Double-Button-1>", lambda _, g=group, i=slot: self.goto(
+                "Assignments", choice=(g.page, g.panel, g.title)))
+
+    def toggle_extra(self, bank, action, preferred):
+        group = groups()[bank]
+        assignments = self.assignments.copy()
+        current = self.extra_slot(bank, action)
+        if current is not None:
+            key = group.key(current)
+            # Back to what the slot did before (its default), or off if the default was this extra.
+            if group.defaults.get(current) == action:
+                assignments[key] = OFF
+            else:
+                assignments.pop(key, None)
+        else:
+            assignments[group.key(preferred)] = action
+        self.set_value("assignments", assignments)
 
     def toggle_changes(self):
         self.show_all_changes = not self.show_all_changes
@@ -1761,6 +1846,66 @@ class PreferencesWindow:
         self.number(pattern, "animation_speed")
         self.number(pattern, "animation_gap")
         self.check(pattern, "screensaver_signature")
+        self.brand_card(right)
+
+    BRAND_FIELDS = ("brand_text", "brand_tagline", *BRAND_CHOICES)
+    BRAND_SHORT = {"Across the desk": "Desk", "Every screen": "Every", "After NUDGE": "After",
+                   "Instead of NUDGE": "Instead", "Screensavers": "Savers", "Junk fill": "Junk",
+                   "On static": "Static", "Inverted": "Invert"}
+
+    def brand_card(self, parent):
+        """Your name on the panels: what it says, how it looks, and a Test button that shows it on them now."""
+        card = self.card("Your name on the panels", parent, icon="disp")
+        self.preview_status = self.tag(card.tools, "", "accent")
+        test = self.button(card.tools, "Test", self.test_brand, icon="play", kind="primary",
+                           tip="Show it on the panels now. Keep typing to see each change.")
+        test.pack(side="right")
+        self.text_row(card, "brand_text")
+        self.text_row(card, "brand_tagline")
+        for key in BRAND_CHOICES:
+            self.choice(card, key, small=True, short=self.BRAND_SHORT, below=key == "brand_style")
+        tokens = [(key, self.variables[key].trace_add("write", self.brand_changed)) for key in self.BRAND_FIELDS]
+        card.bind("<Destroy>", lambda _: [self.variables[k].trace_remove("write", t) for k, t in tokens])
+        return card
+
+    def text_row(self, card, key):
+        frame = self.row(card, key)
+        variable = self.variables[key]
+        entry = tk.Entry(frame, textvariable=variable, width=24, bg=GROUND, fg=INK, insertbackground=INK,
+                         relief="flat", font=self.font(9, mono=True), highlightthickness=1, highlightbackground=LINE,
+                         highlightcolor=ACCENT, bd=0)
+        entry.grid(row=0, column=3, sticky="e", ipady=px(4), ipadx=px(4))
+        limit = TEXT_SETTINGS[key]
+
+        def refresh(*_):
+            if frame.winfo_exists():
+                if len(variable.get()) > limit:
+                    variable.set(variable.get()[:limit])
+                self.mark_row(frame, key)
+
+        token = variable.trace_add("write", refresh)
+        entry.bind("<Destroy>", lambda _: variable.trace_remove("write", token))
+        refresh()
+        return frame
+
+    def brand_options(self):
+        """The name settings as drafted (unsaved), for the panels' preview."""
+        return {key: self.parse(key) for key in self.BRAND_FIELDS}
+
+    def test_brand(self, replay=True):
+        if self.preview is None:
+            return
+        options = self.brand_options()
+        if not options["brand_text"]:
+            self.notify("Type your name first.")
+            return
+        self.preview(options, replay)
+        self.preview_until = monotonic() + PREVIEW_SECONDS - 0.3
+
+    def brand_changed(self, *_):
+        # While the Test preview is on the panels, every edit shows there straight away.
+        if self.preview is not None and monotonic() < self.preview_until:
+            self.test_brand(replay=False)
 
     # Assignments ---------------------------------------------------------------------------------------------
 
@@ -1896,8 +2041,10 @@ class PreferencesWindow:
         return tuple(key for key in READOUT_CHOICES if key not in hidden)
 
     def tk_a_options(self):
-        return tuple(title for key, title in SETTING_CHOICES["tk_a_action"].items()
-                     if key != "cursor" or sys.platform == "win32" or self.parse("tk_a_action") == "cursor")
+        # 1.3.2 retires Tk A Cursor (Mf cursor covers mouse work without a latched mode on the grading balls).
+        # Anyone who already uses it keeps it.
+        kept = self.baseline.get("tk_a_action") == "cursor" or self.parse("tk_a_action") == "cursor"
+        return tuple(title for key, title in SETTING_CHOICES["tk_a_action"].items() if key != "cursor" or kept)
 
     def tk_a_switch(self, parent):
         def pick(value):
@@ -2182,10 +2329,11 @@ class PreferencesWindow:
             "Displays": ["screensaver", "idle_minutes", "standby_minutes", "startup_animation", "feedback_hold",
                          "panel_focus", "desk_order", *READOUT_SCENES, *READOUT_EXTRAS, *self.readout_choices(),
                          "display_style", "screensaver_pattern", "animation_speed", "animation_gap",
-                         "screensaver_signature"]
+                         "screensaver_signature", *self.BRAND_FIELDS]
                         if "Displays" in self.nav and self.devices != {"ripple"} else [],
             HOME: (["tk_layout", "tk_a_action"] if "Assignments" in self.nav else [])
-                  + (["mf_cursor"] if self.mf_cursor_offered() else []),
+                  + (["mf_cursor"] if self.mf_cursor_offered() else [])
+                  + (["palette_follow", "palette_open"] if sys.platform == "win32" and self.has_element("kb") else []),
             OFX_PAGE: list(OFX_FIELDS) if OFX_PAGE in self.all_nav() else [],
         }
         for page, keys in extra.items():
@@ -2328,6 +2476,8 @@ class PreferencesWindow:
         expected = self.defaults[key]
         if key in SETTING_CHOICES:
             return next((choice for choice, title in SETTING_CHOICES[key].items() if title == raw), expected)
+        if key in TEXT_SETTINGS:
+            return clean(raw, TEXT_SETTINGS[key])
         if type(expected) is bool:
             return raw
         low, high = settings_limits(key)
@@ -2488,7 +2638,7 @@ class PreferencesWindow:
         else:
             fields.update(("display_style", "desk_order", "feedback_hold", "panel_focus", "screensaver", "screensaver_pattern", "startup_animation", "idle_minutes",
                            "standby_minutes", "animation_speed", "animation_gap", "screensaver_signature",
-                           *READOUT_SCENES, *READOUT_EXTRAS, *READOUT_CHOICES))
+                           *self.BRAND_FIELDS, *READOUT_SCENES, *READOUT_EXTRAS, *READOUT_CHOICES))
         for key, value in self.defaults.items():
             if key in fields or key.partition(".")[0] in motion_groups:
                 self.set_value(key, value)
@@ -2543,12 +2693,46 @@ class PreferencesWindow:
             self.draft_changed()
             self.submit(changes, lambda preferences, saved: self.results.put((changes, preferences, saved)))
 
+    def panel_pressed(self, panel, index):
+        """Called from Nudge's panel loop (another thread): a desk control was pressed."""
+        self.presses.put((panel, index))
+
+    def wants_presses(self):
+        return self.page == "Assignments" and not self.closed
+
+    def take_presses(self):
+        """Select the pressed control in the Assignments drawing, so nobody has to hunt for it."""
+        latest = None
+        while True:
+            try:
+                latest = self.presses.get_nowait()
+            except Empty:
+                break
+        if latest is None or self.page != "Assignments" or self.assignment_choice is None:
+            return
+        panel, index = latest
+        page, current_panel, current = self.assignment_choice
+        if page == "Global":
+            page = "Color"
+        banks = [title for (context, hardware, title) in groups() if (context, hardware) == (page, panel)]
+        if current_panel == panel and current in banks:
+            banks.remove(current)
+            banks.insert(0, current)
+        for title in banks:
+            group = groups()[page, panel, title]
+            if index in group.slots:
+                self.assignment_choice = page, panel, title
+                self.assignment_slot["/".join((page, panel, title))] = index
+                self.show_page("Assignments")
+                return
+
     def poll(self):
         self.poll_job = None
         if self.exiting.is_set():
             self.close()
             return
         self.refresh_devices()
+        self.take_presses()
         try:
             changes, preferences, saved = self.results.get_nowait()
         except Empty:

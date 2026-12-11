@@ -21,6 +21,28 @@ PLAYBACK_MODIFIERS = (0x10, 0x11, 0x12, 0x5B, 0x5C)
 GUI_MENU_OR_MOVE = 0x1E
 
 
+class KeyboardInput(ct.Structure):
+    _fields_ = [("vk", wt.WORD), ("scan", wt.WORD), ("flags", wt.DWORD), ("time", wt.DWORD),
+                ("extra", ct.c_size_t)]
+
+
+class MouseInputPad(ct.Structure):
+    _fields_ = [("dx", wt.LONG), ("dy", wt.LONG), ("data", wt.DWORD), ("flags", wt.DWORD), ("time", wt.DWORD),
+                ("extra", ct.c_size_t)]
+
+
+class InputUnion(ct.Union):
+    _fields_ = [("ki", KeyboardInput), ("mi", MouseInputPad)]
+
+
+class KeyInput(ct.Structure):
+    _fields_ = [("type", wt.DWORD), ("u", InputUnion)]
+
+
+KEYEVENTF_EXTENDEDKEY, KEYEVENTF_KEYUP = 0x0001, 0x0002
+EXTENDED_KEYS = frozenset((0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x2D, 0x2E))
+
+
 class GuiThreadInfo(ct.Structure):
     _fields_ = [
         ("size", wt.DWORD), ("flags", wt.DWORD),
@@ -72,6 +94,7 @@ class ResolveProjectWindow:
         self.is_child = bind(user, "IsChild", wt.BOOL, wt.HWND, wt.HWND)
         self.map_virtual_key = bind(user, "MapVirtualKeyW", wt.UINT, wt.UINT, wt.UINT)
         self.key_state = bind(user, "GetAsyncKeyState", ct.c_short, ct.c_int)
+        self.send_input = bind(user, "SendInput", wt.UINT, wt.UINT, ct.POINTER(KeyInput), ct.c_int)
         self.process_id = None
 
     def playback_target(self, project):
@@ -106,6 +129,32 @@ class ResolveProjectWindow:
             return False
         # A queued key-down may already have run. Never send a second transport action.
         self.post_message(target, WM_KEYUP, key, event | (3 << 30))
+        return True
+
+    def shortcut(self, project, modifiers, key):
+        """Press one keyboard shortcut in the verified focused Resolve project. Refused while any modifier is
+        held, so it can never combine with the user's own keys; returns whether it was sent whole."""
+        if project is None or self() != project or self.foreground() != project.handle:
+            return False
+        if any(self.key_state(modifier) & 0x8000 for modifier in PLAYBACK_MODIFIERS):
+            return False
+        if not self.playback_target(project):
+            return False
+        order = [*modifiers, key]
+
+        def event(vk, up):
+            flags = (KEYEVENTF_KEYUP if up else 0) | (KEYEVENTF_EXTENDEDKEY if vk in EXTENDED_KEYS else 0)
+            return KeyInput(type=1, u=InputUnion(ki=KeyboardInput(vk=vk, scan=self.map_virtual_key(vk, 0) & 0xFF,
+                                                                   flags=flags)))
+
+        events = [event(vk, False) for vk in order] + [event(vk, True) for vk in reversed(order)]
+        array = (KeyInput * len(events))(*events)
+        sent = self.send_input(len(events), array, ct.sizeof(KeyInput))
+        if sent != len(events):
+            # Never leave a modifier down: release everything that may have gone out.
+            ups = [event(vk, True) for vk in reversed(order)]
+            self.send_input(len(ups), (KeyInput * len(ups))(*ups), ct.sizeof(KeyInput))
+            return False
         return True
 
     def is_resolve_process(self, process_id):

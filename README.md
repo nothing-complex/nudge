@@ -4,7 +4,9 @@
 
 *Your tangent panels, but better.*
 
-**Nudge 1.3.2 (Windows)** makes the Kb's Black Offset, RGB Lift Gamma Gain and OFX knobs quicker and steadier: they reuse one running helper, keep fast turns whole, and show the new value the moment you turn. The wheel bars on the panels no longer run out of room, and Settings is sharp on scaled displays and no longer crashes when you drag its title bar. [What's new](CHANGELOG.md)
+**Nudge 1.3.2 (Windows)** turns Black Offset and RGB Lift Gamma Gain like a mouse dial: one held drag per turn, about 20 ms a step. Opening HDR Wheels gives Kb an HDR page, knobs open the palette they need, and you can put your own name on the panels in six styles. Edit reframes the clip under the playhead, Resolve keyboard actions go on panel buttons, the wheel bars no longer run out of room, and Settings is sharp on scaled displays and no longer crashes when you drag its title bar. [What's new](CHANGELOG.md)
+
+![Your name on the panels: six styles](docs/brand-styles.png)
 
 **From 1.3.1.** Fixed readout panels, a tie side for nearby readouts, an Mf cursor that works on its own, screensavers that space themselves to your desk order and a decoding NUDGE logo at startup.
 

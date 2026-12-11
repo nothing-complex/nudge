@@ -1,0 +1,113 @@
+import unittest
+from dataclasses import replace
+
+from element_brand import (BRAND_SECONDS, HOLD_FRAMES, REVEAL_FRAMES, STYLE_CHOICES, BrandOptions, brand_frames,
+                           clean, corner_label, layout)
+from element_idle import PanelScreens
+from element_logo import LIT, SPACE
+from element_patterns import desk_route
+from element_settings import Preferences, read_settings
+
+
+def letters(cells):
+    return {column for row in cells for column, code in enumerate(row) if code is not None}
+
+
+class BrandLayoutTests(unittest.TestCase):
+    def test_name_flows_across_screens_in_desk_order(self):
+        for order in ("bt,mf,tk,kb", "kb,tk,mf,bt"):
+            surfaces = desk_route(order)
+            cells = layout(surfaces, BrandOptions("NUDGE LAB", show="both"))
+            used = [surface for surface in surfaces if letters(cells[surface])]
+            self.assertEqual(len(used), 2)
+            first, second = used
+            # The first word lands on the screen that sits further left on this desk.
+            self.assertLess(surfaces.index(first), surfaces.index(second))
+
+    def test_too_long_for_big_letters_falls_back_to_text(self):
+        surfaces = desk_route("bt,mf,tk,kb")
+        cells = layout(surfaces, BrandOptions("THE VERY LONG STUDIO NAME GOES HERE", show="both"))
+        codes = {code for surface in surfaces for row in cells[surface] for code in row if code is not None}
+        self.assertNotIn(LIT, codes)
+        self.assertIn(ord("A"), codes)
+
+    def test_every_screen_repeats_the_name(self):
+        surfaces = desk_route("bt,mf,tk,kb")
+        cells = layout(surfaces, BrandOptions("HI", spread="every", show="both"))
+        self.assertTrue(all(letters(cells[surface]) for surface in surfaces))
+
+    def test_wide_letters_are_twice_as_wide(self):
+        surfaces = desk_route("bt,mf,tk,kb")
+        narrow = layout(surfaces, BrandOptions("HI", spread="every"))
+        wide = layout(surfaces, BrandOptions("HI", spread="every", style="wide"))
+        self.assertGreater(len(letters(wide[surfaces[0]])), len(letters(narrow[surfaces[0]])))
+
+    def test_every_style_and_reveal_renders_full_rows(self):
+        surfaces = desk_route("bt,mf,tk,kb")
+        for style in STYLE_CHOICES:
+            for reveal in ("decode", "type", "sweep", "none"):
+                frames = brand_frames(surfaces, BrandOptions("LUKA K", "colour", "both", style=style, reveal=reveal))
+                self.assertEqual(len(frames), REVEAL_FRAMES + HOLD_FRAMES)
+                for frame in frames:
+                    self.assertTrue(all(len(payload) == 32 for payload in frame.values()))
+
+    def test_inverted_lights_the_background(self):
+        surfaces = desk_route("bt,mf,tk,kb")
+        last = brand_frames(surfaces, BrandOptions("HI", style="inverted", reveal="none"))[-1]
+        self.assertIn(LIT, last["kb", 0, 0])
+        solid = brand_frames(surfaces, BrandOptions("HI", reveal="none"))[-1]
+        self.assertEqual(solid["kb", 0, 0], bytes([SPACE]) * 32)
+
+    def test_clean_keeps_printable_ascii(self):
+        self.assertEqual(clean("  Café\tGrade  "), "Caf Grade")
+        self.assertEqual(len(clean("x" * 80)), 32)
+
+    def test_corner_label(self):
+        self.assertEqual(corner_label(BrandOptions("Luka", show="both"), b"NUDGE"), b"Luka")
+        self.assertEqual(corner_label(BrandOptions("Luka", show="startup"), b"NUDGE"), b"NUDGE")
+
+
+class BrandSettingsTests(unittest.TestCase):
+    def test_settings_round_trip_and_reject_junk(self):
+        preferences = read_settings({"brand_text": "Grade\x00 House", "brand_style": "shimmer", "brand_show": "nope"})
+        self.assertEqual(preferences.brand_text, "Grade House")
+        self.assertEqual(preferences.brand_style, "shimmer")
+        self.assertEqual(preferences.brand_show, "off")
+        self.assertEqual(read_settings({"brand_text": 12}).brand_text, "")
+
+
+class BrandScreensTests(unittest.TestCase):
+    def screens(self, **brand):
+        rows = {}
+        screens = PanelScreens(lambda name, display, row, payload, **_: rows.__setitem__((name, display, row), payload),
+                               ("bt", "mf", "tk", "kb"))
+        screens.apply_preferences(replace(Preferences(), **brand), 0.0)
+        return screens, rows
+
+    def test_startup_plays_name_after_logo(self):
+        screens, rows = self.screens(brand_text="HI", brand_show="startup", brand_reveal="none")
+        screens.connected(0.0)
+        self.assertGreater(screens.intro_until, BRAND_SECONDS)
+        screens.advance(6.0)  # past the NUDGE logo, inside the name
+        self.assertTrue(any(LIT in payload for payload in rows.values()))
+
+    def test_preview_shows_then_hands_back(self):
+        screens, rows = self.screens()
+        screens.waiting(0.0)
+        screens.preview_brand({"brand_text": "HI", "brand_reveal": "none"}, 1.0)
+        screens.advance(2.0)
+        self.assertTrue(any(LIT in payload for payload in rows.values()))
+        screens.advance(20.0)
+        self.assertEqual(rows["bt", 0, 0].strip(), b"Waiting for Resolve")
+
+    def test_screensaver_opens_with_name(self):
+        screens, rows = self.screens(brand_text="HI", brand_show="screensavers", brand_reveal="none")
+        screens.waiting(0.0)
+        screens.advance(screens.idle_seconds + 1.0)
+        self.assertEqual(screens.mode, "idle")
+        screens.advance(screens.idle_seconds + 5.0)
+        self.assertTrue(any(LIT in payload for payload in rows.values()))
+
+
+if __name__ == "__main__":
+    unittest.main()
