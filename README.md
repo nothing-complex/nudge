@@ -4,7 +4,9 @@
 
 *Your tangent panels, but better.*
 
-**Nudge 1.3.1 (Windows)** adds fixed readout panels, a tie side for nearby readouts, an Mf cursor that works on its own, screensavers that space themselves to your desk order and a decoding NUDGE logo at startup. [What's new](CHANGELOG.md)
+**Nudge 1.3.2 (Windows)** makes the Kb's Black Offset, RGB Lift Gamma Gain and OFX knobs quicker and steadier: they reuse one running helper, keep fast turns whole, and show the new value the moment you turn. The wheel bars on the panels no longer run out of room, and Settings is sharp on scaled displays and no longer crashes when you drag its title bar. [What's new](CHANGELOG.md)
+
+**From 1.3.1.** Fixed readout panels, a tie side for nearby readouts, an Mf cursor that works on its own, screensavers that space themselves to your desk order and a decoding NUDGE logo at startup.
 
 **From 1.3.0.** Turn a control and the Element panels beside it show its value with the panels' own meters, numbers and a text tone curve, for grading, Edit reframes and OFX. Drag the panels on the Settings Home page into your desk order, and shape the readouts under **Displays → Nearby readouts**. OFX Knobs reaches every control of any Resolve OFX effect and can load an effect’s pages by itself when you select its node. The screens update about 4.7 times faster, Settings is redesigned with Ctrl+K search, Tk A can switch to Offset or drive the mouse, Nudge has a new dot-tile icon and there are six new screensavers. Linux stays on 1.2.13 for now; the 1.3.0 features are coming soon. [Settings](docs/SETTINGS.md) · [Nearby readouts](docs/SETTINGS.md#nearby-readouts) · [OFX effects](docs/OFX-EFFECTS.md) · [Changelog](CHANGELOG.md)
 
