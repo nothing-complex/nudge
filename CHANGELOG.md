@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.3.4 · Windows
+
+- **Mf cursor → Always** leaves the Mf ring its own job while Resolve is in front: Master Offset or **Resolve jog/shuttle** on Color (**Assignments → Mf Offset**) and the Edit ring on Edit. The ball still moves the pointer and the reset dots still click. The ring scrolls the mouse only when another window is in front, and the Mf screen says which it is doing.
+
 ## v1.3.3 · Windows
 
 - **Displays → Feedback → Labels only** (off by default): the panels show control names only, with no values, numbers, meters or nearby pictures, and Nudge stops reading values back from Resolve. The readout helper is closed while it is on, so nothing competes with your knob and ball moves. Turn it off and your Value hold and readout choices come back as they were. Saved settings and profiles from earlier versions load unchanged, with it off.

@@ -4,7 +4,7 @@ On **Windows**, open Nudge, then right-click its dot-tile icon near the clock an
 
 On **Linux**, stop Nudge with **Ctrl+C** in its terminal, then open **Nudge Settings** from your applications menu or run `nudge-element settings`. Save your changes, close Settings and open **Nudge for Resolve** again. [Linux setup](../linux/INSTALL.md#adjust-the-controls)
 
-This guide shows the **Nudge 1.3.3** Settings window on Windows. Linux stays on 1.2.13 for now, with the earlier Settings window: the same settings, with **Apply changes**, **Reset page**, **Export profile…** and **Import profile…** buttons along the bottom. [Linux with Ripple](#linux-with-ripple)
+This guide shows the **Nudge 1.3.4** Settings window on Windows. Linux stays on 1.2.13 for now, with the earlier Settings window: the same settings, with **Apply changes**, **Reset page**, **Export profile…** and **Import profile…** buttons along the bottom. [Linux with Ripple](#linux-with-ripple)
 
 [Find a setting](#find-a-setting) · [Home](#home) · [Grading](#grading) · [Edit](#edit) · [Assignments](#assignments) · [Capture One](#capture-one) · [Displays](#displays) · [Resolve OFX](#resolve-ofx) · [Linux with Ripple](#linux-with-ripple) · [Save, reset and share profiles](#save-reset-and-share-profiles)
 
@@ -139,7 +139,7 @@ On Windows and Linux, the Tk layout defaults to **Nudge default**. Choose **Assi
 
 On Windows with the Nudge default Tk layout, **Tk A** (on Home, and on the Tk Color page of Assignments) chooses what Tk **A** does on Color. **Resolve** keeps Resolve’s own A action and is the default. **Offset** makes A switch every Tk ball to RGB Offset and every ring to Master Offset, with the reset dots resetting Offset, until you press A again. It goes through the Kb Offset route, so connect a Kb. **Cursor** turns the Tk balls and the Mf ball into a mouse until you press A again: the rings scroll, the left reset dots left-click and the right ones right-click. Cursor works without Resolve in front. From 1.3.2 it is only offered if you already use it; **Mf cursor** covers mouse work without a latched mode on the grading balls. [Tk controls](CONTROLS.md#tk-wheels)
 
-**Mf cursor** (on Home under **Quick**, Windows) turns the Mf into a mouse on its own, whatever the Tk does: the ball moves the pointer, the ring scrolls, the ball reset dot left-clicks and the ring reset dot right-clicks. The Mf’s other buttons keep their jobs and its right screen says it is a cursor. **Always** keeps it that way. **Outside Resolve** switches it on whenever Resolve isn’t the window in front and back to Offset when you return, with nothing to press. **Off** is the default.
+**Mf cursor** (on Home under **Quick**, Windows) turns the Mf into a mouse on its own, whatever the Tk does: the ball moves the pointer, the ball reset dot left-clicks and the ring reset dot right-clicks. While Resolve is in front the ring keeps its own job (Master Offset or **Resolve jog/shuttle** from **Mf Offset**, or the Edit ring); in any other window it scrolls. The Mf’s other buttons keep their jobs and its right screen says it is a cursor and what the ring does. **Always** keeps it that way. **Outside Resolve** switches it on whenever Resolve isn’t the window in front and back to Offset when you return, with nothing to press. **Off** is the default.
 
 | Page | What you can assign |
 | --- | --- |

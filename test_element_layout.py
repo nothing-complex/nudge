@@ -1277,25 +1277,58 @@ class MfCursorTests(TkAOptionTests.__base__):
         self.assertEqual(Preferences().mf_cursor, "off")
         self.assertFalse(self.layout.mf_cursor_active())
 
-    def test_always_moves_scrolls_and_clicks_while_tk_keeps_grading(self):
+    def test_always_moves_and_clicks_while_tk_keeps_grading(self):
         self.primary()
         self.choose("on")
         pointer = self.layout.pointer = FakePointer()
         self.assertIn("Mf cursor", plain(self.rows["mf", 1, 0]))
         self.host.events.clear()
-        self.report("mf", 0, (5, 1, -2), 2)
+        self.report("mf", 0, (5, 1), 2)
         self.report("mf", 1 << 19, now=3)
         self.report("mf", 0, now=3.1)
         self.report("mf", 1 << 20, now=4)
         self.report("mf", 0, now=4.1)
         self.assertEqual(pointer.events, [
-            ("move", 5, 1), ("scroll", -2), ("click", "left", True), ("click", "left", False),
+            ("move", 5, 1), ("click", "left", True), ("click", "left", False),
             ("click", "right", True), ("click", "right", False)])
         self.assertEqual(self.host.events, [])
         self.assertFalse(self.layout.cursor_mode)
         # The Tk is untouched: its ring still goes to Resolve.
         self.report("tk", 0, (0, 0, -5), 5)
         self.assertEqual(self.host.events, [("move", "tk", 2, -5)])
+
+    def test_always_leaves_the_ring_its_job_while_resolve_is_in_front(self):
+        self.primary()
+        self.choose("on")
+        pointer = self.layout.pointer = FakePointer()
+        self.assertEqual(plain(self.rows["mf", 1, 2]).strip(), "Ring: Master Offset")
+        self.host.events.clear()
+        self.report("mf", 0, (0, 0, -2), 2)
+        self.assertNotIn(("scroll", -2), pointer.events)
+        self.assertTrue(self.host.events)
+
+    def test_always_ring_stays_resolve_jog_shuttle(self):
+        self.primary()
+        self.choose("on", tk_layout="baselight", assignments={"Color/mf/Offset/2": "native"})
+        pointer = self.layout.pointer = FakePointer()
+        self.assertEqual(plain(self.rows["mf", 1, 2]).strip(), "Ring: Resolve jog/shuttle")
+        self.host.events.clear()
+        self.report("mf", 0, (0, 0, 3), 2)
+        self.assertEqual(pointer.events, [])
+        self.assertEqual(self.host.events, [("move", "mf", 2, 3)])
+
+    def test_always_ring_scrolls_outside_resolve(self):
+        self.primary()
+        self.choose("on")
+        pointer = self.layout.pointer = FakePointer()
+        self.layout.set_active(False, 2)
+        self.assertEqual(plain(self.rows["mf", 1, 2]).strip(), "Ring scrolls")
+        self.host.events.clear()
+        self.report("mf", 0, (0, 0, -2), 3)
+        self.assertEqual(pointer.events, [("scroll", -2)])
+        self.assertEqual(self.host.events, [])
+        self.layout.set_active(True, 4)
+        self.assertEqual(plain(self.rows["mf", 1, 2]).strip(), "Ring: Master Offset")
 
     def test_outside_resolve_follows_focus(self):
         self.primary()

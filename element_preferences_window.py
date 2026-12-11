@@ -96,9 +96,10 @@ FIELDS = {
     "tk_a_action": ("Tk A", "With the Nudge default Tk layout on Color, A can switch the balls and rings to Offset, or "
                     "turn the Tk balls and Mf ball into a mouse: rings scroll, reset dots click left and right. "
                     "Press A again to go back.", "ball", None),
-    "mf_cursor": ("Mf cursor", "Turn the Mf into a mouse on its own: the ball moves the pointer, the ring scrolls, "
-                  "the ball dot left-clicks and the ring dot right-clicks. Outside Resolve switches it on whenever "
-                  "Resolve isn't the window in front, with nothing to press.", "ball", None),
+    "mf_cursor": ("Mf cursor", "Turn the Mf into a mouse on its own: the ball moves the pointer, the ball dot left-clicks "
+                  "and the ring dot right-clicks. In Resolve the ring keeps its job (Offset or jog/shuttle); in "
+                  "other windows it scrolls. Outside Resolve switches it on whenever Resolve isn't the window in "
+                  "front, with nothing to press.", "ball", None),
     "capture_mode": ("Connection", "Restart Nudge to switch modes.", "cam", None),
     "screensaver_pattern": ("Pattern", "Used at startup and when idle.", "pattern", None),
     "display_style": ("Style", "Classic Nudge shows the panels as they looked in 1.2.13.", "disp", None),
