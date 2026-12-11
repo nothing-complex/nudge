@@ -105,11 +105,14 @@ def groups():
             {i: f"menu:{bank}:{i}" for i in range(len(MF_NATIVE_BANKS[bank]))})
     primary_a = indexed([label for label, _ in KNOBS])
     primary_b = indexed(PRIMARY_B_KNOBS)
-    for title, own, prefix, other in (("Primary A", primary_a, "b", primary_b),
-                                      ("Primary B", primary_b, "a", primary_a)):
+    # 1.3.2: Primary B's empty rows 3 and 4 borrow Contrast, Pivot, Saturation and Offset from Primary A,
+    # so Temperature work needs no A/B flip. Those knobs did nothing before, so no habit changes.
+    primary_b_extras = {6: "a:0", 7: "a:1", 8: "a:2", 9: "a:5"}
+    for title, own, prefix, other, extras in (("Primary A", primary_a, "b", primary_b, {}),
+                                              ("Primary B", primary_b, "a", primary_a, primary_b_extras)):
         add("Color", "kb", title, slots("Knob"),
             {**own, **{f"{prefix}:{key}": label for key, label in other.items()}},
-            {int(key): key for key in own})
+            {**{int(key): key for key in own}, **extras})
     add("Color", "kb", HDR_GROUP, slots("Knob"), {HDR_BLACK_OFFSET: "HDR Black Offset"}, {})
     add("Color", "kb", RGB_GROUP, slots("Knob"), RGB_LABELS, dict(enumerate(RGB_LABELS)))
     add("Color", "kb", OFX_GROUP, slots("Knob"), {OFX_STRENGTH: "Blur Strength"}, {0: OFX_STRENGTH})

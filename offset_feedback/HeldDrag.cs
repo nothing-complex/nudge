@@ -164,7 +164,7 @@ internal static partial class HdrPointer
             bool ours = UserMouse.Watching ? !UserMouse.TouchedSince(grip.PressedAt)
                 : Near(at, new(grip.AnchorX, grip.AnchorY)) || Near(at, new(grip.LastX, grip.LastY));
             if (ours && desktop.Contains(home))
-                SendInput(1, [desktop.Move(home)], size);
+                MoveHome(desktop, home, new(grip.AnchorX, grip.AnchorY), grip.PressedAt);
         }
         finally
         {
@@ -172,6 +172,26 @@ internal static partial class HdrPointer
                 SetThreadDpiAwarenessContext(previousDpi);
             if (ReferenceEquals(Held, grip))
                 Held = null;
+        }
+    }
+
+    // Resolve can drop the cursor on the press point a little after the button comes up, even when it never
+    // left it (measured ~24 ms). Move home, then keep watching briefly and move home again if it is dropped
+    // back; stop at once if the user takes the mouse.
+    private static void MoveHome(Desktop desktop, Point home, Point press, long since)
+    {
+        int size = System.Runtime.InteropServices.Marshal.SizeOf<Input>();
+        SendInput(1, [desktop.Move(home)], size);
+        for (int i = 0, moves = 1; i < 60 && moves < 4; i++)
+        {
+            Thread.Sleep(1);
+            if (UserMouse.TouchedSince(since) || !GetPhysicalCursorPos(out Point at))
+                return;
+            if (Near(at, press) && !Near(press, home))
+            {
+                SendInput(1, [desktop.Move(home)], size);
+                moves++;
+            }
         }
     }
 

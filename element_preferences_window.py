@@ -143,6 +143,12 @@ FIELDS = {
     "brand_spread": ("Spread", "Across the desk flows it over your panels in desk order, gaps included. Every "
                      "screen repeats it on each one.", "spacing", None),
     "brand_startup": ("At startup", "Play it after the NUDGE logo, or in its place.", "play", None),
+    "palette_follow": ("Follow palettes", "When you open HDR Wheels in Resolve, Kb shows its sliders (Black Offset "
+                       "keeps its knob); Kb A or B goes back. All palettes also switches Bt and Kb when you click "
+                       "Curves, Qualifier, Window and the rest, once the mouse goes quiet.", "layout", None),
+    "palette_open": ("Open the palette a knob needs", "Turning Black Offset with Primaries showing opens HDR "
+                     "Wheels, and an RGB LGG knob with HDR showing opens Primaries, instead of asking you to.",
+                     "layout", None),
     "ofx_curated": ("Curated first page", "Known effects (Glow, Film Grain, Vignette…) start with their most used "
                     "controls. Off lists every effect in Resolve’s order.", "fx", None),
     "ofx_blend_last": ("Blend on knob 12", "Keep Blend on the last knob of every page. Off gives every page twelve "
@@ -171,6 +177,7 @@ FIELD_PAGES = {
     "mf_color_offset": "Grading", "offset_ball_speed": "Grading", "capture_fine": "Capture One",
     "capture_mode": "Capture One", "tk_layout": "Assignments", "tk_a_action": "Assignments",
     "ofx_curated": OFX_PAGE, "ofx_blend_last": OFX_PAGE, "ofx_auto": OFX_PAGE,
+    "palette_follow": HOME, "palette_open": HOME,
 }
 
 
@@ -1368,6 +1375,11 @@ class PreferencesWindow:
                             short={"LGG / Offset": "Offset"})
         if self.mf_cursor_offered():
             self.choice(quick, "mf_cursor", small=True, short={"Outside Resolve": "Outside"})
+        if OFX_PAGE in self.all_nav():
+            self.check(quick, "ofx_auto")
+        if sys.platform == "win32" and self.has_element("kb") and "Grading" in self.nav:
+            self.choice(quick, "palette_follow", small=True, short={"HDR page": "HDR", "All palettes": "All"})
+            self.check(quick, "palette_open")
         if sys.platform == "win32" and self.has_element("mf") and "Edit" in self.nav:
             self.check(quick, "mf_playback_shortcuts")
         if "Displays" in self.nav and self.devices != {"ripple"}:
@@ -1977,8 +1989,10 @@ class PreferencesWindow:
         return tuple(key for key in READOUT_CHOICES if key not in hidden)
 
     def tk_a_options(self):
-        return tuple(title for key, title in SETTING_CHOICES["tk_a_action"].items()
-                     if key != "cursor" or sys.platform == "win32" or self.parse("tk_a_action") == "cursor")
+        # 1.3.2 retires Tk A Cursor (Mf cursor covers mouse work without a latched mode on the grading balls).
+        # Anyone who already uses it keeps it.
+        kept = self.baseline.get("tk_a_action") == "cursor" or self.parse("tk_a_action") == "cursor"
+        return tuple(title for key, title in SETTING_CHOICES["tk_a_action"].items() if key != "cursor" or kept)
 
     def tk_a_switch(self, parent):
         def pick(value):
@@ -2266,7 +2280,8 @@ class PreferencesWindow:
                          "screensaver_signature", *self.BRAND_FIELDS]
                         if "Displays" in self.nav and self.devices != {"ripple"} else [],
             HOME: (["tk_layout", "tk_a_action"] if "Assignments" in self.nav else [])
-                  + (["mf_cursor"] if self.mf_cursor_offered() else []),
+                  + (["mf_cursor"] if self.mf_cursor_offered() else [])
+                  + (["palette_follow", "palette_open"] if sys.platform == "win32" and self.has_element("kb") else []),
             OFX_PAGE: list(OFX_FIELDS) if OFX_PAGE in self.all_nav() else [],
         }
         for page, keys in extra.items():

@@ -138,6 +138,12 @@ internal static partial class OffsetReader
                 BlackOffsetCache = (handle, slider);
             }
         }
+        else if (IsHdrField(field))
+        {
+            slider = FindHdrSlider(AutomationElement.FromHandle(handle), handle, field, processId);
+            if (slider is null || !slider.Current.IsEnabled)
+                return (null, "hdr_unavailable");
+        }
         else if (IsRgbField(field))
         {
             if (RgbCache.TryGetValue(field, out var cached) && cached.Window == handle && StillShown(cached.Slider, processId))

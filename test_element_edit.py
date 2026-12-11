@@ -77,6 +77,7 @@ class MarkerTests(unittest.TestCase):
 
     def test_missing_clip_or_unsupported_timing_never_falls_back_to_timeline(self):
         self.timeline.GetSelectedClips.return_value = []
+        self.timeline.GetItemListInTrack.return_value = []
         self.assertEqual(self.editor.mark("clip", "Blue", self.title, self.view, 1.5), "Select a clip at playhead")
         clip = mock_clip("video")
         clip.GetMediaPoolItem.return_value.GetClipProperty.return_value = "25"
@@ -116,7 +117,9 @@ class MarkerTests(unittest.TestCase):
         self.assertIsNone(self.editor.page(self.title).clip_id)
         self.timeline.GetItemListInTrack.return_value = [clip]
         self.timeline.GetSelectedClips = lambda: []
-        self.assertIsNone(self.editor.page(self.title).clip_id)
+        # 1.3.2: with nothing selected the clip under the playhead is used, legacy option or not.
+        self.editor.legacy_clip_at_playhead = False
+        self.assertEqual(self.editor.page(self.title).clip_id, "video")
 
     def test_page_change_and_expired_request_prevent_writes(self):
         self.resolve.GetCurrentPage.side_effect = ["edit", "color"]
@@ -350,6 +353,7 @@ class MarkerTests(unittest.TestCase):
         self.assertEqual(self.editor.reframe(self.title, target, 0, KnobMotion(1.5, reset=True)),
                          (None, "Selected clip track is locked"))
         self.timeline.GetSelectedClips.return_value = []
+        self.timeline.GetItemListInTrack.return_value = []
         self.assertEqual(self.editor.reframe(self.title, target, 0, KnobMotion(1.5, ticks=4)),
                          (None, "Clip selection changed"))
         clip.SetProperty.assert_not_called()

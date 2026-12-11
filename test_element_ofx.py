@@ -275,10 +275,18 @@ class AutoLoadTest(unittest.TestCase):
         self.assertFalse(auto.due(2.0, 900, 2.0))
         self.assertIsNone(auto.result(self.binding(tick=900), None, False))
 
-    def test_setting_is_off_by_default(self):
-        from element_settings import Preferences, read_settings
-        self.assertFalse(Preferences().ofx_auto)
-        self.assertTrue(read_settings({"ofx_auto": True}).ofx_auto)
+    def test_setting_is_on_for_new_installs_only(self):
+        import json
+        import tempfile
+        from pathlib import Path
+        from element_settings import Preferences, load_preferences, read_settings
+        self.assertTrue(Preferences().ofx_auto)
+        self.assertFalse(read_settings({"ofx_auto": False}).ofx_auto)
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "settings.json"
+            path.write_text(json.dumps({"screensaver": True}), encoding="utf-8")
+            self.assertFalse(load_preferences(path).ofx_auto)  # an older install keeps it off
+            self.assertTrue(load_preferences(Path(folder) / "missing.json").ofx_auto)
 
 
 class LayoutRoutingTest(unittest.TestCase):

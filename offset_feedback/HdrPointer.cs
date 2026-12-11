@@ -133,7 +133,7 @@ internal static partial class HdrPointer
         }
         if (UserMouse.TouchedSince(since) || !(Near(at, press) || Near(at, last)) || !desktop.Contains(home))
             return;
-        SendInput(1, [desktop.Move(home)], Marshal.SizeOf<Input>());
+        MoveHome(desktop, home, press, since);
     }
 
     private static bool Near(Point a, Point b) => Math.Abs(a.X - b.X) <= 2 && Math.Abs(a.Y - b.Y) <= 2;

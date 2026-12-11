@@ -10,6 +10,7 @@ from tempfile import NamedTemporaryFile
 
 from element_glyphs import CUSTOM_GLYPHS_WORK
 from element_patterns import DEFAULT_PATTERN, SCREENSAVER_PATTERNS
+from element_palettes import FOLLOW_CHOICES
 from element_brand import BRAND_CHOICES, TAGLINE_LIMIT, TEXT_LIMIT, clean
 
 
@@ -38,6 +39,7 @@ SETTING_CHOICES = {
                    for order in permutations(("bt", "mf", "tk", "kb"))},
 }
 SETTING_CHOICES.update(BRAND_CHOICES)
+SETTING_CHOICES["palette_follow"] = FOLLOW_CHOICES
 # Free text settings and how many characters each keeps.
 TEXT_SETTINGS = {"brand_text": TEXT_LIMIT, "brand_tagline": TAGLINE_LIMIT}
 # Classic Nudge shows the panel displays as they were up to 1.2.13: labels and values only,
@@ -137,7 +139,11 @@ class Preferences:
     brand_startup: str = "after"
     ofx_curated: bool = True
     ofx_blend_last: bool = True
-    ofx_auto: bool = False
+    ofx_auto: bool = True
+    # Follow the palette clicked in Resolve: off, Kb's HDR page only, or every palette (element_palettes.py).
+    palette_follow: str = "hdr"
+    # A knob that needs the other left palette (HDR or Primaries) opens it instead of saying "Open HDR".
+    palette_open: bool = True
     startup_animation: bool = True
     idle_minutes: float = 2.0
     standby_minutes: float = 15.0
@@ -227,11 +233,20 @@ def settings_path() -> Path:
     return base / "TangentMidi" / "ElementBridge" / "screens.json"
 
 
+# New installs get the Preferences defaults; a settings file from before these options existed gets these.
+EXISTING_USER_DEFAULTS = {"ofx_auto": False, "palette_follow": "off"}
+
+
 def load_preferences(path: Path) -> Preferences:
     try:
         preferences = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError, RecursionError):
         return Preferences()
+    if isinstance(preferences, dict):
+        # Settings saved by an earlier version keep that version's behaviour for newer options whose
+        # default changed for new installs (muscle memory first).
+        for key, value in EXISTING_USER_DEFAULTS.items():
+            preferences.setdefault(key, value)
     return read_settings(preferences)
 
 

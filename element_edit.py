@@ -249,16 +249,26 @@ class ResolveEditor:
                 selection = get_selected()
             except (AttributeError, NotImplementedError):
                 selection = None
-            if selection is not None:
+            if selection:
                 return selection, None
-        if not self.legacy_clip_at_playhead:
+            # Nothing selected: use the clip under the playhead on the top enabled video track, so a
+            # reframe or clip marker needs no mouse click first (1.3.2).
+            fallback = True
+        else:
+            fallback = self.legacy_clip_at_playhead
+        if not fallback:
             return (), None
-        playhead = timeline.GetStartFrame() + timeline_clock(timeline).offset
-        candidates = [
-            (item, index) for index in enabled_video_tracks(timeline)
-            for item in (timeline.GetItemListInTrack("video", index) or ())
-            if item.GetStart(True) <= playhead < item.GetEnd(True)
-        ]
+        try:
+            playhead = timeline.GetStartFrame() + timeline_clock(timeline).offset
+            candidates = [
+                (item, index) for index in enabled_video_tracks(timeline)
+                for item in (timeline.GetItemListInTrack("video", index) or ())
+                if item.GetStart(True) <= playhead < item.GetEnd(True)
+            ]
+        except (AttributeError, TypeError, ValueError):
+            return (), None
+        top = max((index for _, index in candidates), default=None)
+        candidates = [candidate for candidate in candidates if candidate[1] == top]
         if len(candidates) != 1:
             return (), None
         item, index = candidates[0]

@@ -205,7 +205,8 @@ internal static class Program
                     result = OffsetReader.HoldRelease();
                 else if (request is { Op: "hold", Fields: null, Field: { } holdField } && request.Handle > 0
                     && !string.IsNullOrWhiteSpace(request.Title)
-                    && (OffsetReader.IsRgbField(holdField) || holdField == "hdr_black_offset")
+                    && (OffsetReader.IsRgbField(holdField) || holdField == "hdr_black_offset"
+                        || OffsetReader.IsHdrField(holdField))
                     && int.TryParse(request.Change, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture,
                         out int pixels) && pixels is >= -4000 and <= 4000)
                 {
@@ -214,6 +215,8 @@ internal static class Program
                         ? OffsetReader.HoldEdit(request.Title, holdField, new IntPtr(request.Handle), pixels)
                         : new(null, "hdr_expired");
                 }
+                else if (request is { Op: "palettes" } && request.Handle > 0 && !string.IsNullOrWhiteSpace(request.Title))
+                    result = OffsetReader.Palettes(request.Title, new IntPtr(request.Handle));
                 else if (request is { Fields: { Length: > 0 } names } && !string.IsNullOrWhiteSpace(request.Title)
                     && names.All(name => !string.IsNullOrWhiteSpace(name) && !name.StartsWith('-')))
                 {
