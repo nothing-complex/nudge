@@ -4,7 +4,9 @@ namespace ResolveOffsetFeedback;
 
 // One held drag per knob gesture, like a mouse-based dial: press once on the field, stream every knob
 // step as cursor movement, let go when the knob rests. The running helper owns the grip; a watchdog lets
-// go if Nudge stops talking to it, and any mouse movement that isn't ours ends the grip at once.
+// go if Nudge stops talking to it, and any mouse input that isn't ours (UserMouse) ends the grip at once.
+// Resolve drops the cursor back on the press point when the button comes up, so every let-go waits for
+// that before it moves the cursor anywhere.
 internal static partial class HdrPointer
 {
     // How far a grip may travel before it lets go and presses again a little lower or higher in the
@@ -23,6 +25,7 @@ internal static partial class HdrPointer
         internal int Offset { get; set; }
         internal int Shift { get; set; }
         internal long LastUse { get; set; }
+        internal long PressedAt { get; init; }
         internal int HomeX { get; set; }
         internal int HomeY { get; set; }
         internal int LastX { get; set; }
@@ -42,7 +45,7 @@ internal static partial class HdrPointer
             || HeldKeys.Any(key => (GetAsyncKeyState(key) & 0x8000) != 0)
             || !GetPhysicalCursorPos(out Point home) || GetForegroundWindow() != window)
             return null;
-        Point anchor = new((int)(bounds.X + bounds.Width / 2), (int)(bounds.Y + bounds.Height / 2));
+        Point anchor = PressPoint(bounds);
         IntPtr previousDpi = SetThreadDpiAwarenessContext(new IntPtr(-4));
         try
         {
@@ -57,11 +60,12 @@ internal static partial class HdrPointer
                 SendInput(2, [new(LeftUp), desktop.Move(home)], System.Runtime.InteropServices.Marshal.SizeOf<Input>());
                 return null;
             }
+            NotePress(anchor);
             return new Grip
             {
                 Window = window, Field = field, Target = target, Bounds = bounds,
                 AnchorX = anchor.X, AnchorY = anchor.Y, HomeX = home.X, HomeY = home.Y, LastX = anchor.X, LastY = anchor.Y,
-                LastUse = Now(),
+                LastUse = Now(), PressedAt = Now(),
             };
         }
         finally
@@ -82,7 +86,9 @@ internal static partial class HdrPointer
                 Let(grip, restore: true);
                 return "wrong_foreground_window";
             }
-            if (!GetPhysicalCursorPos(out Point now) || Math.Abs(now.X - grip.LastX) > 2 || Math.Abs(now.Y - grip.LastY) > 2)
+            if (UserMouse.Watching ? UserMouse.TouchedSince(grip.PressedAt)
+                : !GetPhysicalCursorPos(out Point now) || !(Near(now, new(grip.LastX, grip.LastY))
+                    || Near(now, new(grip.AnchorX, grip.AnchorY))))
             {
                 // Someone else moved the mouse: let go where it is and leave the cursor with them.
                 Let(grip, restore: false);
@@ -108,7 +114,17 @@ internal static partial class HdrPointer
                         Let(grip, restore: true);
                         return "field_unavailable";
                     }
-                    SendInput(3, [new(LeftUp), desktop.Move(anchor), new(LeftDown)], size);
+                    // Let go, wait for Resolve to drop the cursor on the old press point, then press again.
+                    SendInput(1, [new(LeftUp)], size);
+                    WaitForDrop(new(grip.AnchorX, grip.AnchorY), new(grip.LastX, grip.LastY));
+                    if (UserMouse.TouchedSince(grip.PressedAt))
+                    {
+                        if (ReferenceEquals(Held, grip))
+                            Held = null;
+                        return "mouse_moved";
+                    }
+                    SendInput(2, [desktop.Move(anchor), new(LeftDown)], size);
+                    NotePress(anchor);
                     grip.AnchorX = anchor.X;
                     grip.AnchorY = anchor.Y;
                     grip.Offset = 0;
@@ -140,13 +156,15 @@ internal static partial class HdrPointer
             int size = System.Runtime.InteropServices.Marshal.SizeOf<Input>();
             var desktop = CurrentDesktop();
             Point home = new(grip.HomeX, grip.HomeY);
-            // Only put the cursor back if it is still where the grip left it: never pull it from the user.
-            restore = restore && GetPhysicalCursorPos(out Point now)
-                && Math.Abs(now.X - grip.LastX) <= 2 && Math.Abs(now.Y - grip.LastY) <= 2;
-            if (restore && desktop.Contains(home))
-                SendInput(2, [new(LeftUp), desktop.Move(home)], size);
-            else
-                SendInput(1, [new(LeftUp)], size);
+            SendInput(1, [new(LeftUp)], size);
+            if (!restore)
+                return;
+            Point at = WaitForDrop(new(grip.AnchorX, grip.AnchorY), new(grip.LastX, grip.LastY));
+            // Only put the cursor back if the user hasn't taken the mouse: never pull it from them.
+            bool ours = UserMouse.Watching ? !UserMouse.TouchedSince(grip.PressedAt)
+                : Near(at, new(grip.AnchorX, grip.AnchorY)) || Near(at, new(grip.LastX, grip.LastY));
+            if (ours && desktop.Contains(home))
+                SendInput(1, [desktop.Move(home)], size);
         }
         finally
         {
@@ -155,6 +173,19 @@ internal static partial class HdrPointer
             if (ReferenceEquals(Held, grip))
                 Held = null;
         }
+    }
+
+    // After the button comes up, wait (briefly) until Resolve has put the cursor back on the press point.
+    private static Point WaitForDrop(Point press, Point last)
+    {
+        Point at = last;
+        for (int i = 0; i < 40; i++)
+        {
+            if (!GetPhysicalCursorPos(out at) || Near(press, last) || Near(at, press))
+                break;
+            Thread.Sleep(1);
+        }
+        return at;
     }
 
     // Wait briefly for the cursor to reach a sent position, so the next check compares like with like.

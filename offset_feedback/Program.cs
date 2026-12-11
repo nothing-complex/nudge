@@ -194,6 +194,7 @@ internal static class Program
 
     private static int RunRgbWorker()
     {
+        UserMouse.Start(); // so a drag never pulls the cursor back from a user who took the mouse
         while (Console.ReadLine() is { } line)
         {
             ReadResult result = new(null, "automation_unavailable");

@@ -25,8 +25,11 @@ internal static partial class HdrPointer
             || !GetPhysicalCursorPos(out Point original))
             return false;
 
-        Point start = new((int)(valueBounds.X + valueBounds.Width / 2),
-                          (int)(valueBounds.Y + valueBounds.Height / 2));
+        // Two presses on the same spot inside the double-click time open Resolve's text edit, so a quick
+        // second write presses a little to the side.
+        Point start = singleClick || delta is null
+            ? new((int)(valueBounds.X + valueBounds.Width / 2), (int)(valueBounds.Y + valueBounds.Height / 2))
+            : PressPoint(valueBounds);
         int pixels = delta is decimal movement
             ? Math.Clamp((int)Math.Round(movement * 1000, MidpointRounding.AwayFromZero), -96, 96) : 0;
         if (pixels == 0 && delta is not null)
@@ -48,9 +51,10 @@ internal static partial class HdrPointer
             Input down = new(LeftDown);
             Input up = new(LeftUp);
             Input restore = desktop.Move(original);
+            // A drag comes back after Resolve has dropped the cursor where the press began (see ReturnCursor).
             Input[] sequence = singleClick ? [move, down, up, restore] : delta is null
                 ? [move, down, up, down, up, restore]
-                : [move, down, desktop.Move(end), up, restore];
+                : [move, down, desktop.Move(end), up];
             if (GetForegroundWindow() != window
                 || DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() >= deadline
                 || !GetPhysicalCursorPos(out Point confirmed) || !confirmed.Equals(original))
@@ -62,9 +66,16 @@ internal static partial class HdrPointer
                 for (int i = 0; i < sequence.Length; i++)
                     sequence[i].Mouse.Time = sentTick;
             }
+            long pressed = Now();
             uint sent = SendInput((uint)sequence.Length, sequence, Marshal.SizeOf<Input>());
+            if (!singleClick && delta is not null)
+                NotePress(start);
             if (sent == sequence.Length)
+            {
+                if (!singleClick && delta is not null)
+                    ReturnCursor(desktop, original, start, end, pressed);
                 return true;
+            }
             if (sent > 0)
             {
                 bool buttonStillDown = singleClick ? sent == 2 : delta is null ? sent is 2 or 4 : sent is 2 or 3;
@@ -79,6 +90,56 @@ internal static partial class HdrPointer
                 SetThreadDpiAwarenessContext(previousDpi);
         }
     }
+
+    private static Point lastPress;
+    private static long lastPressAt;
+    private static int pressSide = 1;
+
+    // The middle of the field, or beside it when the last press there was recent enough to make a double-click.
+    private static Point PressPoint(Rect bounds)
+    {
+        Point middle = new((int)(bounds.X + bounds.Width / 2), (int)(bounds.Y + bounds.Height / 2));
+        int boxX = GetSystemMetrics(36) / 2 + 2, boxY = GetSystemMetrics(37) / 2 + 2; // SM_C[XY]DOUBLECLK
+        bool recent = Now() - lastPressAt <= GetDoubleClickTime() + 50;
+        if (!recent || Math.Abs(lastPress.X - middle.X) > boxX || Math.Abs(lastPress.Y - middle.Y) > boxY)
+            return middle;
+        // Step sideways from the last press, keeping inside the field (it is wide; dragging is horizontal).
+        int reach = Math.Max(1, (int)(bounds.Width / 2) - 2);
+        pressSide = -pressSide;
+        int x = Math.Clamp(lastPress.X + pressSide * (2 * boxX), middle.X - reach, middle.X + reach);
+        if (Math.Abs(x - lastPress.X) <= boxX)
+            x = Math.Clamp(lastPress.X - pressSide * (2 * boxX), middle.X - reach, middle.X + reach);
+        return new(x, middle.Y);
+    }
+
+    private static void NotePress(Point point)
+    {
+        lastPress = point;
+        lastPressAt = Now();
+    }
+
+    // Resolve drops the cursor back where a drag's press began once the button comes up. Wait for that, then
+    // put it back where the user left it, unless the user has taken the mouse meanwhile.
+    private static void ReturnCursor(Desktop desktop, Point home, Point press, Point last, long since)
+    {
+        Point at = last;
+        for (int i = 0; i < 40; i++)
+        {
+            if (!GetPhysicalCursorPos(out at))
+                return;
+            if (Near(at, press) && !Near(press, last))
+                break;
+            Thread.Sleep(1);
+        }
+        if (UserMouse.TouchedSince(since) || !(Near(at, press) || Near(at, last)) || !desktop.Contains(home))
+            return;
+        SendInput(1, [desktop.Move(home)], Marshal.SizeOf<Input>());
+    }
+
+    private static bool Near(Point a, Point b) => Math.Abs(a.X - b.X) <= 2 && Math.Abs(a.Y - b.Y) <= 2;
+
+    [DllImport("user32.dll", ExactSpelling = true)]
+    private static extern uint GetDoubleClickTime();
 
     private static bool BelongsTo(Point point, IntPtr window, bool ownedMenu)
     {

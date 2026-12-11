@@ -10,6 +10,8 @@ internal static partial class OffsetReader
 {
     // Let go when Nudge has sent nothing for this long, even if it never says so.
     private const long GripWatchdogMs = 700;
+    // How long after the user's own mouse input a knob turn waits before it presses again.
+    private const long UserQuietMs = 250;
     private static Thread? watchdog;
 
     private sealed record HeldField(AutomationElement Slider, AutomationElement Number, int ProcessId);
@@ -29,6 +31,9 @@ internal static partial class OffsetReader
                 }
                 if (grip is null)
                 {
+                    // Hands on the mouse: don't press under them. The next turn after they let go presses again.
+                    if (UserMouse.TouchedSince(HdrPointer.Now() - UserQuietMs))
+                        return new(null, "mouse_moved");
                     var found = FindHoldTarget(title, field, handle);
                     if (found.Field is null)
                         return new(null, found.Reason);
@@ -88,15 +93,19 @@ internal static partial class OffsetReader
     {
         if (watchdog is not null)
             return;
+        UserMouse.Start();
         watchdog = new Thread(() =>
         {
             while (true)
             {
-                Thread.Sleep(50);
+                // Wakes at once on the user's mouse input, so a grip under their hand lets go in a millisecond.
+                UserMouse.Moved.WaitOne(50);
                 lock (HdrPointer.GripGate)
                 {
-                    if (HdrPointer.Held is { } grip && HdrPointer.Now() - grip.LastUse > GripWatchdogMs)
-                        HdrPointer.Let(grip, restore: true);
+                    if (HdrPointer.Held is { } grip && UserMouse.TouchedSince(grip.PressedAt))
+                        HdrPointer.Let(grip, restore: false);
+                    else if (HdrPointer.Held is { } idle && HdrPointer.Now() - idle.LastUse > GripWatchdogMs)
+                        HdrPointer.Let(idle, restore: true);
                 }
             }
         }) { IsBackground = true, Name = "grip watchdog" };
