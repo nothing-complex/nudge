@@ -190,7 +190,7 @@ internal static class Program
     // Field "hdr_black_offset" writes Black Offset; Field "ofx_param" changes the OFX row Key of the effect
     // Target, guarded by the last-input tick Input.
     private sealed record RgbRequest(string Title, string Field, string Change, long Handle, long Deadline,
-        string[]? Fields = null, string? Key = null, long Target = 0, uint Input = 0);
+        string[]? Fields = null, string? Key = null, long Target = 0, uint Input = 0, string? Op = null);
 
     private static int RunRgbWorker()
     {
@@ -200,7 +200,20 @@ internal static class Program
             try
             {
                 var request = JsonSerializer.Deserialize<RgbRequest>(line);
-                if (request is { Fields: { Length: > 0 } names } && !string.IsNullOrWhiteSpace(request.Title)
+                if (request is { Op: "release" })
+                    result = OffsetReader.HoldRelease();
+                else if (request is { Op: "hold", Fields: null, Field: { } holdField } && request.Handle > 0
+                    && !string.IsNullOrWhiteSpace(request.Title)
+                    && (OffsetReader.IsRgbField(holdField) || holdField == "hdr_black_offset")
+                    && int.TryParse(request.Change, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture,
+                        out int pixels) && pixels is >= -4000 and <= 4000)
+                {
+                    // One knob gesture: press once, then move by pixels on every request until "release".
+                    result = request.Deadline > DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()
+                        ? OffsetReader.HoldEdit(request.Title, holdField, new IntPtr(request.Handle), pixels)
+                        : new(null, "hdr_expired");
+                }
+                else if (request is { Fields: { Length: > 0 } names } && !string.IsNullOrWhiteSpace(request.Title)
                     && names.All(name => !string.IsNullOrWhiteSpace(name) && !name.StartsWith('-')))
                 {
                     result = OffsetReader.Read(request.Title, true, new HashSet<string>(names, StringComparer.Ordinal));
@@ -234,6 +247,7 @@ internal static class Program
             }
             Console.WriteLine(JsonSerializer.Serialize(new { values = result.Values, reason = result.Reason }));
         }
+        OffsetReader.ReleaseHeld(); // Nudge closed the pipe: never leave a button down.
         return 0;
     }
 

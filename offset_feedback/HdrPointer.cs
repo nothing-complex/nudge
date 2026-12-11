@@ -3,7 +3,7 @@ using System.Windows;
 
 namespace ResolveOffsetFeedback;
 
-internal static class HdrPointer
+internal static partial class HdrPointer
 {
     private const uint MoveAbsolute = 0xE001; // absolute, virtual desktop, no coalescing, move
     private const uint LeftDown = 0x0002;

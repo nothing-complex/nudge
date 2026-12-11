@@ -5,7 +5,7 @@ from unittest.mock import patch
 import element_resolve
 from element_focus import ProjectWindow
 from element_pointer import Pointer
-from element_resolve import HdrAdjustment, WritePreview, adjust_black_offset
+from element_resolve import HdrAdjustment, WritePreview, adjust_black_offset, hold_write
 import test_element_readback
 
 
@@ -80,6 +80,47 @@ class BlackOffsetWorkerTests(unittest.TestCase):
         request = helpers[0].requests[0]
         self.assertEqual((request["Field"], request["Key"], request["Target"], request["Input"]),
                          ("ofx_param", "Blur/Strength", 7, 98))
+
+
+class HeldDragTests(unittest.TestCase):
+    start = test_element_readback.ReadWorkerTests.start
+
+    def request(self, movement, field="hdr_black_offset"):
+        project = ProjectWindow(42, 7, "Project - DaVinci Resolve")
+        return HdrAdjustment(project, 0, 3, movement, element_resolve.time.monotonic(), field)
+
+    def test_a_gesture_streams_pixels_then_lets_go(self):
+        answers = {"hold": {"values": {"hdr_black_offset": 0.004}}, "release": {"values": {"hdr_black_offset": 0.009}}}
+        worker, helpers = self.start(lambda request: answers[request["Op"]])
+        for steps in (4, 5):
+            self.assertEqual(hold_write(worker, self.request(steps)), (Decimal("0.004"), ""))
+        self.assertTrue(worker.holding)
+        values, reason = worker.release()
+        self.assertEqual(values["hdr_black_offset"], Decimal("0.009"))
+        self.assertFalse(worker.holding)
+        self.assertEqual([(r["Op"], r.get("Change")) for r in helpers[0].requests],
+                         [("hold", "4"), ("hold", "5"), ("release", None)])
+        self.assertEqual(worker.release(), ({}, "not_held"))
+
+    def test_a_field_that_cannot_be_held_falls_back_to_plain_writes(self):
+        worker, _ = self.start(lambda request: {"values": None, "reason": "hdr_read_only"})
+        self.assertEqual(hold_write(worker, self.request(3, "lift_r")), (None, "fallback"))
+        self.assertFalse(worker.holding)
+
+    def test_the_users_mouse_ends_the_grip(self):
+        worker, _ = self.start(lambda request: {"values": None, "reason": "mouse_moved"})
+        self.assertEqual(hold_write(worker, self.request(3)), (None, "Mouse moved"))
+        self.assertFalse(worker.holding)
+
+    def test_closing_mid_gesture_never_leaves_the_button_down(self):
+        worker, _ = self.start(lambda request: {"values": {"lift_r": 0.1}} if request["Op"] == "hold" else None)
+        hold_write(worker, self.request(2, "lift_r"))
+        with patch.object(element_resolve, "release_left_button") as release, \
+                patch.object(element_resolve, "READ_TIMEOUT", 0.01):
+            worker.send = lambda command, timeout: ({}, "automation_unavailable")
+            worker.close()
+        release.assert_called_once()
+        self.assertFalse(worker.holding)
 
 
 class PointerTickTests(unittest.TestCase):
