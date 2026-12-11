@@ -167,5 +167,23 @@ class GridBorrowTests(unittest.TestCase):
         self.assertEqual(self.screens.grid_panels, set())
 
 
+
+class WheelBarTests(unittest.TestCase):
+    def width(self, amount):
+        left, right = grid.wheel_bar(amount)
+        return (right[3] - right[2]) if right != grid.EMPTY_METER else -(left[2] - left[3])
+
+    def test_bars_never_fill_and_keep_growing(self):
+        widths = [self.width(amount) for amount in (0.05, 1, 3, 10, 40)]
+        self.assertEqual(widths, sorted(widths))
+        self.assertLess(widths[-1], 100)
+        self.assertEqual(self.width(1), 50)
+        self.assertEqual(self.width(-3), -75)
+
+    def test_a_typical_gain_grade_leaves_room(self):
+        picture = grid.channel_rows("gain", [0.3, 0.25, 0.2])
+        meters = [cell for cell in picture.cells.values() if cell[0] == "meter" and cell != grid.EMPTY_METER]
+        self.assertTrue(all(cell[3] < 100 for cell in meters))
+
 if __name__ == "__main__":
     unittest.main()

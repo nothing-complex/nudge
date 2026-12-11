@@ -132,6 +132,16 @@ def bipolar(amount, attr=0):
     return EMPTY_METER, ("meter", attr, 0, size)
 
 
+def wheel_bar(amount, attr=0):
+    """A wheel bar that never runs out of room. amount is in WHEEL_SCALE units, unbounded.
+
+    Small moves grow as before (the slope at zero is unchanged); one WHEEL_SCALE fills half the
+    side, three fill three quarters, and the bar only approaches the end. The number beside it
+    stays exact.
+    """
+    return bipolar(amount / (1 + abs(amount)), attr)
+
+
 def span(low, high, attr=0):
     """A meter covering low..high (0-1), with the end tick on high."""
     a, b = (round(max(0.0, min(1.0, value)) * 100) for value in (low, high))
@@ -195,7 +205,7 @@ def channel_rows(name, deltas):
     picture = GridPicture(title=f"{name} RGB")
     scale = WHEEL_SCALE[name]
     for row, (channel, delta) in enumerate(zip("RGB", deltas)):
-        picture.row(row, label(f"{channel} {number(delta, 3, sign=True)}"), *bipolar(delta / scale))
+        picture.row(row, label(f"{channel} {number(delta, 3, sign=True)}"), *wheel_bar(delta / scale))
     return picture
 
 
@@ -206,9 +216,9 @@ def balance_rows(name, deltas):
     warmth = (red - blue) / 2
     tint = green - (red + blue) / 2
     picture = GridPicture(title=name)
-    picture.row(0, label(name, GREY), *bipolar(master / scale))
-    picture.row(1, label("WARM" if warmth >= 0 else "COOL"), *bipolar(warmth / scale))
-    picture.row(2, label("GREEN" if tint >= 0 else "MAGENTA"), *bipolar(tint / scale))
+    picture.row(0, label(name, GREY), *wheel_bar(master / scale))
+    picture.row(1, label("WARM" if warmth >= 0 else "COOL"), *wheel_bar(warmth / scale))
+    picture.row(2, label("GREEN" if tint >= 0 else "MAGENTA"), *wheel_bar(tint / scale))
     return picture
 
 
@@ -284,7 +294,7 @@ def tone_function(name, amount):
 
 def master_rows(name, amount):
     picture = GridPicture(title=name)
-    picture.row(0, label(name, GREY), *bipolar(amount))
+    picture.row(0, label(name, GREY), *wheel_bar(amount))
     return picture
 
 
