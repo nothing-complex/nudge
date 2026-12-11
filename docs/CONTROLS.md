@@ -55,6 +55,10 @@ Tap **A** for Primary A or **B** for Primary B. Hold **A** while turning a contr
 | --- | --- | --- |
 | Highlights | Color Boost | Temperature |
 | Shadows | Midtone Detail | Tint |
+| Contrast | Pivot | Saturation |
+| Master Offset | | |
+
+The last two Primary B rows borrow Contrast, Pivot, Saturation and Master Offset from Primary A (new in 1.3.2), so Temperature work needs no flip. Nudge hops to the native Primary bank for those turns and back.
 
 Use **Log** on Bt Tools for the Log controls. Other Bt tools put their native knobs on the Kb.
 
@@ -113,13 +117,15 @@ In **Assignments → Color → Element Bt → Tools** or **Keys**, assign **HDR 
 
 To adjust **B/Ofs**, choose **Assignments → Color → Element Kb → HDR shortcut** and assign **HDR Black Offset** to any Kb knob. It takes over that slot in every Color bank. Open HDR Wheels with your Bt assignment or Resolve’s toolbar. Turn the knob to adjust, hold **Kb A** for finer movement, or press the knob to reset to zero. Nudge displays the value it reads back from Resolve.
 
-The shortcut needs a visible Black Offset field. When its accessibility value is read-only, Nudge finds the exact named field, briefly uses the pointer to adjust it, and restores the cursor. If Kb shows **Open HDR**, open the HDR Wheels palette. **Read only** means Nudge could not safely adjust the field. Select **Default · Normal knob action** in the HDR shortcut bank to return the knob to its usual assignments.
+The shortcut needs a visible Black Offset field. On Windows the knob works like a mouse dial: Nudge presses on the field when you start turning, streams each step as pointer movement, lets go about 0.3 s after the knob rests and puts the cursor back. Touch the mouse and it lets go at once (**Mouse moved**). With **Open palettes for knobs** on (Home → Quick, default), turning Black Offset while Primaries is showing opens HDR Wheels for you. Otherwise Kb shows **Open HDR**.
+
+With **Follow palettes** set to **HDR** or **All**, opening HDR Wheels (from Bt, the toolbar or the mouse) gives Kb an **HDR Wheels** page with the palette's sliders: Black Offset keeps the knob it has in the HDR shortcut bank, or knob 1, and the rest follow in palette order. Tap **Kb A** or **B** to go back; closing HDR hands Kb back too. **Read only** means Nudge could not safely adjust the field. Select **Default · Normal knob action** in the HDR shortcut bank to return the knob to its usual assignments.
 
 Both HDR assignments are experimental on Linux. They require Nudge’s Remote Panel mode, Resolve running in X11 or XWayland, and desktop accessibility that exposes the corresponding toolbar button or field. [Linux requirements and verification](../linux/INSTALL.md#experimental-mf-transport-and-hdr-black-offset)
 
 ### Circle Window and Tracker
 
-On Windows, tap **Windows** on Bt to open Power Windows. Once Resolve confirms the Windows bank, press the same button again to add a Circle Window. For one-button access, assign **Circle Window** to a Bt button in **Color → Element Bt → Tools** or **Keys**.
+On Windows, tap **Windows** on Bt to open Power Windows. Once Resolve confirms the Windows bank, press the same button again to add a Circle Window. A quick double tap (under 0.4 s) doesn't add one. For one-button access, assign **Circle Window** to a Bt button in **Color → Element Bt → Tools** or **Keys**.
 
 Assign **Tracker** in either Bt bank to open Resolve’s Tracker and show **Track Back**, **Track Stop** and **Track Fwd** along the top row. Use these with the intended trackable window selected. **Bt B** returns to the previous Bt bank. You can also assign the three commands individually for use while the Tracker palette is open. The native Power Windows keys may also show tracking shortcuts when you press **Bt B** from the Windows tool.
 
@@ -127,7 +133,7 @@ In **Nodes → Bt B**, **Prev Node** and **Next Node** use Resolve’s confirmed
 
 ### RGB Lift, Gamma and Gain
 
-On Windows, assign **RGB LGG** to a Bt button. Press it on the Color page to open Primaries and switch Kb to individual channels. The first three rows hold Lift, Gamma and Gain, each ordered red, green, blue. Turn a knob and watch the confirmed number on Kb. Press the knob to reset a channel when Resolve exposes its reset. Hold **Kb A** for finer movement, or tap **Kb A** or **B** to return to the regular Primary banks. Reassign channels in **Color → Element Kb → RGB LGG**. To tune the knobs independently, use [Grading → RGB LGG](SETTINGS.md#rgb-lift-gamma-and-gain).
+On Windows, assign **RGB LGG** to a Bt button. Press it on the Color page to open Primaries and switch Kb to individual channels. The first three rows hold Lift, Gamma and Gain, each ordered red, green, blue. Turn a knob and watch the number on Kb: one held drag per turn, like Black Offset. If HDR has the palette slot, the first turn opens Primaries again. Press the knob to reset a channel when Resolve exposes its reset. Hold **Kb A** for finer movement, or tap **Kb A** or **B** to return to the regular Primary banks. Reassign channels in **Color → Element Kb → RGB LGG**. To tune the knobs independently, use [Grading → RGB LGG](SETTINGS.md#rgb-lift-gamma-and-gain).
 
 ### OFX Knobs
 
@@ -179,7 +185,7 @@ The **top two rows** of the Bt and Mf softkeys add timeline markers at the playh
 
 ### Reframe a clip with Kb
 
-Select one video clip on an unlocked track. Turn a knob to adjust it, hold **Kb A** for finer movement, or push a knob to reset it. Zoom moves both axes together to preserve the clip’s existing proportions while you turn. The display shows the clip name and the confirmed value where available.
+Select one video clip on an unlocked track, or select nothing and Nudge uses the clip under the playhead on the top enabled video track. Turn a knob to adjust it, hold **Kb A** for finer movement, or push a knob to reset it. Zoom moves both axes together to preserve the clip’s existing proportions while you turn. The display shows the clip name and the confirmed value where available.
 
 | Left | Middle | Right |
 | --- | --- | --- |

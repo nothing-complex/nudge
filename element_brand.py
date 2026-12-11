@@ -63,6 +63,8 @@ BRAND_CHOICES = {"brand_show": SHOW_CHOICES, "brand_lettering": LETTERING_CHOICE
 DEFAULTS = {"brand_show": "off", "brand_lettering": "big", "brand_style": "solid", "brand_spread": "desk",
             "brand_reveal": "decode", "brand_startup": "after"}
 INVERT = 0x80  # codes 0x80-0xFF are the same characters drawn inverted
+FAINT = (0x00, 0x1C, 0x1B)  # the junk codes that light the fewest dots
+SPECKLE = 0.4  # share of speckled cells in On static and Inverted
 
 
 def clean(text, limit=TEXT_LIMIT):
@@ -260,7 +262,8 @@ def brand_frames(surfaces, options, seed=11):
     desk_x = {surface: xs for surface, xs in columns}
     rnd = random.Random(seed)
     # Fixed textures per cell so letters and backgrounds keep their speckle while the name holds.
-    texture = {(surface, row, column): (rnd.choice(DENSE), rnd.choice(SPARSE))
+    # The speckle is mostly empty cells and the faintest junk codes, so the name stays readable through it.
+    texture = {(surface, row, column): (rnd.choice(DENSE), rnd.choice(FAINT) if rnd.random() < SPECKLE else SPACE)
                for surface in surfaces for row in range(screen_rows(surface)) for column in range(WIDTH)}
     order = sorted({(desk_x[surface][column], row) for surface, cells in settled.items()
                     for row, line in enumerate(cells) for column, code in enumerate(line) if code is not None})

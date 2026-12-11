@@ -35,7 +35,18 @@ Home opens first and puts the everyday settings on one page.
 - **Your desk.** Each Element panel and Ripple, with a green dot when it’s connected. Drag the panels sideways into the order they sit on your desk. Nearby readouts and screensavers follow that order. [Nearby readouts](#nearby-readouts)
 - **Knobs, Trackballs and Rings.** A small response curve and the **Balanced**, **Precision** and **Fast sweep** presets for each group. The arrow opens the full group on **Grading**.
 - **Changed.** Every setting that differs from its default, with its old and new value. Click one to go to it. **All** shows the full list.
-- **Quick.** **Tk layout** (Nudge or Baselight), **Tk A** (Resolve, Offset or Cursor), **Mf cursor** (Off, Outside Resolve or Always, Windows), **J / K / L** for Mf playback, the **Screensaver** switch and the **Warp** shortcut.
+- **Quick.** **Tk layout** (Nudge or Baselight), **Tk A** (Resolve or Offset; Cursor stays for anyone already using it), **Mf cursor** (Off, Outside Resolve or Always, Windows), **Load effects automatically**, **Follow palettes** and **Open palettes for knobs** (Windows), **J / K / L** for Mf playback, the **Screensaver** switch and the **Warp** shortcut.
+- **Extras** (Windows). One switch each for **Black Offset on Kb**, **RGB LGG on Bt** and **OFX Knobs on Bt**, with where each lands (and what it replaces) shown before you click **Apply**. Switch one off to give the control back its old job.
+
+**Follow palettes** decides how the panels follow Resolve's Color page palettes, looked at once the mouse and keyboard go quiet, never during a turn:
+
+| Choice | What happens |
+| --- | --- |
+| **Off** | The panels change only when you press something. Default for settings saved before 1.3.2. |
+| **HDR** | Opening HDR Wheels puts its sliders on Kb (Black Offset on the knob it has in **HDR shortcut**, otherwise knob 1). Kb A or B goes back; closing HDR hands Kb back. Default for new installs. |
+| **All** | As HDR, and clicking Curves, Qualifier, Window, Sizing, Key, Blur or Primaries switches Bt and Kb to that tool, as its Bt key would. |
+
+**Open palettes for knobs** (on by default) lets a knob open the palette it needs: HDR and Primaries share Resolve's left palette slot, so Black Offset opens HDR Wheels and an RGB LGG knob opens Primaries.
 - **Profile.** **Import** and **Export** your settings as a JSON file. [Profiles](#save-reset-and-share-profiles)
 
 ## Grading
@@ -112,9 +123,11 @@ On Linux, the experimental desktop route needs Resolve’s stock **J/K/L** bindi
 2. Click the button, knob or dial on the panel drawing. Pick its function from the list on the right, or type to filter it. **Disabled** prevents input from that position, and the **Default** button restores its original job. A changed control shows what it **was**.
 3. Click **Apply** and return to the editor. The assignments follow the selected page and bank.
 
+While Assignments is open, press a button, knob or dot on the desk to select it in the drawing. The press doesn't act in Resolve until you leave Assignments.
+
 Add **HDR Wheels** to any **Color → Element Bt → Tools** or **Keys** button to open the palette. To reserve a Kb knob for **B/Ofs**, choose **Color → Element Kb → HDR shortcut** and select **HDR Black Offset**. Keep HDR Wheels visible while adjusting the value. Linux support for both assignments is experimental. [HDR controls](CONTROLS.md#hdr-wheels-and-black-offset)
 
-On Windows, the same Bt banks offer **Circle Window**, **Tracker**, **Track Back**, **Track Stop**, **Track Fwd**, **RGB LGG** and **OFX Knobs**. **Tracker** opens a three-button bank. The individual choices act on the open Tracker palette. **Prev Node** and **Next Node** use a connected Mf on the native Element route. Choose **Color → Element Kb → RGB LGG** or **OFX** to move the individual knobs. Tap Kb A or B to return to the regular layout. [RGB and OFX use](CONTROLS.md#rgb-lift-gamma-and-gain)
+On Windows, the same Bt banks offer **Circle Window**, **Tracker**, **Track Back**, **Track Stop**, **Track Fwd**, **RGB LGG** and **OFX Knobs**. **Tracker** opens a three-button bank. The individual choices act on the open Tracker palette. **Prev Node** and **Next Node** use a connected Mf on the native Element route. Bt Tools and Keys and Mf Shortcuts also offer **Key ·** actions that press Resolve's default keyboard shortcut: Apply Grade from One Clip Prior, Highlight, Split Screen, Bypass All Grades, Cinema Viewer, Add Outside Node, Reset Grades and Nodes, Next and Previous Version, and Enable/Disable Current Node. They only fire with Resolve in front and no key held, and they follow Resolve's default keyboard, not a customised one. Choose **Color → Element Kb → RGB LGG** or **OFX** to move the individual knobs. Tap Kb A or B to return to the regular layout. [RGB and OFX use](CONTROLS.md#rgb-lift-gamma-and-gain)
 
 ![Nudge Assignments with Color, Element Bt and Tools selected. The first four buttons are assigned to Circle Window, Tracker, RGB LGG and OFX Knobs.](settings-color-shortcuts.png)
 
@@ -124,7 +137,7 @@ On Windows and Linux, the Tk layout defaults to **Nudge default**. Choose **Assi
 
 ![Nudge Assignments with Color and Element Tk selected and Baselight-style chosen for the Tk layout.](settings-tk-preset.png)
 
-On Windows with the Nudge default Tk layout, **Tk A** (on Home, and on the Tk Color page of Assignments) chooses what Tk **A** does on Color. **Resolve** keeps Resolve’s own A action and is the default. **Offset** makes A switch every Tk ball to RGB Offset and every ring to Master Offset, with the reset dots resetting Offset, until you press A again. It goes through the Kb Offset route, so connect a Kb. **Cursor** turns the Tk balls and the Mf ball into a mouse until you press A again: the rings scroll, the left reset dots left-click and the right ones right-click. Cursor works without Resolve in front. [Tk controls](CONTROLS.md#tk-wheels)
+On Windows with the Nudge default Tk layout, **Tk A** (on Home, and on the Tk Color page of Assignments) chooses what Tk **A** does on Color. **Resolve** keeps Resolve’s own A action and is the default. **Offset** makes A switch every Tk ball to RGB Offset and every ring to Master Offset, with the reset dots resetting Offset, until you press A again. It goes through the Kb Offset route, so connect a Kb. **Cursor** turns the Tk balls and the Mf ball into a mouse until you press A again: the rings scroll, the left reset dots left-click and the right ones right-click. Cursor works without Resolve in front. From 1.3.2 it is only offered if you already use it; **Mf cursor** covers mouse work without a latched mode on the grading balls. [Tk controls](CONTROLS.md#tk-wheels)
 
 **Mf cursor** (on Home under **Quick**, Windows) turns the Mf into a mouse on its own, whatever the Tk does: the ball moves the pointer, the ring scrolls, the ball reset dot left-clicks and the ring reset dot right-clicks. The Mf’s other buttons keep their jobs and its right screen says it is a cursor. **Always** keeps it that way. **Outside Resolve** switches it on whenever Resolve isn’t the window in front and back to Offset when you return, with nothing to press. **Off** is the default.
 
@@ -182,7 +195,25 @@ The Element displays show **Nudge** and the installed version before and after s
 | **Style** (under **Look**) | **Classic Nudge** keeps the panels as they looked in 1.2.13: no nearby readouts and no name in the screensaver. |
 | **Pattern** | The tiles on the right. **Tide (text)** is the default for new settings; saved settings keep theirs. Also **Split Pulse**, **Signal Sweep**, **Shutters**, **Code Rain**, **Cipher Rail**, **Glyph Relay**, **Travelling Square**, **Static**, **Fog**, **Static Rain**, **Decode** and **Meter Wave**. |
 | **Speed** · **Gap pause** | How quickly the pattern moves, and the pause at the wide gaps either side of the Tk, wherever it sits in your desk order. |
-| **Name in corner** | Show NUDGE and the version in the bottom right corner of the last screen during screensavers. |
+| **Name in corner** | Show NUDGE and the version in the bottom right corner of the last screen during screensavers. With your name on the screensavers, your name takes the corner. |
+
+### Your name on the panels
+
+![Six styles for your name on the panels, each drawn on one panel screen.](brand-styles.png)
+
+Type your name or studio (and an optional tagline), pick where it shows and how it looks, and click **Test** to see it on the panels now. While the test is showing, every change you make appears straight away. Click **Apply** to keep it.
+
+| Setting | What it changes |
+| --- | --- |
+| **Your name** · **Tagline** | Up to 32 characters each. Big letters draw A–Z, 0–9 and & - . ! ' + / : ? #; text lettering takes anything the panels' font has. |
+| **Show it** | **Off** (default), **Startup**, **Screensavers** (opens each screensaver, comes back every minute and takes the corner) or **Both**. |
+| **Lettering** | **Big** draws each letter dot as one character cell, like the NUDGE logo. **Text** uses the panels' font. A name too long for big letters on your desk switches to text. |
+| **Style** | **Solid**, **Junk** (letters filled with the panels' junk characters), **Static** (solid letters on a speckled background), **Invert** (dark speckled letters on lit screens), **Shimmer** (keeps twinkling) or **Wide** (double-width letters, for short names). |
+| **Spread** | **Desk** flows the name over your panels in desk order, gaps included, a letter never split between screens. **Every** repeats it on each screen. |
+| **Reveal** | **Decode** out of junk like the NUDGE logo, **Type** along the desk, **Sweep** with a band of static that crosses the gaps, or **None**. |
+| **At startup** | **After** the NUDGE logo, or **Instead** of it. |
+
+![Your name decoding across the desk.](brand-reveal.gif)
 
 ### Nearby readouts
 
@@ -215,7 +246,7 @@ This page is available on Windows, under **Plug-ins** in the sidebar. **Spektraf
 
 | Setting | What it changes |
 | --- | --- |
-| **Load effects automatically** | Off by default. When the selected node has an effect and Resolve’s Effects panel is open, the Kb shows its pages without pressing **OFX Knobs**, and drops back when you pick a node without one. Leaving the pages with Kb A or B keeps them closed until you pick another node or effect. |
+| **Load effects automatically** | On for new installs (also on Home → Quick); settings saved before 1.3.2 keep it off. When the selected node has an effect and Resolve’s Effects panel is open, the Kb shows its pages without pressing **OFX Knobs**, and drops back when you pick a node without one. Leaving the pages with Kb A or B keeps them closed until you pick another node or effect. |
 | **Curated first page** | On by default. Known effects such as Glow, Film Grain and Vignette start with their most used controls. Off lists every control in Resolve’s order. |
 | **Blend on knob 12** | On by default. Keeps the effect’s Blend on the last knob of every page. Off gives every page twelve controls. |
 
