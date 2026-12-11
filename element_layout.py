@@ -17,7 +17,7 @@ from element_palettes import BLACK_OFFSET, HDR_PAGE, hdr_label, hdr_slots
 from element_readout import Readouts
 from element_motion import MotionControls
 from element_ripple import RippleControls
-from element_settings import DEFAULT_OFFSET_SPEED, Preferences
+from element_settings import DEFAULT_OFFSET_SPEED, Preferences, value_hold
 from element_value_map import OFFSET_FIELDS, ValueTarget, value_target
 from element_workflow import (
     BT_NODE_NAVIGATION, MF_STOP, MF_VERIFIED_ACTIONS, native_menu_slot,
@@ -366,9 +366,9 @@ class ElementLayout:
         if message:
             self.reframe_message = message
             self.reframe_message_until = now + MARKER_MESSAGE_TIME
-        if value is not None and self.preferences.feedback_hold:
+        if value is not None and value_hold(self.preferences):
             self.reframe_message = ""
-            self.reframe_values[index] = value, now + self.preferences.feedback_hold
+            self.reframe_values[index] = value, now + value_hold(self.preferences)
             self.paint_reframe(index)
             if self.reframe_listener is not None:
                 recent = sorted(((until, knob) for knob, (_, until) in self.reframe_values.items() if until > now),
@@ -413,8 +413,8 @@ class ElementLayout:
             self.paint("mf", 1, 2)
         if changed_motion or previous.wipe_speed != preferences.wipe_speed:
             self.clear_wipe()
-        if previous.feedback_hold != preferences.feedback_hold:
-            self.readouts.hold = preferences.feedback_hold
+        if value_hold(previous) != value_hold(preferences):
+            self.readouts.hold = value_hold(preferences)
             self.clear_readouts()
             self.reframe_values.clear()
             for row in range(1, PANELS["kb"].rows):
@@ -1104,7 +1104,7 @@ class ElementLayout:
         self.set_hdr_black_offset(index, movement, now if captured_at is None else captured_at)
 
     def show_hdr_feedback(self, index, value, status, now):
-        hold = self.preferences.feedback_hold if value is not None else 1.5
+        hold = value_hold(self.preferences) if value is not None else 1.5
         if hold:
             label = format(value, "f") if value is not None else status
             self.hdr_feedback[index] = label, now + hold

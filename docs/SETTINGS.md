@@ -4,7 +4,7 @@ On **Windows**, open Nudge, then right-click its dot-tile icon near the clock an
 
 On **Linux**, stop Nudge with **Ctrl+C** in its terminal, then open **Nudge Settings** from your applications menu or run `nudge-element settings`. Save your changes, close Settings and open **Nudge for Resolve** again. [Linux setup](../linux/INSTALL.md#adjust-the-controls)
 
-This guide shows the **Nudge 1.3.2** Settings window on Windows. Linux stays on 1.2.13 for now, with the earlier Settings window: the same settings, with **Apply changes**, **Reset page**, **Export profile…** and **Import profile…** buttons along the bottom. [Linux with Ripple](#linux-with-ripple)
+This guide shows the **Nudge 1.3.3** Settings window on Windows. Linux stays on 1.2.13 for now, with the earlier Settings window: the same settings, with **Apply changes**, **Reset page**, **Export profile…** and **Import profile…** buttons along the bottom. [Linux with Ripple](#linux-with-ripple)
 
 [Find a setting](#find-a-setting) · [Home](#home) · [Grading](#grading) · [Edit](#edit) · [Assignments](#assignments) · [Capture One](#capture-one) · [Displays](#displays) · [Resolve OFX](#resolve-ofx) · [Linux with Ripple](#linux-with-ripple) · [Save, reset and share profiles](#save-reset-and-share-profiles)
 
@@ -189,7 +189,8 @@ The Element displays show **Nudge** and the installed version before and after s
 | **Start · min** | Inactivity before the selected pattern starts. Default **2 minutes**. |
 | **Blank · min** | Total inactivity before the screens go dark. Default **15 minutes**. Set **0** to keep animating while idle. |
 | **Startup pass** | Play one pass when Nudge starts or Resolve connects. |
-| **Value hold · s** | How long live values replace labels after you move a control. Default **4 seconds**. **0** shows labels only. |
+| **Labels only** | New in 1.3.3, off by default. The panels show control names only: no values, numbers, meters or nearby pictures. Nudge also stops reading values back from Resolve and closes its readout helper, so your knob and ball moves are the only thing it sends. Status words such as **Open HDR** still show. **Value hold**, **Nearby panels** and **Nearby readouts** are hidden while it is on and come back with your earlier choices when you turn it off. |
+| **Value hold · s** | How long live values replace labels after you move a control. Default **4 seconds**. **0** shows labels only, but **Labels only** also stops the value reads. |
 | **Nearby panels** | While a value changes, the panels beside the control show it with the panels’ own meters and labels. On by default. |
 | **Desk order** | Your Element panels from left to right. Drag them on the **Home** page, or click a chip here to move it one place left. Readouts and screensavers follow it. Default **Bt, Mf, Tk, Kb**. |
 | **Style** (under **Look**) | **Classic Nudge** keeps the panels as they looked in 1.2.13: no nearby readouts and no name in the screensaver. |

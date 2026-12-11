@@ -104,6 +104,8 @@ FIELDS = {
     "display_style": ("Style", "Classic Nudge shows the panels as they looked in 1.2.13.", "disp", None),
     "desk_order": ("Desk order", "Your panels from left to right. Click a panel to move it one place left. "
                    "Nearby readouts and screensavers follow this order.", "disp", None),
+    "labels_only": ("Labels only", "The panels show control names and no values. Nudge stops reading values "
+                    "back from Resolve, so your moves are all it sends.", "eye", None),
     "panel_focus": ("Nearby panels", "While a value changes, the panels beside it show a picture of it.", "eye", None),
     "readout_wheels": ("Wheels", "Lift, Gamma, Gain and Offset: each RGB channel, master and colour balance.", "ball", None),
     "readout_contrast": ("Contrast", "Contrast and pivot, with a tone curve.", "grade", None),
@@ -1012,7 +1014,7 @@ class PreferencesWindow:
         refresh()
         return frame
 
-    def check(self, card, key, title=None, description=None):
+    def check(self, card, key, title=None, description=None, *, rebuild=False):
         frame = self.row(card, key, title, description)
         variable = self.variables[key]
         switch = tk.Label(frame, bg=SURFACE, cursor="hand2", takefocus=True)
@@ -1020,6 +1022,8 @@ class PreferencesWindow:
 
         def flip(_=None):
             variable.set(not variable.get())
+            if rebuild:
+                self.show_page(self.page)
 
         def refresh(*_):
             if switch.winfo_exists():
@@ -1803,16 +1807,20 @@ class PreferencesWindow:
         self.number(idle, "standby_minutes")
         self.check(idle, "startup_animation")
         feedback = self.card("Feedback", left, icon="eye")
-        self.number(feedback, "feedback_hold")
-        self.check(feedback, "panel_focus")
+        self.check(feedback, "labels_only", rebuild=True)
+        if not self.labels_only():
+            self.number(feedback, "feedback_hold")
+            self.check(feedback, "panel_focus")
         self.desk_order(feedback)
-        readouts = self.card("Nearby readouts", left, icon="gauge")
-        self.flags(readouts, "Show for", "Which controls borrow the panels beside them.", "eye", READOUT_SCENES[:3])
-        self.flags(readouts, "", "Which controls borrow the panels beside them.", "eye", READOUT_SCENES[3:])
-        self.flags(readouts, "Draw", "Extras drawn around the numbers.", "grade", READOUT_EXTRAS[:2])
-        self.flags(readouts, "", "Extras drawn around the numbers.", "grade", READOUT_EXTRAS[2:])
-        for key in self.readout_choices():
-            self.choice(readouts, key, small=True, rebuild=key == "readout_layout")
+        if not self.labels_only():
+            readouts = self.card("Nearby readouts", left, icon="gauge")
+            self.flags(readouts, "Show for", "Which controls borrow the panels beside them.", "eye",
+                       READOUT_SCENES[:3])
+            self.flags(readouts, "", "Which controls borrow the panels beside them.", "eye", READOUT_SCENES[3:])
+            self.flags(readouts, "Draw", "Extras drawn around the numbers.", "grade", READOUT_EXTRAS[:2])
+            self.flags(readouts, "", "Extras drawn around the numbers.", "grade", READOUT_EXTRAS[2:])
+            for key in self.readout_choices():
+                self.choice(readouts, key, small=True, rebuild=key == "readout_layout")
         look = self.card("Look", left, icon="disp")
         self.choice(look, "display_style", small=True, rebuild=True)
 
@@ -2033,6 +2041,10 @@ class PreferencesWindow:
     def mf_cursor_offered(self):
         """The pointer is Windows-only; elsewhere the row only shows to switch a copied profile's choice off."""
         return self.has_element("mf") and (sys.platform == "win32" or self.parse("mf_cursor") != "off")
+
+    def labels_only(self):
+        """Labels only hides the value settings: with it on they do nothing."""
+        return bool(self.variables["labels_only"].get())
 
     def readout_choices(self):
         """Fixed panels shows where each picture goes; Nearby shows how far and which way they spread."""
@@ -2326,8 +2338,10 @@ class PreferencesWindow:
                     + [nav + "_spacing"] + (["mf_playback_shortcuts"] if sys.platform == "win32" and mf else [])
                     + (["reframe_speed"] if kb or tk_panel else []) + (["ripple_reframe_speed"] if self.ripple else [])
                     + ["legacy_clip_at_playhead"],
-            "Displays": ["screensaver", "idle_minutes", "standby_minutes", "startup_animation", "feedback_hold",
-                         "panel_focus", "desk_order", *READOUT_SCENES, *READOUT_EXTRAS, *self.readout_choices(),
+            "Displays": ["screensaver", "idle_minutes", "standby_minutes", "startup_animation", "labels_only",
+                         *([] if self.labels_only() else ["feedback_hold", "panel_focus"]), "desk_order",
+                         *([] if self.labels_only() else [*READOUT_SCENES, *READOUT_EXTRAS,
+                                                          *self.readout_choices()]),
                          "display_style", "screensaver_pattern", "animation_speed", "animation_gap",
                          "screensaver_signature", *self.BRAND_FIELDS]
                         if "Displays" in self.nav and self.devices != {"ripple"} else [],
@@ -2636,7 +2650,7 @@ class PreferencesWindow:
         elif self.page == HOME:
             return
         else:
-            fields.update(("display_style", "desk_order", "feedback_hold", "panel_focus", "screensaver", "screensaver_pattern", "startup_animation", "idle_minutes",
+            fields.update(("display_style", "desk_order", "feedback_hold", "labels_only", "panel_focus", "screensaver", "screensaver_pattern", "startup_animation", "idle_minutes",
                            "standby_minutes", "animation_speed", "animation_gap", "screensaver_signature",
                            *self.BRAND_FIELDS, *READOUT_SCENES, *READOUT_EXTRAS, *READOUT_CHOICES))
         for key, value in self.defaults.items():

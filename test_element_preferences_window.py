@@ -217,6 +217,22 @@ class DeskAndReadoutTests(WindowCase):
         self.assertEqual(window.page, "Assignments")
         self.assertEqual(window.draft().desk_order, "bt,mf,tk,kb")
 
+    def test_labels_only_hides_the_value_settings(self):
+        window = self.window
+        window.show_page("Displays")
+        window.root.update()
+        self.assertIn("feedback_hold", window.row_widgets)
+        window.set_value("labels_only", True)
+        window.show_page("Displays")
+        window.root.update()
+        self.assertIn("labels_only", window.row_widgets)
+        self.assertNotIn("feedback_hold", window.row_widgets)
+        self.assertNotIn("readout_layout", window.row_widgets)
+        titles = {entry[0] for entry in window.search_index()}
+        self.assertIn("Labels only", titles)
+        self.assertNotIn("Reach", titles)
+        self.assertEqual(window.changes(), {"labels_only": True})
+
     def test_readout_settings_are_searchable(self):
         titles = {entry[0] for entry in self.window.search_index()}
         for title in ("Wheels", "Tone curves", "Reach", "Sides", "Meter fill", "Name in corner"):

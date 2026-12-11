@@ -14,7 +14,7 @@ from element_hid import bind
 from element_layout import grid, line
 from element_motion import MotionControls
 from element_assignments import DIALS, OFF, groups, selected
-from element_settings import Preferences
+from element_settings import Preferences, value_hold
 
 
 PROTOCOL = 1
@@ -203,9 +203,9 @@ class CaptureOneLayout:
         if (changed_motion or self.fine_multiplier != preferences.capture_fine
                 or self.assignments != assignments or self.wheel_panel != wheel_panel):
             self.clear(now)
-        if self.feedback_hold != preferences.feedback_hold:
+        if self.feedback_hold != value_hold(preferences):
             self.feedback.clear()
-        self.feedback_hold = preferences.feedback_hold
+        self.feedback_hold = value_hold(preferences)
         self.fine_multiplier = preferences.capture_fine
         self.assignments = assignments
         self.wheel_panel = wheel_panel

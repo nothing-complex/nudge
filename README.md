@@ -4,7 +4,7 @@
 
 *Your tangent panels, but better.*
 
-**Nudge 1.3.2 (Windows)** turns Black Offset and RGB Lift Gamma Gain like a mouse dial: one held drag per turn, about 20 ms a step. Opening HDR Wheels gives Kb an HDR page, knobs open the palette they need, and you can put your own name on the panels in six styles. Edit reframes the clip under the playhead, Resolve keyboard actions go on panel buttons, the wheel bars no longer run out of room, and Settings is sharp on scaled displays and no longer crashes when you drag its title bar. [What's new](CHANGELOG.md)
+**Nudge 1.3.3 (Windows)** adds **Labels only** for people who watch the reference monitor, not the panels: control names only, and no value reads from Resolve. It builds on 1.3.2, which turns Black Offset and RGB Lift Gamma Gain like a mouse dial: one held drag per turn, about 20 ms a step. Opening HDR Wheels gives Kb an HDR page, knobs open the palette they need, and you can put your own name on the panels in six styles. [What's new](CHANGELOG.md)
 
 ![Your name on the panels: six styles](docs/brand-styles.png)
 

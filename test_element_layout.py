@@ -535,6 +535,21 @@ class ElementLayoutTests(unittest.TestCase):
         self.assertIn(b"Ring: Offset", self.rows["mf", 1, 4])
         self.assertEqual(plain(self.rows["kb", 0, 0]).strip(), "Primary A")
 
+    def test_labels_only_keeps_labels_and_asks_resolve_for_nothing(self):
+        self.layout.apply_preferences(Preferences(labels_only=True))
+        self.primary()
+        key = "kb", 0, 1
+        original = self.rows[key]
+        self.report("kb", 0, (3, 2), now=1)
+        self.assertEqual(self.layout.readouts.pending(1.09), [])
+        self.layout.readouts.update({"contrast": Decimal("1.031"), "pivot": Decimal("0.445")}, 1.09)
+        self.assertEqual(self.rows[key], original)
+        self.layout.show_hdr_feedback(0, Decimal("-0.013"), "", 1.4)
+        self.assertNotIn("-0.013", plain(self.layout.feedback("kb", 0, 1)))
+        self.layout.apply_preferences(Preferences())
+        self.report("kb", 0, (3,), now=3)
+        self.assertEqual(self.layout.readouts.pending(3.09), ["contrast"])
+
     def test_new_bank_invalidates_retained_and_inflight_values(self):
         self.primary()
         self.report("kb", 0, (3,), now=1)

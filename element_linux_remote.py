@@ -12,6 +12,7 @@ from element_layout import (
     BLANK, BT_A, BT_B, BT_LAST_TOOL, KB_A, KB_A_TAP_SECONDS, KB_B, ROW_BYTES, TK_A, TOOLS, grid, line,
 )
 from element_workflow import MENU_A, MENU_B, MF_BANK_NAMES, MF_NATIVE_KEYS, MF_SOFTKEYS
+from element_settings import value_hold
 
 
 PORT = 20323
@@ -294,7 +295,7 @@ class LinuxRemoteColor:
         confirmed = {field: values[field] for field in self.visible.intersection(values)}
         if confirmed:
             self.readouts.update(confirmed)
-            self.until = now + self.layout.preferences.feedback_hold
+            self.until = now + value_hold(self.layout.preferences)
             redraw = True
             if self.log and self.trace:
                 details = ", ".join(f"{field}={value:.4f}" for field, value in confirmed.items())
@@ -384,7 +385,7 @@ class LinuxRemoteColor:
 
     def watch(self, fields, now):
         self.visible.update(fields)
-        self.until = now + self.layout.preferences.feedback_hold
+        self.until = now + value_hold(self.layout.preferences)
 
     def counts(self, panel, index, delta, now, scale):
         movement = self.layout.motion_controls.move(panel, index, delta, now) * scale

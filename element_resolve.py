@@ -29,7 +29,8 @@ from element_edit import JOG_LIFETIME, JUMP_LIFETIME, REFRAME_LIFETIME, EditSess
 from element_focus import ProjectWindow, ResolveProjectWindow
 from element_idle import PanelScreens
 from element_layout import DEFAULT_OFFSET_SPEED, ElementLayout, plain
-from element_settings import APP_NAME, apply_changes, load_preferences, save_preferences, settings_path, trackball_preferences
+from element_settings import (APP_NAME, apply_changes, load_preferences, save_preferences, settings_path,
+                              trackball_preferences, value_hold)
 from element_workers import PanelWorkers
 from mf_offset import foreground_title, log, parse_speed
 from tangent_native import NativeTangent, open_listener
@@ -524,7 +525,7 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
                     return
                 pictures = element_spread_grid.place(screens.surfaces, panel,
                                                      [element_spread_grid.reframe_rows(recent)], options=options)
-                screens.show_spread(panel, pictures, time.monotonic(), layout.preferences.feedback_hold)
+                screens.show_spread(panel, pictures, time.monotonic(), value_hold(layout.preferences))
 
             def spread_ofx(index, info):
                 panel = info.get("source", "kb")
@@ -1121,8 +1122,12 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
                         if trace and values:
                             log("VALUES " + " ".join(f"{field}={value:f}" for field, value in values.items()))
                     sample = None
+                if getattr(getattr(layout, "preferences", None), "labels_only", False):
+                    # Labels only: no readout samples at all, and the readout helper doesn't stay running.
+                    if sample is None and read_worker is not None and read_worker.process is not None:
+                        read_worker.close()
                 # Knob writes report their own value; readout samples wait so both don't query Resolve at once.
-                if (reader and active and sample is None and now >= next_readback
+                elif (reader and active and sample is None and now >= next_readback
                         and hdr_job is None and not pending_values and held is None
                         and not (palette_watch.lit and HDR_BUTTON in palette_watch.lit)):
                     # (Primaries readouts can't be read while HDR has the palette slot.)
