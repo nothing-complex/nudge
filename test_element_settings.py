@@ -5,7 +5,8 @@ from tempfile import TemporaryDirectory
 import unittest
 
 from element_motion import MotionControls, response_gain
-from element_settings import MotionResponse, Preferences, apply_changes, load_preferences, save_preferences
+from element_settings import (MotionResponse, Preferences, apply_changes, load_preferences, save_preferences,
+                              value_hold)
 
 
 class ElementSettingsTests(unittest.TestCase):
@@ -18,6 +19,20 @@ class ElementSettingsTests(unittest.TestCase):
             save_preferences(path, Preferences())
             self.assertTrue(load_preferences(path).screensaver)
             self.assertEqual(list(path.parent.iterdir()), [path])
+
+    def test_labels_only_round_trips_and_zeroes_the_value_hold(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "screens.json"
+            path.write_text('{"feedback_hold": 6}', encoding="utf-8")
+            older = load_preferences(path)
+            self.assertFalse(older.labels_only)
+            self.assertEqual(value_hold(older), 6)
+            save_preferences(path, replace(older, labels_only=True))
+            labels = load_preferences(path)
+            self.assertTrue(labels.labels_only)
+            self.assertEqual(labels.feedback_hold, 6)  # kept for when Labels only goes off again
+            self.assertEqual(value_hold(labels), 0)
+            self.assertEqual(apply_changes(labels, {"labels_only": "yes"}), labels)
 
     def test_invalid_setting_falls_back_to_default(self):
         with TemporaryDirectory() as directory:

@@ -16,7 +16,7 @@ from element_brand import BRAND_CHOICES, TAGLINE_LIMIT, TEXT_LIMIT, clean
 
 DEFAULT_OFFSET_SPEED = 0.5
 APP_NAME = "Nudge"
-APP_VERSION = "1.3.2"
+APP_VERSION = "1.3.3"
 CAPTURE_MODES = {"off": "Resolve only", "stock": "Stock Capture One", "bridge": "Spektrafilm bridge"}
 SETTING_CHOICES = {
     "capture_mode": CAPTURE_MODES,
@@ -105,6 +105,9 @@ class Preferences:
     capture_ripple_balls: MotionResponse = MotionResponse()
     capture_ripple_rings: MotionResponse = MotionResponse()
     feedback_hold: float = 4.0
+    # Labels only: the panels show control names and never live values, so Nudge stops reading values back
+    # from Resolve (no readout samples, no readout helper) and every write goes out without company.
+    labels_only: bool = False
     panel_focus: bool = True
     display_style: str = "current"
     desk_order: str = "bt,mf,tk,kb"
@@ -166,6 +169,11 @@ JOG_LIMITS = {
     "nudge_counts": (5, 90), "sweep_counts": (3, 40), "acceleration": (0, 2),
     "rolloff": (0, 3), "fast_seconds": (0.02, 0.75), "fast_max_seconds": (0.5, 15), "max_frames": (8, 96),
 }
+
+
+def value_hold(preferences):
+    """Seconds a live value replaces a control's label; 0 with Labels only."""
+    return 0.0 if getattr(preferences, "labels_only", False) else preferences.feedback_hold
 
 
 def trackball_preferences(preferences, devices):

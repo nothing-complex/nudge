@@ -2,7 +2,7 @@
 
 Nudge lets Tangent Element panels and the Ripple control the **Color** and **Edit** pages in DaVinci Resolve Studio. The installer targets 64-bit Intel and AMD PCs. Start on a computer where Resolve Studio already opens a project. Use an **X11 desktop** or a **KDE Plasma 6 Wayland desktop**.
 
-**Which version?** Linux stays on **1.2.13** while Windows has 1.3.2. The 1.3 features are coming to Linux. [Changelog](../CHANGELOG.md)
+**Which version?** Linux stays on **1.2.13** while Windows has 1.3.3. The 1.3 features are coming to Linux. [Changelog](../CHANGELOG.md)
 
 **What has been tested?** Rocky 8.10 tests covered both routes, saved assignments, X11 focus and remote disconnects. A tester used a physical Ripple for Edit navigation and Color grading on Fedora 44 KDE Wayland. [Detailed test results](RIPPLE-PREVIEW.md)
 

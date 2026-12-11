@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.3.3 · Windows
+
+- **Displays → Feedback → Labels only** (off by default): the panels show control names only, with no values, numbers, meters or nearby pictures, and Nudge stops reading values back from Resolve. The readout helper is closed while it is on, so nothing competes with your knob and ball moves. Turn it off and your Value hold and readout choices come back as they were. Saved settings and profiles from earlier versions load unchanged, with it off.
+
 ## v1.3.2 · Windows
 
 - **Black Offset and RGB Lift Gamma Gain knobs hold one drag per turn**, like a mouse dial: Nudge presses on the field once when you start turning, streams every knob step as cursor movement, and lets go about 0.3 s after the knob rests. On a test desk a step took about 20 ms, against 140 to 300 ms per step in 1.3.1, and fast spins keep every step. Touching the real mouse lets go at once, and the cursor goes back where it was.
