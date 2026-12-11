@@ -10,6 +10,7 @@ from tempfile import NamedTemporaryFile
 
 from element_glyphs import CUSTOM_GLYPHS_WORK
 from element_patterns import DEFAULT_PATTERN, SCREENSAVER_PATTERNS
+from element_brand import BRAND_CHOICES, TAGLINE_LIMIT, TEXT_LIMIT, clean
 
 
 DEFAULT_OFFSET_SPEED = 0.5
@@ -36,6 +37,9 @@ SETTING_CHOICES = {
     "desk_order": {",".join(order): " · ".join(name.capitalize() for name in order)
                    for order in permutations(("bt", "mf", "tk", "kb"))},
 }
+SETTING_CHOICES.update(BRAND_CHOICES)
+# Free text settings and how many characters each keeps.
+TEXT_SETTINGS = {"brand_text": TEXT_LIMIT, "brand_tagline": TAGLINE_LIMIT}
 # Classic Nudge shows the panel displays as they were up to 1.2.13: labels and values only,
 # no pictures on nearby panels, no custom characters and no name in the screensaver.
 CLASSIC_PATTERN = "split_pulse"
@@ -122,6 +126,15 @@ class Preferences:
     readout_labels: str = "grey"
     readout_meters: str = "solid"
     screensaver_signature: bool = True
+    # Your own name or studio on the panels (element_brand.py).
+    brand_text: str = ""
+    brand_tagline: str = ""
+    brand_show: str = "off"
+    brand_lettering: str = "big"
+    brand_style: str = "solid"
+    brand_spread: str = "desk"
+    brand_reveal: str = "decode"
+    brand_startup: str = "after"
     ofx_curated: bool = True
     ofx_blend_last: bool = True
     ofx_auto: bool = False
@@ -174,6 +187,8 @@ def read_settings(data, defaults=None):
             result[key] = validate(value)
         elif isinstance(fallback, (MotionResponse, JogResponse)):
             result[key] = read_settings(value, fallback)
+        elif key in TEXT_SETTINGS:
+            result[key] = clean(value, TEXT_SETTINGS[key]) if isinstance(value, str) else fallback
         elif type(fallback) is bool:
             result[key] = value if type(value) is bool else fallback
         elif key in limits:

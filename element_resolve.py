@@ -1236,6 +1236,10 @@ def run_bridge(args, reader, *, tray=None, should_stop=None, listener_factory=No
                         changes, completed = value
                         saved = apply_preferences(changes, now)
                         completed(preferences, saved)
+                    elif name == "brand_preview":
+                        # Settings' Test button: the name as typed, before it is saved.
+                        options, replay = value
+                        screens.preview_brand(options, now, replay)
                     else:
                         apply_preferences({name: value}, now)
             devices = workers.devices()

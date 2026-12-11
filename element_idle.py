@@ -8,6 +8,8 @@ from element_patterns import (
     SCREENSAVER_PATTERNS, desk_route, is_grid_row,
 )
 from element_glyphs import CUSTOM_GLYPHS_WORK, GLYPH_SETS
+from element_brand import (BRAND_SECONDS, FRAME_SECONDS as BRAND_FRAME_SECONDS, HOLD_FRAMES, PREVIEW_SECONDS,
+                           REVEAL_FRAMES, BrandOptions, brand_frames, corner_label)
 from element_logo import FRAME_SECONDS as LOGO_FRAME_SECONDS, LOGO_SECONDS, logo_frames
 from element_settings import APP_NAME, APP_VERSION, CLASSIC_PATTERN
 from element_spread import neighbours
@@ -22,6 +24,8 @@ VERSION_FALL_STEP = 0.32
 VERSION_CARD_SECONDS = VERSION_HOLD_SECONDS + 5 * VERSION_FALL_STEP
 VERSION_LABEL = f"{APP_NAME} {APP_VERSION}".encode("ascii")
 SIGNATURE = f"{APP_NAME.upper()} {APP_VERSION}".encode("ascii")
+# On the screensavers your name opens the screensaver and comes back this often.
+BRAND_REPEAT_SECONDS = 60.0
 # Borrowed screens hand back from the outside in, one step at a time.
 HANDBACK_STEP = 0.12
 
@@ -73,6 +77,12 @@ class PanelScreens:
         self.classic = False
         self.logo_from = None
         self.logo_frames = ()
+        self.brand = BrandOptions()
+        self.brand_from = None
+        self.brand_cache = {}
+        self.preview = None
+        self.preview_from = 0.0
+        self.preview_until = 0.0
 
     def reset_animation(self, now):
         self.started, self.phase = now, None
@@ -92,10 +102,17 @@ class PanelScreens:
                                 seed=31 + self.rain_cycle))
         return tuple(frames(self.surfaces, gap_frames=self.gap_frames))
 
+    def intro_seconds(self):
+        if self.classic:
+            return VERSION_CARD_SECONDS
+        if not self.brand.at_startup:
+            return LOGO_SECONDS
+        return BRAND_SECONDS + (LOGO_SECONDS if self.brand.startup == "after" else 0)
+
     def start_intro(self, now):
         # The startup logo opens the intro in place of the version card (Classic keeps the card).
         self.logo_from = None if self.classic else now
-        self.reset_animation(now + (VERSION_CARD_SECONDS if self.classic else LOGO_SECONDS))
+        self.reset_animation(now + self.intro_seconds())
         self.animation_frames = self.make_animation(startup=True)
         self.intro_until = self.started + len(self.animation_frames) * self.animation_interval() + VERSION_CARD_SECONDS
 
@@ -114,6 +131,12 @@ class PanelScreens:
         if not self.spread_enabled:
             self.release_all()
         self.startup_animation = preferences.startup_animation
+        brand = BrandOptions.from_preferences(preferences)
+        if brand != self.brand:
+            self.brand = brand
+            if self.mode == "idle" and self.brand_from is not None and not brand.on_screensavers:
+                self.brand_from = None
+                self.reset_animation(now)
         self.idle_seconds = preferences.idle_minutes * 60
         self.standby_seconds = max(self.idle_seconds, preferences.standby_minutes * 60) if preferences.standby_minutes else float("inf")
         pattern = preferences.screensaver_pattern
@@ -302,9 +325,52 @@ class PanelScreens:
         for key, blank in self.blank_rows.items():
             self.write(key, rows.get(key, blank))
 
+    def brand_on_screensavers(self):
+        return self.brand.on_screensavers and not self.classic
+
+    def preview_brand(self, options, now, replay=True):
+        """Settings' Test button: show the name on the panels for a few seconds, whatever they were doing.
+
+        Sent again while typing (replay False), it redraws the settled name without starting the reveal again.
+        """
+        if not isinstance(options, BrandOptions):
+            options = BrandOptions.from_preferences(options)
+        if replay or self.preview is None:
+            self.preview_from = now if replay else now - REVEAL_FRAMES * BRAND_FRAME_SECONDS
+        self.preview = options
+        self.preview_until = now + PREVIEW_SECONDS
+        self.borrowed.clear()
+        self.handback.clear()
+        self.mode = "preview"
+        self.advance(now)
+
+    def stop_preview(self, now):
+        if self.preview is not None:
+            self.preview_until = now
+            self.advance(now)
+
+    def brand_rows(self, options, elapsed):
+        """The name's frame elapsed seconds into its reveal; the hold loops (Shimmer keeps twinkling)."""
+        key = options, self.surfaces
+        frames = self.brand_cache.get(key)
+        if frames is None:
+            if len(self.brand_cache) > 8:
+                self.brand_cache.clear()
+            frames = self.brand_cache[key] = tuple(brand_frames(self.surfaces, options))
+        step = max(0, int(elapsed / BRAND_FRAME_SECONDS))
+        if step >= len(frames):
+            step = REVEAL_FRAMES + (step - REVEAL_FRAMES) % HOLD_FRAMES
+        return self.blank_rows | frames[step]
+
     def advance(self, now):
         if self.display_override is not None:
             return
+        if self.preview is not None:
+            if now < self.preview_until and self.surfaces:
+                self.draw(self.brand_rows(self.preview, now - self.preview_from))
+                return
+            self.preview = None
+            self.mode = "preview"  # whatever comes next redraws in full
         mode = None
         inactivity = now - self.last_activity
         if self.enabled:
@@ -317,7 +383,11 @@ class PanelScreens:
             if mode is not None:
                 self.borrowed.clear()
                 self.handback.clear()
-            if mode == "idle":
+            if mode == "idle" and self.brand_on_screensavers():
+                self.brand_from = now
+                self.reset_animation(now + BRAND_SECONDS)
+            elif mode == "idle":
+                self.brand_from = None
                 self.reset_animation(now + VERSION_CARD_SECONDS)
             elif mode != "startup":
                 self.reset_animation(now)
@@ -338,8 +408,16 @@ class PanelScreens:
         elif now < self.started:
             if mode == "startup" and self.logo_from is not None:
                 self.draw_logo(now - self.logo_from)
+            elif mode == "idle" and self.brand_from is not None:
+                self.draw(self.brand_rows(self.brand, now - self.brand_from))
             else:
                 self.draw_version(now - (self.started - VERSION_CARD_SECONDS))
+        elif (mode == "idle" and self.brand_on_screensavers()
+              and now >= (self.brand_from or self.started) + BRAND_SECONDS + BRAND_REPEAT_SECONDS
+              and now + BRAND_SECONDS < closing):
+            self.brand_from = now
+            self.reset_animation(now + BRAND_SECONDS)
+            self.draw(self.brand_rows(self.brand, 0))
         else:
             self.draw_animation(now, startup=mode == "startup")
 
@@ -351,7 +429,17 @@ class PanelScreens:
             self.load_surface_glyphs(surface, GLYPH_SETS[name])
 
     def draw_logo(self, elapsed):
-        """Big NUDGE on every screen, decoding out of junk characters into solid letters."""
+        """Big NUDGE on every screen, decoding out of junk characters into solid letters.
+
+        With your name set for startup it follows NUDGE, or plays instead of it, across every screen.
+        """
+        if self.brand.at_startup:
+            if self.brand.startup == "instead":
+                self.draw(self.brand_rows(self.brand, elapsed))
+                return
+            if elapsed >= LOGO_SECONDS:
+                self.draw(self.brand_rows(self.brand, elapsed - LOGO_SECONDS))
+                return
         # The last screen on the desk shows the version instead of the logo (unless it is the only one).
         version = self.surfaces[-1] if len(self.surfaces) > 1 else None
         targets = tuple(surface for surface in self.surfaces if surface != version)
@@ -429,6 +517,6 @@ class PanelScreens:
             return rows
         key = name, display, last
         line = bytearray(rows[key])
-        label = b" " + SIGNATURE
+        label = b" " + corner_label(self.brand if not self.classic else BrandOptions(), SIGNATURE)
         line[len(line) - len(label):] = label
         return rows | {key: bytes(line)}

@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 from queue import Empty, SimpleQueue
+from time import monotonic
 import sys
 import tkinter as tk
 from tkinter import filedialog, font as tkfont, messagebox
@@ -13,8 +14,9 @@ from element_motion import response_gain
 from element_assignments import DEFAULT, HDR_GROUP, OFF, OFX_GROUP, PANELS, RGB_GROUP, WINDOWS_COLOR_ACTIONS, groups
 from element_glyphs import CUSTOM_GLYPHS_WORK
 from element_patterns import SCREENSAVER_PATTERNS
+from element_brand import BRAND_CHOICES, PREVIEW_SECONDS, clean
 from element_settings import (
-    APP_VERSION, CAPTURE_MODES, JOG_LIMITS, MOTION_LIMITS, NUMBER_LIMITS, SETTING_CHOICES, MotionResponse, Preferences,
+    TEXT_SETTINGS, APP_VERSION, CAPTURE_MODES, JOG_LIMITS, MOTION_LIMITS, NUMBER_LIMITS, SETTING_CHOICES, MotionResponse, Preferences,
     apply_changes, read_settings, save_preferences,
 )
 from element_settings_assets import IMAGES
@@ -127,6 +129,20 @@ FIELDS = {
     "readout_meters": ("Meter fill", "Solid or grey meters.", "gauge", None),
     "screensaver_signature": ("Name in corner", "Show NUDGE and the version in the corner of the last screen.",
                               "disp", None),
+    "brand_text": ("Your name", "Your name or studio, drawn on the panels. Letters, numbers and & - . ! ' + / : ? # "
+                   "in big letters; anything printable as text.", "disp", None),
+    "brand_tagline": ("Tagline", "A second line in small text: a website, a client, a hello.", "disp", None),
+    "brand_show": ("Show it", "At startup, on the screensavers (it opens them and comes back every minute, and "
+                   "takes the corner), or both.", "play", None),
+    "brand_lettering": ("Lettering", "Big draws each letter dot as a cell, like the NUDGE logo. Text uses the "
+                        "panels' font. Names too long for big letters switch to text.", "disp", None),
+    "brand_style": ("Style", "Solid letters, junk-character fill, solid on static, inverted, a shimmer that keeps "
+                    "twinkling, or wide double-size letters.", "pattern", None),
+    "brand_reveal": ("Reveal", "How it appears: decoding out of junk, typed along the desk, swept in by a band "
+                     "of static, or at once.", "speed", None),
+    "brand_spread": ("Spread", "Across the desk flows it over your panels in desk order, gaps included. Every "
+                     "screen repeats it on each one.", "spacing", None),
+    "brand_startup": ("At startup", "Play it after the NUDGE logo, or in its place.", "play", None),
     "ofx_curated": ("Curated first page", "Known effects (Glow, Film Grain, Vignette…) start with their most used "
                     "controls. Off lists every effect in Resolve’s order.", "fx", None),
     "ofx_blend_last": ("Blend on knob 12", "Keep Blend on the last knob of every page. Off gives every page twelve "
@@ -441,8 +457,10 @@ class Slider(tk.Canvas):
 
 class PreferencesWindow:
     def __init__(self, preferences, submit, app_name, icon, exiting, *, pages=PAGES, devices=frozenset,
-                 warp_shortcuts=False):
+                 warp_shortcuts=False, preview=None):
         self.submit = submit
+        self.preview = preview
+        self.preview_until = 0.0
         self.exiting = exiting
         self.app_name = app_name
         self.pages = tuple(pages)
@@ -1081,11 +1099,14 @@ class PreferencesWindow:
         render()
         return frame
 
-    def choice(self, card, key, options=None, *, small=False, title=None, rebuild=False, short=None):
-        """A segmented control bound to a named setting such as the Tk layout."""
+    def choice(self, card, key, options=None, *, small=False, title=None, rebuild=False, short=None, below=False):
+        """A segmented control bound to a named setting such as the Tk layout (below: on its own line)."""
         frame = self.row(card, key, title)
         holder = tk.Frame(frame, bg=SURFACE)
-        holder.grid(row=0, column=3, sticky="e")
+        if below:
+            holder.grid(row=1, column=1, columnspan=5, sticky="w", pady=px((6, 0)))
+        else:
+            holder.grid(row=0, column=3, sticky="e")
         values = options or tuple(SETTING_CHOICES[key].values())
 
         def pick(value):
@@ -1761,6 +1782,66 @@ class PreferencesWindow:
         self.number(pattern, "animation_speed")
         self.number(pattern, "animation_gap")
         self.check(pattern, "screensaver_signature")
+        self.brand_card(right)
+
+    BRAND_FIELDS = ("brand_text", "brand_tagline", *BRAND_CHOICES)
+    BRAND_SHORT = {"Across the desk": "Desk", "Every screen": "Every", "After NUDGE": "After",
+                   "Instead of NUDGE": "Instead", "Screensavers": "Savers", "Junk fill": "Junk",
+                   "On static": "Static", "Inverted": "Invert"}
+
+    def brand_card(self, parent):
+        """Your name on the panels: what it says, how it looks, and a Test button that shows it on them now."""
+        card = self.card("Your name on the panels", parent, icon="disp")
+        self.preview_status = self.tag(card.tools, "", "accent")
+        test = self.button(card.tools, "Test", self.test_brand, icon="play", kind="primary",
+                           tip="Show it on the panels now. Keep typing to see each change.")
+        test.pack(side="right")
+        self.text_row(card, "brand_text")
+        self.text_row(card, "brand_tagline")
+        for key in BRAND_CHOICES:
+            self.choice(card, key, small=True, short=self.BRAND_SHORT, below=key == "brand_style")
+        tokens = [(key, self.variables[key].trace_add("write", self.brand_changed)) for key in self.BRAND_FIELDS]
+        card.bind("<Destroy>", lambda _: [self.variables[k].trace_remove("write", t) for k, t in tokens])
+        return card
+
+    def text_row(self, card, key):
+        frame = self.row(card, key)
+        variable = self.variables[key]
+        entry = tk.Entry(frame, textvariable=variable, width=24, bg=GROUND, fg=INK, insertbackground=INK,
+                         relief="flat", font=self.font(9, mono=True), highlightthickness=1, highlightbackground=LINE,
+                         highlightcolor=ACCENT, bd=0)
+        entry.grid(row=0, column=3, sticky="e", ipady=px(4), ipadx=px(4))
+        limit = TEXT_SETTINGS[key]
+
+        def refresh(*_):
+            if frame.winfo_exists():
+                if len(variable.get()) > limit:
+                    variable.set(variable.get()[:limit])
+                self.mark_row(frame, key)
+
+        token = variable.trace_add("write", refresh)
+        entry.bind("<Destroy>", lambda _: variable.trace_remove("write", token))
+        refresh()
+        return frame
+
+    def brand_options(self):
+        """The name settings as drafted (unsaved), for the panels' preview."""
+        return {key: self.parse(key) for key in self.BRAND_FIELDS}
+
+    def test_brand(self, replay=True):
+        if self.preview is None:
+            return
+        options = self.brand_options()
+        if not options["brand_text"]:
+            self.notify("Type your name first.")
+            return
+        self.preview(options, replay)
+        self.preview_until = monotonic() + PREVIEW_SECONDS - 0.3
+
+    def brand_changed(self, *_):
+        # While the Test preview is on the panels, every edit shows there straight away.
+        if self.preview is not None and monotonic() < self.preview_until:
+            self.test_brand(replay=False)
 
     # Assignments ---------------------------------------------------------------------------------------------
 
@@ -2182,7 +2263,7 @@ class PreferencesWindow:
             "Displays": ["screensaver", "idle_minutes", "standby_minutes", "startup_animation", "feedback_hold",
                          "panel_focus", "desk_order", *READOUT_SCENES, *READOUT_EXTRAS, *self.readout_choices(),
                          "display_style", "screensaver_pattern", "animation_speed", "animation_gap",
-                         "screensaver_signature"]
+                         "screensaver_signature", *self.BRAND_FIELDS]
                         if "Displays" in self.nav and self.devices != {"ripple"} else [],
             HOME: (["tk_layout", "tk_a_action"] if "Assignments" in self.nav else [])
                   + (["mf_cursor"] if self.mf_cursor_offered() else []),
@@ -2328,6 +2409,8 @@ class PreferencesWindow:
         expected = self.defaults[key]
         if key in SETTING_CHOICES:
             return next((choice for choice, title in SETTING_CHOICES[key].items() if title == raw), expected)
+        if key in TEXT_SETTINGS:
+            return clean(raw, TEXT_SETTINGS[key])
         if type(expected) is bool:
             return raw
         low, high = settings_limits(key)
@@ -2488,7 +2571,7 @@ class PreferencesWindow:
         else:
             fields.update(("display_style", "desk_order", "feedback_hold", "panel_focus", "screensaver", "screensaver_pattern", "startup_animation", "idle_minutes",
                            "standby_minutes", "animation_speed", "animation_gap", "screensaver_signature",
-                           *READOUT_SCENES, *READOUT_EXTRAS, *READOUT_CHOICES))
+                           *self.BRAND_FIELDS, *READOUT_SCENES, *READOUT_EXTRAS, *READOUT_CHOICES))
         for key, value in self.defaults.items():
             if key in fields or key.partition(".")[0] in motion_groups:
                 self.set_value(key, value)
