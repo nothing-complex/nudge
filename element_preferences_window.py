@@ -18,6 +18,7 @@ from element_settings import (
     apply_changes, read_settings, save_preferences,
 )
 from element_settings_assets import IMAGES
+from element_settings_assets_hidpi import IMAGES_15X, IMAGES_2X
 
 
 GROUND, RAIL, SURFACE, RAISED, HOVER = "#0B1018", "#0F151F", "#141C27", "#1A2431", "#212D3C"
@@ -187,6 +188,80 @@ def assignment_slots():
     return {group.key(index): (group, index) for group in groups().values() for index in group.slots}
 
 
+SCALE = 1.0  # Settings pixels per 96 dpi pixel, set when the window opens
+SYSTEM_DPI_AWARE = -2  # DPI_AWARENESS_CONTEXT_SYSTEM_AWARE
+
+
+def px(value):
+    """Scale a 100% pixel size (or a tuple of them) to the display."""
+    if isinstance(value, tuple):
+        return tuple(px(item) for item in value)
+    return value if SCALE == 1 else round(value * SCALE)
+
+
+def sharp_text():
+    """Make this thread's windows DPI aware so Windows draws Settings sharply instead of stretching it.
+
+    Returns the system DPI on Windows, or None. Only the calling thread (the one that runs Settings)
+    changes, so the panel code keeps its unscaled screen coordinates. NUDGE_UI_SCALE overrides the scale.
+    """
+    override = os.environ.get("NUDGE_UI_SCALE")
+    if override:
+        try:
+            return max(1.0, min(3.0, float(override))) * 96
+        except ValueError:
+            pass
+    if sys.platform != "win32":
+        return None
+    try:
+        import ctypes
+        user32 = ctypes.windll.user32
+        user32.SetThreadDpiAwarenessContext.restype = ctypes.c_void_p
+        user32.SetThreadDpiAwarenessContext.argtypes = (ctypes.c_void_p,)
+        if not user32.SetThreadDpiAwarenessContext(ctypes.c_void_p(SYSTEM_DPI_AWARE)):
+            return None
+        return float(user32.GetDpiForSystem()) or None
+    except (AttributeError, OSError):
+        return None
+
+
+def leave_sharp_text():
+    """Put the Settings thread back to the process's DPI awareness once the window has closed."""
+    if sys.platform != "win32" or os.environ.get("NUDGE_UI_SCALE"):
+        return
+    try:
+        import ctypes
+        user32 = ctypes.windll.user32
+        user32.SetThreadDpiAwarenessContext.restype = ctypes.c_void_p
+        user32.SetThreadDpiAwarenessContext.argtypes = (ctypes.c_void_p,)
+        user32.SetThreadDpiAwarenessContext(ctypes.c_void_p(-1))  # DPI_AWARENESS_CONTEXT_UNAWARE
+    except (AttributeError, OSError):
+        pass
+
+
+def set_scale(root, dpi):
+    global SCALE
+    SCALE = 1.0
+    if dpi:
+        SCALE = dpi / 96
+        root.tk.call("tk", "scaling", dpi / 72)
+
+
+def image_data(name):
+    """The sharpest rendering of an image for the current scale (1x, 1.5x or 2x)."""
+    if SCALE >= 1.75 and name in IMAGES_2X:
+        return IMAGES_2X[name]
+    if SCALE >= 1.25 and name in IMAGES_15X:
+        return IMAGES_15X[name]
+    return IMAGES[name]
+
+
+def scale_canvas(canvas):
+    """Scale a canvas drawn in 100% coordinates to the display."""
+    if SCALE != 1:
+        canvas.scale("all", 0, 0, SCALE, SCALE)
+
+
 def frameless_window():
     if os.environ.get("NUDGE_NATIVE_FRAME") == "1":
         return False
@@ -198,8 +273,19 @@ class WindowsChrome:
 
     def __init__(self, root):
         import ctypes
+        from ctypes import wintypes
         self.root = root
-        self.user32 = ctypes.windll.user32
+        # A private user32 with full prototypes: window handles are pointer sized on 64-bit Windows, and
+        # other modules' calls through ctypes.windll keep their own defaults.
+        user32 = self.user32 = ctypes.WinDLL("user32", use_last_error=True)
+        user32.GetParent.restype = wintypes.HWND
+        user32.GetParent.argtypes = (wintypes.HWND,)
+        user32.GetWindowLongW.restype = wintypes.LONG
+        user32.GetWindowLongW.argtypes = (wintypes.HWND, ctypes.c_int)
+        user32.SetWindowLongW.restype = wintypes.LONG
+        user32.SetWindowLongW.argtypes = (wintypes.HWND, ctypes.c_int, wintypes.LONG)
+        user32.ShowWindow.restype = wintypes.BOOL
+        user32.ShowWindow.argtypes = (wintypes.HWND, ctypes.c_int)
         self.ctypes = ctypes
 
     @property
@@ -214,7 +300,7 @@ class WindowsChrome:
         user32.SetWindowLongW(hwnd, -16, style | 0x00020000 | 0x00080000)
         try:
             preference = self.ctypes.c_int(2)
-            self.ctypes.windll.dwmapi.DwmSetWindowAttribute(hwnd, 33, self.ctypes.byref(preference), 4)
+            self.ctypes.windll.dwmapi.DwmSetWindowAttribute(self.ctypes.c_void_p(hwnd), 33, self.ctypes.byref(preference), 4)
         except (AttributeError, OSError):
             pass
         self.root.withdraw()
@@ -224,18 +310,14 @@ class WindowsChrome:
         try:
             dwm, hwnd = self.ctypes.windll.dwmapi, self.hwnd
             dark = self.ctypes.c_int(1)
-            dwm.DwmSetWindowAttribute(hwnd, 20, self.ctypes.byref(dark), 4)
+            dwm.DwmSetWindowAttribute(self.ctypes.c_void_p(hwnd), 20, self.ctypes.byref(dark), 4)
             caption = self.ctypes.c_int(int(RAIL[5:7] + RAIL[3:5] + RAIL[1:3], 16))
-            dwm.DwmSetWindowAttribute(hwnd, 35, self.ctypes.byref(caption), 4)
+            dwm.DwmSetWindowAttribute(self.ctypes.c_void_p(hwnd), 35, self.ctypes.byref(caption), 4)
         except (AttributeError, OSError):
             pass
 
     def minimise(self):
         self.user32.ShowWindow(self.hwnd, 6)
-
-    def drag(self, edge=2):
-        self.user32.ReleaseCapture()
-        self.user32.SendMessageW(self.hwnd, 0x00A1, edge, 0)
 
 
 class Tip:
@@ -258,10 +340,10 @@ class Tip:
         self.top = top = tk.Toplevel(self.widget, bg=LINE2)
         top.overrideredirect(True)
         label = tk.Label(top, text=self.text, bg="#1E2938", fg=INK2, font=self.window.font(9), justify="left",
-                         wraplength=280, padx=9, pady=6)
-        label.pack(padx=1, pady=1)
+                         wraplength=px(280), padx=px(9), pady=px(6))
+        label.pack(padx=px(1), pady=px(1))
         x = self.widget.winfo_rootx()
-        y = self.widget.winfo_rooty() + self.widget.winfo_height() + 4
+        y = self.widget.winfo_rooty() + self.widget.winfo_height() + px(4)
         top.geometry(f"+{x}+{y}")
         try:
             top.attributes("-topmost", True)
@@ -281,7 +363,7 @@ class Slider(tk.Canvas):
     """A flat slider with a default tick that edits a StringVar holding a number."""
 
     def __init__(self, parent, window, key, step, bg, width=130):
-        super().__init__(parent, width=width, height=22, bg=bg, highlightthickness=0, bd=0, takefocus=True,
+        super().__init__(parent, width=px(width), height=px(22), bg=bg, highlightthickness=0, bd=0, takefocus=True,
                          cursor="hand2")
         self.window, self.key, self.step = window, key, step
         self.low, self.high = settings_limits(key)
@@ -323,14 +405,14 @@ class Slider(tk.Canvas):
         except ValueError:
             value = None
         width = max(int(self.winfo_width()), int(self["width"])) if self.winfo_ismapped() else int(self["width"])
-        left, right, middle = 8, width - 8, 11
+        left, right, middle, rail, mark = px(8), width - px(8), px(11), px(2), px(6)
         self.delete("all")
-        self.create_rectangle(left, middle - 2, right, middle + 2, fill="#2A3749", outline="")
+        self.create_rectangle(left, middle - rail, right, middle + rail, fill="#2A3749", outline="")
         tick = left + (right - left) * self.fraction(self.window.defaults[self.key])
         if value is not None:
             x = left + (right - left) * self.fraction(value)
-            self.create_rectangle(left, middle - 2, x, middle + 2, fill=ACCENT, outline="")
-        self.create_rectangle(tick - 1, middle - 6, tick + 1, middle + 6, fill="#55667C", outline="")
+            self.create_rectangle(left, middle - rail, x, middle + rail, fill=ACCENT, outline="")
+        self.create_rectangle(tick - 1, middle - mark, tick + 1, middle + mark, fill="#55667C", outline="")
         if value is not None:
             self.create_image(x, middle, image=self.thumb_hover if self.hover else self.thumb)
 
@@ -341,7 +423,7 @@ class Slider(tk.Canvas):
     def press(self, event):
         self.focus_set()
         width = self.winfo_width()
-        portion = max(0.0, min(1.0, (event.x - 8) / max(1, width - 16)))
+        portion = max(0.0, min(1.0, (event.x - px(8)) / max(1, width - px(16))))
         self.store(self.low + portion * (self.high - self.low))
 
     def nudge(self, direction):
@@ -394,16 +476,19 @@ class PreferencesWindow:
         self.show_all_changes = False
         self.chrome = None
         self.frameless = frameless_window()
+        self.move_origin = self.resize_origin = None
 
+        dpi = sharp_text()
         self.root = root = tk.Tk()
+        set_scale(root, dpi)
         root.title(f"{app_name} · Settings")
         root.configure(bg=LINE if self.frameless else GROUND)
-        width = min(1180, root.winfo_screenwidth() - 70)
-        height = min(800, root.winfo_screenheight() - 90)
+        width = min(px(1180), root.winfo_screenwidth() - px(70))
+        height = min(px(800), root.winfo_screenheight() - px(90))
         x = max(0, (root.winfo_screenwidth() - width) // 2)
         y = max(0, (root.winfo_screenheight() - height) // 3)
         root.geometry(f"{width}x{height}+{x}+{y}")
-        root.minsize(860, 580)
+        root.minsize(px(860), px(580))
         try:
             root.iconbitmap(str(icon))
         except tk.TclError:
@@ -428,7 +513,7 @@ class PreferencesWindow:
             variable.trace_add("write", self.draft_changed)
 
         frame = tk.Frame(root, bg=GROUND)
-        frame.pack(fill="both", expand=True, padx=1 if self.frameless else 0, pady=1 if self.frameless else 0)
+        frame.pack(fill="both", expand=True, padx=px(1) if self.frameless else 0, pady=px(1) if self.frameless else 0)
         self.build_titlebar(frame)
         layout = tk.Frame(frame, bg=GROUND)
         layout.pack(fill="both", expand=True)
@@ -437,18 +522,18 @@ class PreferencesWindow:
         content = self.content = tk.Frame(layout, bg=GROUND)
         content.pack(side="right", fill="both", expand=True)
         heading = tk.Frame(content, bg=GROUND)
-        heading.pack(fill="x", padx=28, pady=(20, 14))
+        heading.pack(fill="x", padx=px(28), pady=px((20, 14)))
         self.title = self.text(heading, "", 19, INK, GROUND, bold=True)
         self.title.pack(side="left")
-        self.context = tk.Label(heading, text="", bg=ACCENT_SOFT, fg=ACCENT, font=self.font(8, True), padx=7, pady=2)
+        self.context = tk.Label(heading, text="", bg=ACCENT_SOFT, fg=ACCENT, font=self.font(8, True), padx=px(7), pady=px(2))
         self.heading_tools = tk.Frame(heading, bg=GROUND)
         self.heading_tools.pack(side="right")
 
         surface = tk.Frame(content, bg=GROUND)
-        surface.pack(fill="both", expand=True, padx=(28, 10))
+        surface.pack(fill="both", expand=True, padx=px((28, 10)))
         self.scroll = tk.Canvas(surface, background=GROUND, highlightthickness=0, bd=0)
         self.scroll.pack(side="left", fill="both", expand=True)
-        scrollbar = tk.Scrollbar(surface, orient="vertical", command=self.scroll.yview, width=10, bd=0,
+        scrollbar = tk.Scrollbar(surface, orient="vertical", command=self.scroll.yview, width=px(10), bd=0,
                                  troughcolor=GROUND, bg=LINE2, activebackground=MUTED, relief="flat",
                                  highlightthickness=0, elementborderwidth=0)
 
@@ -456,7 +541,7 @@ class PreferencesWindow:
             scrollbar.set(first, last)
             if float(first) > 0 or float(last) < 1:
                 if not scrollbar.winfo_manager():
-                    scrollbar.pack(side="right", fill="y", padx=(6, 0))
+                    scrollbar.pack(side="right", fill="y", padx=px((6, 0)))
             elif scrollbar.winfo_manager():
                 scrollbar.pack_forget()
 
@@ -464,7 +549,7 @@ class PreferencesWindow:
         self.body = tk.Frame(self.scroll, bg=GROUND)
         self.window = self.scroll.create_window(0, 0, window=self.body, anchor="nw")
         self.body.bind("<Configure>", lambda _: self.scroll.configure(scrollregion=self.scroll.bbox("all")))
-        self.scroll.bind("<Configure>", lambda event: self.scroll.itemconfigure(self.window, width=event.width - 18))
+        self.scroll.bind("<Configure>", lambda event: self.scroll.itemconfigure(self.window, width=event.width - px(18)))
         root.bind("<MouseWheel>", self.wheel, add="+")
         if root.tk.call("tk", "windowingsystem") == "x11":
             root.bind("<Button-4>", self.wheel, add="+")
@@ -474,7 +559,7 @@ class PreferencesWindow:
             grip = tk.Label(content, image=self.img("dot-off"), bg=GROUND,
                             cursor="size_nw_se" if root.tk.call("tk", "windowingsystem") == "win32"
                             else "bottom_right_corner")
-            grip.place(relx=1, rely=1, anchor="se", x=-3, y=-3)
+            grip.place(relx=1, rely=1, anchor="se", x=-px(3), y=-px(3))
             grip.bind("<ButtonPress-1>", self.start_resize)
             grip.bind("<B1-Motion>", self.resize)
 
@@ -488,7 +573,7 @@ class PreferencesWindow:
 
     def img(self, name):
         if name not in self.images:
-            self.images[name] = tk.PhotoImage(master=self.root, data=IMAGES[name])
+            self.images[name] = tk.PhotoImage(master=self.root, data=image_data(name))
         return self.images[name]
 
     def icon(self, name, tone="muted"):
@@ -503,14 +588,14 @@ class PreferencesWindow:
 
     def text(self, parent, message, size, color, bg, *, bold=False, wrap=0, mono=False):
         return tk.Label(parent, text=message, bg=bg, fg=color, anchor="w", justify="left",
-                        font=self.font(size, bold, mono), wraplength=wrap, borderwidth=0, padx=0, pady=0)
+                        font=self.font(size, bold, mono), wraplength=px(wrap), borderwidth=0, padx=0, pady=0)
 
     def button(self, parent, text, command, *, kind="normal", icon=None, bg=None, tip=None):
         colours = {"normal": (RAISED, INK, HOVER, LINE2), "primary": (ACCENT, ACCENT_INK, "#B4D3FA", ACCENT),
                    "ghost": (bg or SURFACE, INK2, RAISED, bg or SURFACE)}[kind]
         tone = "dark" if kind == "primary" else ("ink" if kind == "normal" else "muted")
         widget = tk.Button(parent, text=text, command=command, bg=colours[0], fg=colours[1], activebackground=colours[2],
-                           activeforeground=colours[1], relief="flat", bd=0, padx=11 if text else 6, pady=5,
+                           activeforeground=colours[1], relief="flat", bd=0, padx=px(11) if text else 6, pady=px(5),
                            font=self.font(9, kind == "primary"), cursor="hand2", highlightthickness=1,
                            highlightbackground=colours[3], highlightcolor=ACCENT, takefocus=True,
                            disabledforeground=MUTED)
@@ -524,7 +609,7 @@ class PreferencesWindow:
 
     def icon_button(self, parent, icon, command, tip, bg=GROUND):
         widget = tk.Button(parent, image=self.icon(icon), command=command, bg=bg, activebackground=RAISED,
-                           relief="flat", bd=0, width=28, height=28, cursor="hand2", highlightthickness=0,
+                           relief="flat", bd=0, width=px(28), height=px(28), cursor="hand2", highlightthickness=0,
                            takefocus=True)
         widget.bind("<Enter>", lambda _: widget.configure(image=self.icon(icon, "ink")), add="+")
         widget.bind("<Leave>", lambda _: widget.configure(image=self.icon(icon)), add="+")
@@ -533,18 +618,18 @@ class PreferencesWindow:
 
     def segmented(self, parent, options, current, command, *, bg=GROUND, small=False):
         """Options are (value, label, icon or None, marked). Returns the container."""
-        box = tk.Frame(parent, bg=GROUND, highlightbackground=LINE, highlightthickness=1, padx=3, pady=3)
+        box = tk.Frame(parent, bg=GROUND, highlightbackground=LINE, highlightthickness=1, padx=px(3), pady=px(3))
         for value, label, icon, marked in options:
             on = value == current
             cell = tk.Label(box, text=(" " + label) if icon and label else label, bg=RAISED if on else GROUND,
-                            fg=INK if on else MUTED, font=self.font(9, on), padx=8 if small else 11, pady=4,
+                            fg=INK if on else MUTED, font=self.font(9, on), padx=px(8) if small else 11, pady=px(4),
                             cursor="hand2", takefocus=True,
                             highlightthickness=1, highlightbackground=LINE2 if on else GROUND, highlightcolor=ACCENT)
             if icon:
                 cell.configure(image=self.icon(icon, "accent" if on else "muted"), compound="left")
-            cell.pack(side="left", padx=1)
+            cell.pack(side="left", padx=px(1))
             if marked:
-                tk.Label(box, image=self.img("dot-mod"), bg=GROUND).pack(side="left", padx=(0, 3))
+                tk.Label(box, image=self.img("dot-mod"), bg=GROUND).pack(side="left", padx=px((0, 3)))
             choose = (lambda _=None, item=value: command(item))
             cell.bind("<Button-1>", choose)
             cell.bind("<Return>", choose)
@@ -562,37 +647,37 @@ class PreferencesWindow:
     # Window chrome -------------------------------------------------------------------------------------------
 
     def build_titlebar(self, parent):
-        bar = self.titlebar = tk.Frame(parent, bg=RAIL, height=44)
+        bar = self.titlebar = tk.Frame(parent, bg=RAIL, height=px(44))
         bar.pack(fill="x")
         bar.pack_propagate(False)
         tk.Frame(parent, bg=LINE, height=1).pack(fill="x")
-        brand = tk.Frame(bar, bg=RAIL, width=200)
-        brand.pack(side="left", fill="y", padx=(14, 0))
+        brand = tk.Frame(bar, bg=RAIL, width=px(200))
+        brand.pack(side="left", fill="y", padx=px((14, 0)))
         brand.pack_propagate(False)
         mark = tk.Label(brand, image=self.img("mark"), bg=RAIL)
         mark.pack(side="left")
         if self.app_name == "Nudge":
             # The NUDGE wordmark in the panel font, the G nudged up and lit blue.
             name = tk.Label(brand, image=self.img("wordmark"), bg=RAIL)
-            name.pack(side="left", padx=(9, 0))
+            name.pack(side="left", padx=px((9, 0)))
         else:
             name = tk.Label(brand, text=f" {self.app_name}", bg=RAIL, fg=INK, font=self.font(10, True))
             name.pack(side="left")
         crumb = tk.Label(brand, text=" Settings", bg=RAIL, fg=MUTED, font=self.font(10))
         crumb.pack(side="left")
         search = tk.Label(bar, text="  Search", image=self.icon("search"), compound="left", bg=SURFACE, fg=MUTED,
-                          font=self.font(9), anchor="w", padx=10, pady=4, cursor="xterm", width=300,
+                          font=self.font(9), anchor="w", padx=px(10), pady=px(4), cursor="xterm", width=px(300),
                           highlightthickness=1, highlightbackground=LINE)
-        search.pack(side="left", pady=8)
+        search.pack(side="left", pady=px(8))
         search.bind("<Button-1>", lambda _: self.open_search())
         tk.Label(search, text="Ctrl K", bg=SURFACE, fg=FAINT, font=self.font(8, mono=True)).place(relx=1, rely=.5,
-                                                                                               anchor="e", x=-6)
+                                                                                               anchor="e", x=-px(6))
         right = tk.Frame(bar, bg=RAIL)
         right.pack(side="right", fill="y")
         if self.frameless:
             for image, hot, command, tip in (("win-close", CLOSE_HOT, self.close, "Close"),
                                              ("win-min", HOVER, self.minimise, "Minimise")):
-                button = tk.Label(right, image=self.img(image), bg=RAIL, width=46, cursor="hand2")
+                button = tk.Label(right, image=self.img(image), bg=RAIL, width=px(46), cursor="hand2")
                 button.pack(side="right", fill="y")
                 button.bind("<Enter>", lambda _, b=button, h=hot, i=image: b.configure(
                     bg=h, image=self.img("win-close-hot" if i == "win-close" else i)))
@@ -600,7 +685,7 @@ class PreferencesWindow:
                 button.bind("<ButtonRelease-1>", lambda _, c=command: c())
                 Tip(button, tip, self)
         self.chips = tk.Frame(right, bg=RAIL)
-        self.chips.pack(side="right", padx=(0, 10))
+        self.chips.pack(side="right", padx=px((0, 10)))
         for widget in (bar, brand, mark, name, crumb):
             widget.bind("<ButtonPress-1>", self.start_move)
             widget.bind("<B1-Motion>", self.move)
@@ -612,8 +697,8 @@ class PreferencesWindow:
             on = panel in self.devices
             chip = tk.Label(self.chips, text=" " + PANEL_SHORT[panel], image=self.img("dot-ok" if on else "dot-off"),
                             compound="left", bg=SURFACE, fg=INK2 if on else FAINT, font=self.font(8, True),
-                            padx=7, pady=2)
-            chip.pack(side="left", padx=2, pady=12)
+                            padx=px(7), pady=px(2))
+            chip.pack(side="left", padx=px(2), pady=px(12))
             Tip(chip, f"{PANELS[panel]} {'connected' if on else 'not connected'}", self)
 
     def setup_frame(self):
@@ -648,32 +733,27 @@ class PreferencesWindow:
         if self.frameless and self.root.state() == "normal":
             self.root.overrideredirect(True)
 
+    # Moving and resizing stay inside Tk. Handing the drag to Windows (WM_NCLBUTTONDOWN) ran a modal
+    # move loop inside a Tk callback on the tray thread, which crashed Nudge on some setups (1.3.0-1.3.1).
     def start_move(self, event):
-        if not self.frameless:
-            return
-        if self.chrome is not None:
-            self.chrome.drag()
-        else:
+        if self.frameless:
             self.move_origin = event.x_root - self.root.winfo_x(), event.y_root - self.root.winfo_y()
 
     def move(self, event):
-        if self.frameless and self.chrome is None:
+        if self.frameless and self.move_origin is not None:
             dx, dy = self.move_origin
             self.root.geometry(f"+{event.x_root - dx}+{event.y_root - dy}")
 
     def start_resize(self, event):
-        if self.chrome is not None:
-            self.chrome.drag(17)
-        else:
-            self.resize_origin = event.x_root, event.y_root, self.root.winfo_width(), self.root.winfo_height()
+        self.resize_origin = event.x_root, event.y_root, self.root.winfo_width(), self.root.winfo_height()
 
     def resize(self, event):
-        if self.chrome is None:
+        if self.resize_origin is not None:
             x, y, width, height = self.resize_origin
-            self.root.geometry(f"{max(860, width + event.x_root - x)}x{max(580, height + event.y_root - y)}")
+            self.root.geometry(f"{max(px(860), width + event.x_root - x)}x{max(px(580), height + event.y_root - y)}")
 
     def build_rail(self, parent):
-        rail = self.rail = tk.Frame(parent, bg=RAIL, width=208)
+        rail = self.rail = tk.Frame(parent, bg=RAIL, width=px(208))
         rail.pack(side="left", fill="y")
         rail.grid_propagate(False)
         rail.columnconfigure(0, weight=1)
@@ -683,23 +763,23 @@ class PreferencesWindow:
         def header(title):
             nonlocal row
             self.text(rail, title.upper(), 8, FAINT, RAIL, bold=True).grid(row=row, column=0, sticky="w",
-                                                                           padx=20, pady=(16, 5))
+                                                                           padx=px(20), pady=px((16, 5)))
             row += 1
 
         def entry(page, enabled=True, badge=None):
             nonlocal row
             holder = tk.Frame(rail, bg=RAIL)
-            holder.grid(row=row, column=0, sticky="ew", padx=10, pady=1)
+            holder.grid(row=row, column=0, sticky="ew", padx=px(10), pady=px(1))
             row += 1
-            marker = tk.Frame(holder, bg=RAIL, width=3)
+            marker = tk.Frame(holder, bg=RAIL, width=px(3))
             marker.pack(side="left", fill="y")
             link = tk.Label(holder, text="  " + page, image=self.icon(PAGE_ICONS.get(page, "plug")), compound="left",
-                            anchor="w", bg=RAIL, fg=INK2 if enabled else FAINT, font=self.font(10), padx=10, pady=7,
+                            anchor="w", bg=RAIL, fg=INK2 if enabled else FAINT, font=self.font(10), padx=px(10), pady=px(7),
                             cursor="hand2" if enabled else "arrow", takefocus=enabled)
             link.pack(side="left", fill="x", expand=True)
             if badge:
                 tk.Label(link, text=badge, bg=RAIL, fg=FAINT, font=self.font(7, True), highlightthickness=1,
-                         highlightbackground=LINE2, padx=4).place(relx=1, rely=.5, anchor="e", x=-8)
+                         highlightbackground=LINE2, padx=px(4)).place(relx=1, rely=.5, anchor="e", x=-px(8))
             if enabled:
                 go = (lambda _=None, name=page: self.show_page(name))
                 link.bind("<Button-1>", go)
@@ -728,7 +808,7 @@ class PreferencesWindow:
                 entry(name, enabled=False, badge="SOON")
         rail.rowconfigure(row, weight=1)
         footer = tk.Frame(rail, bg=RAIL)
-        footer.grid(row=row + 1, column=0, sticky="ew", padx=20, pady=12)
+        footer.grid(row=row + 1, column=0, sticky="ew", padx=px(20), pady=px(12))
         self.text(footer, f"Nudge {APP_VERSION}", 8, FAINT, RAIL).pack(side="left")
 
     def all_nav(self):
@@ -738,13 +818,13 @@ class PreferencesWindow:
 
     def build_bar(self, parent):
         bar = self.bar = tk.Frame(parent, bg="#1E2938", highlightbackground=LINE2, highlightthickness=1,
-                                  padx=8, pady=6)
+                                  padx=px(8), pady=px(6))
         self.bar_dot = tk.Label(bar, image=self.img("dot-mod"), bg="#1E2938")
-        self.bar_dot.pack(side="left", padx=(6, 6))
+        self.bar_dot.pack(side="left", padx=px((6, 6)))
         self.status = tk.Label(bar, text="", bg="#1E2938", fg=INK, font=self.font(9, True))
-        self.status.pack(side="left", padx=(0, 12))
+        self.status.pack(side="left", padx=px((0, 12)))
         self.discard_button = self.button(bar, "Discard", self.discard, kind="ghost", bg="#1E2938")
-        self.discard_button.pack(side="left", padx=(0, 6))
+        self.discard_button.pack(side="left", padx=px((0, 6)))
         self.apply_button = self.button(bar, "Apply", self.apply, kind="primary")
         self.apply_button.pack(side="left")
         Tip(self.apply_button, "Ctrl+Enter", self)
@@ -754,10 +834,10 @@ class PreferencesWindow:
         self.bar_dot.configure(image=self.img("dot-mod" if dirty else "dot-ok"))
         for widget in (self.discard_button, self.apply_button):
             if dirty and not widget.winfo_manager():
-                widget.pack(side="left", padx=(0, 6) if widget is self.discard_button else 0)
+                widget.pack(side="left", padx=px((0, 6)) if widget is self.discard_button else 0)
             elif not dirty and widget.winfo_manager():
                 widget.pack_forget()
-        self.bar.place(relx=.5, rely=1, y=-16, anchor="s")
+        self.bar.place(relx=.5, rely=1, y=-px(16), anchor="s")
         self.bar.lift()
 
     def notify(self, message):
@@ -789,8 +869,8 @@ class PreferencesWindow:
             wide = split
             band.columnconfigure(0, weight=ratio[0] if split else 1, uniform="cards" if split else "")
             band.columnconfigure(1, weight=ratio[1] if split else 0, uniform="cards" if split else "")
-            left.grid(row=0, column=0, sticky="nsew", padx=(0, 7) if split else 0)
-            right.grid(row=0 if split else 1, column=1 if split else 0, sticky="nsew", padx=(7, 0) if split else 0)
+            left.grid(row=0, column=0, sticky="nsew", padx=px((0, 7)) if split else 0)
+            right.grid(row=0 if split else 1, column=1 if split else 0, sticky="nsew", padx=px((7, 0)) if split else 0)
 
         band.bind("<Configure>", arrange)
         return left, right
@@ -798,15 +878,15 @@ class PreferencesWindow:
     def card(self, title=None, parent=None, *, icon=None, stretch=False, side=None):
         card = tk.Frame(parent or self.body, bg=SURFACE, highlightbackground=LINE, highlightthickness=1)
         if side:
-            card.pack(side=side, fill="both", expand=True, padx=(0, 14) if side == "left" else 0)
+            card.pack(side=side, fill="both", expand=True, padx=px((0, 14)) if side == "left" else 0)
         else:
-            card.pack(fill="both" if stretch else "x", expand=stretch, pady=(0, 14))
+            card.pack(fill="both" if stretch else "x", expand=stretch, pady=px((0, 14)))
         card.tools = None
         if title is not None:
             head = tk.Frame(card, bg=SURFACE)
-            head.pack(fill="x", padx=14, pady=(11, 4))
+            head.pack(fill="x", padx=px(14), pady=px((11, 4)))
             if icon:
-                self.badge(head, icon).pack(side="left", padx=(0, 9))
+                self.badge(head, icon).pack(side="left", padx=px((0, 9)))
             self.text(head, title, 10, INK, SURFACE, bold=True).pack(side="left")
             card.tools = tk.Frame(head, bg=SURFACE)
             card.tools.pack(side="right")
@@ -814,13 +894,13 @@ class PreferencesWindow:
         return card
 
     def badge(self, parent, icon, tone="muted"):
-        box = tk.Label(parent, image=self.icon(icon, tone), bg=RAISED, width=26, height=26)
+        box = tk.Label(parent, image=self.icon(icon, tone), bg=RAISED, width=px(26), height=px(26))
         return box
 
     def tag(self, parent, text, tone="muted"):
         colour = {"muted": (RAISED, MUTED), "mod": ("#2A2418", MOD), "accent": (ACCENT_SOFT, ACCENT),
                   "ok": ("#16291F", OK)}[tone]
-        return tk.Label(parent, text=text, bg=colour[0], fg=colour[1], font=self.font(8, True), padx=6, pady=1)
+        return tk.Label(parent, text=text, bg=colour[0], fg=colour[1], font=self.font(8, True), padx=px(6), pady=px(1))
 
     def row(self, card, key, title=None, description=None, icon=None):
         meta = field_meta(key) if key else (title, description, icon, None)
@@ -830,13 +910,13 @@ class PreferencesWindow:
         if not card.first_row:
             tk.Frame(card, bg=LINE, height=1).pack(fill="x")
         card.first_row = False
-        frame = tk.Frame(card, bg=SURFACE, padx=14, pady=7)
+        frame = tk.Frame(card, bg=SURFACE, padx=px(14), pady=px(7))
         frame.pack(fill="x")
         frame.columnconfigure(1, weight=1)
-        frame.columnconfigure(2, minsize=22)
-        frame.columnconfigure(5, minsize=34)
+        frame.columnconfigure(2, minsize=px(22))
+        frame.columnconfigure(5, minsize=px(34))
         frame.badge = self.badge(frame, icon)
-        frame.badge.grid(row=0, column=0, padx=(0, 10))
+        frame.badge.grid(row=0, column=0, padx=px((0, 10)))
         frame.icon_name = icon
         label = self.text(frame, title, 10, INK, SURFACE, bold=True)
         label.grid(row=0, column=1, sticky="w")
@@ -857,7 +937,7 @@ class PreferencesWindow:
             return modified
         frame.badge.configure(image=self.icon(frame.icon_name, "mod" if modified else "muted"))
         if modified:
-            frame.mark.grid(row=0, column=2, padx=(0, 8))
+            frame.mark.grid(row=0, column=2, padx=px((0, 8)))
         else:
             frame.mark.grid_remove()
         return modified
@@ -866,14 +946,14 @@ class PreferencesWindow:
         frame = self.row(card, key, title, description)
         step = increment or field_meta(key)[3] or 1
         variable = self.variables[key]
-        Slider(frame, self, key, step, SURFACE).grid(row=0, column=3, padx=(0, 8))
+        Slider(frame, self, key, step, SURFACE).grid(row=0, column=3, padx=px((0, 8)))
         entry = tk.Entry(frame, textvariable=variable, width=6, justify="right", bg=GROUND, fg=INK,
                          insertbackground=INK, relief="flat", font=self.font(9, mono=True), highlightthickness=1,
                          highlightbackground=LINE, highlightcolor=ACCENT, bd=0)
-        entry.grid(row=0, column=4, ipady=4, ipadx=4)
+        entry.grid(row=0, column=4, ipady=px(4), ipadx=px(4))
         reset = self.icon_button(frame, "reset", lambda: self.set_value(key, self.defaults[key]),
                                  "Back to default", bg=SURFACE)
-        reset.grid(row=0, column=5, padx=(6, 0))
+        reset.grid(row=0, column=5, padx=px((6, 0)))
 
         def refresh(*_):
             if not frame.winfo_exists():
@@ -945,18 +1025,18 @@ class PreferencesWindow:
                 return
             for widget in holder.winfo_children():
                 widget.destroy()
-            box = tk.Frame(holder, bg=GROUND, highlightbackground=LINE, highlightthickness=1, padx=3, pady=3)
+            box = tk.Frame(holder, bg=GROUND, highlightbackground=LINE, highlightthickness=1, padx=px(3), pady=px(3))
             box.pack()
             for key in keys:
                 on = bool(self.variables[key].get())
                 changed = on != bool(self.defaults[key])
                 chip = tk.Label(box, text=field_meta(key)[0], bg=ACCENT_SOFT if on else GROUND,
-                                fg=INK if on else FAINT, font=self.font(9, on), padx=7, pady=4, cursor="hand2",
+                                fg=INK if on else FAINT, font=self.font(9, on), padx=px(7), pady=px(4), cursor="hand2",
                                 takefocus=True, highlightthickness=1,
                                 highlightbackground=ACCENT if on else GROUND, highlightcolor=ACCENT)
-                chip.pack(side="left", padx=1)
+                chip.pack(side="left", padx=px(1))
                 if changed:
-                    tk.Label(box, image=self.img("dot-mod"), bg=GROUND).pack(side="left", padx=(0, 3))
+                    tk.Label(box, image=self.img("dot-mod"), bg=GROUND).pack(side="left", padx=px((0, 3)))
                 Tip(chip, field_meta(key)[1], self)
                 flip = (lambda _=None, k=key: self.variables[k].set(not self.variables[k].get()))
                 for sequence in ("<Button-1>", "<space>", "<Return>"):
@@ -1034,7 +1114,7 @@ class PreferencesWindow:
         return frame
 
     def heading_button(self, icon, command, tip):
-        self.icon_button(self.heading_tools, icon, command, tip).pack(side="right", padx=(6, 0))
+        self.icon_button(self.heading_tools, icon, command, tip).pack(side="right", padx=px((6, 0)))
 
     # Navigation ----------------------------------------------------------------------------------------------
 
@@ -1060,7 +1140,7 @@ class PreferencesWindow:
             context = f"{context} · Ripple" if context else "Ripple"
         if context:
             self.context.configure(text=context)
-            self.context.pack(side="left", padx=(12, 0), pady=(6, 0))
+            self.context.pack(side="left", padx=px((12, 0)), pady=px((6, 0)))
         else:
             self.context.pack_forget()
         if page != HOME:
@@ -1078,7 +1158,7 @@ class PreferencesWindow:
             self.ofx_page()
         else:
             self.displays_page()
-        tk.Frame(self.body, bg=GROUND, height=70).pack(fill="x")
+        tk.Frame(self.body, bg=GROUND, height=px(70)).pack(fill="x")
         self.scroll.yview_moveto(0)
 
     def goto(self, page, control=None, key=None, choice=None):
@@ -1204,38 +1284,38 @@ class PreferencesWindow:
     def home_page(self):
         panels = self.card()
         strip = tk.Frame(panels, bg=SURFACE)
-        strip.pack(fill="x", padx=16, pady=(14, 4))
+        strip.pack(fill="x", padx=px(16), pady=px((14, 4)))
         self.desk_strip(strip)
         count = sum(1 for name in PANEL_ORDER if name in self.devices)
         foot = tk.Frame(panels, bg=SURFACE)
-        foot.pack(fill="x", padx=16, pady=(0, 12))
+        foot.pack(fill="x", padx=px(16), pady=px((0, 12)))
         self.text(foot, "Drag the panels into the order they sit on your desk", 9, MUTED, SURFACE).pack(side="left")
         self.tag(foot, f"{count} connected", "ok" if count else "muted").pack(side="right")
 
         feel = tk.Frame(self.body, bg=GROUND)
-        feel.pack(fill="x", pady=(0, 14))
+        feel.pack(fill="x", pady=px((0, 14)))
         shown = [(name, key) for name, key in self.motion_groups("resolve").items()
                  if name not in ("RGB LGG", "Mf Offset")][:3]
         for index, (name, key) in enumerate(shown):
             feel.columnconfigure(index, weight=1, uniform="feel")
             card = tk.Frame(feel, bg=SURFACE, highlightbackground=LINE, highlightthickness=1)
-            card.grid(row=0, column=index, sticky="nsew", padx=(0 if index == 0 else 7, 0 if index == len(shown) - 1 else 7))
+            card.grid(row=0, column=index, sticky="nsew", padx=px((0 if index == 0 else 7, 0 if index == len(shown) - 1 else 7)))
             head = tk.Frame(card, bg=SURFACE)
-            head.pack(fill="x", padx=14, pady=(11, 0))
-            self.badge(head, GROUP_ICONS.get(name, "knob")).pack(side="left", padx=(0, 9))
+            head.pack(fill="x", padx=px(14), pady=px((11, 0)))
+            self.badge(head, GROUP_ICONS.get(name, "knob")).pack(side="left", padx=px((0, 9)))
             self.text(head, name, 10, INK, SURFACE, bold=True).pack(side="left")
             self.icon_button(head, "chev", lambda n=name: self.goto("Grading", n), f"Tune {name}",
                              bg=SURFACE).pack(side="right")
             preset = self.preset_name(key + ".")
             if preset is None:
-                self.tag(head, "Custom", "mod").pack(side="right", padx=6)
-            mini = tk.Canvas(card, width=220, height=46, bg=SURFACE, highlightthickness=0)
-            mini.pack(fill="x", padx=14, pady=8)
+                self.tag(head, "Custom", "mod").pack(side="right", padx=px(6))
+            mini = tk.Canvas(card, width=px(220), height=px(46), bg=SURFACE, highlightthickness=0)
+            mini.pack(fill="x", padx=px(14), pady=px(8))
             mini.bind("<Configure>", lambda _, c=mini, k=key: self.draw_mini(c, k + "."))
             options = [(item, item, None, False) for item in PRESETS]
             self.segmented(card, options, preset,
                            lambda value, k=key, n=name: self.home_preset(k, n, value), small=True).pack(
-                padx=12, pady=(0, 12), anchor="w")
+                padx=px(12), pady=px((0, 12)), anchor="w")
 
         left, right = self.columns(ratio=(5, 4))
         changes = self.changed_settings()
@@ -1243,17 +1323,17 @@ class PreferencesWindow:
         self.tag(card.tools, str(len(changes)), "mod" if changes else "muted").pack(side="left")
         if len(changes) > 7:
             self.button(card.tools, "Less" if self.show_all_changes else "All", self.toggle_changes, kind="ghost").pack(
-                side="left", padx=(6, 0))
+                side="left", padx=px((6, 0)))
         if not changes:
             empty = self.row(card, None, "Everything is at its default", "", "check")
             empty.badge.configure(image=self.icon("check", "accent"))
         for label, old, new, icon, target in changes if self.show_all_changes else changes[:7]:
             frame = self.row(card, None, label, "", icon)
             frame.badge.configure(image=self.icon(icon, "mod"))
-            self.text(frame, old, 9, FAINT, SURFACE, mono=True).grid(row=0, column=3, padx=(8, 4))
+            self.text(frame, old, 9, FAINT, SURFACE, mono=True).grid(row=0, column=3, padx=px((8, 4)))
             tk.Label(frame, image=self.icon("chev"), bg=SURFACE).grid(row=0, column=4)
-            self.text(frame, new, 9, MOD, SURFACE, mono=True).grid(row=0, column=5, padx=(4, 0), sticky="w")
-            frame.columnconfigure(5, minsize=120)
+            self.text(frame, new, 9, MOD, SURFACE, mono=True).grid(row=0, column=5, padx=px((4, 0)), sticky="w")
+            frame.columnconfigure(5, minsize=px(120))
             for widget in (frame, *frame.winfo_children()):
                 widget.bind("<Button-1>", lambda _, t=target: self.goto(*t))
                 widget.configure(cursor="hand2")
@@ -1281,11 +1361,11 @@ class PreferencesWindow:
                           "Assign a panel button that hands the controls to Tangent Hub.")
         profile = self.card("Profile", right, icon="profile")
         buttons = tk.Frame(profile, bg=SURFACE)
-        buttons.pack(fill="x", padx=14, pady=(4, 14))
+        buttons.pack(fill="x", padx=px(14), pady=px((4, 14)))
         self.button(buttons, "Import", self.import_profile, icon="import",
                     tip="Load a profile into the draft. Review it, then Apply.").pack(side="left")
         self.button(buttons, "Export", self.export_profile, icon="export",
-                    tip="Save the whole draft, including unapplied edits, as a JSON file.").pack(side="left", padx=8)
+                    tip="Save the whole draft, including unapplied edits, as a JSON file.").pack(side="left", padx=px(8))
 
     def toggle_changes(self):
         self.show_all_changes = not self.show_all_changes
@@ -1304,7 +1384,7 @@ class PreferencesWindow:
         """The Element panels left to right as they sit on the desk. Drag one sideways to reorder them
         (this is the Desk order setting); a click without a drag opens its assignments. Ripple is
         a trackball, not part of the OLED desk, so it stays put at the end."""
-        gap, pad, caption = 18, 4, 26
+        gap, pad, caption = px(18), px(4), px(26)
         order = self.parse("desk_order").split(",")
         names = order + ["ripple"]
         images = {name: self.img(f"panel-{name}" + ("" if name in self.devices else "-off")) for name in names}
@@ -1326,7 +1406,7 @@ class PreferencesWindow:
             for name, x in slots(sequence).items():
                 if name == lifted:
                     # Where the panel will land: a dashed outline in its slot.
-                    canvas.create_rectangle(x, pad, x + images[name].width(), height - caption - pad + 2,
+                    canvas.create_rectangle(x, pad, x + images[name].width(), height - caption - pad + px(2),
                                             outline=LINE2, dash=(3, 3))
                     continue
                 draw_panel(name, x)
@@ -1338,17 +1418,17 @@ class PreferencesWindow:
             on = name in self.devices
             top = pad + (height - caption - pad * 2 - image.height())
             if lifted:
-                canvas.create_rectangle(x - 6, top - 6, x + image.width() + 6, height - 1,
+                canvas.create_rectangle(x - px(6), top - px(6), x + image.width() + px(6), height - 1,
                                         fill=SURFACE, outline="", tags=(name,))
-                canvas.create_rectangle(x - 3, top - 3, x + image.width() + 3, top + image.height() + 3,
+                canvas.create_rectangle(x - px(3), top - px(3), x + image.width() + px(3), top + image.height() + px(3),
                                         outline=ACCENT, width=2, tags=(name,))
             canvas.create_image(x, top, image=image, anchor="nw", tags=(name,))
             label = PANELS[name].replace("Tangent ", "")
             centre = x + image.width() / 2
             if on:
-                canvas.create_image(centre - len(label) * 3.6 - 8, height - caption / 2 - 2, image=self.img("dot-ok"),
+                canvas.create_image(centre - px(len(label) * 3.6 + 8), height - caption / 2 - px(2), image=self.img("dot-ok"),
                                     tags=(name,))
-            canvas.create_text(centre, height - caption / 2 - 2, text=label, fill=INK if on else FAINT,
+            canvas.create_text(centre, height - caption / 2 - px(2), text=label, fill=INK if on else FAINT,
                                font=self.font(9, True), tags=(name,))
 
         def hit(event):
@@ -1371,7 +1451,7 @@ class PreferencesWindow:
             name, start, origin, moved = state["drag"]
             if name == "ripple":
                 return
-            if not moved and abs(event.x - start) < 6:
+            if not moved and abs(event.x - start) < px(6):
                 return
             state["drag"] = (name, start, origin, True)
             canvas.configure(cursor="fleur")
@@ -1493,11 +1573,11 @@ class PreferencesWindow:
         if app == "capture":
             connection = self.card()
             frame = self.choice(connection, "capture_mode", tuple(CAPTURE_MODES.values()), small=True)
-            self.tag(frame, "Restart to switch", "muted").grid(row=0, column=2, padx=(0, 10))
+            self.tag(frame, "Restart to switch", "muted").grid(row=0, column=2, padx=px((0, 10)))
         groups = self.motion_groups(app)
         current = self.current_control(page)
         selector = tk.Frame(self.body, bg=GROUND)
-        selector.pack(fill="x", pady=(0, 14))
+        selector.pack(fill="x", pady=px((0, 14)))
 
         def select(name):
             if name != self.control[page]:
@@ -1512,24 +1592,24 @@ class PreferencesWindow:
         preview = self.card(current, left, icon=GROUP_ICONS.get(current, "knob"), stretch=True)
         legend = card_legend = preview.tools
         for colour, label, dash in ((ACCENT, "Draft", None), (MOD, "Applied", (4, 3)), ("#6A7A90", "Linear", (2, 3))):
-            mark = tk.Canvas(legend, width=16, height=8, bg=SURFACE, highlightthickness=0)
-            mark.create_line(0, 4, 16, 4, fill=colour, width=2, dash=dash)
-            mark.pack(side="left", padx=(8, 3))
+            mark = tk.Canvas(legend, width=px(16), height=px(8), bg=SURFACE, highlightthickness=0)
+            mark.create_line(0, px(4), px(16), px(4), fill=colour, width=2, dash=dash)
+            mark.pack(side="left", padx=px((8, 3)))
             self.text(card_legend, label, 8, MUTED, SURFACE).pack(side="left")
-        self.chart = tk.Canvas(preview, bg=PLOT, height=190, highlightthickness=1, highlightbackground=LINE)
-        self.chart.pack(fill="both", expand=True, padx=14, pady=(6, 10))
+        self.chart = tk.Canvas(preview, bg=PLOT, height=px(190), highlightthickness=1, highlightbackground=LINE)
+        self.chart.pack(fill="both", expand=True, padx=px(14), pady=px((6, 10)))
         self.chart.bind("<Configure>", lambda _: self.schedule_chart())
         tiles = tk.Frame(preview, bg=SURFACE)
-        tiles.pack(fill="x", padx=14, pady=(0, 14))
+        tiles.pack(fill="x", padx=px(14), pady=px((0, 14)))
         for index, name in enumerate((*PRESETS, "Custom")):
             tiles.columnconfigure(index, weight=1, uniform="presets")
             tile = tk.Frame(tiles, bg=GROUND, highlightthickness=1, highlightbackground=LINE, cursor="hand2",
-                            padx=8, pady=7)
-            tile.grid(row=0, column=index, sticky="ew", padx=(0 if index == 0 else 4, 0))
-            mini = tk.Canvas(tile, width=80, height=24, bg=GROUND, highlightthickness=0)
+                            padx=px(8), pady=px(7))
+            tile.grid(row=0, column=index, sticky="ew", padx=px((0 if index == 0 else 4, 0)))
+            mini = tk.Canvas(tile, width=px(80), height=px(24), bg=GROUND, highlightthickness=0)
             mini.pack(fill="x")
             label = self.text(tile, name, 9, MUTED, GROUND, bold=True)
-            label.pack(anchor="w", pady=(5, 0))
+            label.pack(anchor="w", pady=px((5, 0)))
             tile.parts = mini, label
             tile.preset = PRESETS.get(name)
             if name in PRESETS:
@@ -1601,14 +1681,14 @@ class PreferencesWindow:
         left, right = self.columns()
         idle = self.card("Idle", left, icon="moon")
         self.check(idle, "screensaver")
-        timeline = tk.Canvas(idle, height=44, bg=SURFACE, highlightthickness=0)
-        timeline.pack(fill="x", padx=14, pady=(2, 4))
+        timeline = tk.Canvas(idle, height=px(44), bg=SURFACE, highlightthickness=0)
+        timeline.pack(fill="x", padx=px(14), pady=px((2, 4)))
 
         def draw_timeline(*_):
             if not timeline.winfo_exists():
                 return
             timeline.delete("all")
-            width = max(200, timeline.winfo_width())
+            width = max(200, timeline.winfo_width() / SCALE)  # drawn at 100%, then scaled
             start, blank = self.safe("idle_minutes") or 2, self.safe("standby_minutes")
             blank = 15 if blank is None else blank
             span = max(start, blank, 1) * 1.08
@@ -1626,6 +1706,7 @@ class PreferencesWindow:
                 x = to_x(minutes)
                 timeline.create_rectangle(x - 1, 6, x + 1, 24, fill=INK if minutes else LINE2, outline="")
                 timeline.create_text(x, 36, text=text, fill=MUTED, font=self.font(8), anchor=anchor)
+            scale_canvas(timeline)
 
         timeline.bind("<Configure>", draw_timeline)
         tokens = [(name, self.variables[name].trace_add("write", draw_timeline))
@@ -1655,7 +1736,7 @@ class PreferencesWindow:
             self.tag(pattern.tools, "Changed", "mod").pack(side="right")
         self.row_widgets["screensaver_pattern"] = pattern
         grid = tk.Frame(pattern, bg=SURFACE)
-        grid.pack(fill="x", padx=14, pady=(6, 10))
+        grid.pack(fill="x", padx=px(14), pady=px((6, 10)))
         current = self.parse("screensaver_pattern")
         classic = self.parse("display_style") == "classic"
         for index, (key, title) in enumerate(SETTING_CHOICES["screensaver_pattern"].items()):
@@ -1663,13 +1744,13 @@ class PreferencesWindow:
             on = key == current
             swapped = classic and SCREENSAVER_PATTERNS[key].glyphs is not None
             tile = tk.Frame(grid, bg=ACCENT_SOFT if on else GROUND, highlightthickness=1,
-                            highlightbackground=ACCENT if on else LINE, padx=7, pady=7, cursor="hand2")
-            tile.grid(row=index // 3, column=index % 3, sticky="ew", padx=4, pady=4)
+                            highlightbackground=ACCENT if on else LINE, padx=px(7), pady=px(7), cursor="hand2")
+            tile.grid(row=index // 3, column=index % 3, sticky="ew", padx=px(4), pady=px(4))
             picture = tk.Label(tile, image=self.img(f"pattern-{key}") if f"pattern-{key}" in IMAGES else "",
                                bg=tile["bg"])
             picture.pack()
             label = self.text(tile, title, 9, ACCENT if on else MUTED if swapped else INK2, tile["bg"], bold=True)
-            label.pack(anchor="w", pady=(6, 0))
+            label.pack(anchor="w", pady=px((6, 0)))
             if swapped:
                 Tip(tile, "Classic Nudge plays Split Pulse in place of this pattern.", self)
             for widget in (tile, picture, label):
@@ -1709,7 +1790,7 @@ class PreferencesWindow:
         self.assignment_choice = page, panel, group
 
         bar = tk.Frame(self.body, bg=GROUND)
-        bar.pack(fill="x", pady=(0, 12))
+        bar.pack(fill="x", pady=px((0, 12)))
 
         def choose(field, value):
             updated = list(self.assignment_choice)
@@ -1724,7 +1805,7 @@ class PreferencesWindow:
         panels = [hardware for hardware in PANELS if (page, hardware) in {(c, h) for c, h, _ in choices}]
         box = self.segmented(bar, [(hardware, PANEL_SHORT[hardware], None, False) for hardware in panels], panel,
                              lambda value: choose(1, value))
-        box.pack(side="left", padx=12)
+        box.pack(side="left", padx=px(12))
         for cell, hardware in zip([w for w in box.winfo_children() if isinstance(w, tk.Label) and w.cget("text")],
                                   panels):
             cell.configure(image=self.img("dot-ok" if hardware in self.devices else "dot-off"), compound="left",
@@ -1740,27 +1821,27 @@ class PreferencesWindow:
         drawing = self.card(PANELS[group.panel], band, icon="panel", side="left")
         connected = group.panel in self.devices
         self.tag(drawing.tools, "Connected" if connected else "Offline", "ok" if connected else "muted").pack(
-            side="right", padx=(8, 0))
+            side="right", padx=px((8, 0)))
         if len(banks) > 1:
             chips = tk.Frame(drawing, bg=SURFACE)
-            chips.pack(fill="x", padx=14, pady=(4, 0))
+            chips.pack(fill="x", padx=px(14), pady=px((4, 0)))
             for bank in banks:
                 on = bank == group.title
                 chip = tk.Label(chips, text=bank, bg=ACCENT_SOFT if on else RAISED, fg=ACCENT if on else INK2,
-                                font=self.font(9, on), padx=9, pady=3, cursor="hand2",
+                                font=self.font(9, on), padx=px(9), pady=px(3), cursor="hand2",
                                 highlightthickness=1, highlightbackground=ACCENT if on else LINE2)
-                chip.pack(side="left", padx=(0, 5), pady=2)
+                chip.pack(side="left", padx=px((0, 5)), pady=px(2))
                 chip.bind("<Button-1>", lambda _, b=bank: choose_bank(b))
         if group.panel == "tk" and group.page in ("Color", "Edit"):
             layout = tk.Frame(drawing, bg=SURFACE)
-            layout.pack(fill="x", padx=14, pady=(8, 0))
+            layout.pack(fill="x", padx=px(14), pady=px((8, 0)))
             holder = tk.Frame(layout, bg=SURFACE)
             holder.pack(side="left")
             holder.first_row = True
             self.layout_switch(holder)
             if group.page == "Color" and self.parse("tk_layout") == "standard":
                 second = tk.Frame(drawing, bg=SURFACE)
-                second.pack(fill="x", padx=14, pady=(8, 0))
+                second.pack(fill="x", padx=px(14), pady=px((8, 0)))
                 self.tk_a_switch(second)
         notes = []
         if group.title == HDR_GROUP:
@@ -1780,11 +1861,11 @@ class PreferencesWindow:
             notes.append("Reaching the other Primary bank needs Element Bt connected.")
         for note in notes:
             line = tk.Label(drawing, text=" " + note, image=self.icon("eye"), compound="left", bg=SURFACE, fg=MUTED,
-                            font=self.font(8), anchor="w", justify="left", wraplength=520)
-            line.pack(fill="x", padx=14, pady=(6, 0))
+                            font=self.font(8), anchor="w", justify="left", wraplength=px(520))
+            line.pack(fill="x", padx=px(14), pady=px((6, 0)))
 
         stage = tk.Frame(drawing, bg=SURFACE)
-        stage.pack(fill="both", expand=True, padx=14, pady=14)
+        stage.pack(fill="both", expand=True, padx=px(14), pady=px(14))
         key_name = "/".join((group.page, group.panel, group.title))
         indexes = list(group.slots)
         selected = self.assignment_slot.get(key_name, indexes[0])
@@ -1800,7 +1881,7 @@ class PreferencesWindow:
             self.show_page(self.page)
         values = tuple(SETTING_CHOICES["tk_layout"].values())
         tk.Label(holder, text=" Tk layout ", image=self.icon("layout"), compound="left", bg=SURFACE, fg=INK2,
-                 font=self.font(9, True)).pack(side="left", padx=(0, 8))
+                 font=self.font(9, True)).pack(side="left", padx=px((0, 8)))
         self.segmented(holder, [(value, value, None, False) for value in values], self.variables["tk_layout"].get(),
                        pick, small=True).pack(side="left")
 
@@ -1826,7 +1907,7 @@ class PreferencesWindow:
         holder.pack(side="left")
         label = tk.Label(holder, text=" Tk A ", image=self.icon("ball"), compound="left", bg=SURFACE, fg=INK2,
                          font=self.font(9, True))
-        label.pack(side="left", padx=(0, 8))
+        label.pack(side="left", padx=px((0, 8)))
         Tip(label, FIELDS["tk_a_action"][1], self)
         self.segmented(holder, [(value, value, None, False) for value in self.tk_a_options()],
                        self.variables["tk_a_action"].get(), pick, small=True).pack(side="left")
@@ -1866,28 +1947,28 @@ class PreferencesWindow:
                 part = name.split("row ")[1]
                 row, column = part.split(", column ")
                 grid_slots[index] = int(row) - 1, int(column) - 1
-        holder = tk.Frame(stage, bg="#18212D", highlightthickness=1, highlightbackground=LINE2, padx=14, pady=14)
+        holder = tk.Frame(stage, bg="#18212D", highlightthickness=1, highlightbackground=LINE2, padx=px(14), pady=px(14))
         holder.pack(anchor="center", expand=True)
         for column in range(3):
-            holder.columnconfigure(column, uniform="slots", minsize=118)
+            holder.columnconfigure(column, uniform="slots", minsize=px(118))
 
         def tile(parent, index, kind):
             label, changed = self.slot_label(group, index)
             on = index == selected
             border = ACCENT if on else (MOD if changed else LINE2)
             frame = tk.Frame(parent, bg=ACCENT_SOFT if on else SURFACE, highlightthickness=2 if on or changed else 1,
-                             highlightbackground=border, cursor="hand2", padx=8, pady=6)
+                             highlightbackground=border, cursor="hand2", padx=px(8), pady=px(6))
             parts = []
             if kind == "button":
-                strip = tk.Frame(frame, bg=ACCENT if on else LINE2, height=4, width=96)
-                strip.pack(fill="x", pady=(0, 6))
+                strip = tk.Frame(frame, bg=ACCENT if on else LINE2, height=px(4), width=px(96))
+                strip.pack(fill="x", pady=px((0, 6)))
                 parts.append(strip)
             elif kind in ("knob", "ring"):
                 image = self.img(("knob" if kind == "knob" else "ring") + ("-on" if on else ""))
                 parts.append(tk.Label(frame, image=image, bg=frame["bg"]))
                 parts[-1].pack()
             title = self.text(frame, label, 9, INK, frame["bg"], bold=True)
-            title.configure(wraplength=78, anchor="center" if kind != "button" else "w",
+            title.configure(wraplength=px(78), anchor="center" if kind != "button" else "w",
                             justify="center" if kind != "button" else "left")
             title.pack(fill="x")
             parts.append(title)
@@ -1912,7 +1993,7 @@ class PreferencesWindow:
         if grid_slots:
             kind = "knob" if group.panel == "kb" else "button"
             for index, (row, column) in grid_slots.items():
-                tile(holder, index, kind).grid(row=row, column=column, padx=5, pady=5, sticky="nsew")
+                tile(holder, index, kind).grid(row=row, column=column, padx=px(5), pady=px(5), sticky="nsew")
             return
         rings = [i for i, n in names.items() if n.endswith((" ring", " dial")) or n == "Ring"]
         dots = [i for i, n in names.items() if n.endswith(("filled dot", "hollow dot"))]
@@ -1922,25 +2003,25 @@ class PreferencesWindow:
             line = tk.Frame(holder, bg=holder["bg"])
             line.pack()
             for index in rings:
-                tile(line, index, "ring").pack(side="left", padx=8, pady=4)
+                tile(line, index, "ring").pack(side="left", padx=px(8), pady=px(4))
         if dots or others:
             line = tk.Frame(holder, bg=holder["bg"])
-            line.pack(pady=(10 if rings else 0, 0))
+            line.pack(pady=px((10 if rings else 0, 0)))
             for position in range(6):
-                line.columnconfigure(position, uniform="dots", minsize=76)
+                line.columnconfigure(position, uniform="dots", minsize=px(76))
             left_items = [i for i in others if names[i] in ("A", "Tap A")]
             right_items = [i for i in others if i not in left_items]
             for index in left_items:
-                tile(line, index, "dot").grid(row=0, column=column, rowspan=2, padx=5, pady=5, sticky="ns")
+                tile(line, index, "dot").grid(row=0, column=column, rowspan=2, padx=px(5), pady=px(5), sticky="ns")
                 column += 1
             positions = {"Left": 0, "Middle": 1, "Right": 2}
             for index in dots:
                 side, kind = names[index].split(" ")[:2]
                 tile(line, index, "dot").grid(row=0 if kind == "filled" else 1, column=column + positions[side],
-                                              padx=5, pady=5, sticky="nsew")
+                                              padx=px(5), pady=px(5), sticky="nsew")
             column += 3 if dots else 0
             for index in right_items:
-                tile(line, index, "dot").grid(row=0, column=column, rowspan=2, padx=5, pady=5, sticky="ns")
+                tile(line, index, "dot").grid(row=0, column=column, rowspan=2, padx=px(5), pady=px(5), sticky="ns")
                 column += 1
 
     def select_slot(self, key_name, index):
@@ -1948,33 +2029,33 @@ class PreferencesWindow:
         self.show_page(self.page)
 
     def assignment_inspector(self, band, group, index, key_name, drawing):
-        panel = tk.Frame(band, bg=SURFACE, highlightbackground=LINE, highlightthickness=1, width=320, height=480)
+        panel = tk.Frame(band, bg=SURFACE, highlightbackground=LINE, highlightthickness=1, width=px(320), height=px(480))
         panel.pack(side="right", fill="y", before=drawing)
-        drawing.pack_configure(padx=(0, 14))
+        drawing.pack_configure(padx=px((0, 14)))
         panel.pack_propagate(False)
         head = tk.Frame(panel, bg=SURFACE)
-        head.pack(fill="x", padx=14, pady=(12, 8))
+        head.pack(fill="x", padx=px(14), pady=px((12, 8)))
         self.text(head, group.slots[index], 8, MUTED, SURFACE).pack(anchor="w")
         label, changed = self.slot_label(group, index)
         title = tk.Frame(head, bg=SURFACE)
-        title.pack(fill="x", pady=(3, 0))
+        title.pack(fill="x", pady=px((3, 0)))
         self.text(title, label, 13, INK, SURFACE, bold=True).pack(side="left")
         if changed:
-            self.tag(title, "Changed", "mod").pack(side="left", padx=8)
+            self.tag(title, "Changed", "mod").pack(side="left", padx=px(8))
         options = self.slot_options(group, index)
         query = tk.StringVar(panel)
         search = tk.Frame(head, bg=GROUND, highlightthickness=1, highlightbackground=ACCENT)
-        search.pack(fill="x", pady=(10, 0))
-        tk.Label(search, image=self.icon("search"), bg=GROUND).pack(side="left", padx=(8, 4))
+        search.pack(fill="x", pady=px((10, 0)))
+        tk.Label(search, image=self.icon("search"), bg=GROUND).pack(side="left", padx=px((8, 4)))
         entry = tk.Entry(search, textvariable=query, bg=GROUND, fg=INK, insertbackground=INK, relief="flat",
                          font=self.font(9), bd=0, highlightthickness=0)
-        entry.pack(side="left", fill="x", expand=True, ipady=6)
+        entry.pack(side="left", fill="x", expand=True, ipady=px(6))
         placeholder = tk.Label(search, text=f"{len(options) - 1} choices", bg=GROUND, fg=FAINT, font=self.font(9))
-        placeholder.place(x=30, rely=.5, anchor="w")
+        placeholder.place(x=px(30), rely=.5, anchor="w")
         entry.bind("<FocusIn>", lambda _: placeholder.place_forget())
 
         holder = tk.Frame(panel, bg=SURFACE)
-        holder.pack(fill="both", expand=True, padx=6)
+        holder.pack(fill="both", expand=True, padx=px(6))
         canvas = tk.Canvas(holder, bg=SURFACE, highlightthickness=0, bd=0)
         canvas.pack(fill="both", expand=True)
         listing = tk.Frame(canvas, bg=SURFACE)
@@ -1998,13 +2079,13 @@ class PreferencesWindow:
                     continue
                 section = label.split(" · ")[0] if " · " in label and action not in (DEFAULT,) else None
                 if section and section != last_section and section not in ("Default",):
-                    self.text(listing, section.upper(), 7, FAINT, SURFACE, bold=True).pack(anchor="w", padx=10,
-                                                                                           pady=(8, 2))
+                    self.text(listing, section.upper(), 7, FAINT, SURFACE, bold=True).pack(anchor="w", padx=px(10),
+                                                                                           pady=px((8, 2)))
                 last_section = section
                 on = action == current
                 shown = label.split(" · ", 1)[1] if section and section != "Default" else label
                 row = tk.Label(listing, text=shown, bg=ACCENT_SOFT if on else SURFACE, fg=ACCENT if on else INK2,
-                               font=self.font(9, on), anchor="w", padx=10, pady=5, cursor="hand2")
+                               font=self.font(9, on), anchor="w", padx=px(10), pady=px(5), cursor="hand2")
                 if on:
                     row.configure(image=self.icon("check", "accent"), compound="right")
                 row.pack(fill="x", pady=0)
@@ -2021,12 +2102,12 @@ class PreferencesWindow:
         query.trace_add("write", render)
         render()
         foot = tk.Frame(panel, bg=SURFACE)
-        foot.pack(fill="x", side="bottom", padx=12, pady=10)
+        foot.pack(fill="x", side="bottom", padx=px(12), pady=px(10))
         tk.Frame(panel, bg=LINE, height=1).pack(fill="x", side="bottom")
         self.button(foot, "Default", lambda: self.set_assignment(group.key(index), DEFAULT, refresh=True),
                     icon="reset").pack(side="left")
         self.button(foot, "Bank", self.reset_page, kind="ghost", icon="reset",
-                    tip="Reset every control in this bank").pack(side="left", padx=6)
+                    tip="Reset every control in this bank").pack(side="left", padx=px(6))
 
     def show_warp_assignments(self):
         _, panel, _ = self.assignment_choice or ("Color", "bt", "")
@@ -2058,11 +2139,11 @@ class PreferencesWindow:
     def ofx_page(self):
         group = groups()["Color", "kb", OFX_GROUP]
         band = tk.Frame(self.body, bg=GROUND)
-        band.pack(fill="x", pady=(0, 12))
-        effects = tk.Frame(band, bg=GROUND, highlightthickness=1, highlightbackground=LINE, padx=3, pady=3)
+        band.pack(fill="x", pady=px((0, 12)))
+        effects = tk.Frame(band, bg=GROUND, highlightthickness=1, highlightbackground=LINE, padx=px(3), pady=px(3))
         effects.pack(side="left")
         tk.Label(effects, text=" Any Resolve OFX effect", image=self.icon("fx", "accent"), compound="left", bg=RAISED,
-                 fg=INK, font=self.font(9, True), padx=11, pady=4, highlightthickness=1,
+                 fg=INK, font=self.font(9, True), padx=px(11), pady=px(4), highlightthickness=1,
                  highlightbackground=LINE2).pack(side="left")
         self.button(band, "Bt · OFX Knobs", lambda: self.goto("Assignments", choice=("Color", "bt", "Tools")),
                     icon="assign", tip="Assign the Bt button that opens this bank").pack(side="right")
@@ -2134,23 +2215,23 @@ class PreferencesWindow:
         top = self.search_window = tk.Toplevel(self.root, bg=LINE2)
         top.overrideredirect(True)
         top.transient(self.root)
-        width = 560
+        width = px(560)
         x = self.root.winfo_rootx() + (self.root.winfo_width() - width) // 2
-        y = self.root.winfo_rooty() + 70
-        top.geometry(f"{width}x420+{x}+{y}")
+        y = self.root.winfo_rooty() + px(70)
+        top.geometry(f"{width}x{px(420)}+{x}+{y}")
         inner = tk.Frame(top, bg="#18212E")
-        inner.pack(fill="both", expand=True, padx=1, pady=1)
+        inner.pack(fill="both", expand=True, padx=px(1), pady=px(1))
         head = tk.Frame(inner, bg="#18212E")
-        head.pack(fill="x", padx=14, pady=10)
+        head.pack(fill="x", padx=px(14), pady=px(10))
         tk.Label(head, image=self.icon("search"), bg="#18212E").pack(side="left")
         query = tk.StringVar(top)
         entry = self.search_entry = tk.Entry(head, textvariable=query, bg="#18212E", fg=INK, insertbackground=INK,
                                              relief="flat", bd=0, font=self.font(12), highlightthickness=0)
-        entry.pack(side="left", fill="x", expand=True, padx=10, ipady=4)
+        entry.pack(side="left", fill="x", expand=True, padx=px(10), ipady=px(4))
         tk.Label(head, text="Esc", bg="#18212E", fg=FAINT, font=self.font(8, mono=True)).pack(side="right")
         tk.Frame(inner, bg=LINE, height=1).pack(fill="x")
         results = tk.Frame(inner, bg="#18212E")
-        results.pack(fill="both", expand=True, padx=8, pady=8)
+        results.pack(fill="both", expand=True, padx=px(8), pady=px(8))
         index = self.search_index()
         state = {"items": [], "active": 0}
 
@@ -2186,13 +2267,13 @@ class PreferencesWindow:
                 parts = [tk.Label(row, image=self.icon(icon, "accent" if on else "muted"), bg=row["bg"]),
                          tk.Label(row, text=label, bg=row["bg"], fg=INK, font=self.font(10, True), anchor="w"),
                          tk.Label(row, text=where, bg=row["bg"], fg=MUTED, font=self.font(8))]
-                parts[0].pack(side="left", padx=(10, 8), pady=7)
+                parts[0].pack(side="left", padx=px((10, 8)), pady=px(7))
                 parts[1].pack(side="left")
-                parts[2].pack(side="right", padx=10)
+                parts[2].pack(side="right", padx=px(10))
                 for widget in (row, *parts):
                     widget.bind("<Button-1>", lambda _, t=target: run(t))
             if not state["items"]:
-                self.text(results, "No matching settings", 9, MUTED, "#18212E").pack(anchor="w", padx=10, pady=8)
+                self.text(results, "No matching settings", 9, MUTED, "#18212E").pack(anchor="w", padx=px(10), pady=px(8))
 
         def move(step):
             if state["items"]:
@@ -2333,7 +2414,7 @@ class PreferencesWindow:
             return
         output, curve = result
         width, height = chart.winfo_width(), chart.winfo_height()
-        if width < 100 or height < 90:
+        if width < px(100) or height < px(90):
             return
         for name, tile in self.preset_buttons.items():
             active = (replace(curve, inverted=False) == tile.preset) if tile.preset else (
@@ -2350,7 +2431,7 @@ class PreferencesWindow:
         applied_output = [base * response_gain(speed, applied)
                           for base, speed in [(max(0, item - applied.deadzone * 40), item) for item in rate]]
         maximum = max(1900, max(output) * 1.05, max(applied_output) * 1.05)
-        left, right, top, bottom = 14, width - 14, 14, height - 26
+        left, right, top, bottom = px(14), width - px(14), px(14), height - px(26)
         scale = (bottom - top) / maximum
         for portion in (0.25, 0.5, 0.75):
             y = bottom - (bottom - top) * portion
@@ -2366,8 +2447,8 @@ class PreferencesWindow:
             chart.create_line(*old, fill=MOD, width=1.6, dash=(5, 4), smooth=True)
         chart.create_line(*points, fill=ACCENT, width=2.5, smooth=True)
         font = self.font(8)
-        chart.create_text(left, height - 12, text="Slow turn", anchor="w", fill=MUTED, font=font)
-        chart.create_text(right, height - 12, text="Fast turn", anchor="e", fill=MUTED, font=font)
+        chart.create_text(left, height - px(12), text="Slow turn", anchor="w", fill=MUTED, font=font)
+        chart.create_text(right, height - px(12), text="Fast turn", anchor="e", fill=MUTED, font=font)
 
     def reset_page(self):
         fields = set()
