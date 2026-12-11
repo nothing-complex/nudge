@@ -12,6 +12,7 @@ from element_assignments import (CIRCLE_WINDOW, DIALS, HDR_BLACK_OFFSET, HDR_GRO
                                  RGB_LABELS, RGB_LGG, TRACKER, TRACKER_ACTIONS, WARP_GROUP, WARP_SHORTCUT,
                                  WINDOWS_COLOR_ACTIONS, groups, selected)
 from element_edit_controls import EDIT_TK_AXES, EDIT_TK_RESETS, REFRAME_CONTROLS, REFRAME_KNOBS
+from element_keys import KEY_LABELS, RESOLVE_KEYS
 from element_palettes import BLACK_OFFSET, HDR_PAGE, hdr_label, hdr_slots
 from element_readout import Readouts
 from element_motion import MotionControls
@@ -213,6 +214,7 @@ class ElementLayout:
         self.offset_speed = offset_speed
         self.stock = stock
         self.windows_pressed_at = float("-inf")
+        self.send_resolve_key = None  # (modifiers, virtual key) -> sent; set where keystrokes can reach Resolve
         self.hdr_slots = {}
         self.preferences = Preferences(offset_speed=offset_speed, mf_color_offset=mf_color_offset)
         self.motion_controls = MotionControls("resolve")
@@ -1225,6 +1227,8 @@ class ElementLayout:
                     label = ("TL " if kind == "timeline" else "Clip ") + CLIP_COLOR_LABELS.get(color, color)
                 if action in MF_NATIVE_KEYS:
                     label = MF_NATIVE_KEYS[action].label[:LABEL_WIDTH]
+                if action in KEY_LABELS:
+                    label = KEY_LABELS[action][:LABEL_WIDTH]
                 if action.startswith(("a:", "b:")):
                     label = label[:LABEL_WIDTH]
                 row_bytes = with_box(row_bytes, column, "-" if action == OFF else label)
@@ -2000,6 +2004,9 @@ class ElementLayout:
             if panel == "mf" and index < len(MF_SOFTKEYS):
                 group = MF_BANK_NAMES.get(self.mf_bank, "Shortcuts")
                 action = self.configured("Color", "mf", group, index)
+                if action in RESOLVE_KEYS:
+                    self.press_resolve_key(action, now)
+                    return
                 if action != OFF:
                     shortcut = MF_SOFTKEYS[int(action)] if action.isdecimal() else MF_NATIVE_KEYS[action]
                     self.cancel_offset_motion()
@@ -2074,8 +2081,20 @@ class ElementLayout:
         if target in self.paired.values() or self.host.button(*target, True):
             self.paired[source] = target
 
+    def press_resolve_key(self, action, now):
+        """A Resolve keyboard action assigned to a panel button (element_keys.py)."""
+        if self.send_resolve_key is None or self.is_transitioning(now):
+            self.show_hdr_tool_notice("Unavailable", now)
+            return
+        label, _, modifiers, key = RESOLVE_KEYS[action]
+        if not self.send_resolve_key(modifiers, key):
+            self.show_hdr_tool_notice("Release keys", now)
+
     def open_bt_tool(self, action, now, *, captured_at=None):
         captured = now if captured_at is None else captured_at
+        if action in RESOLVE_KEYS:
+            self.press_resolve_key(action, now)
+            return
         if action in BT_NODE_NAVIGATION:
             if "mf" not in self.connected:
                 self.show_hdr_tool_notice("Connect Mf", now)

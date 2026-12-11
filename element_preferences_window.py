@@ -11,7 +11,8 @@ import tkinter as tk
 from tkinter import filedialog, font as tkfont, messagebox
 
 from element_motion import response_gain
-from element_assignments import DEFAULT, HDR_GROUP, OFF, OFX_GROUP, PANELS, RGB_GROUP, WINDOWS_COLOR_ACTIONS, groups
+from element_assignments import (DEFAULT, HDR_BLACK_OFFSET, HDR_GROUP, OFF, OFX_GROUP, OFX_KNOBS, PANELS, RGB_GROUP,
+                                 RGB_LGG, WINDOWS_COLOR_ACTIONS, groups)
 from element_glyphs import CUSTOM_GLYPHS_WORK
 from element_patterns import SCREENSAVER_PATTERNS
 from element_brand import BRAND_CHOICES, PREVIEW_SECONDS, clean
@@ -146,7 +147,7 @@ FIELDS = {
     "palette_follow": ("Follow palettes", "When you open HDR Wheels in Resolve, Kb shows its sliders (Black Offset "
                        "keeps its knob); Kb A or B goes back. All palettes also switches Bt and Kb when you click "
                        "Curves, Qualifier, Window and the rest, once the mouse goes quiet.", "layout", None),
-    "palette_open": ("Open the palette a knob needs", "Turning Black Offset with Primaries showing opens HDR "
+    "palette_open": ("Open palettes for knobs", "Turning Black Offset with Primaries showing opens HDR "
                      "Wheels, and an RGB LGG knob with HDR showing opens Primaries, instead of asking you to.",
                      "layout", None),
     "ofx_curated": ("Curated first page", "Known effects (Glow, Film Grain, Vignette…) start with their most used "
@@ -478,6 +479,7 @@ class PreferencesWindow:
         self.assignment_choice = None
         self.assignment_slot = {}
         self.results = SimpleQueue()
+        self.presses = SimpleQueue()  # (panel, control index) pressed on the desk while Assignments is open
         self.pending = False
         self.needs_save = False
         self.closed = False
@@ -1392,6 +1394,8 @@ class PreferencesWindow:
                                                         if g.page == "Global" and self.assignments.get(k)), None),
                                                   page="Global"),
                           "Assign a panel button that hands the controls to Tangent Hub.")
+        if "Assignments" in self.nav and sys.platform == "win32":
+            self.extras_card(right)
         profile = self.card("Profile", right, icon="profile")
         buttons = tk.Frame(profile, bg=SURFACE)
         buttons.pack(fill="x", padx=px(14), pady=px((4, 14)))
@@ -1399,6 +1403,54 @@ class PreferencesWindow:
                     tip="Load a profile into the draft. Review it, then Apply.").pack(side="left")
         self.button(buttons, "Export", self.export_profile, icon="export",
                     tip="Save the whole draft, including unapplied edits, as a JSON file.").pack(side="left", padx=px(8))
+
+    # (title, description, (page, panel, bank), action, preferred slot, panel needed)
+    EXTRAS = (
+        ("Black Offset on Kb", "HDR Black Offset on a Kb knob in every Color bank, held-drag fast.",
+         ("Color", "kb", HDR_GROUP), HDR_BLACK_OFFSET, 4, "kb"),
+        ("RGB LGG on Bt", "A Bt tool that opens Kb's RGB Lift Gamma Gain page.", ("Color", "bt", "Tools"), RGB_LGG, 11, "bt"),
+        ("OFX Knobs on Bt", "A Bt tool that puts the node's effect on Kb.", ("Color", "bt", "Tools"), OFX_KNOBS, 10, "bt"),
+    )
+
+    def extra_slot(self, bank, action):
+        """Where an extra sits now (index or None)."""
+        group = groups()[bank]
+        return next((index for index in group.slots if group.configured(self.assignments, index) == action), None)
+
+    def extras_card(self, parent):
+        """Turn the extras on in one click each, seeing where they land before Apply."""
+        card = self.card("Extras", parent, icon="assign")
+        for title, description, bank, action, preferred, panel in self.EXTRAS:
+            group = groups()[bank]
+            current = self.extra_slot(bank, action)
+            frame = self.row(card, None, title, description, "assign")
+            slot = current if current is not None else preferred
+            replaced = group.name(group.configured(self.assignments, slot)) if current is None else None
+            where = f"{PANEL_SHORT[panel]} {slot + 1}" + (f" · was {replaced}" if replaced and replaced != "Disabled"
+                                                           and replaced != "Unassigned" else "")
+            self.text(frame, where, 8, MOD if current is not None else MUTED, SURFACE).grid(row=0, column=3,
+                                                                                             padx=px((0, 8)))
+            switch = tk.Label(frame, bg=SURFACE, cursor="hand2", takefocus=True,
+                              image=self.img("toggle-on" if current is not None else "toggle-off"))
+            switch.grid(row=0, column=4, sticky="e")
+            switch.bind("<Button-1>", lambda _, b=bank, a=action, p=preferred: self.toggle_extra(b, a, p))
+            frame.bind("<Double-Button-1>", lambda _, g=group, i=slot: self.goto(
+                "Assignments", choice=(g.page, g.panel, g.title)))
+
+    def toggle_extra(self, bank, action, preferred):
+        group = groups()[bank]
+        assignments = self.assignments.copy()
+        current = self.extra_slot(bank, action)
+        if current is not None:
+            key = group.key(current)
+            # Back to what the slot did before (its default), or off if the default was this extra.
+            if group.defaults.get(current) == action:
+                assignments[key] = OFF
+            else:
+                assignments.pop(key, None)
+        else:
+            assignments[group.key(preferred)] = action
+        self.set_value("assignments", assignments)
 
     def toggle_changes(self):
         self.show_all_changes = not self.show_all_changes
@@ -2641,12 +2693,46 @@ class PreferencesWindow:
             self.draft_changed()
             self.submit(changes, lambda preferences, saved: self.results.put((changes, preferences, saved)))
 
+    def panel_pressed(self, panel, index):
+        """Called from Nudge's panel loop (another thread): a desk control was pressed."""
+        self.presses.put((panel, index))
+
+    def wants_presses(self):
+        return self.page == "Assignments" and not self.closed
+
+    def take_presses(self):
+        """Select the pressed control in the Assignments drawing, so nobody has to hunt for it."""
+        latest = None
+        while True:
+            try:
+                latest = self.presses.get_nowait()
+            except Empty:
+                break
+        if latest is None or self.page != "Assignments" or self.assignment_choice is None:
+            return
+        panel, index = latest
+        page, current_panel, current = self.assignment_choice
+        if page == "Global":
+            page = "Color"
+        banks = [title for (context, hardware, title) in groups() if (context, hardware) == (page, panel)]
+        if current_panel == panel and current in banks:
+            banks.remove(current)
+            banks.insert(0, current)
+        for title in banks:
+            group = groups()[page, panel, title]
+            if index in group.slots:
+                self.assignment_choice = page, panel, title
+                self.assignment_slot["/".join((page, panel, title))] = index
+                self.show_page("Assignments")
+                return
+
     def poll(self):
         self.poll_job = None
         if self.exiting.is_set():
             self.close()
             return
         self.refresh_devices()
+        self.take_presses()
         try:
             changes, preferences, saved = self.results.get_nowait()
         except Empty:

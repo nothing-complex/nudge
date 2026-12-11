@@ -782,6 +782,8 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
             return queued
 
         layout.playback_key = playback_key
+        layout.send_resolve_key = lambda modifiers, key: bool(
+            ready and resolve_project.shortcut(active_project, modifiers, key))
         if reader:
             rgb_worker = RgbWorker(reader)
             # A second helper keeps OLED readouts from waiting behind RGB writes.
@@ -1160,6 +1162,15 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
                     fresh = fresh and now - timestamp <= lifetime
                 if edit is not None and layout.page == "edit" and name == "kb":
                     fresh = fresh and now - timestamp <= REFRAME_LIFETIME
+                settings = getattr(tray, "settings_window", None) if tray is not None else None
+                if settings is not None and timely and settings.wants_presses():
+                    # Settings is open on Assignments: a press selects that control there instead of acting.
+                    pressed = report["buttons"] & ~layout.buttons.get(name, 0)
+                    for bit in range(32):
+                        if pressed >> bit & 1:
+                            settings.panel_pressed(name, bit)
+                    layout.buttons[name] = report["buttons"]
+                    continue
                 screens.report(name, report, now, timely)
                 if trace and (any(report["deltas"]) or report["buttons"] != layout.buttons.get(name, 0)):
                     state = "paused" if not layout.active else "active" if fresh else "stale"

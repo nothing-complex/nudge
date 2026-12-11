@@ -75,6 +75,9 @@ def groups():
     from element_workflow import MF_BANK_NAMES, MF_NATIVE_BANKS, MF_NATIVE_KEYS, MF_SOFTKEYS
     from element_capture_one_stock import BANKS, COMMANDS, PARAMETERS, CaptureOneStock
     from element_capture_one import THREE_WAY, TK_RESETS
+    from element_keys import RESOLVE_KEYS
+    # Shown in Settings as "Key · <what it does>" so they read apart from Nudge's own actions.
+    RESOLVE_KEY_NAMES = {key: f"Key · {name}" for key, (_, name, _, _) in RESOLVE_KEYS.items()}
 
     result = {}
 
@@ -92,14 +95,15 @@ def groups():
     bt_actions = {**bt_tools, **{key: tool.label for key, tool in BT_NAMED_TOOLS.items()},
                   HDR_WHEELS: "HDR Wheels", CIRCLE_WINDOW: "Circle Window", TRACKER: "Tracker",
                   RGB_LGG: "RGB LGG", OFX_KNOBS: "OFX Knobs", **TRACKER_ACTIONS,
-                  "previous-node": "Prev Node", "next-node": "Next Node"}
+                  "previous-node": "Prev Node", "next-node": "Next Node", **RESOLVE_KEY_NAMES}
     add("Color", "bt", "Tools", slots("Button"), bt_actions, {int(key): key for key in bt_tools})
     add("Color", "bt", "Keys", slots("Button"), bt_actions, {})
     shortcuts = indexed([key.label for key in MF_SOFTKEYS])
     native_keys = {key: ("Add Parallel" if action.label == "Add Par." else action.label)
                    for key, action in MF_NATIVE_KEYS.items()}
     extra_keys = {key: native_keys[key] for key, action in MF_NATIVE_KEYS.items() if action not in MF_SOFTKEYS}
-    add("Color", "mf", "Shortcuts", slots("Button"), {**shortcuts, **extra_keys}, {i: str(i) for i in range(12)})
+    add("Color", "mf", "Shortcuts", slots("Button"), {**shortcuts, **extra_keys, **RESOLVE_KEY_NAMES},
+        {i: str(i) for i in range(12)})
     for bank, title in MF_BANK_NAMES.items():
         add("Color", "mf", title, slots("Button"), native_keys,
             {i: f"menu:{bank}:{i}" for i in range(len(MF_NATIVE_BANKS[bank]))})
