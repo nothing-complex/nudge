@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(NudgeLauncher VERSION 1.3.1 LANGUAGES CXX RC)
+project(NudgeLauncher VERSION 1.3.2 LANGUAGES CXX RC)
 
 set(NUDGE_ICON "${CMAKE_CURRENT_SOURCE_DIR}/../Nudge.ico")
 configure_file(PanelBeater.rc.in PanelBeater.rc @ONLY)

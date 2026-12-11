@@ -14,6 +14,23 @@ internal static partial class OffsetReader
 
     internal static bool IsRgbField(string field) => RgbFields.Contains(field);
 
+    // The running helper keeps each field's control between turns instead of searching Resolve's whole
+    // window again. A control that went away, moved off screen or changed process is searched afresh.
+    private static readonly Dictionary<string, (IntPtr Window, AutomationElement Slider, AutomationElement? ResetLabel)>
+        RgbCache = new(StringComparer.Ordinal);
+
+    private static bool StillShown(AutomationElement element, int processId)
+    {
+        try
+        {
+            return element.Current.ProcessId == processId && IsVisible(element);
+        }
+        catch (Exception ex) when (ex is ElementNotAvailableException or COMException or InvalidOperationException)
+        {
+            return false;
+        }
+    }
+
     internal static ReadResult EditRgb(string title, string field, HdrEdit edit)
     {
         try
@@ -23,10 +40,18 @@ internal static partial class OffsetReader
             using var process = Process.GetProcessById(processId);
             if (!process.ProcessName.Equals("Resolve", StringComparison.OrdinalIgnoreCase))
                 return new(null, "wrong_foreground_window");
-            var window = AutomationElement.FromHandle(edit.Window);
-            var match = FindRgbField(window, processId, field);
-            if (match is null)
-                return new(null, "open_primaries");
+            (AutomationElement Slider, AutomationElement? ResetLabel)? match = null;
+            if (RgbCache.TryGetValue(field, out var cached) && cached.Window == edit.Window
+                && StillShown(cached.Slider, processId))
+                match = (cached.Slider, cached.ResetLabel);
+            else
+            {
+                RgbCache.Remove(field);
+                match = FindRgbField(AutomationElement.FromHandle(edit.Window), processId, field);
+                if (match is null)
+                    return new(null, "open_primaries");
+                RgbCache[field] = (edit.Window, match.Value.Slider, match.Value.ResetLabel);
+            }
             var (slider, resetLabel) = match.Value;
             decimal neutral = field.StartsWith("gain_", StringComparison.Ordinal) ? 1m : 0m;
             return ChangeVisibleValue(slider, title, processId, edit, field, neutral, resetLabel);
@@ -34,6 +59,7 @@ internal static partial class OffsetReader
         catch (Exception ex) when (ex is ElementNotAvailableException or COMException or InvalidOperationException
             or ArgumentException or Win32Exception or UnauthorizedAccessException or OverflowException)
         {
+            RgbCache.Remove(field);
             return new(null, "automation_unavailable");
         }
     }

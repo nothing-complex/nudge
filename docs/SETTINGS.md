@@ -4,7 +4,7 @@ On **Windows**, open Nudge, then right-click its dot-tile icon near the clock an
 
 On **Linux**, stop Nudge with **Ctrl+C** in its terminal, then open **Nudge Settings** from your applications menu or run `nudge-element settings`. Save your changes, close Settings and open **Nudge for Resolve** again. [Linux setup](../linux/INSTALL.md#adjust-the-controls)
 
-This guide shows the **Nudge 1.3.1** Settings window on Windows. Linux stays on 1.2.13 for now, with the earlier Settings window: the same settings, with **Apply changes**, **Reset page**, **Export profile…** and **Import profile…** buttons along the bottom. [Linux with Ripple](#linux-with-ripple)
+This guide shows the **Nudge 1.3.2** Settings window on Windows. Linux stays on 1.2.13 for now, with the earlier Settings window: the same settings, with **Apply changes**, **Reset page**, **Export profile…** and **Import profile…** buttons along the bottom. [Linux with Ripple](#linux-with-ripple)
 
 [Find a setting](#find-a-setting) · [Home](#home) · [Grading](#grading) · [Edit](#edit) · [Assignments](#assignments) · [Capture One](#capture-one) · [Displays](#displays) · [Resolve OFX](#resolve-ofx) · [Linux with Ripple](#linux-with-ripple) · [Save, reset and share profiles](#save-reset-and-share-profiles)
 

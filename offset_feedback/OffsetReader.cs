@@ -188,6 +188,9 @@ internal static partial class OffsetReader
         return false;
     }
 
+    // Kept by the running helper between Black Offset turns, like the RGB controls.
+    private static (IntPtr Window, AutomationElement Slider)? BlackOffsetCache;
+
     internal static ReadResult ReadBlackOffset(string title, HdrEdit? edit = null)
     {
         try
@@ -201,13 +204,23 @@ internal static partial class OffsetReader
             if (!process.ProcessName.Equals("Resolve", StringComparison.OrdinalIgnoreCase))
                 return new(null, "wrong_foreground_window");
 
-            AutomationElement window = AutomationElement.FromHandle(handle);
-            if (window.Current.ProcessId != processId)
-                return new(null, "wrong_foreground_window");
-            AutomationElementCollection exact = window.FindAll(TreeScope.Descendants, new AndCondition(Onscreen,
-                new PropertyCondition(AutomationElement.AutomationIdProperty, BlackOffsetPath)));
-            AutomationElement? slider = FindUnique(exact.Count > 0 ? exact :
-                window.FindAll(TreeScope.Descendants, CustomElements), "sliderBlackOffset", processId);
+            AutomationElement? slider = null;
+            if (edit is not null && BlackOffsetCache is { } cached && cached.Window == handle
+                && StillShown(cached.Slider, processId))
+                slider = cached.Slider;
+            else
+            {
+                BlackOffsetCache = null;
+                AutomationElement window = AutomationElement.FromHandle(handle);
+                if (window.Current.ProcessId != processId)
+                    return new(null, "wrong_foreground_window");
+                AutomationElementCollection exact = window.FindAll(TreeScope.Descendants, new AndCondition(Onscreen,
+                    new PropertyCondition(AutomationElement.AutomationIdProperty, BlackOffsetPath)));
+                slider = FindUnique(exact.Count > 0 ? exact :
+                    window.FindAll(TreeScope.Descendants, CustomElements), "sliderBlackOffset", processId);
+                if (edit is not null && slider is not null)
+                    BlackOffsetCache = (handle, slider);
+            }
             if (slider is null || !slider.Current.IsEnabled)
                 return new(null, "hdr_unavailable");
             if (edit is not null && slider.FindFirst(TreeScope.Children, new AndCondition(Onscreen,
@@ -275,6 +288,7 @@ internal static partial class OffsetReader
         catch (Exception ex) when (ex is ElementNotAvailableException or COMException or InvalidOperationException
             or ArgumentException or Win32Exception or UnauthorizedAccessException or OverflowException)
         {
+            BlackOffsetCache = null;
             return new(null, "automation_unavailable");
         }
     }

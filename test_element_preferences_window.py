@@ -257,5 +257,46 @@ class FramelessChoiceTests(unittest.TestCase):
             self.assertTrue(frameless_window())
 
 
+
+class ScaledWindowTests(WindowCase):
+    """Settings drawn for a display scaled to 150% (NUDGE_UI_SCALE stands in for Windows' DPI)."""
+
+    def setUp(self):
+        self.scale = patch.dict(os.environ, NUDGE_UI_SCALE="1.5")
+        self.scale.start()
+        super().setUp()
+
+    def tearDown(self):
+        super().tearDown()
+        self.scale.stop()
+
+    def test_layout_and_images_follow_the_display_scale(self):
+        import element_preferences_window as window
+        self.assertEqual(window.SCALE, 1.5)
+        self.assertEqual(window.px(208), 312)
+        self.assertEqual(window.px((14, 4)), (21, 6))
+        self.assertEqual(int(self.window.rail["width"]), 312)
+        self.assertEqual(self.window.img("home-ink").width(), 24)
+
+
+@unittest.skipUnless(TK_AVAILABLE, "needs a display with Tk")
+class WindowDragTests(WindowCase):
+    def test_title_drag_moves_the_window_inside_tk(self):
+        """1.3.0 handed the drag to Windows from inside a Tk callback, which crashed on some setups."""
+        import element_preferences_window as window
+        self.assertFalse(hasattr(window.WindowsChrome, "drag"))
+        self.window.frameless = True
+        self.window.root.geometry("+100+100")
+        self.window.root.update()
+        start_x, start_y = self.window.root.winfo_x(), self.window.root.winfo_y()
+
+        class Event:
+            def __init__(self, x, y):
+                self.x_root, self.y_root = x, y
+
+        self.window.start_move(Event(start_x + 50, start_y + 10))
+        self.window.move(Event(start_x + 90, start_y + 40))
+        self.assertIn(f"+{start_x + 40}+{start_y + 30}", self.window.root.geometry())
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,5 +1,16 @@
 # Changelog
 
+## v1.3.2 · Windows
+
+- **Black Offset (HDR) on the Kb** now goes through the same running helper as RGB Lift Gamma Gain instead of starting a new helper for every turn, and has longer to finish a write before it asks you to turn again.
+- **Black Offset, RGB Lift Gamma Gain and OFX knobs** keep fast turns whole. A write moves at most 96 steps; the rest is now sent straight after instead of being dropped. The helper also keeps each control it found between turns instead of searching Resolve's whole window every time.
+- The Kb shows where Black Offset or an RGB channel is heading the moment you turn, then the value Resolve reports. Nudge learns how far one step moves each control.
+- OLED readout sampling waits while a knob write is running, so the two don't query Resolve at the same time.
+- **OFX Knobs** changes rows through the running helper instead of starting one per step, and moving the pointer with the **Mf cursor** no longer unlinks the effect's pages (clicks and scrolls still do, as they may pick another node).
+- The wheel, balance and master bars on the panels ease toward the end instead of filling up: small moves look the same as before, a 1.3.1 full bar now fills half, and the number beside it stays exact.
+- **Settings** is drawn at your display's scaling on Windows (125%, 150%, 200%…) with sharper text and 1.5x or 2x icons, instead of being stretched by Windows. Set `NUDGE_UI_SCALE` (for example `1.5`) to override the scale.
+- Dragging the Settings title bar or resize grip moves the window inside Nudge rather than handing the drag to Windows, which crashed Nudge on some setups in 1.3.0 and 1.3.1. Windows' snap and shake gestures no longer apply to the Settings window.
+
 ## v1.3.1 · Windows
 
 - Nudge now opens with a big NUDGE logo on the panels that decodes out of garbled characters, with the version on the last screen, before the startup screensaver. Classic Nudge keeps the old opening card.

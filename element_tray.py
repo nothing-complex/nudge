@@ -274,6 +274,11 @@ class Tray:
             show_error(f"Could not open settings. {error}")
         finally:
             self.settings_window = None
+            try:
+                from element_preferences_window import leave_sharp_text
+                leave_sharp_text()
+            except ImportError:
+                pass
 
 
 if __name__ == "__main__":

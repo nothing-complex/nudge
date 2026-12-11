@@ -158,7 +158,8 @@ def rgb_view(name, deltas):
     canvas.text(0, 1, f"{name.lower()} rgb")
     for row, (channel, delta) in enumerate(zip("RGB", deltas), start=1):
         canvas.text(row, 1, channel)
-        bipolar(canvas, row, 4, 30, delta / WHEEL_SCALE[name])
+        amount = delta / WHEEL_SCALE[name]
+        bipolar(canvas, row, 4, 30, amount / (1 + abs(amount)))  # never pins, like the grid bars
     return canvas
 
 
