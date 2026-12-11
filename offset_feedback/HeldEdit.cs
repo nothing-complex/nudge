@@ -66,17 +66,20 @@ internal static partial class OffsetReader
         {
             if (HdrPointer.Held is not { } grip)
                 return new(null, "not_held");
-            HdrPointer.Let(grip, restore: true);
-            try
+            ReadResult result = new(null, "automation_unavailable");
+            HdrPointer.Let(grip, restore: true, released: () =>
             {
-                var held = (HeldField)grip.Target;
-                Thread.Sleep(15); // Resolve repaints the number after the button comes up.
-                return ReadBlackOffsetValue(held.Slider, held.Number, grip.Field);
-            }
-            catch (Exception ex) when (ex is ElementNotAvailableException or COMException or InvalidOperationException)
-            {
-                return new(null, "automation_unavailable");
-            }
+                try
+                {
+                    var held = (HeldField)grip.Target;
+                    Thread.Sleep(15); // Resolve repaints the number after the button comes up.
+                    result = ReadBlackOffsetValue(held.Slider, held.Number, grip.Field);
+                }
+                catch (Exception ex) when (ex is ElementNotAvailableException or COMException or InvalidOperationException)
+                {
+                }
+            });
+            return result;
         }
     }
 

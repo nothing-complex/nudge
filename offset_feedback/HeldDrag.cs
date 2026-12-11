@@ -13,6 +13,9 @@ internal static partial class HdrPointer
     // field: a second press more than the double-click box away never reads as a double-click.
     private const int GripTravel = 240;
     private const int RegripShift = 5;
+    // Resolve drops the cursor on the press point ~24 ms after the button comes up (measured).
+    private const int HomeWatchMs = 45;
+    private const int DropWaitMs = 40;
 
     internal sealed class Grip
     {
@@ -148,7 +151,7 @@ internal static partial class HdrPointer
         }
     }
 
-    internal static void Let(Grip grip, bool restore)
+    internal static void Let(Grip grip, bool restore, Action? released = null)
     {
         IntPtr previousDpi = SetThreadDpiAwarenessContext(new IntPtr(-4));
         try
@@ -157,6 +160,7 @@ internal static partial class HdrPointer
             var desktop = CurrentDesktop();
             Point home = new(grip.HomeX, grip.HomeY);
             SendInput(1, [new(LeftUp)], size);
+            released?.Invoke(); // read the settled value before the cursor goes anywhere
             if (!restore)
                 return;
             Point at = WaitForDrop(new(grip.AnchorX, grip.AnchorY), new(grip.LastX, grip.LastY));
@@ -182,7 +186,9 @@ internal static partial class HdrPointer
     {
         int size = System.Runtime.InteropServices.Marshal.SizeOf<Input>();
         SendInput(1, [desktop.Move(home)], size);
-        for (int i = 0, moves = 1; i < 60 && moves < 4; i++)
+        // Timed by the clock: Thread.Sleep(1) can last a whole 15.6 ms timer tick on Windows.
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        for (int moves = 1; clock.ElapsedMilliseconds < HomeWatchMs && moves < 4;)
         {
             Thread.Sleep(1);
             if (UserMouse.TouchedSince(since) || !GetPhysicalCursorPos(out Point at))
@@ -199,7 +205,8 @@ internal static partial class HdrPointer
     private static Point WaitForDrop(Point press, Point last)
     {
         Point at = last;
-        for (int i = 0; i < 40; i++)
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        while (clock.ElapsedMilliseconds < DropWaitMs)
         {
             if (!GetPhysicalCursorPos(out at) || Near(press, last) || Near(at, press))
                 break;
@@ -212,7 +219,8 @@ internal static partial class HdrPointer
     private static (int X, int Y) Settle(Point target)
     {
         Point at = target;
-        for (int i = 0; i < 8; i++)
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        while (clock.ElapsedMilliseconds < 8)
         {
             if (GetPhysicalCursorPos(out at) && Math.Abs(at.X - target.X) <= 1 && Math.Abs(at.Y - target.Y) <= 1)
                 break;

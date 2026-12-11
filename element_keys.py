@@ -10,7 +10,6 @@ VK_UP, VK_DOWN, VK_HOME = 0x26, 0x28, 0x24
 
 # action key -> (button label, what it does, modifiers, virtual key)
 RESOLVE_KEYS = {
-    "key:previous-grade": ("Prev Grade", "Apply Grade from One Clip Prior", (), 0xBB),  # =
     "key:highlight": ("Highlight", "Highlight (qualifier and window matte)", (VK_SHIFT,), ord("H")),
     "key:split-screen": ("Split View", "Split Screen", (VK_CONTROL, VK_MENU), ord("W")),
     "key:bypass": ("Bypass All", "Bypass All Grades", (VK_SHIFT,), ord("D")),

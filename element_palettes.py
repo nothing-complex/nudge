@@ -25,7 +25,7 @@ PALETTE_TOOLS = (("curve", "Curves"), ("qualif", "Qualifier"), ("window", "Windo
 HDR_LABELS = {"sliderBlackOffset": "Black Ofs", "sliderTemperature": "Temp", "sliderTemp": "Temp",
               "sliderTint": "Tint", "sliderHue": "Hue", "sliderSaturation": "Sat", "sliderSat": "Sat",
               "sliderContrast": "Contrast", "sliderPivot": "Pivot", "sliderMidDetail": "MD",
-              "sliderMidtoneDetail": "MD", "sliderColorBoost": "Col Boost", "sliderExposure": "Exposure"}
+              "sliderMidtoneDetail": "MD", "sliderMidtone": "MD", "sliderColorBoost": "Col Boost", "sliderExposure": "Exposure"}
 
 
 def palette_tool(button):

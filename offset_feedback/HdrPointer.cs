@@ -123,7 +123,8 @@ internal static partial class HdrPointer
     private static void ReturnCursor(Desktop desktop, Point home, Point press, Point last, long since)
     {
         Point at = last;
-        for (int i = 0; i < 40; i++)
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        while (clock.ElapsedMilliseconds < DropWaitMs)
         {
             if (!GetPhysicalCursorPos(out at))
                 return;
