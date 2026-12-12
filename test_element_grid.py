@@ -1,9 +1,10 @@
 import unittest
 from unittest.mock import patch
 
-from element_display import ElementPanel, element_cell_report, mf_ruler_report
+from element_display import ElementPanel, element_cell_report, element_row_report, mf_ruler_report
 from element_idle import PanelScreens
-from element_patterns import DISPLAY_ROUTE, SCREENSAVER_PATTERNS, is_grid_row
+from element_patterns import DISPLAY_ROUTE, SCREENSAVER_PATTERNS, desk_route, is_grid_row
+from element_settings import SETTING_CHOICES, read_settings
 from element_workers import PanelWorkers
 
 
@@ -80,6 +81,37 @@ class ScreenModeTests(unittest.TestCase):
 
 class TextAndGridPatternTests(unittest.TestCase):
     TEXT = ("static", "fog", "static_rain", "decode", "ascii_tide")
+
+    def test_grading_patterns_work_with_text_only_and_follow_the_desk(self):
+        for name in ("node_run", "rgb_parade", "print_wipe"):
+            pattern = SCREENSAVER_PATTERNS[name]
+            self.assertIn(name, SETTING_CHOICES["screensaver_pattern"])
+            self.assertEqual(read_settings({"screensaver_pattern": name}).screensaver_pattern, name)
+            self.assertIsNone(pattern.glyphs)
+            self.assertTrue(pattern.partial_rows)
+            for route in (DISPLAY_ROUTE, desk_route("kb,mf,bt,tk"), (("mf", 0), ("mf", 1)), (("tk", 0),)):
+                frames = list(pattern.frames(route, gap_frames=2))
+                keys = {(*s, row) for s in route for row in range(5)}
+                for frame in frames:
+                    self.assertEqual(set(frame), keys)
+                    for address, payload in frame.items():
+                        element_row_report(*address, payload)
+                for screen in route:
+                    self.assertTrue(any(f[k] != frames[0][k] for f in frames for k in keys if k[:2] == screen))
+                if name == "node_run":
+                    self.assertIn(b"01 INPUT", frames[0][*route[0], 2])
+                    self.assertTrue(all(c & 128 for c in frames[4][*route[0], 2][3:14]))
+                elif name == "rgb_parade":
+                    self.assertTrue(all(f[*route[0], 4][5::11] == b"RGB" for f in frames))
+                else:
+                    self.assertEqual(frames[0], frames[-1])
+                    self.assertNotEqual(frames[0], frames[len(frames)//2])
+                    # The moving boundary changes only a narrow slice on a single screen.
+                    for before, after in zip(frames, frames[1:]):
+                        changed = [key for key in before if before[key] != after[key]]
+                        self.assertLessEqual(len(changed), 5)
+                        for k in changed:
+                            self.assertLessEqual(sum(a != b for a, b in zip(before[k], after[k])), 3)
 
     def test_text_patterns_draw_full_rows(self):
         for name in self.TEXT:

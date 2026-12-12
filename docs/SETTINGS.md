@@ -233,9 +233,17 @@ In the Windows 1.3.6 preview, the launch logo or your custom startup name plays 
 | **Nearby panels** | While a value changes, the panels beside the control show it with the panels’ own meters and labels. On by default. |
 | **Desk order** | Your Element panels from left to right. Drag them on the **Home** page, or click a chip here to move it one place left. Readouts and screensavers follow it. Default **Bt, Mf, Tk, Kb**. |
 | **Style** (under **Look**) | **Classic Nudge** keeps the panels as they looked in 1.2.13: no nearby readouts and no name in the screensaver. |
-| **Pattern** | The tiles on the right. **Tide (text)** is the default for new settings; saved settings keep theirs. Also **Split Pulse**, **Signal Sweep**, **Shutters**, **Code Rain**, **Cipher Rail**, **Glyph Relay**, **Travelling Square**, **Static**, **Fog**, **Static Rain**, **Decode** and **Meter Wave**. |
+| **Pattern** | Select a tile on the right and click **Apply**. **Tide (text)** stays the default. The Windows preview adds **Node Run**, **RGB Parade** and **Print Wipe**. Other choices include **Split Pulse**, **Signal Sweep**, **Shutters**, **Code Rain**, **Cipher Rail**, **Glyph Relay**, **Travelling Square**, **Static**, **Fog**, **Static Rain**, **Decode** and **Meter Wave**. |
 | **Speed** · **Gap pause** | How quickly the pattern moves, and the pause at the wide gaps either side of the Tk, wherever it sits in your desk order. |
 | **Name in corner** | Show NUDGE and the version in the bottom right corner of the last screen during screensavers. With your name on the screensavers, your name takes the corner. |
+
+### Grading screensavers
+
+The first three tiles on **Displays** use the Element screens in your desk order. Nudge generates the animation locally. Your footage and grade stay untouched.
+
+- **Node Run** sends a pulse through a chain of serial and parallel nodes from Input to Output.
+- **RGB Parade** simulates three scope traces on each display. The signals drift in and out of alignment.
+- **Print Wipe** moves a comparison line across the desk, turning a film negative into a moonlit mountain scene and back.
 
 ### Your name on the panels
 

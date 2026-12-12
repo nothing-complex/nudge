@@ -890,6 +890,117 @@ def ascii_tide(surfaces, *, gap_frames=2, steps=72):
 
 
 
+def node_run(surfaces, *, gap_frames=2):
+    """A pulse follows serial and parallel nodes. Only the active link or node changes."""
+    stages = ((b"INPUT", b"BALANCE"), (b"LIFT", b"GAIN"), (b"LOOK", b"CURVE"),
+              (b"SKIN", b"SKY"), (b"GRAIN", b"OUTPUT"))
+    # Each display gets 16 beats. The two Mf displays are close together.
+    starts, beats, previous = [], 0, None
+    for surface in surfaces:
+        beats += panel_gap(previous, surface, gap_frames)
+        starts.append(beats)
+        beats += 16
+        previous = surface
+    for step in range(beats + 3):
+        screens = {}
+        for i, surface in enumerate(surfaces):
+            lines = screens[surface] = blank_screen(surface)
+            x = 2 * (step - starts[i])
+            pair = stages[i % len(stages)]
+            parallel = i % 2 == 1
+            if parallel:
+                stamp(lines, 1, 5, b"+--------------------+")
+                stamp(lines, 2, 0, b"---->+                    +---->")
+                stamp(lines, 3, 5, b"+--------------------+")
+            else:
+                lines[2][:] = b"-" * WIDTH
+            for j, label in enumerate(pair):
+                row = 1 + j*2 if parallel else 2
+                left = 9 if parallel else 1 + j*16
+                title = b" %02d %-7s" % (2*i + j + 1, label)
+                active = left <= x < left + 14
+                if not parallel:
+                    for edge in (1, 3):
+                        stamp(lines, edge, left + 1, b"+-----------+")
+                stamp(lines, row, left, b">[" + title + b"]")
+                if active:
+                    stamp(lines, row, left + 2, title, invert=True)
+                    if not parallel:
+                        lines[3][x] = LIT
+                    else:
+                        lines[2][x] = LIT
+            if 0 <= x < WIDTH:
+                rows = (1, 3) if parallel and 5 < x < 26 else (2,)
+                for row in rows:
+                    if lines[row][x] in b"->+":
+                        lines[row][x] = LIT
+            elif not parallel and x == WIDTH:
+                lines[2][-1] = LIT
+        yield frame_from(screens)
+
+
+def rgb_parade(surfaces, *, gap_frames=2, steps=80):
+    """Three correlated, simulated scope traces with gently separating channel levels."""
+    columns, _ = desk_columns(surfaces)
+    for step in range(steps):
+        t = tau * step / steps
+        screens = {}
+        for surface, xs in columns:
+            lines = screens[surface] = blank_screen(surface)
+            phase = xs[0] * tau / 180 - t
+            for band, channel in enumerate(b"RGB"):
+                left = band * 11
+                lines[4][left:left+10] = b".... " + bytes([channel]) + b" ..."
+                lift = 0.48 * sin(phase + tau * band / 3)
+                for col in range(10):
+                    u = phase + col * 0.6
+                    level = 1.95 + lift + 1.02 * cos(u) + 0.29 * sin(2*u + t) + 0.12 * sin(5*u - t)
+                    y = max(0.0, min(3.95, level))
+                    x = left + col
+                    for row in range(int(y) + 1, 4):
+                        lines[row][x] = ord(":") if row == int(y)+1 else ord(".")
+                    lines[int(y)][x] = noise_cell(.48 + .42 * (1 - abs(y % 1 - .5)*2))
+        yield frame_from(screens)
+
+
+def print_wipe(surfaces, *, gap_frames=2):
+    """A wipe develops a panoramic mountain scene from a negative to a moonlit print."""
+    columns, span = desk_columns(surfaces)
+    if not span:
+        return
+    negative, print_rows = {}, {}
+    grain = Random(23)
+    moon_x = columns[len(columns) // 2][1][12]
+    for surface, xs in columns:
+        scan, graded = blank_screen(surface), blank_screen(surface)
+        negative[surface], print_rows[surface] = scan, graded
+        for col, x in enumerate(xs):
+            ridge = .95 + 2.05 * abs(cos((x-moon_x) / 6.7)) + .32 * sin(x / 2.4) + .12 * sin(1.8*x)
+            ridge = max(ridge, 3.4 - abs(x-moon_x) * .15)
+            near = 3.93 + .65 * sin(x / 9) + .28 * cos(x / 3.8)
+            for y in range(len(scan)):
+                moon = hypot(x - moon_x, (y - .65) * 1.7) < 2.2
+                a = min(1, max(0, y + 1 - ridge))
+                b = min(1, max(0, y + 1 - near))
+                value = ((1-a)*moon + a*(.99 - .3*(y-ridge)))*(1-b)
+                value = min(1, max(0, value + grain.uniform(-.04, .04)))
+                scan[y][col] = noise_cell(.64 * (1 - value))
+                graded[y][col] = noise_cell(value)
+                if y < 2 and not moon and not a and grain.random() < .09:
+                    graded[y][col] = ord(".")
+    stops = list(range(0, span, 2))
+    for edge in [-1] * 4 + stops + [span] * 10 + stops[::-1] + [-1]:
+        frame = {}
+        for surface, xs in columns:
+            cut = max(0, min(WIDTH, edge - xs[0]))
+            for y, row in enumerate(negative[surface]):
+                line = print_rows[surface][y][:cut] + row[cut:]
+                if xs[0] <= edge <= xs[-1]:
+                    line[cut] = LIT if y in (0, 4) else ord("|") | 0x80
+                frame[(*surface, y)] = bytes(line)
+        yield frame
+
+
 # Firmware grid patterns. Any cell write puts a panel in its 3x3 grid (cells 0-8, across then
 # down); the Mf's grid takes both screens, with three text lines above a ruler on the right one.
 # Seen on Bt, Mf and Tk only, so the Kb keeps text rows and joins in with inverse cells.
@@ -932,6 +1043,9 @@ def meter_wave(surfaces, *, gap_frames=2, steps=72):
 # Luka picked a wave as the default. Without custom characters that is the text-mode Tide.
 DEFAULT_PATTERN = "tide" if CUSTOM_GLYPHS_WORK else "ascii_tide"
 SCREENSAVER_PATTERNS = {
+    "node_run": ScreensaverPattern("Node Run", 0.15, node_run, partial_rows=True),
+    "rgb_parade": ScreensaverPattern("RGB Parade", 0.22, rgb_parade, partial_rows=True),
+    "print_wipe": ScreensaverPattern("Print Wipe", 0.14, print_wipe, partial_rows=True),
     "split_pulse": ScreensaverPattern("Split Pulse", FRAME_SECONDS, partial(geometric_frames, split)),
     "signal_sweep": ScreensaverPattern("Signal Sweep", FRAME_SECONDS, partial(geometric_frames, sweep)),
     "shutters": ScreensaverPattern("Shutters", FRAME_SECONDS, partial(geometric_frames, shutters)),

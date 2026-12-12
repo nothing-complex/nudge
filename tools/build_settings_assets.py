@@ -15,7 +15,6 @@ from itertools import islice
 from pathlib import Path
 import sys
 
-import cairosvg
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
@@ -83,6 +82,7 @@ SCALE = 1.0  # the set being built: 1x, 1.5x or 2x
 
 
 def png(width, height, body, view=None):
+    import cairosvg
     return base64.b64encode(cairosvg.svg2png(bytestring=svg(width, height, body, view), scale=SCALE)).decode()
 
 
@@ -106,6 +106,7 @@ def dot(color, size=8):
 
 
 def build():
+    import cairosvg
     images = {}
     for name in ICONS:
         for tone, color in COLORS.items():
@@ -192,6 +193,7 @@ def oled_pattern_previews(drawn, frame_index=24):
     """A 120x44 crop of each text-mode or grid-mode screensaver, drawn dot for dot by the OLED emulator."""
     try:
         import oled_emulator
+        from PIL import Image
     except ImportError:
         return {}
     from element_patterns import DISPLAY_ROUTE, SCREENSAVER_PATTERNS
@@ -199,12 +201,20 @@ def oled_pattern_previews(drawn, frame_index=24):
     for name, pattern in SCREENSAVER_PATTERNS.items():
         if pattern.glyphs or name in drawn or pattern.live is not None:
             continue
-        frames = list(islice(pattern.frames(DISPLAY_ROUTE, gap_frames=2), frame_index + 1))
+        # A complete screen keeps both ends of a node chain and each parade channel visible.
+        full = {"node_run": (0, 4), "rgb_parade": (0, 24), "print_wipe": (2, 47)}
+        index, step = full.get(name, (None, frame_index))
+        frames = list(islice(pattern.frames(DISPLAY_ROUTE, gap_frames=2), step + 1))
         frame = frames[-1]
-        busiest = max(DISPLAY_ROUTE, key=lambda surface: sum(
-            sum(level > 0 for level in line) for line in oled_emulator.surface_levels(frame, surface)))
-        screen = oled_emulator.draw_screen(oled_emulator.surface_levels(frame, busiest), scale=1)
-        image = upscale(screen.crop((0, 0, 120, 44)))
+        surface = DISPLAY_ROUTE[index] if index is not None else max(DISPLAY_ROUTE, key=lambda s: sum(
+            sum(level > 0 for level in line) for line in oled_emulator.surface_levels(frame, s)))
+        screen = oled_emulator.draw_screen(oled_emulator.surface_levels(frame, surface), scale=1)
+        if index is not None:
+            image = Image.new("RGB", (round(120*SCALE), round(44*SCALE)), (7, 9, 13))
+            thumb = screen.resize((image.width, round(31*SCALE)), Image.Resampling.LANCZOS)
+            image.paste(thumb, (0, (image.height-thumb.height)//2))
+        else:
+            image = upscale(screen.crop((0, 0, 120, 44)))
         output = BytesIO()
         image.save(output, "PNG")
         previews[f"pattern-{name}"] = base64.b64encode(output.getvalue()).decode()

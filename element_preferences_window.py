@@ -2314,13 +2314,13 @@ class PreferencesWindow:
             on = key == current
             swapped = classic and SCREENSAVER_PATTERNS[key].glyphs is not None
             tile = tk.Frame(grid, bg=ACCENT_SOFT if on else GROUND, highlightthickness=1,
-                            highlightbackground=ACCENT if on else LINE, padx=px(7), pady=px(7), cursor="hand2")
-            tile.grid(row=index // 3, column=index % 3, sticky="ew", padx=px(4), pady=px(4))
+                            highlightbackground=ACCENT if on else LINE, padx=px(7), pady=px(4), cursor="hand2")
+            tile.grid(row=index // 3, column=index % 3, sticky="ew", padx=px(4), pady=px(2))
             picture = tk.Label(tile, image=self.img(f"pattern-{key}") if f"pattern-{key}" in IMAGES else "",
                                bg=tile["bg"])
             picture.pack()
             label = self.text(tile, title, 9, ACCENT if on else MUTED if swapped else INK2, tile["bg"], bold=True)
-            label.pack(anchor="w", pady=px((6, 0)))
+            label.pack(anchor="w", pady=px((3, 0)))
             if swapped:
                 Tip(tile, "Classic Nudge plays Split Pulse in place of this pattern.", self)
             for widget in (tile, picture, label):
