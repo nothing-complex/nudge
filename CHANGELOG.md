@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.3.6 · Windows · local preview
+
+- **Home → Quick → Cursor feel** defaults to **Precision**. Small Mf ball movements give finer control, and the ring scrolls more gently as you start and slow down. **Classic** restores the 1.3.5 mouse response.
+- Your choice of **Off**, **Outside Resolve** or **Always** stays the same. The change only affects mouse input. The ring still controls its usual job in Resolve.
+
 ## v1.3.5 · Windows
 
 - [Settings](docs/SETTINGS.md) shows button positions on small panel maps. Click a map on Home to edit that control. Preview Lift, Gain and Contrast across a sample desk in Displays. Resolve OFX uses shorter names and distinguishes knobs, switches and lists with icons. Narrow windows stack the controls to keep the whole panel accessible.

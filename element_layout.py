@@ -401,6 +401,8 @@ class ElementLayout:
             self.tk_use_standard_wheels = False
         if getattr(previous, "mf_cursor", "off") != getattr(preferences, "mf_cursor", "off"):
             self.mf_cursor_changed()
+        if self.pointer is not None and previous.mf_cursor_feel != preferences.mf_cursor_feel:
+            self.pointer.reset_motion()
         if previous.tk_a_action != preferences.tk_a_action or previous.tk_layout != preferences.tk_layout:
             self.set_tk_a_modes(offset=False, cursor=False)
             for row in range(PANELS["tk"].rows):
@@ -444,6 +446,8 @@ class ElementLayout:
         if was_cursor != self.mf_cursor_active():
             self.mf_cursor_changed()
         elif was_cursor:
+            if self.pointer is not None:
+                self.pointer.reset_precision()
             self.paint("mf", 1, 2)  # Always: the ring line says whether it scrolls or keeps its job
         self.ripple_controls.clear()
         self.reset_bt_gesture(self.buttons.get("bt", 0) & BT_AB)
@@ -531,6 +535,8 @@ class ElementLayout:
             if name == "bt":
                 self.reset_bt_gesture(0)
             if name == "mf":
+                if self.pointer is not None:
+                    self.pointer.reset_precision()
                 self.mf_pending.clear()
                 self.mf_switch = None
                 self.mf_bank = None
@@ -1755,7 +1761,7 @@ class ElementLayout:
                 2: line(self.mf_cursor_ring_label()[:ROW_BYTES]),
                 3: line("Dots: left / right click")}.get(row, BLANK)
 
-    def cursor_input(self, panel, current, changes, report, now, fresh):
+    def cursor_input(self, panel, current, changes, report, captured_at, fresh):
         """Tk A toggles cursor control when chosen in Settings. Returns the report left for the layout, or None."""
         a_pressed = panel == "tk" and changes & current & (1 << TK_A)
         if a_pressed and fresh and self.tk_a_free and self.preferences.tk_a_action == "cursor" and (
@@ -1777,10 +1783,11 @@ class ElementLayout:
             x, y, ring = (deltas + (0, 0, 0))[:3]
             keep_ring = mf_own and self.mf_cursor_keeps_ring()
             if fresh:
+                precision = mf_own and self.preferences.mf_cursor_feel == "precision"
                 if x or y:
-                    self.pointer.move(x, y)
+                    self.pointer.move(x, y, precision=precision)
                 if ring and not keep_ring:
-                    self.pointer.scroll(ring)
+                    self.pointer.scroll(ring, precision_at=captured_at if precision else None)
             return {**report, "deltas": (0, 0, ring if keep_ring else 0) + deltas[3:]}
         deltas += (0,) * (9 - len(deltas))
         for index in RESET_BUTTONS:
@@ -1872,7 +1879,8 @@ class ElementLayout:
         if panel in ("tk", "mf") and not self.stock and (
                 self.cursor_mode or (panel == "mf" and self.mf_cursor_active())
                 or (self.active and panel == "tk" and changes & current & (1 << TK_A))):
-            report = self.cursor_input(panel, current, changes, report, now, fresh)
+            report = self.cursor_input(panel, current, changes, report,
+                                       now if captured_at is None else captured_at, fresh)
             if report is None:
                 return
             if panel == "mf" and self.mf_cursor_active():

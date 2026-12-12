@@ -86,6 +86,19 @@ class WindowCase(unittest.TestCase):
 
 
 class PersonalisationWindowTests(WindowCase):
+    @unittest.skipUnless(sys.platform == "win32", "Windows Mf cursor")
+    def test_cursor_feel_is_a_home_choice_and_only_changes_mouse_response(self):
+        w = self.window
+        w.show_page("Home")
+        self.assertIn("mf_cursor_feel", w.row_widgets)
+        self.assertEqual(w.variables["mf_cursor_feel"].get(), "Precision")
+        w.set_value("mf_cursor_feel", "classic")
+        self.assertEqual(w.changes(), {"mf_cursor_feel": "classic"})
+        self.assertTrue(any(row[-1] == ("Home", None, "mf_cursor_feel") for row in w.changed_settings()))
+        self.assertTrue(any(row[3] == ("Home", None, "mf_cursor_feel") for row in w.search_index()))
+        w.discard()
+        self.assertEqual(w.parse("mf_cursor_feel"), "precision")
+
     @unittest.skipUnless(sys.platform == "win32", "Windows OFX Settings")
     def test_ofx_snapshot_pin_move_apply_and_scoped_reset(self):
         from test_element_ofx import snapshot

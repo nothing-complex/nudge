@@ -103,6 +103,8 @@ FIELDS = {
                     "Press A again to go back.", "ball", None),
     "mf_cursor": ("Mf cursor", "Outside uses the mouse only outside Resolve. Always takes over the ball in Resolve too. "
                   "Ball dot → left click · Ring dot → right click.", "ball", None),
+    "mf_cursor_feel": ("Cursor feel", "Precision slows small ball movements and eases ring scrolling. "
+                       "Classic restores the 1.3.5 response.", "speed", None),
     "capture_mode": ("Connection", "Restart Nudge to switch modes.", "cam", None),
     "screensaver_pattern": ("Pattern", "Used at startup and when idle.", "pattern", None),
     "display_style": ("Style", "Classic Nudge shows the panels as they looked in 1.2.13.", "disp", None),
@@ -179,6 +181,7 @@ GROUP_PLACES = {
     "jog": ("Edit", None), "navigation": ("Edit", None), "ripple_navigation": ("Edit", None),
 }
 FIELD_PAGES = {
+    "mf_cursor": HOME, "mf_cursor_feel": HOME,
     "resolve_fine": "Grading", "wipe_speed": "Grading", "ripple_fine": "Grading", "offset_speed": "Grading",
     "mf_color_offset": "Grading", "offset_ball_speed": "Grading", "capture_fine": "Capture One",
     "capture_mode": "Capture One", "tk_layout": "Assignments", "tk_a_action": "Assignments",
@@ -1444,6 +1447,7 @@ class PreferencesWindow:
                             short={"LGG / Offset": "Offset"})
         if self.mf_cursor_offered():
             self.choice(quick, "mf_cursor", small=True, short={"Outside Resolve": "Outside"})
+            self.choice(quick, "mf_cursor_feel", small=True)
             if self.parse("mf_cursor") == "on":
                 self.text(quick, "Mouse active · RGB Offset unavailable",
                           9, MOD, SURFACE, wrap=310).pack(fill="x", padx=px(14), pady=px((0, 8)))
@@ -3041,7 +3045,7 @@ class PreferencesWindow:
                          "screensaver_signature", *self.BRAND_FIELDS]
                         if "Displays" in self.nav and self.devices != {"ripple"} else [],
             HOME: (["tk_layout", "tk_a_action"] if "Assignments" in self.nav else [])
-                  + (["mf_cursor"] if self.mf_cursor_offered() else [])
+                  + (["mf_cursor", "mf_cursor_feel"] if self.mf_cursor_offered() else [])
                   + (["palette_follow", "palette_open"] if sys.platform == "win32" and self.has_element("kb") else []),
             OFX_PAGE: list(OFX_FIELDS) if OFX_PAGE in self.all_nav() else [],
         }

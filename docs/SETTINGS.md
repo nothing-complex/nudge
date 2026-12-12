@@ -87,7 +87,7 @@ On Windows with Element Kb, select **Grading → RGB LGG** to tune sensitivity, 
 
 ### Mf Offset
 
-In Nudge 1.3.5 for Windows, right-click the Nudge tray icon and choose **Mf cursor → Outside Resolve** to use the ball as a mouse in other apps and for Offset in Resolve. Enable **Mf RGB Offset** too. **Always** keeps the ball in mouse mode even when RGB Offset is enabled. Both settings are independent.
+On Windows, right-click the Nudge tray icon and choose **Mf cursor → Outside Resolve** to use the ball as a mouse in other apps and for Offset in Resolve. Enable **Mf RGB Offset** too. **Always** keeps the ball in mouse mode even when RGB Offset is enabled. Both settings are independent.
 
 ![The Mf Offset group on the Grading page, with separate ring and ball speeds and the RGB ball switch turned on.](settings-mf-offset.png)
 
@@ -151,7 +151,16 @@ On Windows and Linux, the Tk layout defaults to **Nudge default**. Choose **Assi
 
 On Windows with the Nudge default Tk layout, **Tk A** (on Home, and on the Tk Color page of Assignments) chooses what Tk **A** does on Color. **Resolve** keeps Resolve’s own A action and is the default. **Offset** makes A switch every Tk ball to RGB Offset and every ring to Master Offset, with the reset dots resetting Offset, until you press A again. It goes through the Kb Offset route, so connect a Kb. **Cursor** turns the Tk balls and the Mf ball into a mouse until you press A again: the rings scroll, the left reset dots left-click and the right ones right-click. Cursor works without Resolve in front. From 1.3.2 it is only offered if you already use it; **Mf cursor** covers mouse work without a latched mode on the grading balls. [Tk controls](CONTROLS.md#tk-wheels)
 
-**Mf cursor** (on Home under **Quick**, Windows) turns the Mf into a mouse on its own, whatever the Tk does: the ball moves the pointer, the ball reset dot left-clicks and the ring reset dot right-clicks. While Resolve is in front the ring keeps its own job (Master Offset or **Resolve jog/shuttle** from **Mf Offset**, or the Edit ring); in any other window it scrolls. The Mf’s other buttons keep their jobs and its right screen says it is a cursor and what the ring does. **Always** keeps it that way. **Outside Resolve** switches it on whenever Resolve isn’t the window in front and back to Offset when you return, with nothing to press. **Off** is the default.
+### Mf cursor
+
+On Windows, go to **Home → Quick → Mf cursor**. Choose **Outside** for mouse control in other windows or **Always** to keep using the ball as a mouse in Resolve. **Off** is the default. The ball reset dot left-clicks and the ring reset dot right-clicks. The ring scrolls outside Resolve. In Resolve it keeps its job on Color or Edit.
+
+Under **Cursor feel**, choose a response and click **Apply**.
+
+- **Precision** (default in 1.3.6) sends small ball movements one-to-one and accelerates larger rolls. Scrolling eases in and out with the ring and stops when you stop.
+- **Classic** uses the 1.3.5 ball acceleration and scroll rate.
+
+This changes only the Mf mouse response. Windows pointer settings, panel hardware, RGB Offset, jog and grading sensitivity stay as they are.
 
 | Page | What you can assign |
 | --- | --- |

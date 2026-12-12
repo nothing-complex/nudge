@@ -153,6 +153,15 @@ class PackagedModulesTests(unittest.TestCase):
 
 
 class TkAActionSettingTests(unittest.TestCase):
+    def test_mf_cursor_feel_preserves_activation_and_roundtrips_classic(self):
+        from element_settings import read_profile, apply_changes
+        for mode in ("off", "outside", "on"):
+            p = read_profile({"mf_cursor": mode})
+            self.assertEqual((p.mf_cursor, p.mf_cursor_feel), (mode, "precision"))
+            classic = apply_changes(p, {"mf_cursor_feel": "classic"})
+            self.assertEqual((classic.mf_cursor, classic.mf_cursor_feel), (mode, "classic"))
+        self.assertEqual(read_profile({"mf_cursor_feel": "bogus"}).mf_cursor_feel, "precision")
+
     def test_old_profiles_keep_resolve_and_unknown_values_fall_back(self):
         from element_settings import Preferences, read_settings
         self.assertEqual(read_settings({"tk_layout": "standard"}).tk_a_action, "resolve")

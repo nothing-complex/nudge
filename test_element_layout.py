@@ -1163,10 +1163,13 @@ class FakePointer:
     def __init__(self):
         self.events = []
 
-    def move(self, x, y):
+    def reset_precision(self):
+        pass
+
+    def move(self, x, y, *, precision=False):
         self.events.append(("move", x, y))
 
-    def scroll(self, counts):
+    def scroll(self, counts, *, precision_at=None):
         self.events.append(("scroll", counts))
 
     def click(self, button, pressed):
@@ -1277,6 +1280,42 @@ class MfCursorTests(TkAOptionTests.__base__):
         self.assertEqual(Preferences().mf_cursor, "off")
         self.assertFalse(self.layout.mf_cursor_active())
 
+    def test_precision_and_classic_switch_live_without_changing_the_mf_job(self):
+        from element_pointer import Pointer, MOUSEEVENTF_MOVE, MOUSEEVENTF_WHEEL
+        self.primary()
+        self.choose("on")
+        pointer = self.layout.pointer = Pointer()
+        pointer.send = Mock()
+        self.layout.set_active(False, 2)
+        self.report("mf", 0, (2, 0, 3), 3)
+        self.assertEqual(pointer.send.call_args_list, [
+            call(MOUSEEVENTF_MOVE, 2, 0), call(MOUSEEVENTF_WHEEL, data=60)])
+        self.choose("on", mf_cursor_feel="classic")
+        pointer.send.reset_mock()
+        self.report("mf", 0, (2, 0, 3), 4)
+        self.assertEqual(pointer.send.call_args_list, [
+            call(MOUSEEVENTF_MOVE, 4, 0), call(MOUSEEVENTF_WHEEL, data=120)])
+        self.assertTrue(self.layout.mf_cursor_active())
+        self.assertEqual(self.host.events, [])
+
+    def test_precision_drops_scroll_history_on_focus_or_disconnect(self):
+        from element_pointer import Pointer
+        self.primary()
+        self.choose("on")
+        pointer = self.layout.pointer = Pointer()
+        pointer.send = Mock()
+        self.layout.set_active(False, 2)
+        self.report("mf", 0, (0, 0, 22), 2.01)
+        self.layout.set_active(True, 2.02)
+        self.layout.set_active(False, 2.03)
+        self.report("mf", 0, (0, 0, 1), 2.04)
+        pointer.send.assert_called_with(0x0800, data=20)
+        self.layout.module_connection_changed("mf", False, 2.05)
+        self.assertIsNone(pointer.last_scroll)
+        pointer.send.reset_mock()
+        self.report("mf", 0, (4, 1, 2), 2.06, fresh=False)
+        pointer.send.assert_not_called()
+
     def test_always_moves_and_clicks_while_tk_keeps_grading(self):
         self.primary()
         self.choose("on")
@@ -1346,6 +1385,36 @@ class MfCursorTests(TkAOptionTests.__base__):
 
 
 class PointerTests(unittest.TestCase):
+    def test_precision_fine_motion_fractional_diagonals_and_fast_sweeps(self):
+        from element_pointer import Pointer, precision_gain
+        p = Pointer()
+        p.available = False
+        for dx, dy in [(1, 0), (-1, 0), (1, -1), (-2, 0), (0, 2)]:
+            self.assertEqual(p.move(dx, dy, precision=True), (dx, -dy))
+        total = [sum(axis) for axis in zip(*(p.move(4, 3, precision=True) for _ in range(100)))]
+        for actual, expected in zip(total, (400, -300)):
+            self.assertAlmostEqual(actual, expected * precision_gain(4, 3), delta=0.5)
+        self.assertEqual(p.move(-1, 1, precision=True), (-1, -1))
+        self.assertGreater(p.move(10, 0, precision=True)[0], 45)
+        self.assertLess(precision_gain(127, 127), 6)
+
+    def test_scroll_eases_with_speed_stops_and_reverses_immediately(self):
+        from element_pointer import Pointer
+        p = Pointer()
+        p.send = Mock()
+        ramp = [p.scroll(2, precision_at=i * 0.005) for i in range(20)]
+        self.assertEqual(ramp[:2], [40, 40])
+        self.assertEqual(ramp[-1], 60)
+        self.assertTrue(all(40 <= n <= 60 for n in ramp))
+        self.assertLess(p.scroll(2, precision_at=0.14), 60)
+        self.assertEqual(p.scroll(2, precision_at=0.235), 40)
+        self.assertEqual(p.scroll(-1, precision_at=0.24), -20)
+        p.scroll(-24, precision_at=0.25)
+        self.assertEqual(p.scroll(-1, precision_at=0.50), -20)
+        p.send.reset_mock()
+        self.assertEqual(p.scroll(0, precision_at=0.51), 0)
+        p.send.assert_not_called()
+
     def test_pointer_accumulates_fractions_and_wheel_notches(self):
         from element_pointer import Pointer, WHEEL_DELTA, RING_COUNTS_PER_NOTCH
         pointer = Pointer()

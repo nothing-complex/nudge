@@ -2,6 +2,8 @@
 
 # Nudge
 
+**Local Windows preview 1.3.6** adds [Mf cursor precision and gentler scrolling](docs/SETTINGS.md#mf-cursor). Choose **Home → Quick → Cursor feel → Classic** for the previous response.
+
 *Your tangent panels, but better.*
 
 **Nudge 1.3.5 for Windows** lets you [preview panel readouts](docs/SETTINGS.md#displays), [put OFX switches on Bt](docs/OFX-EFFECTS.md#put-a-switch-on-bt), [pin favourites and tune individual knobs](docs/OFX-EFFECTS.md#pin-favourite-controls), [assign button shortcuts](docs/SETTINGS.md#custom-keyboard-shortcuts) and [calibrate the controls](docs/SETTINGS.md#calibrate-your-controls). You can switch Mf cursor mode from the tray. This update also improves Edit page detection, profile imports and OFX refresh after node changes. [Download Windows 1.3.5](https://github.com/nothing-complex/nudge/releases/tag/v1.3.5) · [Linux 1.2.13](https://github.com/nothing-complex/nudge/releases/tag/v1.2.13). [What's new](CHANGELOG.md)
