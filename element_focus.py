@@ -40,7 +40,7 @@ class KeyInput(ct.Structure):
 
 
 KEYEVENTF_EXTENDEDKEY, KEYEVENTF_KEYUP = 0x0001, 0x0002
-EXTENDED_KEYS = frozenset((0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x2D, 0x2E))
+EXTENDED_KEYS = frozenset((0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x2D, 0x2E, 0x6F))
 
 
 class GuiThreadInfo(ct.Structure):
@@ -138,7 +138,8 @@ class ResolveProjectWindow:
             return False
         if any(self.key_state(modifier) & 0x8000 for modifier in PLAYBACK_MODIFIERS):
             return False
-        if not self.playback_target(project):
+        target = self.playback_target(project)
+        if not target or self.key_state(key) & 0x8000:
             return False
         order = [*modifiers, key]
 
@@ -149,6 +150,8 @@ class ResolveProjectWindow:
 
         events = [event(vk, False) for vk in order] + [event(vk, True) for vk in reversed(order)]
         array = (KeyInput * len(events))(*events)
+        if self.foreground() != project.handle or self.playback_target(project) != target:
+            return False
         sent = self.send_input(len(events), array, ct.sizeof(KeyInput))
         if sent != len(events):
             # Never leave a modifier down: release everything that may have gone out.

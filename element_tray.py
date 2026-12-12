@@ -11,7 +11,8 @@ from threading import Event, Thread
 
 from element_assignments import WARP_LABEL
 from element_hid import Guid, bind
-from element_settings import APP_NAME
+from element_settings import APP_NAME, SETTING_CHOICES
+from element_ofx import LayoutHistory
 
 
 ICON_PATH = Path(__file__).with_name("Nudge.ico")
@@ -29,6 +30,7 @@ MF_GRAYED, MF_CHECKED, MF_POPUP, MF_SEPARATOR = 1, 8, 0x10, 0x800
 TPM_RIGHTBUTTON, TPM_RETURNCMD = 2, 0x100
 SCREENSAVER, MF_OFFSET, EXIT, SETTINGS, HANDOFF = 1, 2, 3, 4, 5
 SPEEDS = {10: 0.1, 11: 0.25, 12: 0.5, 13: 1.0, 14: 2.0}
+CURSOR_MODES = dict(enumerate(SETTING_CHOICES["mf_cursor"], 20))
 
 WNDPROC = ct.WINFUNCTYPE(ct.c_ssize_t, wt.HWND, wt.UINT, wt.WPARAM, wt.LPARAM)
 
@@ -78,6 +80,7 @@ class Tray:
         self.error = None
         self.data = None
         self.settings_window = None
+        self.fx_history = LayoutHistory()
         self.hub_handoff = None
         self.handoff_error = None
         self.ready = False
@@ -214,6 +217,13 @@ class Tray:
                 if devices != {"ripple"}:
                     self.append(menu, MF_CHECKED if settings.screensaver else 0, SCREENSAVER, "Screensaver")
                 if "ripple" not in devices or "mf" in devices:
+                    cursor = self.create_menu()
+                    if cursor:
+                        names = SETTING_CHOICES["mf_cursor"]
+                        for item, mode in CURSOR_MODES.items():
+                            self.append(cursor, MF_CHECKED if settings.mf_cursor == mode else 0, item, names[mode])
+                        if not self.append(menu, MF_POPUP, cursor, f"Mf cursor ({names[settings.mf_cursor]})"):
+                            self.destroy_menu(cursor)
                     self.append(menu, MF_CHECKED if settings.mf_color_offset else 0, MF_OFFSET, "Mf RGB Offset")
                     speeds = self.create_menu()
                     if speeds:
@@ -245,6 +255,8 @@ class Tray:
             self.commands.put(("mf_color_offset", not settings.mf_color_offset))
         elif choice in SPEEDS:
             self.commands.put(("offset_speed", SPEEDS[choice]))
+        elif choice in CURSOR_MODES:
+            self.commands.put(("mf_cursor", CURSOR_MODES[choice]))
 
     def request_hub_handoff(self):
         if not self.ready or self.hub_handoff is not None or self.exiting.is_set() or self.settings_window is not None:
@@ -268,6 +280,8 @@ class Tray:
             self.settings_window = PreferencesWindow(
                 self.preferences(), lambda changes, completed: self.commands.put(("preferences", (changes, completed))),
                 APP_NAME, ICON_PATH, self.exiting, devices=lambda: self.devices, warp_shortcuts=True,
+                live_calibration=not self.stock,
+                fx_history=lambda: self.fx_history,
                 preview=lambda options, replay: self.commands.put(("brand_preview", (options, replay))),
             )
             self.settings_window.root.mainloop()

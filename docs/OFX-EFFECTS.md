@@ -10,26 +10,72 @@ Evidence levels follow docs/COMPATIBILITY.md. Nothing here has been run with pan
 4. **Kb A** (tap) or **Kb B** returns to normal grading on the same node. A node with no effect drops back on its own.
 5. Hold **Kb A** for fine turns, as on the grading pages.
 
-**Load effects automatically** (Settings → Resolve OFX → Pages, off by default): Kb switches to the
-effect's pages by itself when the selected node has an effect and Resolve's Effects panel is open.
-Nudge looks once your mouse and keyboard go quiet (after clicking a node or dropping an effect) or a
-panel press settles (Prev/Next Node), never on a timer. It only switches for an effect it hasn't seen
-on that node yet, so leaving the pages with Kb A or B keeps them closed until you pick another node or
-effect. It doesn't open the Effects panel; pressing OFX Knobs still does. While the pages are up, a
-node without an effect drops back to normal grading, and mouse use no longer needs a re-arm.
+**Settings → Resolve OFX → Auto-load** is on for a new installation.
+Older profiles without this setting keep it off. With it on, leave **Effects → Settings** open
+in Resolve. Kb follows the effect after your mouse or keyboard goes quiet or a panel command settles.
+Press **Kb A** or **Kb B** to leave. Press **OFX Knobs** to open the inspector and load controls manually.
 
-Under **Settings → Resolve OFX → Pages**, **Curated first page** (on by default) starts known effects with their most used controls, and **Blend on knob 12** (on by default) keeps Blend on the last knob. Turn it off to give every page twelve controls.
+Nudge 1.3.5 reads the inspector again after a panel node command, even when two nodes
+use the same effect. Wait for the new labels before turning. A busy read gets one retry.
+If the labels still look wrong, press **OFX Knobs**. Resolve can reuse the same inspector for
+mouse-selected nodes, so Nudge cannot always tell them apart. Verify the selected node in Resolve.
+
+Under **Settings → Resolve OFX**, **Curated first page** (on by default) starts known effects with their most used controls, and **Blend on knob 12** (on by default) keeps Blend on the last knob. Turn it off to give every page twelve controls.
 
 | Row kind | Turn | Press |
 |---|---|---|
 | Slider | Drags the value (Resolve's own drag rate) | Resets the row (its reset button) |
 | Checkbox | Shows "Press" | Toggles, then re-reads the effect |
-| Dropdown | One option per 6 steps, then re-reads the effect | Shows the current option |
+| Dropdown | One option per 6 steps by default, then re-reads the effect | Shows the current option |
 
 Colour pickers, push buttons and 2D points (on-screen position controls) are not driven.
 
 Collapsed groups are opened by the helper when a row inside one is turned. A row scrolled out of the
 inspector is scrolled into view when Resolve allows it, otherwise the knob shows "Scroll FX".
+
+## Pin favourite controls
+
+In **Nudge 1.3.5 for Windows**, you can put a frequently used control on page one of the Element Kb. For example, you can keep Glow’s **Source Recovery** on the top-left knob even though it normally appears on a later page. [See the Glow layout in Settings](SETTINGS.md#resolve-ofx).
+
+1. Select the effect node on Color. Open **Effects → Settings** and press **OFX Knobs** on Bt. Wait for the effect name to appear on Kb.
+2. Open **Nudge Settings → Resolve OFX**. Choose the effect from the menu, or click **Show latest** to use the most recent read. If Nudge couldn't see an effect, check the message below the effect picker.
+3. On page one, click one of the first eleven knobs. Search for the full control name, check its group, then click it. Alternatively, use the arrows above the Kb drawing to find the control on a later page, click it and choose **Pin to page 1**. A displaced control swaps places with your choice.
+4. Click **Apply**, return to Resolve and press **OFX Knobs** to reload if needed. Check the labels before you turn. Knob 12 follows the Blend setting.
+
+**Default** removes the selected pin. **Clear pins** restores automatic placement for just this effect. Neither removes your older Gaussian Blur Strength assignment. Moving a pin to another knob removes it from the previous one.
+
+Pins apply wherever Resolve reports the same effect name, full group and control name, and control type. If two rows share a key or the control disappears in a different mode, its knob stays blank. Check the inspector view and reload. With **Blend on knob 12** enabled, Blend takes priority over an earlier custom pin for that same row.
+
+Settings keeps the last eight distinct layouts in memory and shows saved pins and tuning after a restart. **Show latest** only reads that history. It cannot change a grade or arm an effect. Profiles save your choices without project, node or grade values. Older builds can drop these choices on save.
+
+## Tune a control
+
+In Nudge 1.3.5 for Windows, select a knob on any page of the drawing. Browsing in Settings leaves the physical Kb on its current page.
+
+- **Slider speed** multiplies your usual grading knob response. Try **0.5×** on Glow’s Source Recovery for smaller changes, or **2×** to cover a wide range quickly. Choices run from **0.1×** to **4×**. **1×** keeps the original response. Fine mode still works and pressing the knob still resets the value in Resolve.
+- **Steps per choice** appears for dropdowns. Try **12** for more deliberate movement or **3** for faster selection. The default is **6**. Steps are measured after your grading sensitivity and fine mode. A pause of more than 0.3 seconds, a press or a reversal clears a partial step. After a successful dropdown or checkbox change, wait for the labels to refresh. Nudge discards pending turns made under the old layout.
+- **Reset tuning** lists saved adjustments for the selected effect, including controls that Resolve currently hides. Select one to restore its usual response. **Clear pins** only changes placement.
+
+Click **Apply**. The response follows the exact effect, group, control name and type wherever that control moves. Other effects and regular grading controls keep their own response.
+
+## Put a switch on Bt
+
+Nudge 1.3.5 for Windows lets you keep a checkbox within reach as you turn through an effect’s Kb pages. Your Kb press still works. No Bt buttons change until you assign one.
+
+1. Select a Glow node in Resolve Color, open **Effects → Settings** and press **OFX Knobs** on Bt.
+2. In **Nudge Settings → Resolve OFX**, choose **Show latest** and check the effect name. Select **2nd Glow** in the drawing. On the standard Glow layout that’s knob 10, bottom left.
+3. Choose **Assign Bt button**. Each entry names its physical position and the tool it would replace. For example, Bt 12 temporarily takes the place of HSL Fine on the default layout. Click **Apply**.
+4. Return to Resolve. If needed, press **OFX Knobs** again to reload. With Bt on **Tools**, look for **− 2nd Glow** (off) or **+ 2nd Glow** (on). Press once and wait for the refreshed labels. **Labels only** hides the state sign.
+
+![Glow’s secondary glow checkbox assigned to Bt 12 in Windows 1.3.5.](settings-ofx-switches.png)
+
+*Recorded Glow controls and simulated panel connections. This example leaves Source Recovery pinned to Kb 1.*
+
+The switch stays in place on every Kb page of Glow. Bt **Keys**, **Tracker** and Edit keep their normal controls. Tap **Kb A** or **Kb B** to leave OFX. Another effect can use the same Bt position for a different switch. **Warp** and **OFX Knobs** always take priority.
+
+**Missing**, **Disabled**, **Keyframed** or **FX off** means the switch is unavailable. Nudge keeps the button reserved to prevent an accidental tool press. For **Re-arm FX**, check the inspector and press **OFX Knobs** to reload. Verify the selected node before pressing again.
+
+To move a switch, pick a different Bt button in the same menu. To remove it, choose **Remove from Bt**, or use **Bt switches** at the top even if the effect is offline. Click **Apply**. **Clear pins** and **Reset tuning** leave Bt switches alone. Saved switches travel with your profile. Earlier versions may discard them when saving.
 
 ## Which effects have a curated first page
 

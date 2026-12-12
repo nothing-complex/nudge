@@ -49,7 +49,9 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
         return show_error(L"Windows could not locate its command launcher.");
     }
     const std::wstring command = std::wstring(system) + L"\\cmd.exe";
-    std::wstring arguments = L"\"" + command + L"\" /d /c Run-Nudge.cmd --app-launch";
+    // Explicit relative path also works with NoDefaultCurrentDirectoryInExePath set.
+    // CreateProcessW sets the application folder as cwd, keeping its name out of cmd syntax.
+    std::wstring arguments = L"\"" + command + L"\" /d /c .\\Run-Nudge.cmd --app-launch";
     STARTUPINFOW startup{};
     startup.cb = sizeof(startup);
     PROCESS_INFORMATION process{};

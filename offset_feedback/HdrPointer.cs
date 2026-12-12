@@ -14,8 +14,9 @@ internal static partial class HdrPointer
     internal static bool Adjust(Rect valueBounds, HdrEdit edit, uint expectedInput = 0, uint sentTick = 0) =>
         Send(valueBounds, edit.Window, edit.Deadline, edit.Delta, false, expectedInput, sentTick);
 
-    internal static bool Click(System.Windows.Point point, IntPtr window, long deadline, bool ownedMenu = false) =>
-        Send(new Rect(point, new Size(1, 1)), window, deadline, null, true, ownedMenu: ownedMenu);
+    internal static bool Click(System.Windows.Point point, IntPtr window, long deadline, bool ownedMenu = false,
+        uint expectedInput = 0) =>
+        Send(new Rect(point, new Size(1, 1)), window, deadline, null, true, expectedInput, ownedMenu: ownedMenu);
 
     private static bool Send(Rect valueBounds, IntPtr window, long deadline, decimal? delta, bool singleClick,
         uint expectedInput = 0, uint sentTick = 0, bool ownedMenu = false)
@@ -59,10 +60,10 @@ internal static partial class HdrPointer
                 || DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() >= deadline
                 || !GetPhysicalCursorPos(out Point confirmed) || !confirmed.Equals(original))
                 return false;
+            if (expectedInput != 0 && LastInputTick() != expectedInput)
+                return false;
             if (sentTick != 0)
             {
-                if (LastInputTick() != expectedInput)
-                    return false;
                 for (int i = 0; i < sequence.Length; i++)
                     sequence[i].Mouse.Time = sentTick;
             }

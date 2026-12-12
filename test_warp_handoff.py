@@ -54,12 +54,24 @@ class WarpHandoffTest(unittest.TestCase):
             {"buttons": 0, "deltas": ()},
         ])
 
-    def handoff(self, *, quit_nudge=False, launch_fails=False, button=False, busy_on_start=False):
+    def test_calibration_swallows_turns_and_warp_before_routing(self):
+        from element_calibration import Calibration
+        calibration = Calibration("resolve_knobs", False, time.monotonic() - 1)
+        events, tray = self.handoff(button=True, calibration=calibration)
+        tray.request_hub_handoff.assert_not_called()
+        self.assertNotIn("launch hub", events)
+        self.assertTrue(calibration.snapshot(time.monotonic() + 1)[0])
+        self.assertEqual(len(tray.routed_reports), 4)
+        self.assertTrue(all(not r["buttons"] and not any(r["deltas"]) for r in tray.routed_reports))
+
+    def handoff(self, *, quit_nudge=False, launch_fails=False, button=False, busy_on_start=False, calibration=None):
         events = []
         assignments = {"Global/kb/Warp shortcut/0": "warp"} if button else {}
         preferences = Preferences(capture_mode="off", assignments=assignments)
         tray = SimpleNamespace(exiting=Event(), commands=SimpleQueue(),
                                hub_handoff=None, handoff_error=None, ready=False, routed_reports=[])
+        if calibration:
+            tray.settings_window = SimpleNamespace(calibration=calibration)
         args = SimpleNamespace(settings_file=Path("mock-settings.json"), seconds=3, stop_file=None,
                                stock_layout=False, mf_color_offset=None, offset_speed=None, trace=False)
         hub = Path("Tangent") / "TangentHub.exe"
@@ -89,7 +101,7 @@ class WarpHandoffTest(unittest.TestCase):
             events.append("close panels")
 
         def accept():
-            if "launch hub" in events:
+            if "launch hub" in events or calibration:
                 tray.exiting.set()
             elif not button:
                 self.assertTrue(tray.ready)

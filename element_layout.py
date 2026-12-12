@@ -10,9 +10,9 @@ from tangent_native import PANELS
 from element_assignments import (CIRCLE_WINDOW, DIALS, HDR_BLACK_OFFSET, HDR_GROUP, HDR_WHEELS, NATIVE_MF_LABEL,
                                  NATIVE_MF_RING, OFF, OFX_GROUP, OFX_KNOBS, OFX_STRENGTH, RESET_BUTTONS, RGB_GROUP,
                                  RGB_LABELS, RGB_LGG, TRACKER, TRACKER_ACTIONS, WARP_GROUP, WARP_SHORTCUT,
-                                 WINDOWS_COLOR_ACTIONS, groups, selected)
+                                 WINDOWS_COLOR_ACTIONS, fx_reserved, groups, selected)
 from element_edit_controls import EDIT_TK_AXES, EDIT_TK_RESETS, REFRAME_CONTROLS, REFRAME_KNOBS
-from element_keys import KEY_LABELS, RESOLVE_KEYS
+from element_keys import KEY_LABELS, is_resolve_key, resolve_key
 from element_palettes import BLACK_OFFSET, HDR_PAGE, hdr_label, hdr_slots
 from element_readout import Readouts
 from element_motion import MotionControls
@@ -148,12 +148,20 @@ SCREENSAVER_MESSAGE_TIME = 2.0
 MARKER_MESSAGE_TIME = 3.0
 
 
+def panel_text(text):
+    """Keep arbitrary plug-in strings printable on the Element's text display."""
+    if text.isascii() and text.isprintable():
+        return text
+    return "".join(c if " " <= c <= "~" else "?" for c in normalize("NFKD", text)
+                   if not 0x300 <= ord(c) <= 0x36F)
+
+
 def line(text):
-    return text.encode("ascii")[:ROW_BYTES].ljust(ROW_BYTES, b" ")
+    return panel_text(text).encode("ascii")[:ROW_BYTES].ljust(ROW_BYTES, b" ")
 
 
 def box(label):
-    glyphs = label[:LABEL_WIDTH].center(LABEL_WIDTH).encode("ascii")
+    glyphs = panel_text(label)[:LABEL_WIDTH].center(LABEL_WIDTH).encode("ascii")
     return bytes(glyph | INVERSE_VIDEO for glyph in glyphs)
 
 
@@ -246,13 +254,18 @@ class ElementLayout:
         self.arm_ofx = None
         self.set_ofx_strength = None
         self.set_ofx_param = None  # experimental: any numeric parameter of the bound effect
+        self.set_ofx_switch = None
+        self.ofx_buttons = {}
+        self.ofx_buttons_current = False
         self.ofx_title = None
         self.ofx_pager = ""
         self.ofx_slots = {}
+        self.ofx_gains = {}
         # Called with (knob index, info dict from FxSession.changed) when an OFX value changes, so the
         # nearby panels can show it like a grading readout. None until the display side sets it.
         self.ofx_listener = None
         self.press_hint = None  # called with the time of each fresh Bt/Mf/Tk press on Color
+        self.node_dispatched = None
         # Called with (panel, [(knob label, value text)], most recent first) when an Edit reframe lands.
         self.reframe_listener = None
         self.reframe_source = "kb"
@@ -671,6 +684,8 @@ class ElementLayout:
     def pulse(self, panel, key):
         if self.host.button(panel, key, True):
             self.host.button(panel, key, False)
+            return True
+        return False
 
     def advance(self, now):
         if not self.active or self.stock:
@@ -976,7 +991,10 @@ class ElementLayout:
                 key = native_menu_slot((self.rows.get(("mf", 0, row), BLANK) for row in range(1, 5)), labels)
                 if key is None:
                     return
-            self.pulse("mf", key)
+            if (self.pulse("mf", key) and self.node_dispatched is not None
+                    and shortcut.label in ("Prev Node", "Next Node", "Add Serial", "Add Par.", "Add Layer",
+                                           "Delete Node")):
+                self.node_dispatched(now)
             self.mf_pending.popleft()
             if not self.mf_pending and self.mf_bank is not None and confirmed != self.mf_bank:
                 self.pulse("mf", self.mf_bank)
@@ -1029,8 +1047,10 @@ class ElementLayout:
                                      or (panel == "bt" and row in (0, 3, 4))):
             self.paint("mf", 1, 2)
 
-    def clear_readouts(self):
+    def clear_readouts(self, *, replacing_fx=False):
         self.feedback_epoch += 1
+        if not replacing_fx:
+            self.invalidate_ofx_buttons()
         self.readouts.clear()
         if self.hdr_tool_notice is not None:
             self.hdr_tool_notice = None
@@ -1055,6 +1075,9 @@ class ElementLayout:
         if movement is not None:
             group = "rgb" if self.extra_bank == RGB_LGG else "knobs"
             movement = self.motion_controls.move("kb", index, movement, now, group)
+            if self.extra_bank == OFX_KNOBS:
+                # Scale before pointer_steps so a slow slider can accumulate fractional turns.
+                movement *= self.ofx_gains.get(index, 1.0)
             if self.fine:
                 movement *= self.preferences.resolve_fine
             movement = self.pointer_steps(index, movement, now)
@@ -1076,7 +1099,7 @@ class ElementLayout:
             if index in self.ofx_slots:
                 # A turn drags the parameter; a knob press clicks that row's reset button.
                 self.set_ofx_param(index, movement, captured)
-        elif movement is not None and self.configured("Color", "kb", OFX_GROUP, index) == OFX_STRENGTH:
+        elif not self.ofx_title and movement is not None and self.configured("Color", "kb", OFX_GROUP, index) == OFX_STRENGTH:
             self.set_ofx_strength(index, movement, captured)
 
     def pointer_steps(self, index, movement, now):
@@ -1086,6 +1109,8 @@ class ElementLayout:
         if now - last > 0.3 or residual * movement < 0:
             residual = 0.0
         total = residual + movement
+        if self.extra_bank == OFX_KNOBS and math.isclose(total, round(total), rel_tol=0, abs_tol=1e-12):
+            total = round(total)
         steps = math.trunc(total)
         self.hdr_fraction[index] = (total - steps, now)
         return steps
@@ -1218,6 +1243,10 @@ class ElementLayout:
                     and self.assignment("Global", panel, WARP_GROUP, index) == WARP_SHORTCUT):
                 row_bytes = with_box(row_bytes, column, "Warp")
                 continue
+            if (page, panel, name) == ("Color", "bt", "Tools") and (switch := self.ofx_button(index)):
+                label = switch.display(self.preferences.labels_only) if self.ofx_buttons_current else "Re-arm FX"
+                row_bytes = with_box(row_bytes, column, label)
+                continue
             action = self.assignment(page, panel, name, index)
             if action:
                 group = self.assigned_group(page, panel, name)
@@ -1278,6 +1307,17 @@ class ElementLayout:
                     return next(grid(tuple(
                         group.name(action) if (action := self.assignment("Edit", "tk", "Rings", i)) else label
                         for i, label in zip(DIALS, default))))
+                buttons = self.assigned_group("Edit", "tk", "Buttons")
+                if any(is_resolve_key(self.assignment("Edit", "tk", "Buttons", i)) for i in buttons.slots):
+                    def caption(i):
+                        if self.show_warp_buttons and self.assignment("Global", "tk", WARP_GROUP, i) == WARP_SHORTCUT:
+                            return "Warp"
+                        action = buttons.configured(self.preferences.assignments, i)
+                        return buttons.name(action) if action != OFF else ""
+                    if row in (2, 3):
+                        return next(grid(tuple(caption(i) for i in range(row - 1, 7, 2))))
+                    if row == 4:
+                        return line(f"A {caption(0)[:12]:<13} B {caption(7)[:12]}")
                 if row == 3:
                     return line("Ring left: back / right: next")
                 if row == 4:
@@ -1327,6 +1367,8 @@ class ElementLayout:
                 if panel == "bt" and self.screensaver_message:
                     return line(self.screensaver_message.center(ROW_BYTES))
                 title = "Edit - Markers" if panel == "bt" else "Edit - More Markers"
+                if any(is_resolve_key(self.assignment("Edit", panel, "Buttons", i)) for i in range(12)):
+                    title = "Edit - Shortcuts"
                 return line((self.marker_status or title).center(ROW_BYTES))
             if (panel, display, row) == ("bt", 0, 0):
                 title = "Waiting for Resolve page" if self.page == "paused" else "Switch to Edit or Color"
@@ -1483,22 +1525,46 @@ class ElementLayout:
             return RGB_LABELS.get(action, "")
         if self.ofx_slots:
             return self.ofx_slots.get(index, ("", ""))[1]
+        if self.ofx_title:
+            return ""
         return "Strength" if action == OFX_STRENGTH else ""
 
-    def bind_ofx_slots(self, title, pager, slots):
+    def ofx_button(self, index):
+        if (self.extra_bank == OFX_KNOBS and not self.tool_keys and not self.tracker_keys
+                and not fx_reserved(self.preferences.assignments, index)):
+            return self.ofx_buttons.get(index)
+        return None
+
+    def invalidate_ofx_buttons(self):
+        # Keep the positions reserved until the next read. Never fire an underlying tool by mistake.
+        if self.ofx_buttons_current:
+            self.ofx_buttons_current = False
+            if self.extra_bank == OFX_KNOBS:
+                for row in {i // 3 + 1 for i in self.ofx_buttons}:
+                    self.paint("bt", 0, row)
+
+    def bind_ofx_slots(self, title, pager, slots, gains=None, switches=None):
         """Show the bound effect's parameters on Kb: {index: (key, short label)}; pager is "2/3" or ""."""
         self.ofx_title = title
         self.ofx_pager = pager
         self.ofx_slots = dict(slots)
+        self.ofx_gains = dict(gains or {})
+        if switches is not None:
+            self.ofx_buttons = dict(switches)
+        self.ofx_buttons_current = bool(switches)
+        self.hdr_fraction.clear()
         if self.extra_bank == OFX_KNOBS:
             self.refresh_controls()  # Kb rows, and the Bt title and Next Page key
 
     def enter_ofx(self):
         """Switch Kb to the (still empty) OFX pages; the caller reads the effect next."""
+        if self.extra_bank != OFX_KNOBS:
+            self.ofx_buttons.clear()
         self.clear_readouts()
         self.ofx_title = None
         self.ofx_pager = ""
         self.ofx_slots = {}
+        self.ofx_gains.clear()
         self.extra_bank = OFX_KNOBS
         self.refresh_controls()
 
@@ -1554,6 +1620,8 @@ class ElementLayout:
         self.ofx_title = None
         self.ofx_pager = ""
         self.ofx_slots = {}
+        self.ofx_gains.clear()
+        self.ofx_buttons.clear()
         self.clear_readouts()
         self.refresh_controls()
         self.show_hdr_tool_notice(notice, now)
@@ -1786,7 +1854,10 @@ class ElementLayout:
         elif action in ("cuts", "markers", "clip") and self.jump_edit:
             self.jump_edit(action, delta, timestamp)
 
-    def run_edit_button(self, action, now):
+    def run_edit_button(self, action, now, captured_at=None):
+        if is_resolve_key(action):
+            self.press_resolve_key(action, now, captured_at)
+            return
         kind, _, value = action.partition(":")
         if kind in ("timeline", "clip") and self.mark_edit:
             self.show_marker_status(self.mark_edit(kind, value, now), now)
@@ -1960,7 +2031,17 @@ class ElementLayout:
             return
         if not fresh:
             return
-        if self.extra_bank == OFX_KNOBS and panel != "kb":
+        if (self.page == "color" and not self.stock and panel == "bt" and (switch := self.ofx_button(index))):
+            if not self.ofx_buttons_current or self.set_ofx_switch is None:
+                self.show_hdr_tool_notice("Re-arm FX", now)
+            elif switch.key is None:
+                self.show_hdr_tool_notice(switch.reason, now)
+            elif not self.is_transitioning(now) and self.offset_hop is None and not self.mf_pending:
+                self.set_ofx_switch(index, now if captured_at is None else captured_at)
+            return
+        if (self.extra_bank == OFX_KNOBS and panel != "kb"
+                and not (source == ("bt", BT_B) and self.ofx_buttons_current)):
+            # Bt B only swaps Tools and Keys locally. Keep a verified switch usable on return.
             self.clear_readouts()
         if self.press_hint is not None and panel != "kb" and self.page == "color":
             self.press_hint(now)
@@ -1985,7 +2066,7 @@ class ElementLayout:
                         self.reframe_input(target, None, now)
             elif self.page == "edit" and panel in ("bt", "mf", "tk") and (
                     panel == "tk" or index < 12):
-                self.run_edit_button(self.configured("Edit", panel, "Buttons", index), now)
+                self.run_edit_button(self.configured("Edit", panel, "Buttons", index), now, captured_at)
             elif (self.page == "edit" and panel == "kb" and index < len(REFRAME_KNOBS)
                     and self.reframe_edit):
                 if (target := self.configured("Edit", "kb", "Knobs", index)) != OFF:
@@ -2023,8 +2104,8 @@ class ElementLayout:
             if panel == "mf" and index < len(MF_SOFTKEYS):
                 group = MF_BANK_NAMES.get(self.mf_bank, "Shortcuts")
                 action = self.configured("Color", "mf", group, index)
-                if action in RESOLVE_KEYS:
-                    self.press_resolve_key(action, now)
+                if is_resolve_key(action):
+                    self.press_resolve_key(action, now, captured_at)
                     return
                 if action != OFF:
                     shortcut = MF_SOFTKEYS[int(action)] if action.isdecimal() else MF_NATIVE_KEYS[action]
@@ -2100,19 +2181,24 @@ class ElementLayout:
         if target in self.paired.values() or self.host.button(*target, True):
             self.paired[source] = target
 
-    def press_resolve_key(self, action, now):
+    def press_resolve_key(self, action, now, captured_at=None):
         """A Resolve keyboard action assigned to a panel button (element_keys.py)."""
-        if self.send_resolve_key is None or self.is_transitioning(now):
-            self.show_hdr_tool_notice("Unavailable", now)
+        notice = self.show_marker_status if self.page == "edit" else self.show_hdr_tool_notice
+        if (not self.active or self.page not in ("color", "edit") or self.send_resolve_key is None
+                or self.is_transitioning(now)
+                or (action.startswith("custom:") and captured_at is not None and not 0 <= now - captured_at <= 0.25)):
+            notice("Unavailable", now)
             return
-        label, _, modifiers, key = RESOLVE_KEYS[action]
+        label, _, modifiers, key = resolve_key(action)
         if not self.send_resolve_key(modifiers, key):
-            self.show_hdr_tool_notice("Release keys", now)
+            notice("Release keys", now)
+        elif self.page == "color" and self.node_dispatched and action.startswith("custom:"):
+            self.node_dispatched(now)
 
     def open_bt_tool(self, action, now, *, captured_at=None):
         captured = now if captured_at is None else captured_at
-        if action in RESOLVE_KEYS:
-            self.press_resolve_key(action, now)
+        if is_resolve_key(action):
+            self.press_resolve_key(action, now, captured)
             return
         if action in BT_NODE_NAVIGATION:
             if "mf" not in self.connected:
@@ -2130,7 +2216,7 @@ class ElementLayout:
                 self.show_hdr_tool_notice("Unavailable", now)
                 return
             if action == OFX_KNOBS:
-                if self.extra_bank == OFX_KNOBS and self.ofx_slots:
+                if self.extra_bank == OFX_KNOBS and (self.ofx_slots or self.ofx_pager):
                     # Pressed again on a bound effect: read it again and turn to its next page.
                     self.arm_ofx(captured, True)
                     return

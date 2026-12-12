@@ -4,7 +4,7 @@ On **Windows**, open Nudge, then right-click its dot-tile icon near the clock an
 
 On **Linux**, stop Nudge with **Ctrl+C** in its terminal, then open **Nudge Settings** from your applications menu or run `nudge-element settings`. Save your changes, close Settings and open **Nudge for Resolve** again. [Linux setup](../linux/INSTALL.md#adjust-the-controls)
 
-This guide shows the **Nudge 1.3.4** Settings window on Windows. Linux stays on 1.2.13 for now, with the earlier Settings window: the same settings, with **Apply changes**, **Reset page**, **Export profile…** and **Import profile…** buttons along the bottom. [Linux with Ripple](#linux-with-ripple)
+Windows screenshots show **Nudge 1.3.5** with simulated panels. The search and fixed readout examples are from earlier builds. This version adds [OFX pins](#resolve-ofx), [calibration](#calibrate-your-controls) and [custom keyboard shortcuts](#custom-keyboard-shortcuts). Linux 1.2.13 uses the earlier Settings window with **Apply changes**, **Reset page**, **Export profile…** and **Import profile…** along the bottom. [Linux with Ripple](#linux-with-ripple)
 
 [Find a setting](#find-a-setting) · [Home](#home) · [Grading](#grading) · [Edit](#edit) · [Assignments](#assignments) · [Capture One](#capture-one) · [Displays](#displays) · [Resolve OFX](#resolve-ofx) · [Linux with Ripple](#linux-with-ripple) · [Save, reset and share profiles](#save-reset-and-share-profiles)
 
@@ -30,13 +30,13 @@ Press **Ctrl+K** (or **Ctrl+F**), or click **Search** at the top, and type part 
 
 ![Settings Home with the Element panels in desk order, the Knobs, Trackballs and Rings feel cards, the Changed list and the Quick settings.](settings-home.png)
 
-Home opens first and puts the everyday settings on one page.
+Hover over a label or icon for help. **Import** and **Export** are at the top right of Home. [Profiles](#save-reset-and-share-profiles)
 
 - **Your desk.** Each Element panel and Ripple, with a green dot when it’s connected. Drag the panels sideways into the order they sit on your desk. Nearby readouts and screensavers follow that order. [Nearby readouts](#nearby-readouts)
 - **Knobs, Trackballs and Rings.** A small response curve and the **Balanced**, **Precision** and **Fast sweep** presets for each group. The arrow opens the full group on **Grading**.
 - **Changed.** Every setting that differs from its default, with its old and new value. Click one to go to it. **All** shows the full list.
-- **Quick.** **Tk layout** (Nudge or Baselight), **Tk A** (Resolve or Offset; Cursor stays for anyone already using it), **Mf cursor** (Off, Outside Resolve or Always, Windows), **Load effects automatically**, **Follow palettes** and **Open palettes for knobs** (Windows), **J / K / L** for Mf playback, the **Screensaver** switch and the **Warp** shortcut.
-- **Extras** (Windows). One switch each for **Black Offset on Kb**, **RGB LGG on Bt** and **OFX Knobs on Bt**, with where each lands (and what it replaces) shown before you click **Apply**. Switch one off to give the control back its old job.
+- **Quick.** **Tk layout** (Nudge or Baselight), **Tk A** (Resolve or Offset; Cursor stays for anyone already using it), **Mf cursor** (Off, Outside Resolve or Always, Windows), **Auto-load OFX**, **Follow palettes** and **Open palettes for knobs** (Windows), **J / K / L** for Mf playback, the **Screensaver** switch and the **Warp** shortcut.
+- **Extras** (Windows). Small circles show the Kb knobs and squares show the Bt buttons. Click the map beside **Black Offset**, **RGB LGG** or **OFX Knobs** to jump to that exact position. The switch changes the draft assignment. Check which tool it replaces before clicking **Apply**. Turning a shortcut off restores the default for its position.
 
 **Follow palettes** decides how the panels follow Resolve's Color page palettes, looked at once the mouse and keyboard go quiet, never during a turn:
 
@@ -47,7 +47,6 @@ Home opens first and puts the everyday settings on one page.
 | **All** | As HDR, and clicking Curves, Qualifier, Window, Sizing, Key, Blur or Primaries switches Bt and Kb to that tool, as its Bt key would. |
 
 **Open palettes for knobs** (on by default) lets a knob open the palette it needs: HDR and Primaries share Resolve's left palette slot, so Black Offset opens HDR Wheels and an RGB LGG knob opens Primaries.
-- **Profile.** **Import** and **Export** your settings as a JSON file. [Profiles](#save-reset-and-share-profiles)
 
 ## Grading
 
@@ -67,6 +66,17 @@ The solid blue **Draft** line shows the selected group’s proposed output from 
 
 **Fine · Kb A** controls how slowly adjustments move while you hold **Kb A**. The default **0.10** is one-tenth of normal movement on Color and for Kb reframing on Edit. **Gallery wipe** controls the divider speed. Resolve sets the smallest visible wipe step.
 
+### Calibrate your controls
+
+**Windows 1.3.5.** Connect the panel and open Settings from the tray. Resolve can stay closed.
+
+1. For grading, choose **Grading**, select a group and click **Calibrate…** beside **Motion**. For a one-frame jog or one navigation jump, choose **Edit** and click **Calibrate…** on the relevant card.
+2. Use the control named in the window. Make one small turn or roll, then wait for **Ready**. Repeat twice. The three bars show how many movements Nudge has measured. Nudge pauses panel input to your apps while you measure.
+3. Check the suggested change. On Grading, **Fine**, **Normal** and **Bold** give progressively more adjustment for the same movement. Choose **Start again** to retake the samples or **Cancel** to leave your draft alone.
+4. Choose **Use setting** to put the value in your draft. Select **Apply** to save or **Discard** to undo unsaved changes.
+
+Grading uses the middle response of the three samples and changes only the group's **Sensitivity**. The amount you see in Resolve varies by parameter. For Edit, Nudge looks for a **First step** that gives a single frame or jump on at least two tries. Your sweep, acceleration, rolloff and direction settings stay put. Ripple uses the left ball for jog and its left dial for navigation. Element uses the Mf ring and left Tk ring.
+
 ### RGB Lift, Gamma and Gain
 
 On Windows with Element Kb, select **Grading → RGB LGG** to tune sensitivity, acceleration, rolloff, dead zone and direction for the RGB bank. The regular **Knobs** group keeps its own curve. Existing profiles start with the curve you had under **Knobs**. **Kb A** still applies the Color fine multiplier.
@@ -76,6 +86,8 @@ On Windows with Element Kb, select **Grading → RGB LGG** to tune sensitivity, 
 [Open the RGB LGG bank](CONTROLS.md#rgb-lift-gamma-and-gain)
 
 ### Mf Offset
+
+In Nudge 1.3.5 for Windows, right-click the Nudge tray icon and choose **Mf cursor → Outside Resolve** to use the ball as a mouse in other apps and for Offset in Resolve. Enable **Mf RGB Offset** too. **Always** keeps the ball in mouse mode even when RGB Offset is enabled. Both settings are independent.
 
 ![The Mf Offset group on the Grading page, with separate ring and ball speeds and the RGB ball switch turned on.](settings-mf-offset.png)
 
@@ -120,10 +132,10 @@ On Linux, the experimental desktop route needs Resolve’s stock **J/K/L** bindi
 ![Nudge Settings on Assignments, with Edit, Ripple and Buttons selected. The left hollow dot is assigned to a purple timeline marker.](settings-assignments.png)
 
 1. Choose **Assignments**, then pick a page at the top left (**Color**, **Edit**, **Capture One** or **Warp**), a panel (**Bt**, **Mf**, **Tk**, **Kb** or **Ripple**) and a bank under the panel’s name. You can set up all five supported panel types before plugging them in.
-2. Click the button, knob or dial on the panel drawing. Pick its function from the list on the right, or type to filter it. **Disabled** prevents input from that position, and the **Default** button restores its original job. A changed control shows what it **was**.
+2. Click the button, knob or dial on the panel drawing. Pick its function from the list on the right, or type to filter it. **Disabled** prevents input from that position, and the **Default** button restores its original job. Hover over a changed slot to see its default.
 3. Click **Apply** and return to the editor. The assignments follow the selected page and bank.
 
-While Assignments is open, press a button, knob or dot on the desk to select it in the drawing. The press doesn't act in Resolve until you leave Assignments.
+While Assignments is open, press a button, knob or dot on the desk to select it in the drawing. The press doesn't act in Resolve until you leave Assignments. A blue outline marks the selection. Orange marks changes. Hover over a numbered position to see its row and column. In a narrow window, scroll below the diagram to see the choices.
 
 Add **HDR Wheels** to any **Color → Element Bt → Tools** or **Keys** button to open the palette. To reserve a Kb knob for **B/Ofs**, choose **Color → Element Kb → HDR shortcut** and select **HDR Black Offset**. Keep HDR Wheels visible while adjusting the value. Linux support for both assignments is experimental. [HDR controls](CONTROLS.md#hdr-wheels-and-black-offset)
 
@@ -163,6 +175,18 @@ On Windows, select **Warp** at the top of **Assignments**, then your panel. Assi
 
 Modifier holds and Resolve’s native tool menus still use their original controls. Choose from the functions shown for each bank. The Spektrafilm development bridge has its own layout.
 
+### Custom keyboard shortcuts
+
+**Windows 1.3.5.** To put your own Resolve shortcut on a button, first check its keys in Resolve's Keyboard Customization.
+
+1. In **Assignments**, choose the page, panel, bank and button. On **Color**, use the Bt Tools or Keys bank or any Mf grid bank. On **Edit**, use Bt, Mf or Tk Buttons, or Ripple Buttons, hold A buttons or A/B taps.
+2. Choose **Shortcut…**, select the box and press one key with any combination of Ctrl, Alt and Shift. Give it a label of up to nine plain ASCII characters. The label appears on supported Element displays.
+3. Select **Use shortcut** and check the recorded keys. **Apply**, leave Assignments and bring the Resolve project forward. To restore a button later, choose **Default** and **Apply**.
+
+The shortcut follows the focused control in Resolve. Click out of text fields before using it. Nudge skips stale presses and refuses to send while you hold a modifier or the assigned key. A global Warp shortcut still takes priority, as do the Tk reset controls used by the Baselight-style Edit layout. Custom Color shortcuts can change nodes, so Nudge clears the previous effect binding as a precaution. With automatic loading off, select your effect again.
+
+Profiles include the shortcuts. Check the actual keys in Settings before applying someone else's profile. Earlier versions may drop custom shortcuts when saving a profile.
+
 ## Capture One
 
 This page is available on Windows.
@@ -179,7 +203,9 @@ This page is available on Windows.
 
 ![Nudge Settings on Displays with the idle timeline, Feedback, Nearby readouts and the screensaver picker with Tide (text) selected.](settings-displays.png)
 
-Click a screensaver tile on the right of **Displays**, then click **Apply**. The choice applies to both idle and startup playback. The reset arrow at the top right returns the Displays settings to their defaults.
+In **Desk preview**, click **Lift**, **Gain** or **Contrast**. The blue tile shows the panel you would move. The others show where values, bars and curves would appear. Try changing **Desk order** or **Placement**. The preview uses a full four-panel example, even with no hardware attached. It sends nothing to Resolve or the panels.
+
+Click a screensaver tile, then **Apply**. The choice applies to idle and startup playback. Under **Idle**, the blue line shows when the pattern plays. A blank time at or before the start skips the animation, except **0**, which keeps it looping.
 
 The Element displays show **Nudge** and the installed version before and after startup playback. Move any panel control to bring back the live labels immediately.
 
@@ -202,7 +228,7 @@ The Element displays show **Nudge** and the installed version before and after s
 
 ![Six styles for your name on the panels, each drawn on one panel screen.](brand-styles.png)
 
-Type your name or studio (and an optional tagline), pick where it shows and how it looks, and click **Test** to see it on the panels now. While the test is showing, every change you make appears straight away. Click **Apply** to keep it.
+Under **Displays → Signature**, type your name or studio and an optional tagline. Pick where it shows and how it looks, then click **Test** to see it on the panels. While the test is showing, every change appears straight away. Click **Apply** to keep it.
 
 | Setting | What it changes |
 | --- | --- |
@@ -241,17 +267,25 @@ On Resolve Color, numeric readback from Primaries uses the Windows feedback help
 
 ## Resolve OFX
 
-![The Resolve OFX page with the Pages switches and the Kb OFX bank, where knob 1 keeps Gaussian Blur Strength.](settings-ofx.png)
+![Nudge Settings showing Glow with Source Recovery pinned to Kb knob 1 at half speed.](settings-ofx-pins.png)
 
-This page is available on Windows, under **Plug-ins** in the sidebar. **Spektrafilm**, **Canopy** and **Petal** are listed as coming soon.
+*Windows 1.3.5 with simulated panel connections and previously recorded Glow controls.*
+
+Choose **Plug-ins → Resolve OFX** on Windows. The list uses a dial for sliders, a power symbol for switches and steps for dropdowns. Hover for the full control path. You can still search by group name. Controls that share a name keep their group in the list.
 
 | Setting | What it changes |
 | --- | --- |
-| **Load effects automatically** | On for new installs (also on Home → Quick); settings saved before 1.3.2 keep it off. When the selected node has an effect and Resolve’s Effects panel is open, the Kb shows its pages without pressing **OFX Knobs**, and drops back when you pick a node without one. Leaving the pages with Kb A or B keeps them closed until you pick another node or effect. |
+| **Auto-load** | On for new installs (also on Home → Quick as **Auto-load OFX**); settings saved before 1.3.2 keep it off. When the selected node has an effect and Resolve’s Effects panel is open, the Kb shows its pages without pressing **OFX Knobs**, and drops back when you pick a node without one. Leaving the pages with Kb A or B keeps them closed until you pick another node or effect. |
 | **Curated first page** | On by default. Known effects such as Glow, Film Grain and Vignette start with their most used controls. Off lists every control in Resolve’s order. |
 | **Blend on knob 12** | On by default. Keeps the effect’s Blend on the last knob of every page. Off gives every page twelve controls. |
 
-Below the switches, the **Element Kb** drawing holds the saved Gaussian Blur Strength knob from earlier profiles. **Bt · OFX Knobs** at the top right jumps to the Bt assignment that opens the pages. [OFX effects on the panels](OFX-EFFECTS.md)
+In **Nudge 1.3.5 for Windows**, load an effect on Kb and select **Show latest** here. Check the effect name. Use the arrows above the Kb drawing to preview other pages without changing the physical panel. Pick a knob from 1–11 on page one and search for a control, or select a control on a later page and choose **Pin to page 1**. **Default** removes a pin and **Clear pins** removes all pins for this effect.
+
+Select a slider on any page and choose **Slider speed**. For example, 0.5× gives Glow’s Source Recovery a finer response while keeping Spread at normal speed. For a dropdown, increase **Steps per choice** if you skip options. **Reset tuning** lets you restore a control to its default even when the effect is offline. Click **Apply** to save. [Walk through the Glow example](OFX-EFFECTS.md#tune-a-control)
+
+Choose a knob that represents a checkbox, then **Assign Bt button**. The menu shows which tool the switch temporarily replaces on Bt Tools. Use **Bt switches** to remove individual switches, even after a restart. **Clear pins** only resets Kb positions. [See how to put Secondary Glow on Bt 12](OFX-EFFECTS.md#put-a-switch-on-bt).
+
+The earlier Gaussian Blur Strength assignment remains under **Assignments → Color → Kb → OFX**. **Bt · OFX Knobs** jumps to the Bt assignment that opens the pages.
 
 ## Linux with Ripple
 
@@ -265,9 +299,9 @@ Linux 1.2.13 uses the earlier Settings window shown here. Choose **Grading → D
 | --- | --- |
 | **Apply** (Ctrl+Enter) | Applies and saves all pending edits, including edits made on other pages. The bar at the bottom shows how many are unapplied, and when a Capture One mode change needs a restart. |
 | **Discard** | Throws away every unapplied edit. |
-| Reset arrow (top right) | Restores defaults for the current page’s controls, including tuning groups hidden behind tabs. On Assignments and Resolve OFX it resets the selected bank. Click **Apply** to use those defaults. To reset the Capture One connection mode, choose **Resolve only**. |
-| **Export** (Home → Profile) | Saves the entire current draft as a JSON file, including edits you have yet to apply. Use this to back up your setup before experimenting. |
-| **Import** (Home → Profile) | Loads the file into the draft across all pages. Fields missing from the file take their defaults. Review it and click **Apply** to start using it. Profiles saved by earlier versions import unchanged. |
+| Reset arrow (top right) | Restores defaults for the current page’s controls, including tuning groups hidden behind tabs. On Assignments it resets the selected bank. With a selected effect on Resolve OFX it clears that effect’s pins and keeps its tuning. Click **Apply** to use those defaults. To reset the Capture One connection mode, choose **Resolve only**. |
+| **Home → Export** | Saves the entire current draft as a JSON file, including edits you have yet to apply. Use this to back up your setup before experimenting. |
+| **Home → Import** | Loads the file into the draft. Review it and click **Apply**. In 1.3.5, older files without **Auto-load OFX** or **Follow palettes** keep those features off, just as at startup. Explicit choices are preserved. |
 | Close (× or Esc) | Closes Settings and discards unapplied edits. On Windows, Nudge keeps running in the tray. Choose **Exit Nudge** there to stop it. On Linux, reopen **Nudge for Resolve** after closing Settings. |
 
 The panel order you drag on Home is saved in your profile as **Desk order**.

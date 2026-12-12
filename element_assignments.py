@@ -2,6 +2,8 @@
 
 from dataclasses import dataclass
 from functools import lru_cache
+from urllib.parse import quote, unquote
+from element_keys import custom_key
 
 
 DEFAULT = ""
@@ -33,6 +35,12 @@ OFX_KNOBS = "ofx-knobs"
 RGB_GROUP = "RGB LGG"
 OFX_GROUP = "OFX"
 OFX_STRENGTH = "strength"
+FX_PREFIX = "OFX/kb/"
+FX_BT = "OFX/bt/"
+FX_TUNE = "OFX/tune/"
+# Sparse overrides only. Slider units multiply the normal Kb response, options use knob steps.
+FX_SPEEDS = ("0.1", "0.25", "0.5", "0.75", "1.25", "1.5", "2", "3", "4")
+FX_SPACING = ("1", "2", "3", "4", "8", "12", "16", "24")
 WINDOWS_COLOR_ACTIONS = (CIRCLE_WINDOW, TRACKER, *TRACKER_ACTIONS, RGB_LGG, OFX_KNOBS)
 RGB_LABELS = {
     f"{control.lower()}_{channel.lower()}": f"{channel} {control}"
@@ -59,7 +67,15 @@ class Group:
         return profile.get(self.key(index), self.defaults.get(index, OFF))
 
     def name(self, action):
+        if custom := custom_key(action):
+            return custom[2]
         return self.actions.get(action, "Disabled" if action == OFF else "Unassigned")
+
+    @property
+    def allows_shortcut(self):
+        if self.page == "Edit":
+            return self.title in ("Buttons", "Buttons · hold A", "A/B taps")
+        return self.page == "Color" and self.panel in ("bt", "mf") and self.title != "Offset"
 
 
 def slots(prefix, count=12):
@@ -187,15 +203,84 @@ def groups():
 
 @lru_cache(maxsize=1)
 def valid_slots():
-    return {group.key(index): group.actions for group in groups().values() for index in group.slots}
+    return {group.key(index): group for group in groups().values() for index in group.slots}
+
+
+def _fx_position(key, prefix, count):
+    if isinstance(key, str) and key.startswith(prefix):
+        effect, _, index = key[len(prefix):].rpartition("/")
+        if (0 < len(effect) <= 160 and effect == effect.strip() and effect.isprintable()
+                and len(index) in (1, 2) and index.isascii() and index.isdecimal()
+                and str(int(index)) == index and int(index) < count):
+            return effect, int(index)
+    return None
+
+
+def fx_slot(key):
+    """Only first-page knobs 1–11 can be pinned. Effect names can contain slashes."""
+    return _fx_position(key, FX_PREFIX, 11)
+
+
+def fx_button(key):
+    return _fx_position(key, FX_BT, 12)
+
+
+def fx_reserved(profile, index):
+    if profile.get(f"Global/bt/{WARP_GROUP}/{index}") == WARP_SHORTCUT:
+        return "Warp"
+    if profile.get(f"Color/bt/Tools/{index}") == OFX_KNOBS:
+        return "OFX Knobs"
+    return None
+
+
+def valid_fx_row(action):
+    if isinstance(action, str) and len(action) <= 320:
+        kind, _, key = action.partition("|")
+        return kind in ("slider", "toggle", "option") and bool(key.strip()) and key.isprintable()
+    return False
+
+
+def fx_tune_key(effect, row):
+    """Keep slashes in both effect names and grouped row keys unambiguous."""
+    return f"{FX_TUNE}{quote(effect, safe='')}/{row}"
+
+
+def fx_tuning(key):
+    if isinstance(key, str) and key.startswith(FX_TUNE) and len(key) <= 2300:
+        encoded, _, row = key[len(FX_TUNE):].partition("/")
+        effect = unquote(encoded)
+        if (fx_slot(f"{FX_PREFIX}{effect}/0") and valid_fx_row(row)
+                and row.startswith(("slider|", "option|")) and key == fx_tune_key(effect, row)):
+            return effect, row
+    return None
 
 
 def validate(value):
     if not isinstance(value, dict) or not value:
         return {}
     allowed = valid_slots()
-    return {key: action for key, action in value.items()
-            if key in allowed and isinstance(action, str) and (action == OFF or action in allowed[key])}
+    result = {}
+    seen = set()
+    for key, action in value.items():
+        if key in allowed and isinstance(action, str):
+            group = allowed[key]
+            if action == OFF or action in group.actions or (group.allows_shortcut and custom_key(action)):
+                result[key] = action
+        elif (slot := fx_slot(key)) and valid_fx_row(action):
+            identity = FX_PREFIX, slot[0], action
+            if identity not in seen:
+                seen.add(identity)
+                result[key] = action
+        elif (button := fx_button(key)) and valid_fx_row(action) and action.startswith("toggle|"):
+            identity = FX_BT, button[0], action
+            if identity not in seen:
+                seen.add(identity)
+                result[key] = action
+        elif tuning := fx_tuning(key):
+            choices = FX_SPEEDS if tuning[1].startswith("slider|") else FX_SPACING
+            if action in choices:
+                result[key] = action
+    return result
 
 
 def warp_button_masks(profile):

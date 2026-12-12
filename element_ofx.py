@@ -11,10 +11,11 @@ Knob behaviour by kind: a slider turns (drag) and resets on press; a checkbox to
 dropdown steps one option per few detents of a turn.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from decimal import Decimal, InvalidOperation
 
-from element_assignments import OFX_GROUP, OFX_STRENGTH
+from element_assignments import (FX_BT, FX_PREFIX, FX_SPACING, FX_SPEEDS, Group, OFX_GROUP, OFX_STRENGTH,
+                                 fx_reserved, fx_slot, fx_tune_key, groups, slots, valid_fx_row)
 
 KNOBS = 12
 BLEND_KNOB = 11
@@ -188,6 +189,7 @@ WORDS = {"Strength": "Str", "Saturation": "Sat", "Threshold": "Thresh", "Highlig
          "Horizontal/Vertical": "H/V", "Percentage": "%", "Level": "Lvl", "Levels": "Lvls"}
 
 STATUS = {
+    "busy": "FX busy", "automation_unavailable": "FX busy",
     "fx_inspector_closed": "No FX", "fx_unavailable": "No FX", "fx_disabled": "FX off",
     "fx_param_hidden": "Open group", "fx_param_keyed": "Keyframed", "fx_param_missing": "Re-arm FX",
     "fx_target_changed": "Re-arm FX", "hdr_editing": "Close edit", "hdr_expired": "Turn again",
@@ -243,9 +245,9 @@ def parse_snapshot(payload):
         return None
     try:
         token, tick = int(token), int(tick)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return None
-    if token <= 0 or tick <= 0:
+    if token <= 0 or tick <= 0 or not isinstance(payload.get("params", []), list):
         return None
     params = []
     for item in payload.get("params") or ():
@@ -323,7 +325,50 @@ def generic_label(param, params, effect=""):
     return short_label(param.label, drop=drop)
 
 
-def knob_pages(binding, configured=None, curated=True, pin_blend=True):
+def row_id(param):
+    return f"{param.kind}|{param.key}"
+
+
+def effect_pins(assignments, effect):
+    pins = {}
+    for index in range(BLEND_KNOB):
+        action = assignments.get(f"{FX_PREFIX}{effect}/{index}")
+        if valid_fx_row(action) and action not in pins.values():
+            pins[index] = action
+    return pins
+
+
+def apply_pins(pages, pins, blend):
+    """Swap rows in the normal map. Never redirect a missing favourite to a similar row."""
+    width = BLEND_KNOB if blend else KNOBS
+    first = pages[0]
+    missing = []
+    for index, wanted in pins.items():
+        source = next(((page, i) for page in pages for i in range(width)
+                       if i in page and row_id(page[i][0]) == wanted), None)
+        if source is None:
+            missing.append(index)
+            continue
+        page, i = source
+        if page is first and index == i:
+            continue
+        chosen = page.pop(i)
+        if index in first:
+            page[i] = first[index]
+        first[index] = chosen
+    for item in [first.pop(i) for i in missing if i in first]:
+        free = next(((page, i) for page in pages for i in range(width)
+                     if i not in page and (page is not first or i not in pins)), None)
+        if free is None:
+            page = {BLEND_KNOB: first[BLEND_KNOB]} if blend else {}
+            pages.append(page)
+            free = page, 0
+        page, i = free
+        page[i] = item
+    pages[:] = [first] + [page for page in pages[1:] if any(i < width for i in page)]
+
+
+def knob_pages(binding, configured=None, curated=True, pin_blend=True, assignments=None):
     """Return a list of pages, each {knob index: (FxParam, short label)}, for the bound effect.
 
     ``configured(index)`` reads the saved Color > Kb > OFX assignment, so a profile that moved
@@ -372,7 +417,75 @@ def knob_pages(binding, configured=None, curated=True, pin_blend=True):
     if blend is not None:
         for page in pages:
             page[BLEND_KNOB] = blend, "Blend"
+    if assignments and (pins := effect_pins(assignments, binding.effect)):
+        apply_pins(pages, pins, blend)
     return pages
+
+
+@dataclass(frozen=True)
+class EffectLayout:
+    """Names and controls only. Never transfer a live node token or grade into Settings."""
+    effect: str
+    params: tuple
+
+
+@dataclass(frozen=True)
+class LayoutHistory:
+    recent: tuple = ()
+    message: str = "Select an effect node on Color and press OFX Knobs on Bt."
+
+    def observed(self, binding, reason):
+        if binding is None:
+            help_text = {
+                "fx_inspector_closed": "Open Effects → Settings in Resolve, then press OFX Knobs.",
+                "fx_unavailable": "Select a node with an effect, then press OFX Knobs.",
+                "wrong_foreground_window": "Bring your Resolve project forward and press OFX Knobs.",
+            }
+            return replace(self, message=help_text.get(reason, "Resolve was busy. Press OFX Knobs to try again."))
+        if not fx_slot(f"{FX_PREFIX}{binding.effect}/0"):
+            return replace(self, message="This effect name cannot be saved.")
+        item = EffectLayout(binding.effect, tuple(replace(p, value=Decimal(0), text="") for p in binding.params))
+        others = tuple(old for old in self.recent if old.effect != item.effect)
+        if not binding.enabled:
+            message = f"{binding.effect} is disabled. Enable it in Resolve to adjust its controls."
+        elif not item.params:
+            message = f"No supported controls found for {binding.effect}. Check its inspector view."
+        else:
+            message = f"Last read · {binding.effect}. Press OFX Knobs on Bt to reload after applying."
+        return LayoutHistory((item,) + others[:7], message)
+
+
+@dataclass(frozen=True)
+class EffectGroup(Group):
+    preview: dict
+    page_count: int
+    page_index: int
+    rows: dict
+    locations: dict
+
+
+def effect_group(effect, layout, assignments, curated, pin_blend, page=0):
+    """Draw the selected Kb page. Keep absent pins removable while offline."""
+    actions, preview, rows, locations = {}, {}, {}, {}
+    pages = []
+    if layout and effect == layout.effect:
+        legacy = groups()["Color", "kb", OFX_GROUP]
+        pages = knob_pages(layout, lambda i: legacy.configured(assignments, i), curated, pin_blend, assignments)
+        page = min(max(0, page), len(pages) - 1)
+        for number, bank in enumerate(pages, 1):
+            for index, (param, label) in sorted(bank.items()):
+                if number == page + 1:
+                    preview[index] = label
+                row = row_id(param)
+                if not valid_fx_row(row):
+                    continue
+                locations.setdefault(row, (number - 1, index))
+                if number == page + 1:
+                    rows[index] = row
+                if not (pin_blend and index == BLEND_KNOB and is_blend(param)):
+                    actions[row] = f"{number:03} · {param.key}"
+    return EffectGroup("OFX", "kb", effect, slots("Knob"), actions, {}, preview, len(pages),
+                       page if pages else 0, rows, locations)
 
 
 def knob_slots(binding, configured=None, page=0):
@@ -389,6 +502,53 @@ def page_title(binding, page, count):
     return name, f"{page + 1}/{count}" if count > 1 else ""
 
 
+@dataclass(frozen=True)
+class FxSwitch:
+    label: str
+    key: str | None
+    state: bool = False
+    reason: str = ""
+
+    def display(self, labels_only):
+        if self.key is None:
+            return self.reason
+        if labels_only:
+            return self.label
+        return ("+ " if self.state else "- ") + self.label
+
+
+SWITCH_NAMES = {
+    "Add Atmosphere": "Atmos", "Add Secondary Glow": "2nd Glow", "Grain Only": "Grn Only",
+    "Animate On Every Refresh": "Animate", "Preview Shape": "Preview", "Whole Cells Only": "Cells",
+    "Antialias Result": "AA", "Append Grain Internally": "Grain",
+    "Use Custom Max. Input": "Max In", "Use Custom Max. Output": "Max Out",
+    "Use HDR Standard Conversions": "HDR Std", "Use HDR 203 Nits Diffuse White": "HDR 203",
+    "Use White Point Adaptation": "WP Adapt", "Split Horizontal and Vertical": "Split HV",
+}
+
+
+def effect_switches(binding, pages, assignments):
+    """Keep the original Kb map intact. Only unique controls in this exact read can be pressed."""
+    switches = {}
+    if not assignments or not fx_slot(f"{FX_PREFIX}{binding.effect}/0"):
+        return switches
+    # knob_pages already excludes duplicate keys, including duplicates of a different kind.
+    choices = {row_id(p): (p, label) for page in pages for p, label in page.values() if p.kind == TOGGLE}
+    for index in range(KNOBS):
+        row = assignments.get(f"{FX_BT}{binding.effect}/{index}")
+        if not valid_fx_row(row) or not row.startswith("toggle|") or fx_reserved(assignments, index):
+            continue
+        param, label = choices.get(row, (None, ""))
+        reason = ("FX off" if not binding.enabled else "Missing" if param is None else
+                  "Keyframed" if param.keyed else "Disabled" if not param.enabled else "")
+        if reason:
+            switches[index] = FxSwitch("", None, reason=reason)
+        else:
+            name = SWITCH_NAMES.get(param.label) or short_label(label, LABEL_WIDTH - 2)
+            switches[index] = FxSwitch(name, param.key, bool(param.value))
+    return switches
+
+
 class FxSession:
     """Page and per-knob state for the bound effect, kept across re-reads of the same effect.
 
@@ -403,7 +563,10 @@ class FxSession:
         self.count = 1
         self.advance = False
         self.slots = {}
+        self.switches = {}
         self.option_steps = {}
+        self.option_spacing = {}
+        self.slider_gains = {}
         self.echo = None  # key of a checkbox or dropdown just changed, shown again after the re-read
         self.binding = None
         self.current = {}  # key -> latest display text, from the last read and later writes
@@ -412,10 +575,13 @@ class FxSession:
     def request(self, advance=False):
         self.advance = self.advance or advance
 
-    def bind(self, binding, configured=None, curated=True, pin_blend=True):
+    def bind(self, binding, configured=None, curated=True, pin_blend=True, assignments=None):
         """Lay out the binding; returns ({index: (FxParam, label)}, (name, pager)) for Kb."""
-        pages = knob_pages(binding, configured, curated, pin_blend)
-        if binding.effect != self.effect:
+        pages = knob_pages(binding, configured, curated, pin_blend, assignments)
+        # A value shown for a previous slot must never become the reference for a new turn.
+        self.turns.clear()
+        if binding.effect != self.effect or (self.binding is not None and binding.token != self.binding.token
+                                             and self.echo is None):
             self.page = 0
             self.echo = None
         elif self.advance:
@@ -426,6 +592,16 @@ class FxSession:
         self.advance = False
         self.option_steps.clear()
         self.slots = pages[self.page]
+        self.switches = effect_switches(binding, pages, assignments)
+        self.slider_gains.clear()
+        self.option_spacing.clear()
+        if assignments and fx_slot(f"{FX_PREFIX}{binding.effect}/0"):
+            for index, (param, _) in self.slots.items():
+                value = assignments.get(fx_tune_key(binding.effect, row_id(param)))
+                if param.kind == SLIDER and value in FX_SPEEDS:
+                    self.slider_gains[index] = float(value)
+                elif param.kind == OPTION and value in FX_SPACING:
+                    self.option_spacing[index] = int(value)
         self.binding = binding
         self.current = {param.key: param.display for param in binding.params}
         return self.slots, page_title(binding, self.page, self.count)
@@ -433,7 +609,7 @@ class FxSession:
     def clear(self):
         self.__init__()
 
-    def change(self, index, movement):
+    def change(self, index, movement, captured=None):
         """Translate a knob turn (movement) or press (None) into a helper change, or (None, reason)."""
         param = self.slots.get(index, (None, ""))[0]
         if param is None:
@@ -441,13 +617,17 @@ class FxSession:
         if param.kind == TOGGLE:
             return ("toggle", None) if movement is None else (None, "fx_press_to_toggle")
         if param.kind == OPTION:
+            previous, at = self.option_steps.pop(index, (0, None))
             if movement is None:
                 return None, None
-            total = self.option_steps.get(index, 0) + movement
-            if abs(total) < OPTION_STEPS:
-                self.option_steps[index] = total
+            # A half turn from an earlier gesture must not nudge the next choice.
+            if previous * movement < 0 or (at is not None and captured is not None
+                                            and not 0 <= captured - at <= 0.3):
+                previous = 0
+            total = previous + movement
+            if abs(total) < self.option_spacing.get(index, OPTION_STEPS):
+                self.option_steps[index] = total, captured
                 return None, None
-            self.option_steps[index] = 0
             return ("next" if total > 0 else "prev"), None
         if movement is None:
             return "reset", None
@@ -530,30 +710,53 @@ class AutoLoad:
         self.seen_tick = None  # last mouse or keyboard tick already looked at
         self.hint_at = None  # a panel press waiting for a look
         self.next_at = 0.0
+        self.retry_at = None
+        self.retried = False
         self.signature = None  # (effect, inspector identity) last seen; None = no effect
 
     def hint(self, now):
         self.hint_at = now
+        self.retry_at = None
+
+    def navigated(self, now):
+        # Resolve can reuse the same inspector widgets for adjacent nodes with the same effect.
+        # The dispatch time matters: the native menu may have taken a while to open.
+        self.signature = None
+        self.hint(now)
 
     def own_input(self, tick):
         """A click or drag by Nudge itself (helper writes, opening the Effects panel)."""
         if tick:
             self.seen_tick = int(tick)
             self.hint_at = None
+            self.retry_at = None
 
     def due(self, now, tick, idle):
         """tick: the last mouse or keyboard input tick; idle: seconds since then (None if unknown)."""
         if now < self.next_at:
             return False
+        if self.hint_at is not None and now - self.hint_at < AUTO_SETTLE:
+            return False
         typed = tick is not None and tick != self.seen_tick and idle is not None and idle >= AUTO_QUIET
         pressed = self.hint_at is not None and now - self.hint_at >= AUTO_SETTLE
-        if not (typed or pressed):
+        if typed or pressed:
+            self.retried = False
+        elif idle is not None and idle < AUTO_QUIET:
             return False
+        if not (typed or pressed or self.retry_at is not None and now >= self.retry_at):
+            return False
+        self.retry_at = None
         if typed:
             self.seen_tick = tick
         self.hint_at = None
         self.next_at = now + AUTO_INTERVAL
         return True
+
+    def retry_busy(self, now):
+        """One retry per input, never a permanent polling loop or a replay of a knob write."""
+        if self.hint_at is None and not self.retried:
+            self.retried = True
+            self.retry_at = now + AUTO_SETTLE
 
     def result(self, binding, reason, in_bank):
         """Returns "enter", "rebind", "leave" or None (nothing to do, or ask again later)."""
@@ -577,5 +780,5 @@ class AutoLoad:
             self.own_input(binding.tick)
 
 
-__all__ = ["AutoLoad", "EFFECT_MAPS", "LIVE_EFFECTS", "effect_map", "FxBinding", "FxSession", "FxParam", "knob_pages", "knob_slots", "page_title", "parse_snapshot",
+__all__ = ["AutoLoad", "LayoutHistory", "effect_group", "row_id", "EFFECT_MAPS", "LIVE_EFFECTS", "effect_map", "FxBinding", "FxSession", "FxParam", "knob_pages", "knob_slots", "page_title", "parse_snapshot",
            "status_text", "leaves_bank", "OFX_GROUP", "BLEND_KNOB", "SLIDER", "TOGGLE", "OPTION", "OPTION_STEPS"]

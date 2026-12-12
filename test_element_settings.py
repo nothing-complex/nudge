@@ -10,6 +10,21 @@ from element_settings import (MotionResponse, Preferences, apply_changes, load_p
 
 
 class ElementSettingsTests(unittest.TestCase):
+    def test_import_and_startup_preserve_explicit_and_missing_choices(self):
+        from element_settings import read_profile
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "screens.json"
+            self.assertTrue(load_preferences(path).ofx_auto)
+            self.assertEqual(load_preferences(path).palette_follow, "hdr")
+            for data, expected in [({}, (False, "off")), ({"ofx_auto": True}, (True, "off")),
+                                   ({"palette_follow": "all"}, (False, "all")),
+                                   ({"ofx_auto": False, "palette_follow": "hdr"}, (False, "hdr"))]:
+                path.write_text(json.dumps(data), encoding="utf-8")
+                imported = read_profile(data)
+                self.assertEqual(imported, load_preferences(path))
+                self.assertEqual((imported.ofx_auto, imported.palette_follow), expected)
+                self.assertEqual(data, json.loads(path.read_text(encoding="utf-8")))
+
     def test_disabled_setting_survives_reload_and_can_be_reenabled(self):
         with TemporaryDirectory() as directory:
             path = Path(directory) / "settings" / "screens.json"

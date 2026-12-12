@@ -2,7 +2,7 @@
 [CmdletBinding()]
 param(
     [ValidatePattern('^\d+\.\d+\.\d+$')]
-    [string]$Version = '1.3.4',
+    [string]$Version = '1.3.5',
     [string]$OutDirectory = (Join-Path $PSScriptRoot 'dist'),
     [Parameter(Mandatory)]
     [string]$NsisDirectory,
@@ -19,6 +19,7 @@ $packages = Join-Path $build 'packages'
 $stage = Join-Path $build ([guid]::NewGuid().ToString('N'))
 $env:DOTNET_CLI_HOME = Join-Path $build 'dotnet-home'
 $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
+$env:DOTNET_ADD_GLOBAL_TOOLS_TO_PATH = '0'
 $env:DOTNET_GENERATE_ASPNET_CERTIFICATE = 'false'
 $dotnetArgs = @(
     '--runtime', $runtimeId, '--artifacts-path', $artifacts,
@@ -100,7 +101,7 @@ $sourceFiles = @(
     'README.md', 'LICENSE', 'CHANGELOG.md', 'THIRD_PARTY_NOTICES.md', 'Run-Nudge.cmd', 'Nudge.ico',
     'Run-Nudge-Display-Preview.cmd', 'display_playthrough.py', 'screensaver_playthrough.py',
     'linux/INSTALL.md', 'linux/README.md', 'linux/RIPPLE-PREVIEW.md',
-    'eclipse_probe.py', 'element_capture_one.py', 'element_capture_one_stock.py', 'element_display.py',
+    'eclipse_probe.py', 'element_calibration.py', 'element_capture_one.py', 'element_capture_one_stock.py', 'element_display.py',
     'element_edit.py', 'element_edit_controls.py', 'element_focus.py', 'element_hid.py', 'element_windows_edit.py',
     'element_brand.py', 'element_palettes.py', 'element_keys.py', 'element_glyphs.py', 'element_idle.py', 'element_layout.py', 'element_logo.py', 'element_motion.py', 'element_patterns.py', 'element_ofx.py', 'element_pointer.py', 'element_spread.py', 'element_spread_grid.py', 'element_preferences_window.py', 'element_settings_assets.py', 'element_settings_assets_hidpi.py',
     'element_assignments.py', 'element_readout.py', 'element_resolve.py', 'element_ripple.py', 'element_settings.py', 'element_tray.py',
@@ -131,9 +132,9 @@ $sourceFiles += @('Package.ps1', '.gitignore', '.github/FUNDING.yml',
     'linux/70-nudge-element.rules', 'linux/check_x11.py', 'linux/check_kwin.py',
     'linux/rpm/build-rpm.sh', 'linux/rpm/nudge-element.spec', 'linux/rpm/runtime-libraries.txt',
     'linux/rpm/nudge-element.desktop', 'linux/rpm/nudge-element-settings.desktop', 'linux/rpm/nudge-element',
-    'offset_feedback/OffsetReader.cs', 'offset_feedback/HdrPointer.cs',
-    'offset_feedback/ResolveActions.cs', 'offset_feedback/ResolveFxControls.cs', 'offset_feedback/ResolveFxParams.cs', 'offset_feedback/ResolveGradeControls.cs',
-    'offset_feedback/Program.cs', 'offset_feedback/ResolveOffsetFeedback.csproj')
+    'fixture_ofx_rows.py', 'offset_feedback/ResolveOffsetFeedback.csproj')
+$sourceFiles += @(Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'offset_feedback') -File -Filter '*.cs' |
+    ForEach-Object { "offset_feedback/$($_.Name)" })
 $sourceFiles += @(Get-ChildItem -LiteralPath $PSScriptRoot -File -Filter 'test_*.py' |
     ForEach-Object Name)
 Copy-ReleaseFiles $source $sourceFiles

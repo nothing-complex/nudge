@@ -53,6 +53,7 @@ PALETTE_LOOK = "palette-look"  # which palettes are lit under Resolve's viewer (
 # A knob turn that needs the other palette opens it (one helper click) and tries once more.
 PALETTE_FOR = {"Open HDR": "hdr-wheels", "Open Prim": "primaries"}
 FX_PARAM = "ofx_param"
+FX_SWITCH = FX_PARAM + ":bt:"
 HDR_BATCH_TIME = 0.025
 RGB_BATCH_TIME = 0.008
 HDR_STEP = 0.001
@@ -453,11 +454,11 @@ def fx_params_probe(reader, project, expires):
                                 capture_output=True, text=True, timeout=remaining + 0.1,
                                 creationflags=subprocess.CREATE_NO_WINDOW, check=False)
         if result.returncode:
-            return None, result.stderr.strip() or "fx_unavailable"
+            return None, result.stderr.strip() or "automation_unavailable"
         binding = parse_snapshot(json.loads(result.stdout))
-        return (binding, None) if binding is not None else (None, "fx_unavailable")
+        return (binding, None) if binding is not None else (None, "automation_unavailable")
     except (OSError, subprocess.TimeoutExpired, ValueError):
-        return None, "fx_unavailable"
+        return None, "automation_unavailable"
 
 
 def fx_param_adjust(reader, project, expires, binding, key, change, worker=None):
@@ -563,6 +564,7 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
     ofx_binding = None
     fx_bound = None  # experimental generic OFX: (project, epoch, FxBinding, {index: key})
     fx_session = FxSession()
+    fx_bound_at = 0.0
     previews = WritePreview()
 
     def own_pointer_tick(bound_tick):
@@ -610,6 +612,16 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
         if trace:
             log(f"OFX STRENGTH: {value if value is not None else status}")
 
+    def forget_fx(now):
+        nonlocal fx_bound, ofx_binding
+        fx_bound = ofx_binding = None
+        fx_auto.navigated(now)
+        fx_session.clear()
+        if layout.extra_bank == OFX_KNOBS:
+            # Clear stale labels and invalidate any inspector read already in flight.
+            layout.enter_ofx()
+            layout.bind_ofx_slots("Reading FX" if layout.preferences.ofx_auto else "Press OFX Knobs", "", {})
+
     def bind_ofx(captured, advance=False):
         nonlocal ofx_binding
         ofx_binding = None
@@ -622,7 +634,7 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
         queue_hdr_open(captured, FX_ARM)
 
     def set_ofx_param(index, movement, captured):
-        if movement is not None and not math.isfinite(movement):
+        if captured < fx_bound_at or (movement is not None and not math.isfinite(movement)):
             return
         project = active_project
         if (fx_bound is None or fx_bound[:2] != (project, layout.feedback_epoch) or index not in fx_bound[3]
@@ -631,30 +643,58 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
             return
         queue_hdr(index, movement, captured, f"{FX_PARAM}:{index}")
 
+    def set_ofx_switch(index, captured):
+        project = active_project
+        switch = fx_session.switches.get(index)
+        if (captured < fx_bound_at or not switch or not switch.key or not ready
+                or fx_bound is None or fx_bound[:2] != (project, layout.feedback_epoch)
+                or resolve_project() != project or layout.ofx_button(index) != switch):
+            layout.show_hdr_tool_notice("Re-arm FX", time.monotonic())
+            return
+        # A checkbox can rewrite the inspector. Never carry a pending drag across that change.
+        discard_fx_turns()
+        queue_hdr(index, None, captured, f"{FX_SWITCH}{index}")
+
     def ofx_changed(index, shown, now):
         if layout.ofx_listener is not None:
             info = fx_session.changed(index, shown, now, layout.readouts.hold)
             if info is not None:
                 layout.ofx_listener(index, info)
 
+    def discard_fx_turns():
+        # A turn made under the old labels cannot be replayed against a newly read page.
+        for field in tuple(pending_values):
+            if field == FX_FIELD or field.startswith(FX_PARAM):
+                del pending_values[field]
+
     def apply_fx_arm(request, binding, reason, now):
-        nonlocal fx_bound
+        nonlocal fx_bound, fx_bound_at
+        discard_fx_turns()
         fx_bound = None
         if binding is not None:
+            layout.clear_readouts(replacing_fx=True)
+            fx_bound_at = now
             slots, title = fx_session.bind(binding, lambda i: layout.configured("Color", "kb", OFX_GROUP, i),
                                            curated=layout.preferences.ofx_curated,
-                                           pin_blend=layout.preferences.ofx_blend_last)
-            fx_bound = (request.project, request.epoch, binding, {i: p.key for i, (p, _) in slots.items()})
-            layout.bind_ofx_slots(*title, {i: (p.key, label) for i, (p, label) in slots.items()})
-            if not slots:
+                                           pin_blend=layout.preferences.ofx_blend_last,
+                                           assignments=layout.preferences.assignments)
+            fx_bound = (request.project, layout.feedback_epoch, binding, {i: p.key for i, (p, _) in slots.items()})
+            layout.bind_ofx_slots(*title, {i: (p.key, label) for i, (p, label) in slots.items()},
+                                  fx_session.slider_gains, fx_session.switches)
+            echo = fx_session.echo_index()
+            if not binding.enabled:
+                layout.show_hdr_tool_notice("FX off", now)
+            elif not slots:
                 layout.show_hdr_tool_notice("No knob params", now)
-            elif echo := fx_session.echo_index():
+            elif echo and not layout.preferences.labels_only:
                 layout.show_hdr_feedback(echo[0], None, echo[1].display, now)
                 ofx_changed(echo[0], echo[1].display, now)
         elif leaves_bank(reason):
             fx_session.clear()
             layout.leave_ofx("No FX on node", now)
         else:
+            fx_session.echo = None
+            layout.invalidate_ofx_buttons()
             for index in range(12):
                 layout.show_hdr_feedback(index, None, status_text(reason), now)
         if trace:
@@ -719,7 +759,7 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
                 return rgb_worker.palettes(request.project)
             if request.action == FX_ARM:
                 if not hdr_current(request):
-                    return {}, "Re-arm FX"
+                    return None, "fx_target_changed"
                 binding, reason = fx_params_probe(reader, request.project, request.deadline)
                 if reason == "fx_inspector_closed" and hdr_current(request):
                     remaining = request.deadline - time.monotonic()
@@ -796,8 +836,10 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
             layout.arm_ofx = bind_ofx
             if sys.platform == "win32" and not stock:
                 auto_ofx = True
+                layout.node_dispatched = forget_fx
                 layout.press_hint = lambda now: (fx_auto.hint(now), palette_watch.hint(now))
             layout.set_ofx_param = set_ofx_param
+            layout.set_ofx_switch = set_ofx_switch
             layout.set_ofx_strength = set_ofx
     elif linux_transport is not None and host is None:
         def script_playback_key(key, captured):
@@ -863,7 +905,13 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
         ready = host is None or host.ready
         if update_preferences:
             preferences = update_preferences(now)
+            before = layout.preferences if auto_ofx else None
             layout.apply_preferences(preferences)
+            if before is not None and before != preferences and (
+                    before.ofx_curated != preferences.ofx_curated
+                    or before.ofx_blend_last != preferences.ofx_blend_last
+                    or before.assignments != preferences.assignments):
+                forget_fx(now)
             if edit is not None:
                 edit.apply_preferences(preferences)
         captures = capture_one is not None and capture_one.update(now, module_sessions)
@@ -880,6 +928,8 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
             active = project is not None and now - project_since >= PROJECT_SETTLE
             if active and project != active_project:
                 if active_project is not None and not stock:
+                    if auto_ofx:
+                        forget_fx(now)
                     if host is not None:
                         host.rows.clear()
                     layout.reset_project()
@@ -892,6 +942,8 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
             if linux_windows and (edit.page_sampled_at is None or now - edit.page_sampled_at > LINUX_PAGE_LIFETIME):
                 page = "paused"
             if active and layout.page != page:
+                if auto_ofx:
+                    forget_fx(now)
                 if host is not None:
                     host.rows.clear()
                 layout.set_page(page, now)
@@ -980,10 +1032,14 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
                     if active and hdr_current(request):
                         if isinstance(request, HdrOpen) and request.action == FX_ARM:
                             binding, reason = result.result()
+                            if tray is not None and hasattr(tray, "fx_history"):
+                                tray.fx_history = tray.fx_history.observed(binding, reason)
                             fx_auto.seen(binding)
                             apply_fx_arm(request, binding, reason, now)
                         elif isinstance(request, HdrOpen) and request.action == FX_AUTO:
                             binding, reason = result.result()
+                            if tray is not None and hasattr(tray, "fx_history"):
+                                tray.fx_history = tray.fx_history.observed(binding, reason)
                             step = fx_auto.result(binding, reason, layout.extra_bank == OFX_KNOBS)
                             if step == "enter":
                                 layout.enter_ofx()
@@ -992,6 +1048,11 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
                                 apply_fx_arm(request, binding, None, now)  # same effect keeps its page
                             elif step == "leave":
                                 apply_fx_arm(request, None, reason, now)
+                            elif reason in ("automation_unavailable", "busy", "hdr_expired"):
+                                fx_auto.retry_busy(now)
+                                if layout.extra_bank == OFX_KNOBS:
+                                    fx_bound = None
+                                    layout.bind_ofx_slots("FX busy - press OFX", "", {})
                             if trace and step:
                                 log(f"COLOR OFX auto: {step} {binding.effect if binding else reason}")
                         elif isinstance(request, HdrOpen) and request.action == PALETTE_LOOK:
@@ -1049,9 +1110,17 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
                         if field.startswith(FX_PARAM):
                             # Like Strength: synchronous, so no node switch is dispatched mid-write.
                             values, reason, change, tick = {}, "fx_target_changed", None, None
+                            button = field.startswith(FX_SWITCH)
                             if fx_bound is not None and fx_bound[:2] == (request.project, request.epoch):
                                 binding = fx_bound[2]
-                                change, reason = fx_session.change(request.index, request.movement)
+                                if button:
+                                    switch = fx_session.switches.get(request.index)
+                                    if (switch and switch.key and layout.ofx_buttons_current
+                                            and layout.ofx_button(request.index) == switch):
+                                        key, change, reason = switch.key, "toggle", None
+                                else:
+                                    key = fx_bound[3][request.index]
+                                    change, reason = fx_session.change(request.index, request.movement, request.started)
                                 if change is not None:
                                     tick = own_pointer_tick(binding.tick)
                                     if tick != binding.tick:
@@ -1060,19 +1129,24 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
                                         fx_bound = (*fx_bound[:2], binding, fx_bound[3])
                                         fx_auto.own_input(tick)
                                     values, reason = fx_param_adjust(reader, request.project, request.deadline,
-                                                                     binding, fx_bound[3][request.index], change,
-                                                                     rgb_worker)
+                                                                     binding, key, change, rgb_worker)
                                 tick = values.get("fx_input_tick")
                                 fx_auto.own_input(tick)
                                 if tick:
                                     fx_bound = (*fx_bound[:2], replace(binding, tick=int(tick)), fx_bound[3])
-                                    if fx_session.rereads_after(request.index):
-                                        # Presets, modes and enables rewrite other rows: read the effect again.
+                                    if button:
+                                        fx_session.echo = key
+                                    if button or fx_session.rereads_after(request.index):
+                                        # A mode switch may replace even the next row in this same USB report.
+                                        fx_bound = None
                                         queue_hdr_open(now, FX_ARM)
-                                elif reason in ("fx_target_changed", "wrong_foreground_window", "fx_param_missing"):
+                                elif button or reason in ("fx_target_changed", "wrong_foreground_window", "fx_param_missing"):
                                     fx_bound = None  # mouse, keyboard or a node change: press OFX Knobs again
                             value = values.get("ofx_value")
-                            if change is None and reason is None:
+                            if button:
+                                if not tick and hdr_current(request):
+                                    layout.show_hdr_tool_notice(status_text(reason), now)
+                            elif change is None and reason is None:
                                 # A dropdown: a press shows the current option, a short turn gathers steps.
                                 param = fx_session.slots.get(request.index, (None, ""))[0]
                                 if request.movement is None and param is not None and hdr_current(request):
@@ -1084,6 +1158,13 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
                                     ofx_changed(request.index, format(value, "f"), now)
                             if trace:
                                 log(f"COLOR OFX {field}: {value if value is not None else reason}")
+                            if fx_bound is None:
+                                layout.invalidate_ofx_buttons()
+                                discard_fx_turns()
+                                break  # pending_values was snapshotted before the mode/target changed
+                            if not tick:
+                                # Discrete controls and refused writes must not replay a long drag's remainder.
+                                pending_values.pop(field, None)
                         elif field == FX_FIELD:
                             # Don't dispatch a native node or clip switch during a guarded FX write.
                             values, status = write_hdr(request, ofx_binding)
@@ -1103,6 +1184,7 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
                             previews.sent(field, request.movement, rest.movement if rest else 0)
                 if (auto_ofx and active and layout.preferences.ofx_auto and hdr_job is None
                         and pending_hdr_open is None and not pending_values and layout.page == "color"
+                        and not layout.mf_pending and held is None
                         and {"kb", "bt"} <= layout.connected and layout.offset_hop is None
                         and not layout.is_transitioning(now)):
                     tick, idle = last_input()
@@ -1339,11 +1421,29 @@ def run_bridge(args, reader, *, tray=None, should_stop=None, listener_factory=No
                     capture_one.apply_preferences(routed_preferences, now, ripple="ripple" in devices)
             return routed_preferences
 
+        calibration_held = {}
+
         def filter_panel_input(name, report, session, age):
             current = report["buttons"]
             previous_session, previous = warp_buttons.get(name, (None, 0))
             warp_buttons[name] = session, current
             panel = "ripple" if name == "tk" and "ripple" in active_devices else name
+            settings = getattr(tray, "settings_window", None)
+            calibration = getattr(settings, "calibration", None)
+            captured = time.monotonic() - age
+            if calibration is not None or captured <= getattr(settings, "calibration_end", 0):
+                if calibration is not None and 0 <= age <= 0.25:
+                    calibration.feed(panel, report, session, captured)
+                calibration_held[name] = session, current
+                # A None return means handoff to Hub. Send a neutral report
+                # instead, including releases for buttons held before opening.
+                return {**report, "buttons": 0, "deltas": (0,) * len(report["deltas"])}
+            if name in calibration_held:
+                old_session, held = calibration_held.pop(name)
+                if old_session == session and held & current:
+                    calibration_held[name] = session, held & current
+                    current &= ~held
+                    report = {**report, "buttons": current}
             mask = warp_masks.get(panel, 0)
             if not current & mask:
                 return report
@@ -1491,7 +1591,7 @@ def run_tray_session(args, reader, tray_factory):
     path = args.settings_file or settings_path()
     stop = stop_condition(args)
     with tray_factory(lambda: load_preferences(path), stock=args.stock_layout) as tray:
-        log(f"{APP_NAME} tray ready.")
+        log(f"{APP_NAME} tray ready. Python {sys.version.split()[0]}")
 
         def exiting():
             return tray.exiting.is_set() or stop()

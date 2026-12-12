@@ -1,5 +1,23 @@
 # Changelog
 
+## v1.3.5 · Windows
+
+- [Settings](docs/SETTINGS.md) shows button positions on small panel maps. Click a map on Home to edit that control. Preview Lift, Gain and Contrast across a sample desk in Displays. Resolve OFX uses shorter names and distinguishes knobs, switches and lists with icons. Narrow windows stack the controls to keep the whole panel accessible.
+
+- [Put OFX checkboxes on Bt Tools](docs/OFX-EFFECTS.md#put-a-switch-on-bt). Each effect can have its own switches across all Kb pages. Your normal buttons return when you leave the effect. No switches are assigned by default.
+
+- [Resolve OFX](docs/OFX-EFFECTS.md#pin-favourite-controls) shows all Kb pages for recently read effects. Pin a control from any page to knobs 1–11. If Resolve hides a pinned row, that knob stays empty.
+- Tune each effect slider from 0.1× to 4× and choose how far to turn for each dropdown choice. The setting follows the control when you move it. Reset tuning and pins separately.
+- Changing an OFX mode or checkbox drops any remaining turns from the old layout. Pausing, pressing or reversing a dropdown knob clears its partial step.
+- Change **Mf cursor** directly from the Windows tray. Settings warns when **Always** takes over the RGB Offset ball. The ring keeps its Resolve assignment.
+- Assign a Resolve keyboard shortcut and a short label to a Color Bt or Mf button, or an Edit Bt, Mf, Tk or Ripple button. Check the key combination in Settings and review any Warp conflict before applying. [Shortcut guide](docs/SETTINGS.md#custom-keyboard-shortcuts)
+- Use three small movements to tune grading sensitivity or the first Edit jog or navigation step. Try the suggested value in your draft before saving. Existing settings stay as they are until you choose Apply. [Calibration guide](docs/SETTINGS.md#calibrate-your-controls)
+- Nudge looks for Python 3.12 in your user bin folder even if Windows hasn't picked up a PATH change. Run `Run-Nudge.cmd --check-edit` from the Nudge folder to check which page Resolve reports.
+- Importing an older profile now keeps the same automatic effect and palette choices as opening it at startup.
+- After a panel node command, Nudge clears the previous effect's controls. With **Auto-load** on and the Effects inspector open, it reads the new controls even if Resolve reuses the same inspector. A busy read gets one retry. Old turns are discarded.
+- OFX controls recheck the effect after revealing hidden rows. A mouse or keyboard change can cancel a pending click.
+- Closing Settings cancels pending window and search callbacks. The source ZIP now includes the missing Windows helper files and OFX test data.
+
 ## v1.3.4 · Windows
 
 - **Mf cursor → Always** leaves the Mf ring its own job while Resolve is in front: Master Offset or **Resolve jog/shuttle** on Color (**Assignments → Mf Offset**) and the Edit ring on Edit. The ball still moves the pointer and the reset dots still click. The ring scrolls the mouse only when another window is in front, and the Mf screen says which it is doing.

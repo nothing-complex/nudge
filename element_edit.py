@@ -121,6 +121,26 @@ def script_application():
     return scripting_module().scriptapp("Resolve")
 
 
+def check_edit():
+    """Read the page once in a disposable process, without opening panels or changing Resolve."""
+    print(f"Python {sys.version.split()[0]} ({sys.executable})")
+    try:
+        result = subprocess.run([sys.executable, "-B", str(Path(__file__).resolve()), "--read-page"],
+                                capture_output=True, timeout=5, check=False)
+    except (OSError, subprocess.TimeoutExpired):
+        print("Resolve did not answer in time. Stop playback, close any dialogs and try again.")
+        return 1
+    page = result.stdout.decode("utf-8", "replace").strip()
+    if result.returncode == 0 and page in {"media", "cut", "edit", "fusion", "color", "fairlight", "deliver", "photo"}:
+        print(f"Resolve reports the {page.title()} page. Page detection is working.")
+        return 0
+    if result.returncode == 2:
+        print("No active Resolve page. Open a Studio project and check that external scripting is set to Local.")
+    else:
+        print("Could not read the Resolve scripting interface. Check the Resolve installation and try Python 3.12.")
+    return 1
+
+
 def frame_rate(value):
     try:
         rate = Decimal(str(value).upper().removesuffix("DF").strip())
@@ -660,7 +680,8 @@ class EditSession:
                         self.motion = None
                 self.view = view
                 if not self.checked and self.view is None:
-                    self.log("Edit controls unavailable. Check Local scripting and the Python setup.")
+                    self.log("Edit controls unavailable. Check Local scripting and the Python setup."
+                             + (" Run Run-Nudge.cmd --check-edit for details." if sys.platform == "win32" else ""))
                 self.checked = True
                 self.observed_page = self.observed_page or self.view is not None
                 self.next_poll = now + (PAGE_POLL if self.view else RETRY_POLL)
@@ -828,7 +849,10 @@ class EditSession:
 if __name__ == "__main__":
     try:
         resolve = scripting_module().scriptapp("Resolve")
-        if resolve:
-            resolve.GetCurrentPage()
+        page = resolve.GetCurrentPage() if resolve else None
+        if sys.argv[1:] == ["--read-page"]:
+            if not page:
+                raise SystemExit(2)
+            print(page)
     except API_ERRORS:
         raise SystemExit(1)

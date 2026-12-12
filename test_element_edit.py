@@ -210,6 +210,16 @@ class MarkerTests(unittest.TestCase):
         self.timeline.SetCurrentTimecode.assert_not_called()
         other.SetCurrentTimecode.assert_not_called()
 
+    def test_page_diagnostic_reports_the_page_without_opening_a_panel(self):
+        for code, output, message in [(0, b"edit\r\n", "Edit page"), (0, b"color\n", "Color page"),
+                                      (2, b"", "Local"), (1, b"", "Python 3.12")]:
+            with patch.object(element_edit.subprocess, "run", return_value=Mock(returncode=code, stdout=output)) as run, \
+                    patch("builtins.print") as show:
+                self.assertEqual(element_edit.check_edit(), int(code != 0))
+                self.assertIn(message, show.call_args.args[0])
+                self.assertEqual(run.call_args.args[0][-1], "--read-page")
+                self.assertEqual(run.call_args.kwargs["timeout"], 5)
+
     def test_failed_sdk_probe_keeps_native_library_out_of_the_bridge(self):
         element_edit.scripting_runtime_available.cache_clear()
         self.addCleanup(element_edit.scripting_runtime_available.cache_clear)

@@ -77,6 +77,7 @@ dotnet build offset_feedback/ResolveOffsetFeedback.csproj -c Release
 | Option | Behavior |
 | --- | --- |
 | `--check-startup` | On Windows, check which Python Nudge can use, Tcl/Tk and the Resolve feedback helper without taking control of the panels. |
+| `--check-edit` | In Nudge 1.3.5 for Windows, open a project and run `Run-Nudge.cmd --check-edit` from Command Prompt in the Nudge folder. It prints the Python version, path and the page Resolve reports. It does not claim the panels, move the playhead or edit your project. |
 | `--follow-project` | Follow the verified foreground Resolve project. The tray uses this by default. |
 | `--window-title "DaVinci Resolve Studio - My Project"` | Activate only for the exact foreground project title. Use this or `--follow-project`. |
 | `--capture-one-stock` | Select stock Capture One for this launch. |
