@@ -79,6 +79,7 @@ class PanelScreens:
         self.brand_from = None
         self.brand_cache = {}
         self.preview = None
+        self.preview_surfaces = None
         self.preview_from = 0.0
         self.preview_until = 0.0
 
@@ -333,6 +334,8 @@ class PanelScreens:
 
         Sent again while typing (replay False), it redraws the settled name without starting the reveal again.
         """
+        order = options.get("desk_order") if isinstance(options, dict) else None
+        self.preview_surfaces = (tuple(s for s in desk_route(order) if s[0] in self.panels) if order else None)
         if not isinstance(options, BrandOptions):
             options = BrandOptions.from_preferences(options)
         if replay or self.preview is None:
@@ -349,14 +352,15 @@ class PanelScreens:
             self.preview_until = now
             self.advance(now)
 
-    def brand_rows(self, options, elapsed):
+    def brand_rows(self, options, elapsed, surfaces=None):
         """The name's frame elapsed seconds into its reveal; the hold loops (Shimmer keeps twinkling)."""
-        key = options, self.surfaces
+        surfaces = surfaces or self.surfaces
+        key = options, surfaces
         frames = self.brand_cache.get(key)
         if frames is None:
             if len(self.brand_cache) > 8:
                 self.brand_cache.clear()
-            frames = self.brand_cache[key] = tuple(brand_frames(self.surfaces, options))
+            frames = self.brand_cache[key] = tuple(brand_frames(surfaces, options))
         step = max(0, int(elapsed / BRAND_FRAME_SECONDS))
         if step >= len(frames):
             step = REVEAL_FRAMES + (step - REVEAL_FRAMES) % HOLD_FRAMES
@@ -368,7 +372,7 @@ class PanelScreens:
         if self.preview is not None:
             if now < self.preview_until and self.surfaces:
                 try:
-                    rows = self.brand_rows(self.preview, now - self.preview_from)
+                    rows = self.brand_rows(self.preview, now - self.preview_from, self.preview_surfaces)
                 except Exception:
                     # A draft logo is optional. Restore the live labels on this
                     # tick and keep the panel session alive if rendering fails.
@@ -377,6 +381,7 @@ class PanelScreens:
                     self.draw(rows)
                     return
             self.preview = None
+            self.preview_surfaces = None
             self.mode = "preview"  # whatever comes next redraws in full
         mode = None
         inactivity = now - self.last_activity
@@ -503,6 +508,9 @@ class PanelScreens:
             return rows
         key = name, display, last
         line = bytearray(rows[key])
-        label = b" " + corner_label(self.brand if not self.classic else BrandOptions(), SIGNATURE)
+        label = corner_label(self.brand if not self.classic else BrandOptions(), SIGNATURE, (name, display))
+        if not label:
+            return rows
+        label = b" " + label
         line[len(line) - len(label):] = label
         return rows | {key: bytes(line)}

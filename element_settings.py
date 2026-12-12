@@ -11,7 +11,7 @@ from tempfile import NamedTemporaryFile
 from element_glyphs import CUSTOM_GLYPHS_WORK
 from element_patterns import DEFAULT_PATTERN, SCREENSAVER_PATTERNS
 from element_palettes import FOLLOW_CHOICES
-from element_brand import BRAND_CHOICES, TAGLINE_LIMIT, TEXT_LIMIT, clean
+from element_brand import BRAND_CHOICES, SCREEN_FIELDS, TAGLINE_LIMIT, TEXT_LIMIT, clean
 
 
 DEFAULT_OFFSET_SPEED = 0.5
@@ -42,7 +42,7 @@ SETTING_CHOICES = {
 SETTING_CHOICES.update(BRAND_CHOICES)
 SETTING_CHOICES["palette_follow"] = FOLLOW_CHOICES
 # Free text settings and how many characters each keeps.
-TEXT_SETTINGS = {"brand_text": TEXT_LIMIT, "brand_tagline": TAGLINE_LIMIT}
+TEXT_SETTINGS = {"brand_text": TEXT_LIMIT, "brand_tagline": TAGLINE_LIMIT, **SCREEN_FIELDS}
 # Classic Nudge shows the panel displays as they were up to 1.2.13: labels and values only,
 # no pictures on nearby panels, no custom characters and no name in the screensaver.
 CLASSIC_PATTERN = "split_pulse"
@@ -136,6 +136,16 @@ class Preferences:
     # Your own name or studio on the panels (element_brand.py).
     brand_text: str = ""
     brand_tagline: str = ""
+    brand_bt: str = ""
+    brand_bt_tagline: str = ""
+    brand_mf_left: str = ""
+    brand_mf_left_tagline: str = ""
+    brand_mf_right: str = ""
+    brand_mf_right_tagline: str = ""
+    brand_tk: str = ""
+    brand_tk_tagline: str = ""
+    brand_kb: str = ""
+    brand_kb_tagline: str = ""
     brand_show: str = "off"
     brand_lettering: str = "big"
     brand_style: str = "solid"

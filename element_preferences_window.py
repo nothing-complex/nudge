@@ -21,7 +21,9 @@ from element_glyphs import CUSTOM_GLYPHS_WORK
 from element_patterns import SCREENSAVER_PATTERNS, desk_route
 from element_spread import spread
 from element_spread_grid import CURVE_MARKS, GridPicture, ReadoutOptions
-from element_brand import BRAND_CHOICES, PREVIEW_SECONDS, clean
+from element_brand import (BRAND_CHOICES, PREVIEW_SECONDS, SCREEN_FIELDS, SCREEN_KEYS, BrandOptions, clean,
+                           layout as brand_layout)
+from element_logo import LIT
 from element_settings import (
     TEXT_SETTINGS, APP_VERSION, CAPTURE_MODES, JOG_LIMITS, MOTION_LIMITS, NUMBER_LIMITS, SETTING_CHOICES, MotionResponse, Preferences,
     apply_changes, read_profile, save_preferences,
@@ -150,8 +152,8 @@ FIELDS = {
                     "twinkling, or wide double-size letters.", "pattern", None),
     "brand_reveal": ("Reveal", "How it appears: decoding out of junk, typed along the desk, swept in by a band "
                      "of static, or at once.", "speed", None),
-    "brand_spread": ("Spread", "Across the desk flows it over your panels in desk order, gaps included. Every "
-                     "screen repeats it on each one.", "spacing", None),
+    "brand_spread": ("Layout", "Desk keeps words together. Every repeats the name. Fill all splits it across "
+                     "the desk. Custom lets you edit each screen.", "spacing", None),
     "brand_startup": ("At startup", "Play it after the NUDGE logo, or in its place.", "play", None),
     "palette_follow": ("Follow palettes", "HDR follows HDR Wheels on Kb. All also switches Bt and Kb for Curves, "
                        "Qualifier, Window and other palettes. Press Kb A or B to return.", "layout", None),
@@ -181,6 +183,11 @@ GROUP_PLACES = {
     "capture_ripple_balls": ("Capture One", "Trackballs"), "capture_ripple_rings": ("Capture One", "Dials"),
     "jog": ("Edit", None), "navigation": ("Edit", None), "ripple_navigation": ("Edit", None),
 }
+SCREEN_LABELS = {("bt", 0): "Bt", ("mf", 0): "Mf left", ("mf", 1): "Mf right", ("tk", 0): "Tk", ("kb", 0): "Kb"}
+for surface, key in SCREEN_KEYS.items():
+    FIELDS[key] = (SCREEN_LABELS[surface] + " · Line 1", "Leave both lines empty for a blank screen.", "disp", None)
+    FIELDS[key + "_tagline"] = ("Line 2", "Two lines use the panel's text font.", "disp", None)
+
 FIELD_PAGES = {
     "mf_cursor": HOME, "mf_cursor_feel": HOME,
     "resolve_fine": "Grading", "wipe_speed": "Grading", "ripple_fine": "Grading", "offset_speed": "Grading",
@@ -515,6 +522,7 @@ class PreferencesWindow:
         self.preview = preview
         self.preview_until = 0.0
         self.preview_job = None
+        self.brand_screen = None
         self.exiting = exiting
         self.app_name = app_name
         self.pages = tuple(pages)
@@ -2146,7 +2154,7 @@ class PreferencesWindow:
         self.check(pattern, "screensaver_signature")
         self.brand_card(right)
 
-    BRAND_FIELDS = ("brand_text", "brand_tagline", *BRAND_CHOICES)
+    BRAND_FIELDS = ("brand_text", "brand_tagline", *BRAND_CHOICES, *SCREEN_FIELDS)
     BRAND_SHORT = {"Across the desk": "Desk", "Every screen": "Every", "After NUDGE": "After",
                    "Instead of NUDGE": "Instead", "Screensavers": "Savers", "Junk fill": "Junk",
                    "On static": "Static", "Inverted": "Invert"}
@@ -2158,11 +2166,17 @@ class PreferencesWindow:
         test = self.button(card.tools, "Test", self.test_brand, icon="play", kind="primary",
                            tip="Show it on the panels now. Keep typing to see each change.")
         test.pack(side="right")
-        self.text_row(card, "brand_text")
-        self.text_row(card, "brand_tagline")
+        self.choice(card, "brand_spread", small=True, short=self.BRAND_SHORT)
+        redraw = self.signature_desk(card)
         for key in BRAND_CHOICES:
-            self.choice(card, key, small=True, short=self.BRAND_SHORT, below=key == "brand_style")
-        tokens = [(key, self.variables[key].trace_add("write", self.brand_changed)) for key in self.BRAND_FIELDS]
+            if key != "brand_spread":
+                self.choice(card, key, small=True, short=self.BRAND_SHORT, below=key == "brand_style")
+
+        def changed(*_):
+            redraw()
+            self.brand_changed()
+
+        tokens = [(key, self.variables[key].trace_add("write", changed)) for key in (*self.BRAND_FIELDS, "desk_order")]
 
         def detach(_):
             self.cancel_brand_update()
@@ -2172,6 +2186,74 @@ class PreferencesWindow:
         card.bind("<Destroy>", detach)
         return card
 
+    def signature_desk(self, card):
+        """One tile for each physical display, in the draft desk order."""
+        strip = tk.Frame(card, bg=SURFACE)
+        strip.pack(fill="x", padx=px(12), pady=px((2, 5)))
+        fields = tk.Frame(card, bg=SURFACE)
+        fields.pack(fill="x")
+        editors, tiles = {}, {}
+        for screen, key in [(None, "brand_text"), *SCREEN_KEYS.items()]:
+            editor = editors[screen] = tk.Frame(fields, bg=SURFACE)
+            editor.first_row = True
+            self.text_row(editor, key)
+            self.text_row(editor, key + "_tagline" if screen else "brand_tagline")
+
+        def choose(screen):
+            if self.parse("brand_spread") == "custom":
+                self.brand_screen = screen
+                redraw()
+                self.row_widgets[SCREEN_KEYS[screen]].entry.focus_set()
+
+        for index, screen in enumerate(SCREEN_KEYS):
+            strip.columnconfigure(index, weight=1, uniform="signature")
+            tile = tiles[screen] = tk.Canvas(strip, width=px(64), height=px(56), bg=GROUND,
+                                            highlightthickness=1, highlightcolor=ACCENT)
+            for event in ("<Button-1>", "<Return>", "<space>"):
+                tile.bind(event, lambda _, s=screen: choose(s))
+
+        def redraw(*_):
+            order = desk_route(self.parse("desk_order"))
+            options = BrandOptions.from_preferences(self.brand_options())
+            custom = options.spread == "custom"
+            if self.brand_screen is None:
+                self.brand_screen = order[0]
+            active = self.brand_screen if custom else None
+            for screen, editor in editors.items():
+                if screen == active:
+                    if not editor.winfo_manager():
+                        editor.pack(fill="x")
+                elif editor.winfo_manager():
+                    editor.pack_forget()
+            settled = brand_layout(order, options)
+            for index, screen in enumerate(order):
+                tile = tiles[screen]
+                tile.grid(row=0, column=index, sticky="ew", padx=px(2))
+                selected = screen == active
+                tile.configure(highlightbackground=ACCENT if selected else LINE, takefocus=custom,
+                               bg=ACCENT_SOFT if selected else GROUND, cursor="hand2" if custom else "")
+                tile.delete("all")
+                mid = tile.winfo_width() / 2
+                tile.create_text(mid, px(12), text=SCREEN_LABELS[screen], font=self.font(8, True),
+                                 fill=ACCENT if selected else MUTED)
+                lines = settled[screen]
+                if not any(any(line) for line in lines):
+                    tile.create_text(mid, px(37), text="+" if custom else "—", fill=FAINT, font=self.font(10))
+                for y, line in enumerate(lines):
+                    if LIT in line:
+                        for x, code in enumerate(line):
+                            if code == LIT:
+                                tile.create_rectangle(mid + px(2*x - 32), px(27 + y*4),
+                                                      mid + px(2*x - 30), px(31 + y*4), fill=ACCENT, outline="")
+                    elif any(line):
+                        text = "".join(chr(c or 32) for c in line).strip()
+                        tile.create_text(mid, px(37 + (y-2)*13), text=text if len(text) <= 10 else text[:9] + "…",
+                                         font=self.font(8, mono=True), fill=ACCENT)
+
+        strip.bind("<Configure>", redraw)
+        redraw()
+        return redraw
+
     def text_row(self, card, key):
         frame = self.row(card, key)
         variable = self.variables[key]
@@ -2179,6 +2261,7 @@ class PreferencesWindow:
                          relief="flat", font=self.font(9, mono=True), highlightthickness=1, highlightbackground=LINE,
                          highlightcolor=ACCENT, bd=0)
         entry.grid(row=0, column=3, sticky="e", ipady=px(4), ipadx=px(4))
+        frame.entry = entry
         limit = TEXT_SETTINGS[key]
 
         def refresh(*_):
@@ -2194,7 +2277,7 @@ class PreferencesWindow:
 
     def brand_options(self):
         """The name settings as drafted (unsaved), for the panels' preview."""
-        return {key: self.parse(key) for key in self.BRAND_FIELDS}
+        return {key: self.parse(key) for key in (*self.BRAND_FIELDS, "desk_order")}
 
     def cancel_brand_update(self):
         if self.preview_job is not None:
@@ -2206,9 +2289,9 @@ class PreferencesWindow:
         if self.preview is None:
             return
         options = self.brand_options()
-        if not options["brand_text"]:
+        if not BrandOptions.from_preferences(options).has_content:
             if replay:
-                self.notify("Type your name first.")
+                self.notify("Type on a screen first." if options["brand_spread"] == "custom" else "Type your name first.")
             return
         self.preview(options, replay)
         self.preview_until = monotonic() + PREVIEW_SECONDS - 0.3
@@ -3131,7 +3214,7 @@ class PreferencesWindow:
                          *([] if self.labels_only() else [*READOUT_SCENES, *READOUT_EXTRAS,
                                                           *self.readout_choices()]),
                          "display_style", "screensaver_pattern", "animation_speed", "animation_gap",
-                         "screensaver_signature", *self.BRAND_FIELDS]
+                         "screensaver_signature", "brand_text", "brand_tagline", *BRAND_CHOICES]
                         if "Displays" in self.nav and self.devices != {"ripple"} else [],
             HOME: (["tk_layout", "tk_a_action"] if "Assignments" in self.nav else [])
                   + (["mf_cursor", "mf_cursor_feel"] if self.mf_cursor_offered() else [])

@@ -86,6 +86,30 @@ class WindowCase(unittest.TestCase):
 
 
 class SignatureWindowTests(WindowCase):
+    def test_custom_layout_edits_physical_displays_and_keeps_shared_name(self):
+        from element_brand import SCREEN_KEYS
+        window = self.window
+        previews = []
+        window.preview = lambda options, replay: previews.append(options)
+        window.show_page("Displays")
+        window.set_value("brand_text", "Studio")
+        window.set_value("brand_spread", "custom")
+        for index, key in enumerate(SCREEN_KEYS.values()):
+            window.set_value(key, str(index))
+        window.set_value("brand_mf_left_tagline", "Left")
+        window.set_value("desk_order", "kb,tk,mf,bt")
+        window.test_brand()
+        self.assertEqual(previews[-1]["brand_mf_right"], "2")
+        self.assertEqual(previews[-1]["brand_mf_left_tagline"], "Left")
+        self.assertEqual(previews[-1]["desk_order"], "kb,tk,mf,bt")
+        window.set_value("brand_spread", "fill")
+        self.assertEqual(window.parse("brand_text"), "Studio")
+        window.set_value("brand_spread", "custom")
+        self.assertEqual(read_settings(asdict(window.draft())).brand_mf_left, "1")
+        window.reset_page()
+        self.assertTrue(all(not window.parse(k) for k in SCREEN_KEYS.values()))
+        self.assertEqual(window.parse("brand_spread"), "desk")
+
     def test_fast_choices_keep_buttons_and_show_only_latest_draft(self):
         window = self.window
         previews = []

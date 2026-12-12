@@ -15,6 +15,34 @@ def letters(cells):
 
 
 class BrandLayoutTests(unittest.TestCase):
+    def test_fill_uses_all_five_in_desk_order(self):
+        for order in ("bt,mf,tk,kb", "kb,tk,mf,bt"):
+            route = desk_route(order)
+            for name in ("NUDGE", "A LONG STUDIO NAME", "X", "1234567890" * 3):
+                cells = layout(route, BrandOptions(name, lettering="text", spread="fill"))
+                pieces = ["".join(chr(c) for line in cells[s] for c in line if c) for s in route]
+                self.assertTrue(all(pieces))
+                self.assertEqual("".join(pieces), name.replace(" ", "") if name != "X" else "XXXXX")
+            self.assertTrue(all(letters(lines) for lines in layout(route, BrandOptions("NUDGE", spread="fill")).values()))
+
+    def test_custom_labels_stay_on_physical_screens_and_blank_stays_dark(self):
+        settings = read_settings({"brand_spread": "custom", "brand_show": "both", "brand_mf_left": "Left",
+                                  "brand_mf_left_tagline": "Below", "brand_mf_right": "Right",
+                                  "brand_tk": "!" * 50, "brand_style": "inverted", "brand_lettering": "text"})
+        self.assertEqual(settings.brand_tk, "!" * 32)
+        options = BrandOptions.from_preferences(settings)
+        self.assertTrue(options.at_startup and options.on_screensavers)
+        route = desk_route("kb,mf,bt,tk")
+        cells = layout(route, options)
+        self.assertIn(ord("L"), cells["mf", 0][1])
+        self.assertIn(ord("B"), cells["mf", 0][2])
+        self.assertIn(ord("R"), cells["mf", 1][2])
+        self.assertEqual(corner_label(options, b"NUDGE", ("mf", 1)), b"Right")
+        for frame in brand_frames(route, options):
+            self.assertTrue(all(not row.strip() for (name, _, _), row in frame.items() if name in ("bt", "kb")))
+        empty = BrandOptions.from_preferences({"brand_spread": "custom", "brand_show": "both", "brand_text": "old"})
+        self.assertFalse(empty.has_content or empty.at_startup or empty.on_screensavers)
+
     def test_name_flows_across_screens_in_desk_order(self):
         for order in ("bt,mf,tk,kb", "kb,tk,mf,bt"):
             surfaces = desk_route(order)
@@ -104,6 +132,18 @@ class BrandScreensTests(unittest.TestCase):
         screens.advance(end + 1)
         self.assertIsNone(screens.mode)
         self.assertEqual(rows, screens.waiting_rows)
+
+    def test_preview_uses_draft_order_without_reordering_the_desk(self):
+        screens, rows = self.screens()
+        screens.waiting(0.0)
+        order = screens.surfaces
+        screens.preview_brand({"brand_spread": "fill", "brand_text": "ABCDE", "brand_lettering": "text",
+                               "brand_reveal": "none", "desk_order": "kb,tk,mf,bt"}, 1.0)
+        self.assertEqual(rows["kb", 0, 2].strip(), b"A")
+        self.assertEqual(rows["mf", 1, 2].strip(), b"D")
+        self.assertEqual(screens.surfaces, order)
+        screens.advance(20.0)
+        self.assertIsNone(screens.preview_surfaces)
 
     def test_preview_shows_then_hands_back(self):
         screens, rows = self.screens()

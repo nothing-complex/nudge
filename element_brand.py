@@ -55,7 +55,12 @@ LETTERING_CHOICES = {"big": "Big", "text": "Text"}
 # Looks from the NUDGE logo tests: how letter dots and the background are drawn.
 STYLE_CHOICES = {"solid": "Solid", "junk": "Junk fill", "on_static": "On static", "inverted": "Inverted",
                  "shimmer": "Shimmer", "wide": "Wide"}
-SPREAD_CHOICES = {"desk": "Across the desk", "every": "Every screen"}
+SPREAD_CHOICES = {"desk": "Across the desk", "every": "Every screen", "fill": "Fill all", "custom": "Custom"}
+# Physical addresses stay fixed when the user changes desk order.
+SCREEN_KEYS = {("bt", 0): "brand_bt", ("mf", 0): "brand_mf_left", ("mf", 1): "brand_mf_right",
+               ("tk", 0): "brand_tk", ("kb", 0): "brand_kb"}
+SCREEN_FIELDS = {field: limit for key in SCREEN_KEYS.values()
+                 for field, limit in ((key, TEXT_LIMIT), (key + "_tagline", TAGLINE_LIMIT))}
 REVEAL_CHOICES = {"decode": "Decode", "type": "Type", "sweep": "Sweep", "none": "None"}
 STARTUP_CHOICES = {"after": "After NUDGE", "instead": "Instead of NUDGE"}
 BRAND_CHOICES = {"brand_show": SHOW_CHOICES, "brand_lettering": LETTERING_CHOICES, "brand_style": STYLE_CHOICES,
@@ -88,22 +93,32 @@ class BrandOptions:
     spread: str = "desk"
     reveal: str = "decode"
     startup: str = "after"
+    screens: tuple = ()
 
     @classmethod
     def from_preferences(cls, preferences):
         """From Preferences, or from a dict of the same keys (the Settings Test button sends one)."""
         get = preferences.get if isinstance(preferences, dict) else (lambda key, default: getattr(preferences, key, default))
+        screens = tuple((surface, clean(get(key, "")), clean(get(key + "_tagline", ""), TAGLINE_LIMIT))
+                        for surface, key in SCREEN_KEYS.items()) if get("brand_spread", "") == "custom" else ()
         return cls(clean(get("brand_text", "")), clean(get("brand_tagline", ""), TAGLINE_LIMIT),
                    *(choice(preferences, key) for key in ("brand_show", "brand_lettering", "brand_style",
-                                                          "brand_spread", "brand_reveal", "brand_startup")))
+                                                          "brand_spread", "brand_reveal", "brand_startup")),
+                   screens=screens)
+
+    @property
+    def has_content(self):
+        if self.spread == "custom":
+            return any(title or subtitle for _, title, subtitle in self.screens)
+        return bool(self.text)
 
     @property
     def at_startup(self):
-        return bool(self.text) and self.show in ("startup", "both")
+        return self.has_content and self.show in ("startup", "both")
 
     @property
     def on_screensavers(self):
-        return bool(self.text) and self.show in ("screensavers", "both")
+        return self.has_content and self.show in ("screensavers", "both")
 
     @property
     def scale(self):
@@ -169,6 +184,15 @@ def text_cells(cells, row, text):
             cells[row][offset + column] = ord(char)
 
 
+def split_name(text, count):
+    """Balance visible letters, keeping spaces inside each fragment. Short names repeat."""
+    letters = [index for index, char in enumerate(text) if char != " "]
+    if len(letters) < count:
+        return [text] * count
+    cuts = [letters[round(i * len(letters) / count)] for i in range(count)] + [len(text)]
+    return [text[start:end].strip() for start, end in zip(cuts, cuts[1:])]
+
+
 def layout(surfaces, options):
     """What each screen shows when settled: {surface: [row cells]}, each cell a code or None (blank).
 
@@ -184,6 +208,31 @@ def layout(surfaces, options):
     gap = WORD_GAP if lettering == "big" else 1
     tag_words = options.tagline.split()
     blank = {surface: [[None] * WIDTH for _ in range(screen_rows(surface))] for surface in surfaces}
+    if not surfaces:
+        return blank
+    if options.spread in ("custom", "fill"):
+        if options.spread == "custom":
+            lines = {surface: (name, tag) for surface, name, tag in options.screens}
+        else:
+            lines = dict(zip(surfaces, zip(split_name(options.text, len(surfaces)),
+                                           split_name(options.tagline, len(surfaces)))))
+            # Keep all parts of one word at the same scale.
+            longest = max((name for name, _ in lines.values()), key=len)
+            if big_width(longest, scale) > WIDTH:
+                scale = 1
+            if big_width(longest) > WIDTH or options.tagline or any(c not in FONT and c != " " for c in options.text.upper()):
+                lettering = "text"
+        for surface in surfaces:
+            name, tag = lines.get(surface, ("", ""))
+            if not name and not tag:
+                continue
+            big = lettering == "big" and name and not tag and all(c in FONT or c == " " for c in name.upper())
+            size = scale if big_width(name, scale) <= WIDTH else 1
+            if big and big_width(name) <= WIDTH:
+                draw_line(blank[surface], name.upper().split(), "big", size, "")
+            else:
+                draw_line(blank[surface], (name or tag).split(), "text", 1, tag if name else "")
+        return blank
     if not words or not surfaces:
         return blank
     if options.spread == "every":
@@ -258,6 +307,9 @@ def brand_frames(surfaces, options, seed=11):
     """REVEAL_FRAMES reveal steps then HOLD_FRAMES held (Shimmer twinkles), for every screen, as row payloads."""
     surfaces = tuple(surfaces)
     settled = layout(surfaces, options)
+    dark = set()
+    if options.spread == "custom":
+        dark = set(surfaces) - {surface for surface, name, tag in options.screens if name or tag}
     columns, span = desk_columns(surfaces)
     desk_x = {surface: xs for surface, xs in columns}
     rnd = random.Random(seed)
@@ -277,6 +329,9 @@ def brand_frames(surfaces, options, seed=11):
         for surface in surfaces:
             name, display = surface
             for row, line in enumerate(settled[surface]):
+                if surface in dark:
+                    frame[name, display, row] = bytes([SPACE]) * WIDTH
+                    continue
                 payload = bytearray()
                 for column, code in enumerate(line):
                     x = desk_x[surface][column]
@@ -316,10 +371,13 @@ def reveal(style, shown, filled, progress, place, rank, rnd, background=SPACE):
     return rnd.choice(DENSE) if filled else (rnd.choice(SPARSE + DENSE) if rnd.random() > progress else SPACE)
 
 
-def corner_label(options, fallback):
+def corner_label(options, fallback, surface=None):
     """The screensaver corner: the name (with its tagline if it fits) in place of NUDGE and the version."""
     if not options.on_screensavers:
         return fallback
+    if options.spread == "custom":
+        return next(((name or tag)[:24].encode("ascii", "replace")
+                     for screen, name, tag in options.screens if screen == surface), b"")
     label = options.text if not options.tagline else f"{options.text} - {options.tagline}"
     return (label if len(label) <= 24 else options.text[:24]).encode("ascii", "replace")
 

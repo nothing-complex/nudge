@@ -247,9 +247,15 @@ Under **Displays → Signature**, type your name or studio and an optional tagli
 | **Show it** | **Off** (default), **Startup**, **Screensavers** (opens each screensaver, comes back every minute and takes the corner) or **Both**. |
 | **Lettering** | **Big** draws each letter dot as one character cell, like the NUDGE logo. **Text** uses the panels' font. A name too long for big letters on your desk switches to text. |
 | **Style** | **Solid**, **Junk** (letters filled with the panels' junk characters), **Static** (solid letters on a speckled background), **Invert** (dark speckled letters on lit screens), **Shimmer** (keeps twinkling) or **Wide** (double-width letters, for short names). |
-| **Spread** | **Desk** flows the name over your panels in desk order, gaps included, a letter never split between screens. **Every** repeats it on each screen. |
+| **Layout** | **Desk** keeps words together where possible. **Every** repeats your name on each screen. **Fill all** divides it across all five displays, one letter per screen for a five-letter name. Shorter names repeat. **Custom** lets you write on each display separately. |
 | **Reveal** | **Decode** out of junk like the NUDGE logo, **Type** along the desk, **Sweep** with a band of static that crosses the gaps, or **None**. |
 | **At startup** | **After** the NUDGE logo, or **Instead** of it. |
+
+![Custom layout with one letter of NUDGE on each display. Kb is selected for editing.](settings-signature.png)
+
+For **Custom**, click **Bt**, **Mf left**, **Mf right**, **Tk** or **Kb** in the preview. Type up to 32 characters on each of the two lines. Short names can use big letters. Adding a second line switches that screen to small text. Clear both lines to leave a screen dark during the logo. Your words stay with that screen if you change desk order.
+
+Use **Test** to preview the whole desk. Pick **Startup**, **Savers** or **Both** under **Show it** and click **Apply**. Switching layouts keeps your custom text and your shared name separate.
 
 ![Your name decoding across the desk.](brand-reveal.gif)
 
