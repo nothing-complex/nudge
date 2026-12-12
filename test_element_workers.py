@@ -120,6 +120,9 @@ class PanelWorkersTests(unittest.TestCase):
             wanted = b"Current label".ljust(32)
             workers.display("kb", 0, 1, wanted)
             replacement = FakePanel("kb")
+            # The accelerated 10 ms retry can fit inside a Windows Python 3.12
+            # clock tick. Production reconnects wait a full second.
+            self.wait_for(lambda: time.monotonic() > timestamp)
             available["kb"] = replacement
             self.assertEqual(replacement.writes.get(timeout=1), (0, 1, wanted))
             recovered = workers.sessions()
