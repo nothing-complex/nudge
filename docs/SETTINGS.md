@@ -10,6 +10,8 @@ Windows screenshots show **Nudge 1.3.5** with simulated panels. The search and f
 
 Settings opens to fit Home and grows for taller tabs when there’s room above the taskbar. Move or resize it to keep your preferred size for the rest of the session. Longer pages scroll when needed.
 
+On Windows, Settings follows **Accessibility → Visual effects → Animation effects** when it opens. Turn that off and reopen Settings for instant transitions. Panel response and screensavers are independent of these effects.
+
 The sidebar lists **Home**, **Grading**, **Edit** and **Assignments**, then **Capture One** and **Displays**, then **Resolve OFX** under **Plug-ins**. The chips at the top right show which panels are connected. Set `NUDGE_NATIVE_FRAME=1` before starting Nudge if you prefer the standard Windows title bar.
 
 Settings follows the active hardware. With Ripple on its own, **Grading** shows **Trackballs**, **Dials** and the **B** fine multiplier. **Edit** shows the timeline jog, navigation dials and reframe speed. **Displays** appears when an Element module connects. Ripple and Element Tk keep separate grading and navigation curves. [Ripple control map](nudge-ripple-controls.png)

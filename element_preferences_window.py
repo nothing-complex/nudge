@@ -1,6 +1,7 @@
 """On-demand desktop settings for the tray application."""
 
 from dataclasses import asdict, replace
+from math import hypot
 import json
 import os
 from pathlib import Path
@@ -245,6 +246,79 @@ def px(value):
     return value if SCALE == 1 else round(value * SCALE)
 
 
+def animations_enabled():
+    if sys.platform != "win32":
+        return True
+    import ctypes
+    enabled = ctypes.c_int()
+    try:
+        # SPI_GETCLIENTAREAANIMATION follows Accessibility → Visual effects.
+        return bool(ctypes.windll.user32.SystemParametersInfoW(0x1042, 0, ctypes.byref(enabled), 0) and enabled.value)
+    except (AttributeError, OSError):
+        return False
+
+
+def blend(start, end, amount):
+    if amount <= 0:
+        return start
+    if amount >= 1:
+        return end
+    return "#" + "".join(f"{round(int(start[i:i+2], 16)*(1-amount) + int(end[i:i+2], 16)*amount):02X}"
+                         for i in (1, 3, 5))
+
+
+class SettingsMotion:
+    """One clock for visual feedback. Replacing a transition never queues another input."""
+
+    def __init__(self, root):
+        self.root = root
+        self.enabled = animations_enabled()
+        self.active = {}
+        self.job = None
+
+    def start(self, widget, key, paint, duration=130):
+        channel = (widget, key)
+        self.active.pop(channel, None)
+        if not self.enabled or not widget.winfo_ismapped():
+            paint(1.0)
+            return
+        self.active[channel] = (monotonic(), duration / 1000, paint)
+        paint(0.0)
+        if self.job is None:
+            self.job = self.root.after(15, self.tick)
+
+    def tint(self, widget, option, target, duration=110):
+        source = widget.cget(option)
+        if source == target:
+            self.active.pop((widget, option), None)
+            return
+        self.start(widget, option, lambda t: widget.configure(**{option: blend(source, target, t)}), duration)
+
+    def cancel(self, widget, key):
+        self.active.pop((widget, key), None)
+
+    def tick(self):
+        self.job = None
+        now = monotonic()
+        for channel, (start, duration, paint) in tuple(self.active.items()):
+            widget, _ = channel
+            if not widget.winfo_exists():
+                del self.active[channel]
+                continue
+            t = min(1.0, (now - start) / duration)
+            if t >= 1.0:
+                del self.active[channel]
+            paint(1 - (1 - t)**3)
+        if self.active:
+            self.job = self.root.after(15, self.tick)
+
+    def stop(self):
+        self.active.clear()
+        if self.job is not None:
+            self.root.after_cancel(self.job)
+            self.job = None
+
+
 def sharp_text():
     """Make this thread's windows DPI aware so Windows draws Settings sharply instead of stretching it.
 
@@ -448,6 +522,8 @@ class Slider(tk.Canvas):
         self.thumb = window.img("thumb")
         self.thumb_hover = window.img("thumb-hover")
         self.hover = False
+        self.dragging = False
+        self.light = 0.0
         for sequence, handler in (("<Button-1>", self.press), ("<B1-Motion>", self.press),
                                   ("<MouseWheel>", self.wheel), ("<Button-4>", self.wheel), ("<Button-5>", self.wheel),
                                   ("<Left>", lambda _: self.nudge(-1)), ("<Right>", lambda _: self.nudge(1)),
@@ -455,7 +531,9 @@ class Slider(tk.Canvas):
             self.bind(sequence, handler)
         self.bind("<Enter>", lambda _: self.set_hover(True))
         self.bind("<Leave>", lambda _: self.set_hover(False))
-        self.token = self.variable.trace_add("write", lambda *_: self.draw())
+        self.bind("<ButtonRelease-1>", self.finish_drag)
+        self.shown = self.window.safe(self.key)
+        self.token = self.variable.trace_add("write", self.value_changed)
         self.bind("<Destroy>", self.release)
         self.draw()
 
@@ -468,18 +546,48 @@ class Slider(tk.Canvas):
 
     def set_hover(self, hover):
         self.hover = hover
+        if not self.dragging:
+            self.highlight(0.55 if hover else 0.0)
+
+    def highlight(self, target):
+        start = self.light
+        self.window.motion.start(self, "thumb", lambda t: self.paint_light(start + (target - start)*t),
+                                 95 if target > start else 165)
+
+    def paint_light(self, amount):
+        self.light = amount
         self.draw()
+
+    def finish_drag(self, _):
+        self.dragging = False
+        self.highlight(0.55 if self.hover else 0.0)
 
     def fraction(self, value):
         return max(0.0, min(1.0, (value - self.low) / (self.high - self.low)))
 
+    def value_changed(self, *_):
+        # A drag, keystroke or wheel movement takes over immediately.
+        self.window.motion.cancel(self, "glide")
+        self.shown = self.window.safe(self.key)
+        self.draw()
+
+    def glide_to(self, value):
+        start = self.shown
+        self.variable.set(str(value))
+        end = self.shown
+        if start is None or end is None or start == end:
+            return
+
+        def move(t):
+            self.shown = end if t == 1 else start + (end - start) * t
+            self.draw()
+
+        self.window.motion.start(self, "glide", move, 150)
+
     def draw(self):
         if not self.winfo_exists():
             return
-        try:
-            value = self.window.parse(self.key)
-        except ValueError:
-            value = None
+        value = self.shown
         width = max(int(self.winfo_width()), int(self["width"])) if self.winfo_ismapped() else int(self["width"])
         left, right, middle, rail, mark = px(8), width - px(8), px(11), px(2), px(6)
         self.delete("all")
@@ -487,10 +595,15 @@ class Slider(tk.Canvas):
         tick = left + (right - left) * self.fraction(self.window.defaults[self.key])
         if value is not None:
             x = left + (right - left) * self.fraction(value)
-            self.create_rectangle(left, middle - rail, x, middle + rail, fill=ACCENT, outline="")
+            self.create_rectangle(left, middle - rail, x, middle + rail,
+                                  fill=blend(ACCENT, "#BCD9FC", self.light), outline="")
         self.create_rectangle(tick - 1, middle - mark, tick + 1, middle + mark, fill="#55667C", outline="")
         if value is not None:
-            self.create_image(x, middle, image=self.thumb_hover if self.hover else self.thumb)
+            if self.light > 0.01:
+                radius = px(8 + 3*self.light)
+                self.create_oval(x-radius, middle-radius, x+radius, middle+radius, outline="",
+                                 fill=blend(self["bg"], "#405D80", self.light))
+            self.create_image(x, middle, image=self.thumb_hover if self.light > 0.3 else self.thumb)
 
     def store(self, value):
         value = max(self.low, min(self.high, round(value / self.step) * self.step))
@@ -498,6 +611,9 @@ class Slider(tk.Canvas):
 
     def press(self, event):
         self.focus_set()
+        if not self.dragging:
+            self.dragging = True
+            self.highlight(1.0)
         width = self.winfo_width()
         portion = max(0.0, min(1.0, (event.x - px(8)) / max(1, width - px(16))))
         self.store(self.low + portion * (self.high - self.low))
@@ -508,6 +624,9 @@ class Slider(tk.Canvas):
         except ValueError:
             value = self.window.defaults[self.key]
         self.store(value + direction * self.step)
+        if self.window.motion.enabled and not self.dragging:
+            self.paint_light(1.0)
+            self.highlight(0.55 if self.hover else 0.0)
         return "break"
 
     def wheel(self, event):
@@ -571,6 +690,7 @@ class PreferencesWindow:
 
         dpi = sharp_text()
         self.root = root = tk.Tk()
+        self.motion = SettingsMotion(root)
         set_scale(root, dpi)
         root.title(f"{app_name} · Settings")
         root.configure(bg=LINE if self.frameless else GROUND)
@@ -684,6 +804,38 @@ class PreferencesWindow:
     def icon(self, name, tone="muted"):
         return self.img(f"{name}-{tone}")
 
+    def switch_image(self, position):
+        """Cache the short slide between the existing two switch images at their actual DPI."""
+        step = round(position * 12)
+        if step in (0, 12):
+            return self.img("toggle-on" if step else "toggle-off")
+        key = f"switch-{step}"
+        if key not in self.images:
+            base = self.img("toggle-off")
+            width, height = base.width(), base.height()
+            radius = height / 2
+            track = blend("#2A3749", ACCENT, step / 12)
+            knob = blend("#8FA0B6", ACCENT_INK, step / 12)
+            center = radius + (width-height) * step / 12
+
+            def ramp(a, b):
+                return [bytes.fromhex(blend(a, b, i/8)[1:]) for i in range(9)]
+
+            edge, thumb = ramp(SURFACE, track), ramp(track, knob)
+            pixels = bytearray(f"P6\n{width} {height}\n255\n".encode("ascii"))
+            for row in range(height):
+                y = row + 0.5 - radius
+                for col in range(width):
+                    x = col + 0.5
+                    inner = radius * 0.7 + 0.5 - hypot(x-center, y)
+                    if inner > 0:
+                        pixels.extend(thumb[min(8, round(inner*8))])
+                    else:
+                        outer = radius + 0.5 - hypot(max(0, radius-x, x-width+radius), y)
+                        pixels.extend(edge[max(0, min(8, round(outer*8)))])
+            self.images[key] = tk.PhotoImage(master=self.root, data=bytes(pixels), format="PPM")
+        return self.images[key]
+
     def font(self, size, bold=False, mono=False):
         key = size, bold, mono
         if key not in self.fonts:
@@ -710,6 +862,9 @@ class PreferencesWindow:
                 widget.configure(text=" " + text)
         if tip:
             Tip(widget, tip, self)
+        widget.bind("<Enter>", lambda _: self.motion.tint(widget, "bg", colours[2])
+                    if widget["state"] != "disabled" else None, add="+")
+        widget.bind("<Leave>", lambda _: self.motion.tint(widget, "bg", colours[0]), add="+")
         return widget
 
     def icon_button(self, parent, icon, command, tip, bg=GROUND):
@@ -740,8 +895,8 @@ class PreferencesWindow:
             cell.bind("<Return>", choose)
             cell.bind("<space>", choose)
             cell.selected = on
-            cell.bind("<Enter>", lambda e: e.widget.configure(fg=INK))
-            cell.bind("<Leave>", lambda e: e.widget.configure(fg=INK if e.widget.selected else MUTED))
+            cell.bind("<Enter>", lambda e: self.motion.tint(e.widget, "fg", INK))
+            cell.bind("<Leave>", lambda e: self.motion.tint(e.widget, "fg", INK if e.widget.selected else MUTED))
         return box
 
     def wheel(self, event):
@@ -887,8 +1042,8 @@ class PreferencesWindow:
             go = (lambda _=None, name=page: self.show_page(name))
             link.bind("<Button-1>", go)
             link.bind("<Return>", go)
-            link.bind("<Enter>", lambda _, w=link, name=page: w.configure(bg=SURFACE) if self.page != name else None)
-            link.bind("<Leave>", lambda _, w=link, name=page: w.configure(bg=RAIL) if self.page != name else None)
+            link.bind("<Enter>", lambda _: self.motion.tint(link, "bg", SURFACE) if self.page != page else None)
+            link.bind("<Leave>", lambda _: self.motion.tint(link, "bg", RAIL) if self.page != page else None)
             return link, marker
 
         for title, names in SECTIONS:
@@ -938,8 +1093,10 @@ class PreferencesWindow:
                 widget.pack(side="left", padx=px((0, 6)) if widget is self.discard_button else 0)
             elif not dirty and widget.winfo_manager():
                 widget.pack_forget()
-        self.bar.place(relx=.5, rely=1, y=-px(16), anchor="s")
-        self.bar.lift()
+        if not self.bar.winfo_manager():
+            self.bar.place(relx=.5, rely=1, y=-px(16), anchor="s")
+            self.bar.lift()
+            self.motion.start(self.content, "changes", lambda t: self.bar.place_configure(y=-round(px(11 + 5*t))), 150)
 
     def notify(self, message):
         self.notice = message
@@ -1049,12 +1206,13 @@ class PreferencesWindow:
         frame = self.row(card, key, title, description)
         step = increment or field_meta(key)[3] or 1
         variable = self.variables[key]
-        Slider(frame, self, key, step, SURFACE).grid(row=0, column=3, padx=px((0, 8)))
+        slider = frame.slider = Slider(frame, self, key, step, SURFACE)
+        slider.grid(row=0, column=3, padx=px((0, 8)))
         entry = tk.Entry(frame, textvariable=variable, width=6, justify="right", bg=GROUND, fg=INK,
                          insertbackground=INK, relief="flat", font=self.font(9, mono=True), highlightthickness=1,
                          highlightbackground=LINE, highlightcolor=ACCENT, bd=0)
         entry.grid(row=0, column=4, ipady=px(4), ipadx=px(4))
-        reset = self.icon_button(frame, "reset", lambda: self.set_value(key, self.defaults[key]),
+        reset = self.icon_button(frame, "reset", lambda: slider.glide_to(self.defaults[key]),
                                  "Back to default", bg=SURFACE)
         reset.grid(row=0, column=5, padx=px((6, 0)))
 
@@ -1093,6 +1251,7 @@ class PreferencesWindow:
         variable = self.variables[key]
         switch = tk.Label(frame, bg=SURFACE, cursor="hand2", takefocus=True)
         switch.grid(row=0, column=3, sticky="e")
+        switch.position = float(variable.get())
 
         def flip(_=None):
             variable.set(not variable.get())
@@ -1101,7 +1260,17 @@ class PreferencesWindow:
 
         def refresh(*_):
             if switch.winfo_exists():
-                switch.configure(image=self.img("toggle-on" if variable.get() else "toggle-off"))
+                start, end = switch.position, float(variable.get())
+
+                def slide(t):
+                    switch.position = start + (end - start) * t
+                    switch.configure(image=self.switch_image(switch.position))
+
+                if start == end or rebuild:
+                    self.motion.cancel(switch, "slide")
+                    slide(1.0)
+                else:
+                    self.motion.start(switch, "slide", slide, 140)
                 self.mark_row(frame, key)
 
         for sequence in ("<Button-1>", "<space>", "<Return>"):
@@ -1217,8 +1386,9 @@ class PreferencesWindow:
                 on = value == current
                 if cell.selected != on:
                     cell.selected = on
-                    cell.configure(bg=RAISED if on else GROUND, fg=INK if on else MUTED,
-                                   font=self.font(9, on), highlightbackground=LINE2 if on else GROUND)
+                    cell.configure(font=self.font(9, on), highlightbackground=LINE2 if on else GROUND)
+                    self.motion.tint(cell, "bg", RAISED if on else GROUND)
+                    self.motion.tint(cell, "fg", INK if on else MUTED)
             self.mark_row(frame, key)
 
         token = self.variables[key].trace_add("write", render)
@@ -1284,10 +1454,8 @@ class PreferencesWindow:
             widget.destroy()
         for name, (link, marker) in self.all_nav().items():
             selected = page == name
-            link.configure(bg=RAISED if selected else RAIL, fg=INK if selected else INK2,
-                           font=self.font(10, selected),
+            link.configure(fg=INK if selected else INK2, font=self.font(10, selected),
                            image=self.icon(PAGE_ICONS.get(name, "plug"), "accent" if selected else "muted"))
-            marker.configure(bg=ACCENT if selected else RAIL)
         self.title.configure(text=page)
         context = PAGE_CONTEXT.get(page, "")
         if self.ripple and page in ("Grading", "Edit", "Capture One"):
@@ -1318,6 +1486,17 @@ class PreferencesWindow:
         if keep_position:
             self.root.update_idletasks()
         self.scroll.yview_moveto(position)
+        for name, (link, marker) in self.all_nav().items():
+            self.motion.tint(link, "bg", RAISED if name == page else RAIL, 140)
+            self.motion.tint(marker, "bg", ACCENT if name == page else RAIL, 140)
+        if page_changed:
+            # Move only the heading. The controls are clickable in their final
+            # positions from the very first frame, even during fast navigation.
+            def heading(t):
+                self.title.configure(fg=blend("#ACBDD3", INK, t))
+                self.title.pack_configure(padx=(round(px(4) * (1 - t)), 0))
+
+            self.motion.start(self.title, "page", heading, 160)
 
     def goto(self, page, control=None, key=None, choice=None):
         if page == OFX_PAGE and choice:
@@ -2724,8 +2903,8 @@ class PreferencesWindow:
                     row.configure(image=self.icon("check", "accent"), compound="right")
                 row.pack(fill="x", pady=0)
                 row.bind("<Button-1>", lambda _, a=action: self.set_assignment(group.key(index), a, refresh=True), add="+")
-                row.bind("<Enter>", lambda _, w=row, o=on: w.configure(bg=ACCENT_SOFT if o else RAISED), add="+")
-                row.bind("<Leave>", lambda _, w=row, o=on: w.configure(bg=ACCENT_SOFT if o else SURFACE), add="+")
+                row.bind("<Enter>", lambda _, w=row, o=on: self.motion.tint(w, "bg", ACCENT_SOFT if o else RAISED), add="+")
+                row.bind("<Leave>", lambda _, w=row, o=on: self.motion.tint(w, "bg", ACCENT_SOFT if o else SURFACE), add="+")
                 for sequence in ("<MouseWheel>", "<Button-4>", "<Button-5>"):
                     row.bind(sequence, wheel)
             canvas.yview_moveto(0)
@@ -3355,7 +3534,12 @@ class PreferencesWindow:
     def use_preset(self, preset):
         for key, value in asdict(preset).items():
             if key != "inverted":
-                self.set_value(self.motion_group + "." + key, value)
+                field = self.motion_group + "." + key
+                slider = getattr(self.row_widgets.get(field), "slider", None)
+                if slider is None:
+                    self.set_value(field, value)
+                else:
+                    slider.glide_to(value)
 
     def set_value(self, key, value):
         if key == "assignments":
@@ -3424,6 +3608,7 @@ class PreferencesWindow:
             text = "Check a value" if count is None else (f"{count} unapplied" if count else "Not saved yet")
             self.show_bar(text, True)
         else:
+            self.motion.cancel(self.content, "changes")
             self.bar.place_forget()
         if self.page == HOME and self.home_job is None and _:
             self.home_job = self.root.after(250, self.refresh_home)
@@ -3658,6 +3843,7 @@ class PreferencesWindow:
     def close(self):
         if not self.closed:
             self.closed = True
+            self.motion.stop()
             self.cancel_brand_update()
             # Variable traces outlive root.destroy(). Release their bound window
             # on the Tk thread, even when a save is still in the tray queue.

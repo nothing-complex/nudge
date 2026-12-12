@@ -2,6 +2,7 @@
 
 ## v1.3.6 · Windows · local preview
 
+- Settings adds subtle feedback to sliders, switches, page changes and the Apply bar. Presets and resets move the slider smoothly. Direct adjustments stay immediate. Settings follows the Windows animation preference when opened.
 - **Displays → Signature → Layout** adds **Fill all** and **Custom**. Spread a name across all five Element displays or edit two lines per screen, including the two Mf displays separately.
 - **Displays → Signature** keeps the preset buttons in place and previews the latest choice when you click through styles quickly. Closing Settings releases its draft listeners and cancels pending previews.
 - Removed the falling Nudge version title. The optional startup logo or custom name plays once at launch. Idle starts the selected pattern directly unless you chose a custom screensaver name. The optional corner name is unchanged.

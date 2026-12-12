@@ -85,6 +85,70 @@ class WindowCase(unittest.TestCase):
                 window.root.update_idletasks()
 
 
+class SettingsMotionTests(WindowCase):
+    def setUp(self):
+        super().setUp()
+        self.window.motion.enabled = True
+        self.window.root.attributes("-alpha", 0.0)
+        self.window.root.deiconify()
+        self.window.show_page("Grading")
+        self.window.root.update()
+
+    def test_preset_value_is_immediate_and_direct_input_takes_over(self):
+        from element_preferences_window import PRESETS
+        w = self.window
+        slider = w.row_widgets["resolve_knobs.sensitivity"].slider
+        start = slider.shown
+        w.use_preset(PRESETS["Precision"])
+        self.assertEqual(w.parse(slider.key), PRESETS["Precision"].sensitivity)
+        self.assertEqual(slider.shown, start)
+        self.assertIn((slider, "glide"), w.motion.active)
+        slider.nudge(1)
+        self.assertEqual(slider.shown, w.parse(slider.key))
+        self.assertNotIn((slider, "glide"), w.motion.active)
+        self.assertEqual(self.submitted, [])
+
+    def test_switch_reversal_and_fast_page_changes_leave_no_late_jobs(self):
+        import element_preferences_window as ui
+        w = self.window
+        key = "resolve_knobs.inverted"
+        switch = w.row_widgets[key].grid_slaves(row=0, column=3)[0]
+        w.set_value(key, True)
+        self.assertTrue(w.parse(key))
+        w.set_value(key, False)
+        self.assertEqual(switch.position, 0)
+        self.assertEqual(str(switch.cget("image")), str(w.img("toggle-off")))
+        w.set_value(key, True)
+        w.show_page("Displays")
+        w.show_page("Edit")
+        w.root.after(280, w.root.quit)
+        w.root.mainloop()
+        self.assertEqual(w.title["fg"], ui.INK)
+        self.assertEqual(w.nav["Edit"][1]["bg"], ui.ACCENT)
+        self.assertFalse(w.motion.active)
+        self.assertIsNone(w.motion.job)
+        w.show_page("Home")
+        w.close()
+        self.assertIsNone(w.motion.job)
+        self.assertFalse(w.motion.active)
+
+    def test_reduced_motion_settles_without_timers(self):
+        w = self.window
+        w.motion.stop()
+        w.motion.enabled = False
+        w.show_page("Edit")
+        w.show_page("Grading")
+        slider = w.row_widgets["resolve_knobs.sensitivity"].slider
+        slider.glide_to(0.7)
+        self.assertEqual(slider.shown, 0.7)
+        w.set_value("resolve_knobs.inverted", True)
+        self.assertFalse(w.motion.active)
+        self.assertIsNone(w.motion.job)
+        self.assertEqual(w.bar.winfo_manager(), "place")
+        w.discard()
+        self.assertFalse(w.bar.winfo_manager())
+
+
 class SignatureWindowTests(WindowCase):
     def test_custom_layout_edits_physical_displays_and_keeps_shared_name(self):
         from element_brand import SCREEN_KEYS
