@@ -2,7 +2,7 @@ import time
 import unittest
 
 from element_glyphs import FULL, GLYPH_SETS, SLOTS, half_rows, shade_cell, slot, TOP, BOTTOM, BALL_TOP
-from element_idle import PanelScreens, SIGNATURE, VERSION_CARD_SECONDS
+from element_idle import PanelScreens, SIGNATURE
 from element_patterns import (
     DEFAULT_PATTERN, DISPLAY_ROUTE, SCREENSAVER_PATTERNS, WIDTH, big_time, clock_frame, pong,
 )
@@ -90,12 +90,11 @@ class ClockTests(unittest.TestCase):
         screens.wall_clock = lambda: MOMENT
         screens.waiting(0)
         screens.advance(IDLE_SECONDS)
-        screens.advance(IDLE_SECONDS + VERSION_CARD_SECONDS + 1)
         self.assertEqual(screens.mode, "idle")
         self.assertEqual(screens.shown_rows[("mf", 1, 0)], big_time("14:37", True)[0])
         later = time.struct_time((2026, 12, 8, 14, 38, 0, 1, 342, 0))
         screens.wall_clock = lambda: later
-        screens.advance(IDLE_SECONDS + VERSION_CARD_SECONDS + 2)
+        screens.advance(IDLE_SECONDS + 1)
         self.assertEqual(screens.shown_rows[("mf", 1, 0)], big_time("14:38", True)[0])
 
 
@@ -108,7 +107,6 @@ class SignatureTests(unittest.TestCase):
                 screens.apply_preferences(Preferences(screensaver_pattern=name, startup_animation=False), 0)
                 screens.waiting(0)
                 screens.advance(IDLE_SECONDS)
-                screens.advance(IDLE_SECONDS + VERSION_CARD_SECONDS + 0.5)
                 self.assertTrue(screens.shown_rows[("kb", 0, 4)].endswith(b" " + SIGNATURE))
 
 
@@ -118,7 +116,6 @@ class ClassicTests(unittest.TestCase):
         screens.apply_preferences(Preferences(startup_animation=False, **settings), 0)
         screens.waiting(0)
         screens.advance(IDLE_SECONDS)
-        screens.advance(IDLE_SECONDS + VERSION_CARD_SECONDS + 0.05)
         return screens
 
     def test_classic_keeps_the_old_screensaver_without_a_name(self):

@@ -17,7 +17,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from element_display import ElementPanel, tangent_hub_running  # noqa: E402
 from element_glyphs import GLYPH_SETS  # noqa: E402
 from element_hid import ELEMENT_GEOMETRY  # noqa: E402
-from element_idle import SIGNATURE, VERSION_LABEL  # noqa: E402
+from element_idle import PanelScreens, SIGNATURE  # noqa: E402
+from element_logo import FRAME_SECONDS, LOGO_SECONDS  # noqa: E402
 from element_layout import TK_A, ElementLayout, line  # noqa: E402
 from element_patterns import SCREENSAVER_PATTERNS, render  # noqa: E402
 from element_settings import Preferences  # noqa: E402
@@ -136,17 +137,14 @@ def playthrough_scenes(out, seconds):
                 time.sleep(max(0, interval - (time.monotonic() - started)))
 
 
-def version_card(out):
-    out.title("Startup", "version card")
-    frame = {}
-    for name, display in out.surfaces:
-        frame[name, display, 2] = VERSION_LABEL.center(WIDTH)
-    out.show(frame)
-    time.sleep(2)
-    for row in range(1, ROWS):
-        out.show({(name, display, row): VERSION_LABEL.center(WIDTH) for name, display in out.surfaces})
-        time.sleep(0.15)
-    time.sleep(1)
+def startup_logo(out):
+    screens = PanelScreens(lambda *_: None, out.panels)
+    screens.surfaces = out.surfaces
+    start = time.monotonic()
+    while (elapsed := time.monotonic() - start) < LOGO_SECONDS:
+        screens.draw_logo(elapsed)
+        out.show(screens.shown_rows)
+        time.sleep(FRAME_SECONDS)
 
 
 class Host:
@@ -302,7 +300,7 @@ def run(out, sections, seconds):
     for section in sections:
         print(f"Section: {section}", flush=True)
         if section == "startup":
-            version_card(out)
+            startup_logo(out)
         elif section == "screensavers":
             out.title("Screensavers", "new style, signed", 2)
             screensavers(out, seconds)

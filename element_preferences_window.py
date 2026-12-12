@@ -94,7 +94,7 @@ FIELDS = {
                     "or hold Bt A + B for two seconds.", "moon", None),
     "idle_minutes": ("Start · min", "Inactivity before the pattern starts.", "timer", .25),
     "standby_minutes": ("Blank · min", "Total inactivity before the screens go dark. 0 keeps animating.", "power", .5),
-    "startup_animation": ("Startup pass", "Play one pass when Nudge starts or Resolve connects.", "play", None),
+    "startup_animation": ("Startup pass", "Play one pass when Nudge starts.", "play", None),
     "animation_speed": ("Speed", "How quickly the pattern moves.", "speed", .05),
     "animation_gap": ("Gap pause", "Extra frames at the Mf to Tk and Tk to Kb gaps.", "pause", 1),
     "tk_layout": ("Tk layout", "Baselight-style adds clip transforms on Edit and changes the rings on Color Primary A.",

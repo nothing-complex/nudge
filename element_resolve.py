@@ -1283,7 +1283,8 @@ def stop_condition(args):
 
 
 def run_bridge(args, reader, *, tray=None, should_stop=None, listener_factory=None,
-               workers_factory=PanelWorkers, linux_windows=None, script_edit=False, remote_port=None):
+               workers_factory=PanelWorkers, linux_windows=None, script_edit=False, remote_port=None,
+               play_intro=True):
     if (script_edit or remote_port is not None) and not linux_windows:
         raise ValueError("The Linux preview requires verified desktop focus")
     if remote_port is not None:
@@ -1454,7 +1455,7 @@ def run_bridge(args, reader, *, tray=None, should_stop=None, listener_factory=No
             return {**report, "buttons": current & ~mask}
 
         input_filter = filter_panel_input if tray and not args.stock_layout else None
-        screens.waiting(time.monotonic(), play_intro=True)
+        screens.waiting(time.monotonic(), play_intro=play_intro)
 
         def serve_local_edit(stop, *, waiting_for_color=False):
             serve(None, workers, screens, None, None, preferences.offset_speed, False, args.trace, stop,
@@ -1608,8 +1609,11 @@ def run_tray_session(args, reader, tray_factory):
                     tray.exiting.wait(0.25)
             return None
 
+        first_launch = True
         while not exiting():
-            run_bridge(args, reader, tray=tray, should_stop=exiting, listener_factory=acquire_listener)
+            run_bridge(args, reader, tray=tray, should_stop=exiting, listener_factory=acquire_listener,
+                       play_intro=first_launch)
+            first_launch = False
             hub = tray.hub_handoff
             if exiting() or hub is None:
                 break

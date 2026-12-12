@@ -86,10 +86,23 @@ class BrandScreensTests(unittest.TestCase):
 
     def test_startup_plays_name_after_logo(self):
         screens, rows = self.screens(brand_text="HI", brand_show="startup", brand_reveal="none")
-        screens.connected(0.0)
+        screens.waiting(0.0, play_intro=True)
         self.assertGreater(screens.intro_until, BRAND_SECONDS)
         screens.advance(6.0)  # past the NUDGE logo, inside the name
         self.assertTrue(any(LIT in payload for payload in rows.values()))
+
+    def test_custom_startup_instead_of_logo_is_not_replayed_on_connection(self):
+        screens, rows = self.screens(brand_text="HI", brand_show="startup", brand_startup="instead",
+                                     brand_reveal="none")
+        screens.waiting(2.0, play_intro=True)
+        self.assertEqual(screens.started, 2.0 + BRAND_SECONDS)
+        self.assertEqual(rows, screens.brand_rows(screens.brand, 0))
+        end = screens.intro_until
+        screens.advance(end)
+        screens.connected(end + 1)
+        screens.advance(end + 1)
+        self.assertIsNone(screens.mode)
+        self.assertEqual(rows, screens.waiting_rows)
 
     def test_preview_shows_then_hands_back(self):
         screens, rows = self.screens()

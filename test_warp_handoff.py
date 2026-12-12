@@ -17,7 +17,9 @@ from element_workers import ModuleSession, PanelWorkers
 
 class WarpHandoffTest(unittest.TestCase):
     def test_quitting_hub_resumes_after_the_port_is_released(self):
-        events, tray = self.handoff()
+        with patch.object(PanelScreens, "start_intro", autospec=True, side_effect=PanelScreens.start_intro) as intro:
+            events, tray = self.handoff()
+        intro.assert_called_once()
         self.assertEqual(events, [
             "bind", "open panels", "close panels", "close listener", "launch hub",
             "hub running", "hub closed", "port busy", "bind", "open panels",

@@ -155,7 +155,7 @@ In Windows 1.3, the panels beside the moving control show its value too, using t
 
 Primaries numeric overlays use the Windows feedback helper. On both platforms, the display writer prioritizes new bank titles and confirmed values and can replace a pending row with newer content. [Display verification](COMPATIBILITY.md)
 
-Since 1.3.1, Nudge opens with a big NUDGE logo that decodes out of the panels' garbled characters across every screen but the last, which shows the version. The startup screensaver follows. **Classic Nudge** keeps the old opening card.
+With **Startup pass** on, the NUDGE logo appears once when you launch Nudge. The last display shows the version if you have multiple screens. You can show your own name instead under **Displays → Signature**. In the Windows 1.3.6 preview, **Classic Nudge** goes straight to the pattern, and the falling version title is gone from both styles.
 
 ![The NUDGE startup logo decoding on one Element screen, drawn by the OLED emulator](startup-logo.gif)
 

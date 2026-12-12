@@ -2,6 +2,7 @@
 
 ## v1.3.6 · Windows · local preview
 
+- Removed the falling Nudge version title. The optional startup logo or custom name plays once at launch. Idle starts the selected pattern directly unless you chose a custom screensaver name. The optional corner name is unchanged.
 - Settings measures the opening page at your display scale and grows for taller tabs when there’s room. Moving or resizing the window keeps your chosen layout.
 - **Home → Quick → Cursor feel** defaults to **Precision**. Small Mf ball movements give finer control, and the ring scrolls more gently as you start and slow down. **Classic** restores the 1.3.5 mouse response.
 - Your choice of **Off**, **Outside Resolve** or **Always** stays the same. The change only affects mouse input. The ring still controls its usual job in Resolve.

@@ -218,14 +218,14 @@ In **Desk preview**, click **Lift**, **Gain** or **Contrast**. The blue tile sho
 
 Click a screensaver tile, then **Apply**. The choice applies to idle and startup playback. Under **Idle**, the blue line shows when the pattern plays. A blank time at or before the start skips the animation, except **0**, which keeps it looping.
 
-The Element displays show **Nudge** and the installed version before and after startup playback. Move any panel control to bring back the live labels immediately.
+In the Windows 1.3.6 preview, the launch logo or your custom startup name plays once. Idle goes straight to your pattern unless you chose to show a custom name on screensavers. The screens go straight to black at standby. Move any panel control to bring back the live labels immediately.
 
 | Setting | What it changes |
 | --- | --- |
 | **Screensaver** | Turns the selected animation on or off. This switch also controls startup playback and idle blanking. The tray’s **Screensaver** item and holding **Bt A + B** for two seconds with Resolve in front change the same switch. |
 | **Start · min** | Inactivity before the selected pattern starts. Default **2 minutes**. |
 | **Blank · min** | Total inactivity before the screens go dark. Default **15 minutes**. Set **0** to keep animating while idle. |
-| **Startup pass** | Play one pass when Nudge starts or Resolve connects. |
+| **Startup pass** | Play one pass when Nudge starts. Reconnecting to Resolve or returning from Warp keeps your controls available. |
 | **Labels only** | New in 1.3.3, off by default. The panels show control names only: no values, numbers, meters or nearby pictures. Nudge also stops reading values back from Resolve and closes its readout helper, so your knob and ball moves are the only thing it sends. Status words such as **Open HDR** still show. **Value hold**, **Nearby panels** and **Nearby readouts** are hidden while it is on and come back with your earlier choices when you turn it off. |
 | **Value hold · s** | How long live values replace labels after you move a control. Default **4 seconds**. **0** shows labels only, but **Labels only** also stops the value reads. |
 | **Nearby panels** | While a value changes, the panels beside the control show it with the panels’ own meters and labels. On by default. |

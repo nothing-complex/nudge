@@ -19,9 +19,6 @@ from tangent_native import PANELS
 
 IDLE_SECONDS = 120.0
 STANDBY_SECONDS = 15 * 60
-VERSION_HOLD_SECONDS = 0.9
-VERSION_FALL_STEP = 0.32
-VERSION_CARD_SECONDS = VERSION_HOLD_SECONDS + 5 * VERSION_FALL_STEP
 VERSION_LABEL = f"{APP_NAME} {APP_VERSION}".encode("ascii")
 SIGNATURE = f"{APP_NAME.upper()} {APP_VERSION}".encode("ascii")
 # On the screensavers your name opens the screensaver and comes back this often.
@@ -104,17 +101,19 @@ class PanelScreens:
 
     def intro_seconds(self):
         if self.classic:
-            return VERSION_CARD_SECONDS
+            return 0.0
         if not self.brand.at_startup:
             return LOGO_SECONDS
         return BRAND_SECONDS + (LOGO_SECONDS if self.brand.startup == "after" else 0)
 
     def start_intro(self, now):
-        # The startup logo opens the intro in place of the version card (Classic keeps the card).
         self.logo_from = None if self.classic else now
-        self.reset_animation(now + self.intro_seconds())
+        self.start_pass(now + self.intro_seconds())
+
+    def start_pass(self, start):
+        self.reset_animation(start)
         self.animation_frames = self.make_animation(startup=True)
-        self.intro_until = self.started + len(self.animation_frames) * self.animation_interval() + VERSION_CARD_SECONDS
+        self.intro_until = self.started + len(self.animation_frames) * self.animation_interval()
 
     def apply_preferences(self, preferences, now):
         self.classic = getattr(preferences, "display_style", "current") == "classic"
@@ -146,7 +145,8 @@ class PanelScreens:
         if (self.pattern, self.animation_speed, self.gap_frames) != choices:
             self.pattern, self.animation_speed, self.gap_frames = choices
             if self.startup_animation and self.enabled and now < self.intro_until:
-                self.start_intro(now)
+                # Changing the pattern must not replay the launch logo.
+                self.start_pass(max(now, self.started))
             else:
                 self.reset_animation(now)
         if not self.startup_animation:
@@ -251,9 +251,8 @@ class PanelScreens:
             self.draw(self.live_rows())
 
     def connected(self, now):
+        # A Resolve reconnect is activity, not a new Nudge launch.
         self.last_activity = now
-        if self.startup_animation and self.enabled and now >= self.intro_until:
-            self.start_intro(now)
 
     def focused(self, now):
         self.last_activity = now
@@ -383,12 +382,9 @@ class PanelScreens:
             if mode is not None:
                 self.borrowed.clear()
                 self.handback.clear()
-            if mode == "idle" and self.brand_on_screensavers():
-                self.brand_from = now
-                self.reset_animation(now + BRAND_SECONDS)
-            elif mode == "idle":
-                self.brand_from = None
-                self.reset_animation(now + VERSION_CARD_SECONDS)
+            if mode == "idle":
+                self.brand_from = now if self.brand_on_screensavers() else None
+                self.reset_animation(now + BRAND_SECONDS if self.brand_from is not None else now)
             elif mode != "startup":
                 self.reset_animation(now)
             if self.trace:
@@ -401,20 +397,14 @@ class PanelScreens:
             self.advance_spread(now)
         if mode not in ("startup", "idle") or not self.surfaces:
             return
-        closing = (self.intro_until if mode == "startup" else self.last_activity + self.standby_seconds)
-        closing -= VERSION_CARD_SECONDS
-        if now >= closing:
-            self.draw_version(now - closing)
-        elif now < self.started:
+        if now < self.started:
             if mode == "startup" and self.logo_from is not None:
                 self.draw_logo(now - self.logo_from)
             elif mode == "idle" and self.brand_from is not None:
                 self.draw(self.brand_rows(self.brand, now - self.brand_from))
-            else:
-                self.draw_version(now - (self.started - VERSION_CARD_SECONDS))
         elif (mode == "idle" and self.brand_on_screensavers()
               and now >= (self.brand_from or self.started) + BRAND_SECONDS + BRAND_REPEAT_SECONDS
-              and now + BRAND_SECONDS < closing):
+              and now + BRAND_SECONDS < self.last_activity + self.standby_seconds):
             self.brand_from = now
             self.reset_animation(now + BRAND_SECONDS)
             self.draw(self.brand_rows(self.brand, 0))
@@ -455,18 +445,6 @@ class PanelScreens:
             key = name, display, row
             width = len(self.blank_rows[key])
             rows[key] = VERSION_LABEL.center(width) if row == 2 else b" " * width
-        self.draw(rows)
-
-    def draw_version(self, elapsed):
-        falling = elapsed >= VERSION_HOLD_SECONDS
-        row = int((elapsed - VERSION_HOLD_SECONDS) / VERSION_FALL_STEP) if falling else 0
-        rows = self.blank_rows.copy()
-        for panel, display in self.surfaces:
-            key = panel, display, row
-            if key in rows:
-                width = len(rows[key])
-                column = (width - len(VERSION_LABEL)) // 2 + int(falling)
-                rows[key] = (b" " * column + VERSION_LABEL).ljust(width)
         self.draw(rows)
 
     def draw_animation(self, now, *, startup):
