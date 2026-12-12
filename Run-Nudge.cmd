@@ -9,6 +9,7 @@ set "nudge_needs_tk="
 if "%~1"=="" set "nudge_needs_tk=1"
 if /i "%~1"=="--app-launch" set "nudge_needs_tk=1"
 if /i "%~1"=="--check-startup" set "nudge_needs_tk=1"
+if /i "%~1"=="--check-edit" set "nudge_needs_tk=1"
 
 rem Resolve 20's Local scripting SDK works with Python 3.12 on Windows.
 set "nudge_candidate=py.exe -V:3.12"
@@ -19,6 +20,12 @@ call :probe_python
 if defined nudge_python goto find_reader
 for /f "delims=" %%I in ('where.exe python3.12.exe 2^>nul') do (
     set nudge_candidate="%%I"
+    call :probe_python
+    if defined nudge_python goto find_reader
+)
+rem Explorer can still have an older PATH when uv installed Python in the user's bin directory.
+if exist "%USERPROFILE%\.local\bin\python3.12.exe" (
+    set nudge_candidate="%USERPROFILE%\.local\bin\python3.12.exe"
     call :probe_python
     if defined nudge_python goto find_reader
 )
@@ -83,6 +90,7 @@ echo Nudge could not find the Resolve feedback helper.
 exit /b 22
 
 :start_app
+if /i "%~1"=="--check-edit" goto check_edit
 if /i "%~1"=="--check-startup" goto check_startup
 if /i "%~1"=="--display-playthrough" goto display_playthrough
 if /i "%~1"=="--screensaver-playthrough" goto screensaver_playthrough
@@ -91,9 +99,16 @@ if /i "%~1"=="--app-launch" goto tray
 %nudge_python% -B -u "%nudge_root%element_resolve.py" --reader "%nudge_reader%" %*
 exit /b %errorlevel%
 
+:check_edit
+pushd "%nudge_root%"
+%nudge_python% -B -c "from element_edit import check_edit; raise SystemExit(check_edit())"
+set "nudge_status=%errorlevel%"
+popd
+exit /b %nudge_status%
+
 :check_startup
 pushd "%nudge_root%"
-%nudge_python% -B -c "import sys, tkinter, element_tray, element_resolve; print('Python', sys.version.split()[0]); print('Tcl', tkinter.Tcl().eval('info patchlevel')); print('Nudge modules and Resolve feedback helper found.')"
+%nudge_python% -B -c "import sys, tkinter, element_tray, element_resolve; print('Python', sys.version.split()[0], sys.executable); print('Tcl', tkinter.Tcl().eval('info patchlevel')); print('Nudge modules and Resolve feedback helper found.')"
 set "nudge_status=%errorlevel%"
 popd
 exit /b %nudge_status%

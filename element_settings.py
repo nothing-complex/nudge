@@ -16,7 +16,7 @@ from element_brand import BRAND_CHOICES, TAGLINE_LIMIT, TEXT_LIMIT, clean
 
 DEFAULT_OFFSET_SPEED = 0.5
 APP_NAME = "Nudge"
-APP_VERSION = "1.3.4"
+APP_VERSION = "1.3.5"
 CAPTURE_MODES = {"off": "Resolve only", "stock": "Stock Capture One", "bridge": "Spektrafilm bridge"}
 SETTING_CHOICES = {
     "capture_mode": CAPTURE_MODES,
@@ -245,17 +245,19 @@ def settings_path() -> Path:
 EXISTING_USER_DEFAULTS = {"ofx_auto": False, "palette_follow": "off"}
 
 
+def read_profile(data) -> Preferences:
+    """Apply the same migration to imported profiles and settings loaded at launch."""
+    if isinstance(data, dict):
+        data = {**EXISTING_USER_DEFAULTS, **data}
+    return read_settings(data)
+
+
 def load_preferences(path: Path) -> Preferences:
     try:
         preferences = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError, RecursionError):
         return Preferences()
-    if isinstance(preferences, dict):
-        # Settings saved by an earlier version keep that version's behaviour for newer options whose
-        # default changed for new installs (muscle memory first).
-        for key, value in EXISTING_USER_DEFAULTS.items():
-            preferences.setdefault(key, value)
-    return read_settings(preferences)
+    return read_profile(preferences)
 
 
 def save_preferences(path: Path, preferences: Preferences) -> None:

@@ -131,6 +131,8 @@ class EffectMapTest(unittest.TestCase):
         self.assertEqual([p.key for p, _ in knob_slots(binding).values()], ["Lift"])
 
     def test_snapshot_rejects_bad_tokens_and_skips_bad_values(self):
+        self.assertIsNone(parse_snapshot(dict(snapshot("Glow"), token=float("inf"))))
+        self.assertIsNone(parse_snapshot(dict(snapshot("Glow"), params=12)))
         self.assertIsNone(parse_snapshot({"effect": "Glow", "token": 0, "input_tick": 1}))
         self.assertIsNone(parse_snapshot({"effect": "", "token": 1, "input_tick": 1}))
         binding = parse_snapshot({"effect": "Glow", "token": 1, "input_tick": 1, "params": [
@@ -190,6 +192,23 @@ class FxSessionTest(unittest.TestCase):
         self.assertFalse(self.session.rereads_after(threshold))
         self.assertEqual(FxSession().change(0, 1), (None, "fx_param_missing"))
 
+    def test_same_effect_new_inspector_starts_fresh(self):
+        self.session.bind(self.glow)
+        self.session.request(True)
+        self.session.bind(self.glow)
+        self.session.changed(0, "0.91", 1.0, 4)
+        self.session.request(True)
+        other = parse_snapshot(dict(snapshot("Glow"), token=99))
+        self.assertEqual(self.session.bind(other)[1], ("Glow", "1/3"))
+        self.assertEqual(self.session.changed(0, "0.8", 1.1, 4)["start"], Decimal("0.750"))
+
+    def test_paging_does_not_inherit_the_last_knobs_value(self):
+        self.session.bind(self.glow)
+        self.session.changed(0, "0.91", 1.0, 4)
+        self.session.request(True)
+        self.session.bind(self.glow)
+        self.assertEqual(self.session.turns, {})
+
     def test_dropdowns_step_once_per_few_detents(self):
         self.session.bind(parse_snapshot(snapshot("Vignette")))
         mode = 3
@@ -246,6 +265,16 @@ class AutoLoadTest(unittest.TestCase):
         self.assertFalse(auto.due(1.1, 600, 1.0))
         self.assertTrue(auto.due(2.0, 600, 1.0))
 
+    def test_panel_node_dispatch_rechecks_even_when_resolve_reuses_the_inspector(self):
+        auto = AutoLoad()
+        auto.seen(self.binding())
+        self.assertIsNone(auto.result(self.binding(), None, False))
+        auto.navigated(1.0)
+        self.assertFalse(auto.due(1.05, 999, 1.0))
+        self.assertTrue(auto.due(1.01 + AUTO_SETTLE, 999, 1.0))
+        self.assertEqual(auto.result(self.binding(), None, False), "enter")
+        self.assertIsNone(auto.result(self.binding(), None, False))
+
     def test_new_effect_enters_once_and_leaving_keeps_it_closed(self):
         auto = AutoLoad()
         self.assertEqual(auto.result(self.binding(), None, False), "enter")
@@ -263,6 +292,21 @@ class AutoLoadTest(unittest.TestCase):
         for reason in ("wrong_foreground_window", "busy", "hdr_expired"):
             self.assertIsNone(auto.result(None, reason, True))
         self.assertIsNone(auto.result(self.binding(), None, False))
+
+    def test_busy_snapshot_retries_once_per_input_without_replaying_a_turn(self):
+        auto = AutoLoad()
+        self.assertTrue(auto.due(1, 200, 1))
+        auto.retry_busy(1.1)
+        self.assertFalse(auto.due(1.2, 200, 1))
+        self.assertTrue(auto.due(2, 200, 2))
+        auto.retry_busy(2.1)
+        self.assertFalse(auto.due(4, 200, 4))
+        auto.navigated(5)
+        self.assertTrue(auto.due(6, 200, 6))
+        auto.retry_busy(6.1)
+        self.assertTrue(auto.due(7, 200, 7))
+        self.assertFalse(leaves_bank("automation_unavailable"))
+        self.assertEqual(status_text("automation_unavailable"), "FX busy")
 
     def test_no_effect_outside_the_pages_does_nothing(self):
         self.assertIsNone(AutoLoad().result(None, "fx_inspector_closed", False))
@@ -289,6 +333,327 @@ class AutoLoadTest(unittest.TestCase):
             self.assertTrue(load_preferences(Path(folder) / "missing.json").ofx_auto)
 
 
+class EffectPinsTest(unittest.TestCase):
+    def test_pins_preserve_every_other_control_and_match_the_settings_preview(self):
+        from element_ofx import LayoutHistory, effect_group, row_id
+        from element_assignments import groups, OFX_GROUP
+        for effect in LIVE_ROWS:
+            for curated in (True, False):
+                for blend in (True, False):
+                    with self.subTest(effect=effect, curated=curated, blend=blend):
+                        binding = parse_snapshot(snapshot(effect))
+                        history = LayoutHistory().observed(binding, None)
+                        layout = history.recent[0]
+                        base = effect_group(effect, layout, {}, curated, blend)
+                        assignment = {base.key(i): action for i, action in
+                                      enumerate(list(reversed(base.actions))[:11])}
+                        legacy = groups()["Color", "kb", OFX_GROUP]
+                        configured = lambda i: legacy.configured(assignment, i)
+                        original = knob_pages(binding, configured, curated, blend)
+                        pages = knob_pages(binding, configured, curated, blend, assignment)
+                        def rows(pages):
+                            return sorted(row_id(p) for page in pages for p, _ in page.values()
+                                          if not (blend and p.label == "Blend"))
+                        self.assertEqual(rows(original), rows(pages))
+                        for i in range(len(assignment)):
+                            self.assertEqual(row_id(pages[0][i][0]), assignment[base.key(i)])
+                        preview = effect_group(effect, layout, assignment, curated, blend)
+                        slots, _ = FxSession().bind(binding, configured, curated, blend, assignment)
+                        self.assertEqual(preview.preview, {i: label for i, (_, label) in slots.items()})
+                        self.assertEqual(preview.page_count, len(pages))
+
+    def test_missing_ambiguous_and_different_kind_never_fall_back_to_a_neighbour(self):
+        rows = [("Group", "Amount", "slider", "1", "", False),
+                ("Other", "Gain", "slider", "2", "", False),
+                ("First", "Rate", "slider", "3", "", False)]
+        pins = {"OFX/kb/Probe/0": "slider|First/Gain", "OFX/kb/Probe/1": "slider|Group/Amount",
+                "OFX/kb/Probe/2": "toggle|First/Rate"}
+        for extra in ([], [("First", "Gain", "slider", "1", "", False)] * 2):
+            probe = parse_snapshot(snapshot("Probe", rows + extra))
+            pages = knob_pages(probe, assignments=pins)
+            self.assertNotIn(0, pages[0])
+            self.assertNotIn(2, pages[0])
+            self.assertEqual(pages[0][1][0].key, "Group/Amount")
+            self.assertEqual(sorted(p.key for page in pages for p, _ in page.values()),
+                             ["First/Rate", "Group/Amount", "Other/Gain"])
+        other = parse_snapshot(snapshot("Other", rows))
+        self.assertEqual(knob_pages(other, assignments=pins), knob_pages(other))
+
+    def test_old_blur_mapping_returns_when_pins_are_removed(self):
+        from element_ofx import effect_group
+        blur = parse_snapshot(snapshot("Gaussian Blur"))
+        saved = {"Color/kb/OFX/0": "off", "Color/kb/OFX/5": "strength"}
+        original = effect_group(blur.effect, blur, saved, True, True)
+        self.assertEqual(original.preview[5], "Strength")
+        moved = effect_group(blur.effect, blur, {**saved, original.key(3): "slider|Strength"}, True, True)
+        self.assertEqual(moved.preview[3], "Strength")
+        self.assertNotEqual(moved.preview.get(5), "Strength")
+        self.assertEqual(original, effect_group(blur.effect, blur, saved, True, True))
+
+    def test_saved_effect_names_are_exact_and_assignments_are_checked(self):
+        from element_settings import read_profile
+        valid = {"OFX/kb/Film / Print/0": "slider|A/Strength", "OFX/kb/Film/0": "slider|A/Strength"}
+        bad = {"OFX/kb/Film/1": "slider|A/Strength", "OFX/kb/Film/11": "slider|Gain",
+               "OFX/kb//0": "option|Menu", "OFX/kb/Film/2": "custom:0:71:No",
+               "OFX/kb/Film/3": "slider|", "OFX/kb/Film/4": "toggle|X\n", "OFX/kb/Film/5": {}}
+        self.assertEqual(read_profile({"assignments": {**valid, **bad}}).assignments, valid)
+
+    def test_recent_effects_exclude_values_and_tokens_and_keep_last_success(self):
+        from element_ofx import LayoutHistory
+        history = LayoutHistory()
+        for i in range(10):
+            history = history.observed(parse_snapshot(snapshot(f"Test {i}", [
+                ("Group", "Preset", "option", 3, "Private look", False)])), None)
+        self.assertEqual(len(history.recent), 8)
+        self.assertEqual(history.recent[0].effect, "Test 9")
+        self.assertFalse(hasattr(history.recent[0], "token"))
+        self.assertEqual(history.recent[0].params[0].value, 0)
+        self.assertNotIn("Private look", repr(history))
+        failed = history.observed(None, "fx_inspector_closed")
+        self.assertEqual(failed.recent, history.recent)
+        self.assertIn("Effects", failed.message)
+
+
+class FxResponseTest(unittest.TestCase):
+    def test_tuning_roundtrip_and_reject_malformed_or_ambiguous_names(self):
+        from dataclasses import asdict
+        from element_settings import read_profile
+        from element_assignments import fx_tune_key, validate
+        a = fx_tune_key("Film / Print", "slider|A/B")
+        b = fx_tune_key("Film %2F Print", "slider|A/B")
+        c = fx_tune_key("Film / Print", "option|A/B")
+        good = {a: "0.1", b: "4", c: "24", "OFX/kb/Film / Print/0": "slider|A/B"}
+        self.assertNotEqual(a, b)
+        profile = read_profile({"assignments": good})
+        self.assertEqual(profile.assignments, good)
+        self.assertEqual(read_profile(asdict(profile)), profile)
+        for bad in (None, {}, "NaN", "inf", "0", "1.0", "24", 1.5):
+            self.assertEqual(validate({a: bad}), {})
+        self.assertEqual(validate({c: "0.5", a.replace("slider|", "toggle|"): "2",
+                                   b.replace("%25", "%XX"): "0.1", "OFX/tune//slider|A": "2"}), {})
+
+    def test_settings_matches_every_page_and_tuning_follows_a_control_when_pinned(self):
+        from element_assignments import fx_tune_key, groups, OFX_GROUP
+        from element_ofx import effect_group, row_id
+        legacy = groups()["Color", "kb", OFX_GROUP]
+        for name in LIVE_EFFECTS:
+            binding = parse_snapshot(snapshot(name))
+            for curated in (False, True):
+                for blend in (False, True):
+                    pages = knob_pages(binding, lambda i: legacy.configured({}, i), curated, blend)
+                    for number, page in enumerate(pages):
+                        group = effect_group(name, binding, {}, curated, blend, number)
+                        self.assertEqual(group.page, "OFX")
+                        self.assertEqual(group.page_index, number)
+                        self.assertEqual(group.rows, {i: row_id(p) for i, (p, _) in page.items()})
+                        self.assertEqual(group.preview, {i: label for i, (_, label) in page.items()})
+        row = "slider|Advanced Controls/Source Recovery"
+        speed = fx_tune_key("Glow", row)
+        session = FxSession()
+        glow = parse_snapshot(snapshot("Glow"))
+        session.bind(glow, assignments={speed: "0.25"})
+        self.assertEqual(session.slider_gains, {})
+        session.bind(glow, assignments={speed: "0.25", "OFX/kb/Glow/4": row})
+        self.assertEqual(session.slider_gains, {4: 0.25})
+        session.bind(parse_snapshot(dict(snapshot("Glow"), effect="Glow II")), assignments={speed: "0.25"})
+        self.assertEqual(session.slider_gains, {})
+
+    def test_list_spacing_starts_fresh_after_idle_reversal_press_or_bind(self):
+        from element_assignments import fx_tune_key
+        from element_ofx import row_id
+        v = parse_snapshot(snapshot("Vignette"))
+        session = FxSession()
+        row = row_id(session.bind(v)[0][3][0])
+        spacing = {fx_tune_key(v.effect, row): "4"}
+        session.bind(v, assignments=spacing)
+        def step(amount, when):
+            return session.change(3, amount, when)[0]
+        self.assertIsNone(step(3, 0))
+        self.assertIsNone(step(2, 1))
+        self.assertIsNone(step(-3, 1.1))
+        self.assertEqual(step(-1, 1.2), "prev")
+        self.assertIsNone(step(3, 2))
+        self.assertIsNone(step(None, 2.1))
+        self.assertIsNone(step(3, 2.2))
+        session.bind(v)
+        self.assertIsNone(step(4, 2.3))
+        self.assertEqual(step(2, 2.4), "next")
+        self.assertEqual(step(-90, 2.5), "prev")
+        self.assertIsNone(step(-1, 2.6))
+
+
+class EffectButtonTests(unittest.TestCase):
+    row = "toggle|Secondary Glow/Add Secondary Glow"
+    pins = {"OFX/bt/Glow/11": row}
+
+    def test_exact_effect_toggle_can_be_on_kb_and_bt_but_not_duplicated_within_bt(self):
+        from element_settings import read_profile
+        good = {**self.pins, "OFX/kb/Glow/1": self.row, "OFX/bt/Glow / Film/0": self.row}
+        bad = {"OFX/bt/Glow/3": self.row, "OFX/bt/Glow/1": "slider|Gain", "OFX/bt/Glow/2": "option|Mode",
+               "OFX/bt/Glow/12": "toggle|Extra", "OFX/bt/Glow/01": "toggle|Other",
+               "OFX/bt/Glow/7": "toggle|", "OFX/bt/Glow/4": None, "OFX/bt//5": self.row}
+        self.assertEqual(read_profile({"assignments": {**good, **bad}}).assignments, good)
+
+    def test_button_tracks_confirmed_checkbox_across_pages_only_on_its_effect(self):
+        session = FxSession()
+        glow = parse_snapshot(snapshot("Glow"))
+        for i in range(3):
+            session.request(i > 0)
+            session.bind(glow, assignments=self.pins)
+            self.assertEqual(session.page, i)
+            switch = session.switches[11]
+            self.assertEqual(switch.key, self.row.partition("|")[2])
+            self.assertEqual(switch.display(False), "- 2nd Glow")
+            self.assertEqual(switch.display(True), "2nd Glow")
+        session.bind(parse_snapshot(dict(snapshot("Glow"), effect="Glow 2")), assignments=self.pins)
+        self.assertEqual(session.switches, {})
+
+    def test_recorded_switch_labels_fit_and_stay_distinct_on_all_recorded_effects(self):
+        from element_ofx import row_id
+        session = FxSession()
+        for name in LIVE_EFFECTS:
+            binding = parse_snapshot(snapshot(name))
+            toggles = [p for p in binding.params if p.kind == "toggle"]
+            pins = {f"OFX/bt/{name}/{i}": row_id(p) for i, p in enumerate(toggles)}
+            for curated in (True, False):
+                session.bind(binding, curated=curated, assignments=pins)
+                labels = [switch.display(True) for switch in session.switches.values()]
+                self.assertEqual(len(set(labels)), len(toggles), name)
+                self.assertTrue(all(0 < len(label) <= 8 for label in labels), name)
+
+    def test_unavailable_stays_reserved_and_conflicts_are_skipped(self):
+        session = FxSession()
+        for reason in ("Missing", "Duplicate", "Wrong kind", "Keyframed", "Disabled", "FX off"):
+            data = snapshot("Glow", enabled=reason != "FX off")
+            row = next(p for p in data["params"] if p["label"] == "Add Secondary Glow")
+            if reason == "Missing":
+                data["params"].remove(row)
+            elif reason == "Duplicate":
+                data["params"].append(row)
+            elif reason == "Wrong kind":
+                row["kind"] = "slider"
+            elif reason == "Keyframed":
+                row["keyed"] = True
+            elif reason == "Disabled":
+                row["enabled"] = False
+            session.bind(parse_snapshot(data), assignments=self.pins)
+            switch = session.switches[11]
+            self.assertIsNone(switch.key, reason)
+            self.assertEqual(switch.display(False), "Missing" if reason in ("Duplicate", "Wrong kind") else reason)
+        for key, action in (("Global/bt/Warp shortcut/11", "warp"), ("Color/bt/Tools/11", "ofx-knobs")):
+            session.bind(parse_snapshot(snapshot("Glow")), assignments={**self.pins, key: action})
+            self.assertEqual(session.switches, {})
+
+
+class PinRoutingTest(unittest.TestCase):
+    def test_pinned_input_reaches_exact_helper_key_and_reassignment_cancels_pending_turn(self):
+        row = "Advanced Controls/Source Recovery"
+        pins = {"OFX/kb/Glow/0": f"slider|{row}", f"OFX/tune/Glow/slider|{row}": "0.5"}
+        helper, tray, screens = self.run_turn("Glow", pins, (2,))
+        from element_layout import plain
+        self.assertEqual(tray.fx_history.recent[0].effect, "Glow")
+        self.assertTrue(any(c.args[:3] == ("kb", 0, 1) and "Src Recov" in plain(c.args[3])
+                            for c in screens.display.call_args_list))
+        helper.fx_param.assert_called_once()
+        self.assertEqual(helper.fx_param.call_args.args[2:6], (77, 1234, row, "0.001250000"))
+
+    def test_mode_change_discards_simultaneous_turn_under_old_controls(self):
+        pins = {"OFX/kb/Vignette/0": "option|Operating Mode",
+                "OFX/tune/Vignette/option|Operating Mode": "2"}
+        helper, _, _ = self.run_turn("Vignette", pins, (2, 8))
+        helper.fx_param.assert_called_once()
+        self.assertEqual(helper.fx_param.call_args.args[2:6], (77, 1234, "Operating Mode", "next"))
+
+    def test_button_for_an_off_page_toggle_writes_once_and_reads_actual_state(self):
+        from element_layout import plain
+        row = "Atmosphere/Add Atmosphere"
+        data = snapshot("Glow")
+        next(p for p in data["params"] if p["key"] == row)["value"] = "1"
+        helper, _, screens = self.run_turn("Glow", {"OFX/bt/Glow/11": "toggle|" + row}, (),
+                                           bt=11, after=parse_snapshot(data))
+        helper.fx_param.assert_called_once()
+        self.assertEqual(helper.fx_param.call_args.args[2:6], (77, 1234, row, "toggle"))
+        shown = [plain(c.args[3])[22:].strip() for c in screens.display.call_args_list
+                 if c.args[:3] == ("bt", 0, 4)]
+        self.assertIn("- Atmos", shown)
+        self.assertIn("+ Atmos", shown)
+
+    def test_failed_button_write_never_predicts_a_new_state_or_replays(self):
+        from element_layout import plain
+        helper, _, screens = self.run_turn("Glow", EffectButtonTests.pins, (), bt=11, fail=True)
+        helper.fx_param.assert_called_once()
+        shown = [plain(c.args[3])[22:].strip() for c in screens.display.call_args_list
+                 if c.args[:3] == ("bt", 0, 4)]
+        self.assertIn("Re-arm FX", shown)
+        self.assertNotIn("+ 2nd Glow", shown)
+
+    def run_turn(self, effect, pins, deltas, *, bt=None, after=None, fail=False):
+        from concurrent.futures import Future
+        from contextlib import nullcontext
+        from queue import Empty
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        import element_resolve as bridge
+        from element_focus import ProjectWindow
+        from element_layout import ElementLayout
+        from element_settings import Preferences
+        from element_ofx import LayoutHistory
+
+        class Inline:
+            def submit(self, function, *args):
+                result = Future()
+                result.set_result(function(*args))
+                return result
+
+        project = ProjectWindow(12, 4, "DaVinci Resolve Studio - Fixture")
+        binding = parse_snapshot(snapshot(effect))
+        pins = {"Color/bt/Tools/0": "ofx-knobs", **pins}
+        prefs = Preferences(assignments=pins, ofx_auto=False, palette_follow="off", labels_only=bt is None)
+        tray = SimpleNamespace(hub_handoff=None, fx_history=LayoutHistory())
+        screens = SimpleNamespace(buttons={}, display=Mock(), connected=Mock(), focused=Mock(),
+                                  advance=Mock(), report=Mock())
+        reports = {4: ("bt", 1, ()), 5: ("bt", 0, ()), 8: ("kb", 0, deltas), 11: ("kb", 0, (4,))}
+        if bt is not None:
+            reports.update({8: ("bt", 1 << bt, ()), 9: ("bt", 1 << bt, ()), 10: ("bt", 0, ())})
+            reports.pop(11)
+            if fail:
+                reports[11] = ("bt", 1 << bt, ())
+        tick = 0
+
+        def stop():
+            nonlocal tick
+            tick += 1
+            return tick > 16
+
+        def read(timeout):
+            if tick not in reports:
+                raise Empty
+            panel, buttons, deltas = reports.pop(tick)
+            return tick / 10, panel, {"buttons": buttons, "deltas": deltas}
+
+        workers = SimpleNamespace(panel_names=("bt", "kb"), sessions=lambda: {"kb": 0, "bt": 0},
+                                  devices=lambda: {"kb", "bt"}, input=SimpleNamespace(get=read),
+                                  report_is_current=lambda *_: True, drain=Mock(), stop=Mock(is_set=lambda: False))
+        helper = Mock(process=None)
+        helper.fx_param.return_value = ({"fx_input_tick": 1235, "ofx_value": Decimal("0.35")}, None)
+        if fail:
+            helper.fx_param.return_value = ({}, "fx_target_changed")
+        with (patch.object(bridge.sys, "platform", "win32"),
+              patch.object(bridge, "NativeTangent", return_value=Mock(ready=True)),
+              patch.object(bridge, "ResolveProjectWindow", return_value=lambda: project),
+              patch.object(bridge, "RgbWorker", return_value=helper),
+              patch.object(bridge, "fx_params_probe", side_effect=lambda *_: (after if after and tick > 8 else binding, None)),
+              patch.object(bridge, "last_input", return_value=(1234, 1)),
+              patch.object(bridge, "ThreadPoolExecutor", return_value=nullcontext(Inline())),
+              patch.object(bridge.time, "monotonic", lambda: tick / 10),
+              patch.object(bridge, "log"),
+              patch.object(ElementLayout, "resume_tool_selection")):
+            bridge.serve(None, workers, screens, "fake", project.title, 1.0, False, False, stop,
+                         follow_project=True, tray=tray, update_preferences=lambda _: prefs if tick < 12 else
+                         Preferences(ofx_auto=False, palette_follow="off", labels_only=True))
+        return helper, tray, screens
+
+
 class LayoutRoutingTest(unittest.TestCase):
     def setUp(self):
         from test_element_layout import ElementLayoutTests
@@ -300,6 +665,32 @@ class LayoutRoutingTest(unittest.TestCase):
         self.layout.arm_ofx = Mock()
         self.layout.set_ofx_strength = Mock()
         self.layout.set_ofx_param = Mock()
+
+    def test_bt_tool_is_reserved_during_a_stale_read_and_restored_on_exit(self):
+        from element_layout import plain
+        from element_settings import Preferences
+        layout = self.layout
+        layout.apply_preferences(Preferences(assignments=EffectButtonTests.pins))
+        layout.set_ofx_switch = Mock()
+        layout.open_bt_tool("ofx-knobs", 1)
+        normal = plain(layout.feedback("bt", 0, 4))
+        session = FxSession()
+        session.bind(parse_snapshot(snapshot("Glow")), assignments=EffectButtonTests.pins)
+        layout.bind_ofx_slots("Glow", "1/3", {}, switches=session.switches)
+        self.assertIn("- 2nd Glow", plain(layout.feedback("bt", 0, 4)))
+        from element_layout import BT_B
+        layout.button("bt", BT_B, True, 1.05, True)
+        self.assertNotIn("2nd Glow", plain(layout.feedback("bt", 0, 4)))
+        layout.button("bt", BT_B, False, 1.06, True)
+        layout.button("bt", BT_B, True, 1.1, True)
+        self.assertIn("- 2nd Glow", plain(layout.feedback("bt", 0, 4)))
+        layout.clear_readouts()
+        self.assertIn("Re-arm FX", plain(layout.feedback("bt", 0, 4)))
+        layout.button("bt", 11, True, 1.2, True)
+        layout.set_ofx_switch.assert_not_called()
+        self.assertFalse(self.host.events)
+        layout.leave_ofx("No FX on node", 1.3)
+        self.assertEqual(plain(layout.feedback("bt", 0, 4)), normal)
 
     def test_bound_effect_routes_every_mapped_knob_and_press_resets(self):
         from element_layout import plain
@@ -315,6 +706,38 @@ class LayoutRoutingTest(unittest.TestCase):
         self.assertIsNone(calls[1].args[1])
         self.layout.set_ofx_strength.assert_not_called()
         self.assertEqual(self.host.events, [])
+
+    def test_slow_slider_preserves_fractions_and_never_transfers_them(self):
+        layout = self.layout
+        layout.open_bt_tool("ofx-knobs", 1)
+        layout.bind_ofx_slots("Glow", "", {0: ("Spread", "Spread")}, {0: 0.1})
+        for i in range(9):
+            layout.move("kb", 0, 1, 1.2 + i * 0.02)
+        layout.set_ofx_param.assert_not_called()
+        layout.move("kb", 0, 1, 1.4)
+        self.assertEqual(layout.set_ofx_param.call_args.args[1], 1)
+        layout.move("kb", 0, -9, 1.5)
+        layout.bind_ofx_slots("Glow", "", {0: ("Gain", "Gain")}, {0: 0.25})
+        layout.move("kb", 0, -1, 1.6)
+        self.assertEqual(layout.set_ofx_param.call_count, 1)
+        layout.button("kb", 0, True, 1.7, True)
+        self.assertIsNone(layout.set_ofx_param.call_args.args[1])
+        layout.bind_ofx_slots("Glow", "", {0: ("Spread", "Spread")})
+        layout.move("kb", 0, -2, 1.8)
+        self.assertEqual(layout.set_ofx_param.call_args.args[1], -2)
+
+    def test_all_missing_pins_do_not_turn_blur_or_trap_user_on_empty_page(self):
+        from element_layout import plain
+        self.layout.open_bt_tool("ofx-knobs", 1)
+        self.layout.bind_ofx_slots("Étalonnage", "1/2", {})
+        self.layout.move("kb", 0, 3, 1.2)
+        self.layout.set_ofx_strength.assert_not_called()
+        self.layout.set_ofx_param.assert_not_called()
+        self.layout.open_bt_tool("ofx-knobs", 1.3)
+        self.layout.arm_ofx.assert_called_with(1.3, True)
+        self.layout.bind_ofx_slots("Étalonnage", "2/2", {0: ("Opacité", "Opacité")})
+        self.assertIn("Etalonnage", plain(self.layout.feedback("kb", 0, 0)))
+        self.assertIn("Opacite", plain(self.layout.feedback("kb", 0, 1)))
 
     def test_pages_look_like_the_grading_pages(self):
         from element_layout import plain
@@ -353,6 +776,27 @@ class LayoutRoutingTest(unittest.TestCase):
         self.layout.button("mf", 0, True, 2.0, True)
         self.layout.button("kb", 0, True, 2.1, True)
         self.assertEqual(hints, [2.0])
+
+    def test_node_hint_waits_for_the_actual_command_on_both_panels(self):
+        from element_layout import line
+        dispatched = []
+        self.layout.node_dispatched = dispatched.append
+        self.layout.button("mf", 3, True, 1.0, True)
+        self.layout.advance(1.01)
+        self.assertEqual(dispatched, [])
+        self.layout.on_display("mf", 0, 0, line("Menu B"))
+        self.layout.advance(1.12)
+        self.assertEqual(dispatched, [])
+        self.layout.on_display("mf", 0, 4, line("Next Node   Prev Node   Base Mem"))
+        self.layout.advance(1.25)
+        self.assertEqual(dispatched, [1.25])
+        self.layout.open_bt_tool("next-node", 2)
+        self.layout.advance(2.1)
+        self.assertEqual(dispatched, [1.25, 2.1])
+        self.host.button = Mock(return_value=False)
+        self.layout.open_bt_tool("next-node", 3)
+        self.layout.advance(3.1)
+        self.assertEqual(dispatched, [1.25, 2.1])
 
 
 if __name__ == "__main__":

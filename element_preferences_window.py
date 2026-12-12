@@ -11,14 +11,20 @@ import tkinter as tk
 from tkinter import filedialog, font as tkfont, messagebox
 
 from element_motion import response_gain
+from element_ofx import BLEND_KNOB, OPTION_STEPS, LayoutHistory, effect_group
+from element_assignments import (FX_BT, FX_SPACING, FX_SPEEDS, fx_button, fx_reserved, fx_slot,
+                                 fx_tune_key, fx_tuning)
+from element_keys import chord, custom_key, make_custom
 from element_assignments import (DEFAULT, HDR_BLACK_OFFSET, HDR_GROUP, OFF, OFX_GROUP, OFX_KNOBS, PANELS, RGB_GROUP,
-                                 RGB_LGG, WINDOWS_COLOR_ACTIONS, groups)
+                                 RGB_LGG, WARP_GROUP, WARP_SHORTCUT, WINDOWS_COLOR_ACTIONS, groups)
 from element_glyphs import CUSTOM_GLYPHS_WORK
-from element_patterns import SCREENSAVER_PATTERNS
+from element_patterns import SCREENSAVER_PATTERNS, desk_route
+from element_spread import spread
+from element_spread_grid import CURVE_MARKS, GridPicture, ReadoutOptions
 from element_brand import BRAND_CHOICES, PREVIEW_SECONDS, clean
 from element_settings import (
     TEXT_SETTINGS, APP_VERSION, CAPTURE_MODES, JOG_LIMITS, MOTION_LIMITS, NUMBER_LIMITS, SETTING_CHOICES, MotionResponse, Preferences,
-    apply_changes, read_settings, save_preferences,
+    apply_changes, read_profile, save_preferences,
 )
 from element_settings_assets import IMAGES
 from element_settings_assets_hidpi import IMAGES_15X, IMAGES_2X
@@ -33,11 +39,10 @@ BACKGROUND, PAPER, MUTED_TEXT = GROUND, SURFACE, MUTED
 
 HOME, OFX_PAGE = "Home", "Resolve OFX"
 PAGES = ("Grading", "Edit", "Assignments", "Capture One", "Displays")
-SOON = ("Spektrafilm", "Canopy", "Petal")
 PAGE_ICONS = {HOME: "home", "Grading": "grade", "Edit": "edit", "Assignments": "assign", "Capture One": "cam",
               "Displays": "disp", OFX_PAGE: "fx"}
 SECTIONS = (("Controls", (HOME, "Grading", "Edit", "Assignments")), ("Apps & panels", ("Capture One", "Displays")))
-PAGE_CONTEXT = {"Grading": "Resolve · Color", "Edit": "Resolve · Edit", "Capture One": "Capture One"}
+PAGE_CONTEXT = {"Grading": "Resolve · Color", "Edit": "Resolve"}
 GROUP_ICONS = {"Knobs": "knob", "RGB LGG": "rgb", "Trackballs": "ball", "Rings": "ring", "Dials": "ring",
                "Mf Offset": "offset"}
 PANEL_SHORT = {"bt": "Bt", "mf": "Mf", "tk": "Tk", "kb": "Kb", "ripple": "Ripple"}
@@ -96,10 +101,8 @@ FIELDS = {
     "tk_a_action": ("Tk A", "With the Nudge default Tk layout on Color, A can switch the balls and rings to Offset, or "
                     "turn the Tk balls and Mf ball into a mouse: rings scroll, reset dots click left and right. "
                     "Press A again to go back.", "ball", None),
-    "mf_cursor": ("Mf cursor", "Turn the Mf into a mouse on its own: the ball moves the pointer, the ball dot left-clicks "
-                  "and the ring dot right-clicks. In Resolve the ring keeps its job (Offset or jog/shuttle); in "
-                  "other windows it scrolls. Outside Resolve switches it on whenever Resolve isn't the window in "
-                  "front, with nothing to press.", "ball", None),
+    "mf_cursor": ("Mf cursor", "Outside uses the mouse only outside Resolve. Always takes over the ball in Resolve too. "
+                  "Ball dot → left click · Ring dot → right click.", "ball", None),
     "capture_mode": ("Connection", "Restart Nudge to switch modes.", "cam", None),
     "screensaver_pattern": ("Pattern", "Used at startup and when idle.", "pattern", None),
     "display_style": ("Style", "Classic Nudge shows the panels as they looked in 1.2.13.", "disp", None),
@@ -147,9 +150,8 @@ FIELDS = {
     "brand_spread": ("Spread", "Across the desk flows it over your panels in desk order, gaps included. Every "
                      "screen repeats it on each one.", "spacing", None),
     "brand_startup": ("At startup", "Play it after the NUDGE logo, or in its place.", "play", None),
-    "palette_follow": ("Follow palettes", "When you open HDR Wheels in Resolve, Kb shows its sliders (Black Offset "
-                       "keeps its knob); Kb A or B goes back. All palettes also switches Bt and Kb when you click "
-                       "Curves, Qualifier, Window and the rest, once the mouse goes quiet.", "layout", None),
+    "palette_follow": ("Follow palettes", "HDR follows HDR Wheels on Kb. All also switches Bt and Kb for Curves, "
+                       "Qualifier, Window and other palettes. Press Kb A or B to return.", "layout", None),
     "palette_open": ("Open palettes for knobs", "Turning Black Offset with Primaries showing opens HDR "
                      "Wheels, and an RGB LGG knob with HDR showing opens Primaries, instead of asking you to.",
                      "layout", None),
@@ -157,8 +159,8 @@ FIELDS = {
                     "controls. Off lists every effect in Resolve’s order.", "fx", None),
     "ofx_blend_last": ("Blend on knob 12", "Keep Blend on the last knob of every page. Off gives every page twelve "
                        "controls.", "knob", None),
-    "ofx_auto": ("Load effects automatically", "When the selected node has an effect and Resolve’s Effects panel "
-                 "is open, Kb shows its pages. Off: press OFX Knobs.", "fx", None),
+    "ofx_auto": ("Auto-load OFX", "Load effects automatically when the selected node has an effect and Resolve’s Effects panel "
+                 "is open. Otherwise press OFX Knobs.", "fx", None),
 }
 READOUT_SCENES = ("readout_wheels", "readout_contrast", "readout_saturation", "readout_hue", "readout_reframe",
                   "readout_ofx")
@@ -213,6 +215,12 @@ def field_meta(key):
 def assignment_slots():
     """Map every stored assignment key to its group and control index."""
     return {group.key(index): (group, index) for group in groups().values() for index in group.slots}
+
+
+def recorded_key(event):
+    """Translate a Windows Tk key event, ignoring lock keys and mouse buttons."""
+    mask = (1 if event.state & 4 else 0) | (2 if event.state & 0x20000 else 0) | (4 if event.state & 1 else 0)
+    return (mask, event.keycode) if chord(mask, event.keycode) else None
 
 
 SCALE = 1.0  # Settings pixels per 96 dpi pixel, set when the window opens
@@ -289,6 +297,20 @@ def scale_canvas(canvas):
         canvas.scale("all", 0, 0, SCALE, SCALE)
 
 
+def on_width(parent, minimum, arrange):
+    """Reflow only when crossing a logical-pixel breakpoint, including on high DPI screens."""
+    previous = None
+
+    def resize(event):
+        nonlocal previous
+        wide = event.width >= px(minimum)
+        if wide != previous:
+            previous = wide
+            arrange(wide)
+
+    parent.bind("<Configure>", resize, add="+")
+
+
 def frameless_window():
     if os.environ.get("NUDGE_NATIVE_FRAME") == "1":
         return False
@@ -355,6 +377,7 @@ class Tip:
         widget.bind("<Enter>", self.schedule, add="+")
         widget.bind("<Leave>", self.hide, add="+")
         widget.bind("<ButtonPress>", self.hide, add="+")
+        widget.bind("<Destroy>", self.hide, add="+")
 
     def schedule(self, _):
         if self.text:
@@ -468,7 +491,7 @@ class Slider(tk.Canvas):
 
 class PreferencesWindow:
     def __init__(self, preferences, submit, app_name, icon, exiting, *, pages=PAGES, devices=frozenset,
-                 warp_shortcuts=False, preview=None):
+                 warp_shortcuts=False, preview=None, live_calibration=False, fx_history=LayoutHistory):
         self.submit = submit
         self.preview = preview
         self.preview_until = 0.0
@@ -483,6 +506,15 @@ class PreferencesWindow:
         self.assignment_slot = {}
         self.results = SimpleQueue()
         self.presses = SimpleQueue()  # (panel, control index) pressed on the desk while Assignments is open
+        self.dialog = None
+        self.calibration = None
+        self.live_calibration = live_calibration
+        self.fx_history = fx_history
+        self.fx_snapshot = None
+        self.fx_selected = None
+        self.fx_group = None
+        self.fx_page_number = 0
+        self.calibration_end = 0
         self.pending = False
         self.needs_save = False
         self.closed = False
@@ -504,6 +536,7 @@ class PreferencesWindow:
         self.preset_buttons = {}
         self.search_window = None
         self.show_all_changes = False
+        self.sample_control = "Lift"
         self.chrome = None
         self.frameless = frameless_window()
         self.move_origin = self.resize_origin = None
@@ -699,6 +732,7 @@ class PreferencesWindow:
                           font=self.font(9), anchor="w", padx=px(10), pady=px(4), cursor="xterm", width=px(300),
                           highlightthickness=1, highlightbackground=LINE)
         search.pack(side="left", pady=px(8))
+        on_width(bar, 980, lambda wide: search.configure(width=px(300 if wide else 165)))
         search.bind("<Button-1>", lambda _: self.open_search())
         tk.Label(search, text="Ctrl K", bg=SURFACE, fg=FAINT, font=self.font(8, mono=True)).place(relx=1, rely=.5,
                                                                                                anchor="e", x=-px(6))
@@ -796,7 +830,7 @@ class PreferencesWindow:
                                                                            padx=px(20), pady=px((16, 5)))
             row += 1
 
-        def entry(page, enabled=True, badge=None):
+        def entry(page):
             nonlocal row
             holder = tk.Frame(rail, bg=RAIL)
             holder.grid(row=row, column=0, sticky="ew", padx=px(10), pady=px(1))
@@ -804,18 +838,14 @@ class PreferencesWindow:
             marker = tk.Frame(holder, bg=RAIL, width=px(3))
             marker.pack(side="left", fill="y")
             link = tk.Label(holder, text="  " + page, image=self.icon(PAGE_ICONS.get(page, "plug")), compound="left",
-                            anchor="w", bg=RAIL, fg=INK2 if enabled else FAINT, font=self.font(10), padx=px(10), pady=px(7),
-                            cursor="hand2" if enabled else "arrow", takefocus=enabled)
+                            anchor="w", bg=RAIL, fg=INK2, font=self.font(10), padx=px(10), pady=px(7),
+                            cursor="hand2", takefocus=True)
             link.pack(side="left", fill="x", expand=True)
-            if badge:
-                tk.Label(link, text=badge, bg=RAIL, fg=FAINT, font=self.font(7, True), highlightthickness=1,
-                         highlightbackground=LINE2, padx=px(4)).place(relx=1, rely=.5, anchor="e", x=-px(8))
-            if enabled:
-                go = (lambda _=None, name=page: self.show_page(name))
-                link.bind("<Button-1>", go)
-                link.bind("<Return>", go)
-                link.bind("<Enter>", lambda _, w=link, name=page: w.configure(bg=SURFACE) if self.page != name else None)
-                link.bind("<Leave>", lambda _, w=link, name=page: w.configure(bg=RAIL) if self.page != name else None)
+            go = (lambda _=None, name=page: self.show_page(name))
+            link.bind("<Button-1>", go)
+            link.bind("<Return>", go)
+            link.bind("<Enter>", lambda _, w=link, name=page: w.configure(bg=SURFACE) if self.page != name else None)
+            link.bind("<Leave>", lambda _, w=link, name=page: w.configure(bg=RAIL) if self.page != name else None)
             return link, marker
 
         for title, names in SECTIONS:
@@ -834,8 +864,6 @@ class PreferencesWindow:
         if sys.platform == "win32" and "Assignments" in self.pages:
             header("Plug-ins")
             self.extra_nav[OFX_PAGE] = entry(OFX_PAGE)
-            for name in SOON:
-                entry(name, enabled=False, badge="SOON")
         rail.rowconfigure(row, weight=1)
         footer = tk.Frame(rail, bg=RAIL)
         footer.grid(row=row + 1, column=0, sticky="ew", padx=px(20), pady=px(12))
@@ -889,20 +917,13 @@ class PreferencesWindow:
         band.pack(fill="x")
         left = tk.Frame(band, bg=GROUND)
         right = tk.Frame(band, bg=GROUND)
-        wide = None
-
-        def arrange(event):
-            nonlocal wide
-            split = event.width >= 700
-            if wide == split:
-                return
-            wide = split
+        def arrange(split):
             band.columnconfigure(0, weight=ratio[0] if split else 1, uniform="cards" if split else "")
             band.columnconfigure(1, weight=ratio[1] if split else 0, uniform="cards" if split else "")
             left.grid(row=0, column=0, sticky="nsew", padx=px((0, 7)) if split else 0)
             right.grid(row=0 if split else 1, column=1 if split else 0, sticky="nsew", padx=px((7, 0)) if split else 0)
 
-        band.bind("<Configure>", arrange)
+        on_width(band, 840, arrange)
         return left, right
 
     def card(self, title=None, parent=None, *, icon=None, stretch=False, side=None):
@@ -931,6 +952,15 @@ class PreferencesWindow:
         colour = {"muted": (RAISED, MUTED), "mod": ("#2A2418", MOD), "accent": (ACCENT_SOFT, ACCENT),
                   "ok": ("#16291F", OK)}[tone]
         return tk.Label(parent, text=text, bg=colour[0], fg=colour[1], font=self.font(8, True), padx=px(6), pady=px(1))
+
+    def slot_map(self, parent, index, panel, colour=ACCENT):
+        """Mark a position on the physical four rows of three, counted from top left."""
+        tile = tk.Canvas(parent, width=px(24), height=px(29), highlightthickness=0, bg=SURFACE)
+        draw = tile.create_oval if panel == "kb" else tile.create_rectangle
+        for i in range(12):
+            x, y = 2 + i % 3 * 7, 2 + i // 3 * 7
+            draw(px(x), px(y), px(x + 5), px(y + 5), outline="", fill=colour if i == index else "#42536A")
+        return tile
 
     def row(self, card, key, title=None, description=None, icon=None):
         meta = field_meta(key) if key else (title, description, icon, None)
@@ -1154,6 +1184,12 @@ class PreferencesWindow:
     # Navigation ----------------------------------------------------------------------------------------------
 
     def show_page(self, page):
+        if page == OFX_PAGE and self.page != OFX_PAGE:
+            self.fx_snapshot = self.fx_history()
+            self.fx_selected = None
+            self.fx_page_number = 0
+        keep_position = page == OFX_PAGE and self.page == OFX_PAGE
+        position = self.scroll.yview()[0] if keep_position else 0
         self.page = page
         self.chart = None
         self.preset_buttons = {}
@@ -1178,9 +1214,9 @@ class PreferencesWindow:
             self.context.pack(side="left", padx=px((12, 0)), pady=px((6, 0)))
         else:
             self.context.pack_forget()
-        if page != HOME:
+        if page not in (HOME, OFX_PAGE):
             self.heading_button("reset", self.reset_page,
-                                "Reset this bank" if page in ("Assignments", OFX_PAGE) else "Reset page to defaults")
+                                "Reset this bank" if page == "Assignments" else "Reset page to defaults")
         if page == HOME:
             self.home_page()
         elif page in self.control:
@@ -1194,9 +1230,15 @@ class PreferencesWindow:
         else:
             self.displays_page()
         tk.Frame(self.body, bg=GROUND, height=px(70)).pack(fill="x")
-        self.scroll.yview_moveto(0)
+        if keep_position:
+            self.root.update_idletasks()
+        self.scroll.yview_moveto(position)
 
     def goto(self, page, control=None, key=None, choice=None):
+        if page == OFX_PAGE and choice:
+            effect, index = choice
+            self.show_effect(effect, index)
+            return
         if control and page in self.control:
             self.control[page] = control
         if choice:
@@ -1241,6 +1283,9 @@ class PreferencesWindow:
         devices = self.detect_devices()
         if devices == self.devices:
             return False
+        if self.calibration is not None:
+            self.dismiss_dialog()
+            self.notify("Panels changed. Start calibration again.")
         self.devices = devices
         page = self.page
         if "Displays" in self.nav:
@@ -1298,7 +1343,7 @@ class PreferencesWindow:
         result = self.curve(prefix, values)
         width, height = int(canvas["width"]), int(canvas["height"])
         if canvas.winfo_ismapped():
-            width = max(width, canvas.winfo_width())
+            width = max(6, canvas.winfo_width())
         if result is None:
             return
         output, _ = result
@@ -1324,13 +1369,14 @@ class PreferencesWindow:
         count = sum(1 for name in PANEL_ORDER if name in self.devices)
         foot = tk.Frame(panels, bg=SURFACE)
         foot.pack(fill="x", padx=px(16), pady=px((0, 12)))
-        self.text(foot, "Drag the panels into the order they sit on your desk", 9, MUTED, SURFACE).pack(side="left")
+        self.text(foot, "↔  Drag to reorder    ·    Click to assign", 9, MUTED, SURFACE).pack(side="left")
         self.tag(foot, f"{count} connected", "ok" if count else "muted").pack(side="right")
 
         feel = tk.Frame(self.body, bg=GROUND)
         feel.pack(fill="x", pady=px((0, 14)))
         shown = [(name, key) for name, key in self.motion_groups("resolve").items()
                  if name not in ("RGB LGG", "Mf Offset")][:3]
+        cards = []
         for index, (name, key) in enumerate(shown):
             feel.columnconfigure(index, weight=1, uniform="feel")
             card = tk.Frame(feel, bg=SURFACE, highlightbackground=LINE, highlightthickness=1)
@@ -1348,11 +1394,27 @@ class PreferencesWindow:
             mini.pack(fill="x", padx=px(14), pady=px(8))
             mini.bind("<Configure>", lambda _, c=mini, k=key: self.draw_mini(c, k + "."))
             options = [(item, item, None, False) for item in PRESETS]
-            self.segmented(card, options, preset,
-                           lambda value, k=key, n=name: self.home_preset(k, n, value), small=True).pack(
-                padx=px(12), pady=px((0, 12)), anchor="w")
+            presets = self.segmented(card, options, preset,
+                                     lambda value, k=key, n=name: self.home_preset(k, n, value), small=True)
+            presets.pack(padx=px(12), pady=px((0, 12)), anchor="w")
+            cards.append((card, head, mini, presets))
 
+        def arrange(wide):
+            for i, (card, head, mini, presets) in enumerate(cards):
+                feel.columnconfigure(i, weight=1 if wide or not i else 0, uniform="feel" if wide else "")
+                card.grid_configure(row=0 if wide else i, column=i if wide else 0,
+                                    padx=px((0 if not wide or i == 0 else 7, 0 if not wide or i == len(cards) - 1 else 7)),
+                                    pady=0 if wide else px(3))
+                head.pack_configure(side="top" if wide else "left", pady=px((11, 0)) if wide else px(8))
+                presets.pack_configure(side="bottom" if wide else "right", before=mini,
+                                       pady=px((0, 12)) if wide else px(8))
+                mini.configure(height=px(46 if wide else 28))
+                mini.pack_configure(side="top" if wide else "left", expand=True)
+
+        on_width(feel, 840, arrange)
         left, right = self.columns(ratio=(5, 4))
+        if "Assignments" in self.nav and sys.platform == "win32":
+            self.extras_card(left)
         changes = self.changed_settings()
         card = self.card("Changed", left, icon="reset")
         self.tag(card.tools, str(len(changes)), "mod" if changes else "muted").pack(side="left")
@@ -1360,7 +1422,7 @@ class PreferencesWindow:
             self.button(card.tools, "Less" if self.show_all_changes else "All", self.toggle_changes, kind="ghost").pack(
                 side="left", padx=px((6, 0)))
         if not changes:
-            empty = self.row(card, None, "Everything is at its default", "", "check")
+            empty = self.row(card, None, "All defaults", "", "check")
             empty.badge.configure(image=self.icon("check", "accent"))
         for label, old, new, icon, target in changes if self.show_all_changes else changes[:7]:
             frame = self.row(card, None, label, "", icon)
@@ -1382,6 +1444,9 @@ class PreferencesWindow:
                             short={"LGG / Offset": "Offset"})
         if self.mf_cursor_offered():
             self.choice(quick, "mf_cursor", small=True, short={"Outside Resolve": "Outside"})
+            if self.parse("mf_cursor") == "on":
+                self.text(quick, "Mouse active · RGB Offset unavailable",
+                          9, MOD, SURFACE, wrap=310).pack(fill="x", padx=px(14), pady=px((0, 8)))
         if OFX_PAGE in self.all_nav():
             self.check(quick, "ofx_auto")
         if sys.platform == "win32" and self.has_element("kb") and "Grading" in self.nav:
@@ -1399,22 +1464,18 @@ class PreferencesWindow:
                                                         if g.page == "Global" and self.assignments.get(k)), None),
                                                   page="Global"),
                           "Assign a panel button that hands the controls to Tangent Hub.")
-        if "Assignments" in self.nav and sys.platform == "win32":
-            self.extras_card(right)
-        profile = self.card("Profile", right, icon="profile")
-        buttons = tk.Frame(profile, bg=SURFACE)
-        buttons.pack(fill="x", padx=px(14), pady=px((4, 14)))
+        buttons = self.heading_tools
         self.button(buttons, "Import", self.import_profile, icon="import",
-                    tip="Load a profile into the draft. Review it, then Apply.").pack(side="left")
+                    tip="Import a profile into the draft. Review it, then Apply.").pack(side="left")
         self.button(buttons, "Export", self.export_profile, icon="export",
                     tip="Save the whole draft, including unapplied edits, as a JSON file.").pack(side="left", padx=px(8))
 
     # (title, description, (page, panel, bank), action, preferred slot, panel needed)
     EXTRAS = (
-        ("Black Offset on Kb", "HDR Black Offset on a Kb knob in every Color bank, held-drag fast.",
+        ("Black Offset", "HDR Black Offset on a Kb knob in every Color bank.",
          ("Color", "kb", HDR_GROUP), HDR_BLACK_OFFSET, 4, "kb"),
-        ("RGB LGG on Bt", "A Bt tool that opens Kb's RGB Lift Gamma Gain page.", ("Color", "bt", "Tools"), RGB_LGG, 11, "bt"),
-        ("OFX Knobs on Bt", "A Bt tool that puts the node's effect on Kb.", ("Color", "bt", "Tools"), OFX_KNOBS, 10, "bt"),
+        ("RGB LGG", "A Bt tool that opens Kb's RGB Lift Gamma Gain page.", ("Color", "bt", "Tools"), RGB_LGG, 11, "bt"),
+        ("OFX Knobs", "A Bt tool that puts the node's effect on Kb.", ("Color", "bt", "Tools"), OFX_KNOBS, 10, "bt"),
     )
 
     def extra_slot(self, bank, action):
@@ -1430,6 +1491,16 @@ class PreferencesWindow:
             current = self.extra_slot(bank, action)
             frame = self.row(card, None, title, description, "assign")
             slot = current if current is not None else preferred
+            frame.badge.grid_remove()
+            location = self.slot_map(frame, slot, panel, ACCENT if current is not None else MUTED)
+            location.grid(row=0, column=0, padx=px((0, 10)))
+            location.configure(cursor="hand2", takefocus=True)
+            Tip(location, f"{group.slots[slot]} · Open assignment", self)
+
+            def open_slot(_, g=group, i=slot):
+                self.assignment_slot[f"{g.page}/{g.panel}/{g.title}"] = i
+                self.goto("Assignments", choice=(g.page, g.panel, g.title))
+
             replaced = group.name(group.configured(self.assignments, slot)) if current is None else None
             where = f"{PANEL_SHORT[panel]} {slot + 1}" + (f" · was {replaced}" if replaced and replaced != "Disabled"
                                                            and replaced != "Unassigned" else "")
@@ -1438,9 +1509,9 @@ class PreferencesWindow:
             switch = tk.Label(frame, bg=SURFACE, cursor="hand2", takefocus=True,
                               image=self.img("toggle-on" if current is not None else "toggle-off"))
             switch.grid(row=0, column=4, sticky="e")
-            switch.bind("<Button-1>", lambda _, b=bank, a=action, p=preferred: self.toggle_extra(b, a, p))
-            frame.bind("<Double-Button-1>", lambda _, g=group, i=slot: self.goto(
-                "Assignments", choice=(g.page, g.panel, g.title)))
+            for sequence in ("<Button-1>", "<space>", "<Return>"):
+                switch.bind(sequence, lambda _, b=bank, a=action, p=preferred: self.toggle_extra(b, a, p))
+                location.bind(sequence, open_slot)
 
     def toggle_extra(self, bank, action, preferred):
         group = groups()[bank]
@@ -1481,8 +1552,20 @@ class PreferencesWindow:
         height = max(image.height() for image in images.values()) + caption + pad * 2
         width = sum(image.width() for image in images.values()) + gap * (len(names) - 1) + pad * 2
         canvas = tk.Canvas(parent, width=width, height=height, bg=SURFACE, highlightthickness=0)
-        canvas.pack(side="left")
+        canvas.pack(side="left", fill="x", expand=True)
         state = {"drag": None}
+        original = images.copy()
+
+        def fit(wide):
+            nonlocal height, width, gap
+            state["drag"] = None
+            gap = px(18 if wide else 10)
+            for name, image in original.items():
+                images[name] = image if wide else image.zoom(2).subsample(3)
+            height = max(image.height() for image in images.values()) + caption + pad * 2
+            width = sum(image.width() for image in images.values()) + gap * (len(names) - 1) + pad * 2
+            canvas.configure(height=height)
+            draw(order_now())
 
         def slots(sequence):
             x, result = pad, {}
@@ -1513,7 +1596,7 @@ class PreferencesWindow:
                 canvas.create_rectangle(x - px(3), top - px(3), x + image.width() + px(3), top + image.height() + px(3),
                                         outline=ACCENT, width=2, tags=(name,))
             canvas.create_image(x, top, image=image, anchor="nw", tags=(name,))
-            label = PANELS[name].replace("Tangent ", "")
+            label = PANEL_SHORT[name] if image is not original[name] else PANELS[name].replace("Tangent ", "")
             centre = x + image.width() / 2
             if on:
                 canvas.create_image(centre - px(len(label) * 3.6 + 8), height - caption / 2 - px(2), image=self.img("dot-ok"),
@@ -1571,6 +1654,7 @@ class PreferencesWindow:
         canvas.bind("<ButtonPress-1>", press)
         canvas.bind("<B1-Motion>", motion)
         canvas.bind("<ButtonRelease-1>", release)
+        on_width(parent, width / SCALE, fit)
         token = self.variables["desk_order"].trace_add("write", lambda *_: canvas.winfo_exists() and draw(order_now()))
         canvas.bind("<Destroy>", lambda _: self.variables["desk_order"].trace_remove("write", token))
         draw(names)
@@ -1627,6 +1711,27 @@ class PreferencesWindow:
             rows.append((label, self.display_value(key, self.defaults[key]), self.display_value(key, value), icon, target))
         slots = assignment_slots()
         for key, action in sorted(self.assignments.items()):
+            if OFX_PAGE in self.all_nav() and (button := fx_button(key)):
+                effect, index = button
+                label = action.partition("|")[2].rsplit("/", 1)[-1]
+                reserved = fx_reserved(self.assignments, index)
+                rows.append((f"{effect[:20]} · Bt {index + 1}", "Tools",
+                             f"{reserved} wins" if reserved else label[:18], "fx",
+                             (OFX_PAGE, None, None, (effect, action))))
+                continue
+            if OFX_PAGE in self.all_nav() and (tuning := fx_tuning(key)):
+                effect, row = tuning
+                slider = row.startswith("slider|")
+                name = row.partition("|")[2].rsplit("/", 1)[-1]
+                rows.append((f"{effect[:16]} · {name[:18]}", "1×" if slider else f"{OPTION_STEPS} steps",
+                             f"{action}×" if slider else f"{action} steps", "knob",
+                             (OFX_PAGE, None, None, tuning)))
+                continue
+            if OFX_PAGE in self.all_nav() and (pin := fx_slot(key)):
+                effect, index = pin
+                rows.append((f"{effect[:20]} · Kb {index + 1}", "Auto", action.rsplit("/", 1)[-1].split("|")[-1][:16], "fx",
+                             (OFX_PAGE, None, None, pin)))
+                continue
             if key not in slots:
                 continue
             group, index = slots[key]
@@ -1636,7 +1741,9 @@ class PreferencesWindow:
             label = f"{group.page if group.page != 'Global' else 'Warp'} · {self.short_slot(group, index)}"
             if group.page not in ("Global",):
                 label = f"{self.short_slot(group, index)} · {group.title}"
-            rows.append((label, old, group.name(action), "assign",
+            binding = custom_key(action)
+            changed = f"{binding[2]} · {chord(*binding[:2])}" if binding else group.name(action)
+            rows.append((label, old, changed, "assign",
                          ("Assignments", None, None, (group.page, group.panel, group.title))))
         return rows
 
@@ -1708,6 +1815,8 @@ class PreferencesWindow:
             self.preset_buttons[name] = tile
 
         motion = self.card("Motion", right, stretch=True)
+        if app == "resolve":
+            self.calibration_button(motion, self.motion_group)
         prefix = self.motion_group + "."
         for field in ("sensitivity", "acceleration", "rolloff", "deadzone"):
             self.number(motion, prefix + field)
@@ -1715,6 +1824,9 @@ class PreferencesWindow:
 
         extras = []
         if self.motion_group == "resolve_offset":
+            if self.parse("mf_cursor") == "on":
+                self.text(motion, "RGB Offset needs Home → Mf cursor → Outside or Off.",
+                          9, MOD, SURFACE, wrap=340).pack(anchor="w", padx=px(14), pady=px(8))
             extras += [("offset_speed", self.number), ("mf_color_offset", self.check), ("offset_ball_speed", self.number)]
         if app == "resolve" and self.ripple:
             extras.append(("ripple_fine", self.number))
@@ -1761,13 +1873,109 @@ class PreferencesWindow:
             self.check(playback, "legacy_clip_at_playhead")
 
     def jog_curve(self, card, group):
+        self.calibration_button(card, group)
         for field in ("nudge_counts", "sweep_counts", "acceleration", "rolloff"):
             self.number(card, f"{group}.{field}")
         self.check(card, group + ".inverted")
 
     # Displays ------------------------------------------------------------------------------------------------
 
+    def display_preview(self):
+        """A simulated four-panel desk. Reuse the live placement rules without reading the host."""
+        card = self.card("Desk preview", icon="disp")
+        controls = ("Lift", "Gain", "Contrast")
+        desk = tk.Frame(card, bg=SURFACE)
+        desk.pack(fill="x", padx=px(14), pady=px((6, 12)))
+        for i in range(4):
+            desk.columnconfigure(i, weight=1, uniform="panels")
+        tiles = [tk.Canvas(desk, bg=GROUND, highlightthickness=0, width=px(110), height=px(62))
+                 for _ in range(4)]
+        for i, tile in enumerate(tiles):
+            tile.grid(row=0, column=i, sticky="ew", padx=px((5 if i else 0, 0)))
+
+        def draw(*_):
+            if not desk.winfo_exists():
+                return
+            control = self.sample_control.lower()
+            source = "kb" if control == "contrast" else "tk"
+            sample = ({"contrast": 1.24} if source == "kb" else
+                      {f"{control}_{c}": v + int(control == "gain") for c, v in zip("rgb", (.12, .04, -.03))})
+            order = self.parse("desk_order")
+            values = not self.labels_only() and bool(self.safe("feedback_hold"))
+            pictures = {}
+            if values and self.parse("panel_focus") and self.parse("display_style") != "classic":
+                # Other pages may have a half-typed number. Only read the display choices.
+                options = ReadoutOptions.from_preferences(Preferences(**{
+                    key: self.parse(key) for key in (*READOUT_SCENES, *READOUT_EXTRAS, *READOUT_CHOICES)}))
+                pictures = {panel: picture for (panel, _), picture in
+                            spread(desk_route(order), source, tuple(sample), sample, options).items()}
+            for tile, panel in zip(tiles, order.split(",")):
+                tile.delete("all")
+                width = max(110, tile.winfo_width() / SCALE)
+                active = panel == source
+                tile.configure(bg=ACCENT_SOFT if active else GROUND)
+                tile.create_text(12, 16, text=PANEL_SHORT[panel], font=self.font(9, True),
+                                 fill=ACCENT if active else MUTED, anchor="w", tags="panel")
+                picture = pictures.get(panel)
+                if picture is None:
+                    label = self.sample_control if active else "Labels"
+                    if active and values:
+                        label += "  1.240" if source == "kb" else "  RGB"
+                    tile.create_text(12, 40, text=label, font=self.font(10, active),
+                                     fill=INK if active else FAINT, anchor="w", tags="source" if active else "labels")
+                else:
+                    self.draw_readout(tile, picture, width)
+                scale_canvas(tile)
+
+        def choose(control):
+            self.sample_control = control
+            for widget in card.tools.winfo_children():
+                widget.destroy()
+            self.segmented(card.tools, [(c, c, None, False) for c in controls], control, choose, small=True).pack()
+            draw()
+
+        choose(self.sample_control)
+        for tile in tiles:
+            Tip(tile, "Sample desk in your panel order. No changes are sent to Resolve.", self)
+        tiles[0].bind("<Configure>", draw)
+        keys = ("desk_order", "labels_only", "feedback_hold", "panel_focus", "display_style",
+                *READOUT_SCENES, *READOUT_EXTRAS, *READOUT_CHOICES)
+        tokens = [(key, self.variables[key].trace_add("write", draw)) for key in keys]
+        desk.bind("<Destroy>", lambda _: [self.variables[k].trace_remove("write", t) for k, t in tokens])
+        self.preview_tiles = tiles
+
+    def draw_readout(self, tile, picture, width):
+        # Grid controls supply a title. Kb renders the same title as plain text in its first row.
+        lines, _ = picture.text_lines() if isinstance(picture, GridPicture) else picture
+        title = lines[0].strip().decode("ascii", "ignore").lower()
+        curve = not isinstance(picture, GridPicture) and any((v & 127) in CURVE_MARKS for v in lines[-1])
+        if curve:
+            for y, line in enumerate(lines):
+                for x, value in enumerate(line):
+                    sub = CURVE_MARKS.find(bytes([value & 127]))
+                    if sub >= 0:
+                        a = 12 + x * (width - 24) / len(line)
+                        b = 29 + (y * 4 + sub) * 1.25
+                        tile.create_line(a, b, a + (width - 24) / len(line), b, fill=ACCENT, width=px(2))
+            label = "Curve"
+        elif title.endswith("rgb") or title == "contrast":
+            label = "Values"
+            numbers = (lines[1][22:].strip().decode("ascii") if title == "contrast"
+                       else " ".join(line[2:7].decode("ascii") for line in lines[1:4]))
+            tile.create_text(12, 40, text=numbers, fill=ACCENT, font=self.font(8, mono=True), anchor="w")
+        else:
+            label = "Balance"
+            for i, line in enumerate(lines[1:4]):
+                for j, char in enumerate(line[11:]):
+                    if char == 0xA0:
+                        x = 12 + j * (width - 24) / 21
+                        tile.create_rectangle(x, 28 + i * 9, x + (width - 24) / 21, 33 + i * 9,
+                                              fill=ACCENT, outline="")
+            tile.create_line(width / 2, 26, width / 2, 54, fill=MUTED)
+        tile.create_text(width - 12, 16, text=label, anchor="e", fill=INK2, font=self.font(8), tags="picture")
+
     def displays_page(self):
+        self.display_preview()
         left, right = self.columns()
         idle = self.card("Idle", left, icon="moon")
         self.check(idle, "screensaver")
@@ -1781,21 +1989,24 @@ class PreferencesWindow:
             width = max(200, timeline.winfo_width() / SCALE)  # drawn at 100%, then scaled
             start, blank = self.safe("idle_minutes") or 2, self.safe("standby_minutes")
             blank = 15 if blank is None else blank
-            span = max(start, blank, 1) * 1.08
+            enabled = self.variables["screensaver"].get()
+            span = max(start, blank) * (1.08 if blank else 1.6)
             left_x, right_x = 4, width - 4
             to_x = lambda minutes: left_x + (right_x - left_x) * minutes / span
             timeline.create_rectangle(left_x, 12, right_x, 18, fill="#1F2A38", outline="")
-            timeline.create_rectangle(left_x, 12, to_x(start), 18, fill="#3A4A60", outline="")
-            end = to_x(blank) if blank > start else right_x
-            if self.variables["screensaver"].get():
+            timeline.create_rectangle(left_x, 12, to_x(start) if enabled else right_x, 18, fill="#3A4A60", outline="")
+            if enabled and (not blank or blank > start):
+                end = to_x(blank) if blank else right_x
                 timeline.create_rectangle(to_x(start), 12, end, 18, fill=ACCENT, outline="")
-            for minutes, text, anchor in ((0, "0", "w"), (start, f"{start:g} min", "center"),
-                                          (blank if blank > start else None, f"{blank:g} min", "e")):
-                if minutes is None:
-                    continue
-                x = to_x(minutes)
-                timeline.create_rectangle(x - 1, 6, x + 1, 24, fill=INK if minutes else LINE2, outline="")
-                timeline.create_text(x, 36, text=text, fill=MUTED, font=self.font(8), anchor=anchor)
+            if enabled:
+                # The idle engine clamps an early blank time to the start, skipping the animation.
+                for minutes in {start, max(start, blank)}:
+                    x = to_x(minutes)
+                    timeline.create_rectangle(x - 1, 6, x + 1, 24, fill=INK, outline="")
+            first = ("Labels" if not enabled or (blank and blank <= start) else f"▶  {start:g} min")
+            last = (f"Blank  {max(start, blank):g} min" if blank else "Loop  ∞") if enabled else "Off"
+            timeline.create_text(left_x, 34, text=first, fill=MUTED, font=self.font(8), anchor="w")
+            timeline.create_text(right_x, 34, text=last, fill=MUTED, font=self.font(8), anchor="e")
             scale_canvas(timeline)
 
         timeline.bind("<Configure>", draw_timeline)
@@ -1864,7 +2075,7 @@ class PreferencesWindow:
 
     def brand_card(self, parent):
         """Your name on the panels: what it says, how it looks, and a Test button that shows it on them now."""
-        card = self.card("Your name on the panels", parent, icon="disp")
+        card = self.card("Signature", parent, icon="disp")
         self.preview_status = self.tag(card.tools, "", "accent")
         test = self.button(card.tools, "Test", self.test_brand, icon="play", kind="primary",
                            tip="Show it on the panels now. Keep typing to see each change.")
@@ -1954,18 +2165,23 @@ class PreferencesWindow:
             self.assignment_choice = tuple(updated)
             self.show_page("Assignments")
 
-        self.segmented(bar, [(name, ASSIGN_PAGES[name][1], ASSIGN_PAGES[name][0], False) for name in pages], page,
-                       lambda value: choose(0, value)).pack(side="left")
+        contexts = self.segmented(bar, [(name, ASSIGN_PAGES[name][1], ASSIGN_PAGES[name][0], False) for name in pages],
+                                  page, lambda value: choose(0, value))
+        contexts.grid(row=0, column=0, sticky="w")
+        bar.columnconfigure(2, weight=1)
         panels = [hardware for hardware in PANELS if (page, hardware) in {(c, h) for c, h, _ in choices}]
         box = self.segmented(bar, [(hardware, PANEL_SHORT[hardware], None, False) for hardware in panels], panel,
                              lambda value: choose(1, value))
-        box.pack(side="left", padx=px(12))
+        box.grid(row=0, column=1, sticky="w", padx=px(12))
+        on_width(bar, 855, lambda wide: box.grid_configure(row=0 if wide else 1, column=1 if wide else 0,
+                                                         columnspan=1 if wide else 2, padx=px(12) if wide else 0,
+                                                         pady=0 if wide else px((6, 0))))
         for cell, hardware in zip([w for w in box.winfo_children() if isinstance(w, tk.Label) and w.cget("text")],
                                   panels):
             cell.configure(image=self.img("dot-ok" if hardware in self.devices else "dot-off"), compound="left",
                            text=" " + PANEL_SHORT[hardware])
         self.button(bar, "Reset all", self.reset_all_assignments, kind="ghost", icon="reset", bg=GROUND,
-                    tip="Restore every panel and bank and the Tk layout").pack(side="right")
+                    tip="Restore every panel and bank and the Tk layout").grid(row=0, column=2, sticky="e")
         self.assignment_editor(choices[self.assignment_choice], banks,
                                lambda bank: choose(2, bank))
 
@@ -1998,21 +2214,25 @@ class PreferencesWindow:
                 second.pack(fill="x", padx=px(14), pady=px((8, 0)))
                 self.tk_a_switch(second)
         notes = []
+        if group.page == "OFX":
+            if group.page_count > 1:
+                self.fx_pager(drawing.tools, group)
+            if not group.page_count:
+                notes.append("Saved settings only. Read this effect in Resolve to see the layout.")
         if group.title == HDR_GROUP:
-            notes.append("Takes over in every Color bank. Keep HDR Wheels visible. Turn to adjust Black Offset, "
-                         "press to reset." + (" Linux needs Remote Panel and desktop accessibility."
-                                             if sys.platform.startswith("linux") else ""))
-        if group.title in (RGB_GROUP, OFX_GROUP):
-            notes.append("Windows only. Open this bank with its shortcut on Element Bt.")
+            notes.append("All Color banks · Keep HDR Wheels visible" +
+                         (" · Needs Remote Panel and desktop accessibility" if sys.platform.startswith("linux") else ""))
+        if group.page == "Color" and group.title in (RGB_GROUP, OFX_GROUP):
+            notes.append("Windows only · Open from Bt Tools")
         if group.panel == "tk" and self.parse("tk_layout") == "baselight":
             scope = {"Edit": "middle and right controls on Edit",
                      "Color": "rings and the right ball on Primary A"}.get(group.page)
             if scope:
                 notes.append(f"Baselight-style overrides the {scope}.")
         if group.page == "Global":
-            notes.append("Replaces this control’s normal press on every page and bank. Close Settings before using it.")
+            notes.append("Overrides every bank · Close Settings to use Warp")
         if group.panel == "kb" and group.page == "Color" and group.title.startswith("Primary"):
-            notes.append("Reaching the other Primary bank needs Element Bt connected.")
+            notes.append("Switch banks with Bt" if "bt" in self.devices else "Connect Bt to switch banks")
         for note in notes:
             line = tk.Label(drawing, text=" " + note, image=self.icon("eye"), compound="left", bg=SURFACE, fg=MUTED,
                             font=self.font(8), anchor="w", justify="left", wraplength=px(520))
@@ -2025,6 +2245,8 @@ class PreferencesWindow:
         selected = self.assignment_slot.get(key_name, indexes[0])
         if selected not in group.slots:
             selected = indexes[0]
+        if group.page == "OFX" and selected not in group.rows and (group.page_index or selected == BLEND_KNOB):
+            selected = next(iter(group.rows), indexes[0])
         self.assignment_slot[key_name] = selected
         self.draw_panel(stage, group, selected, key_name)
         self.assignment_inspector(band, group, selected, key_name, drawing)
@@ -2074,6 +2296,10 @@ class PreferencesWindow:
 
     def slot_options(self, group, index):
         actions = sorted(group.actions.items(), key=lambda entry: entry[1].casefold())
+        if group.page == "OFX":
+            return [("Default · Automatic placement", DEFAULT)] + [
+                (f"Page {int(label.partition(' · ')[0])} · {label.partition(' · ')[2]}", action)
+                for action, label in actions]
         if sys.platform.startswith("linux") and (group.page, group.panel) == ("Color", "bt"):
             actions = [(action, label if action not in WINDOWS_COLOR_ACTIONS else label + " · Windows")
                        for action, label in actions]
@@ -2090,6 +2316,11 @@ class PreferencesWindow:
 
     def slot_label(self, group, index):
         current = group.selected(self.assignments, index)
+        if group.page == "OFX":
+            if group.page_index:
+                return group.preview.get(index, "—"), False
+            fallback = "Missing" if group.page_count else "Saved"
+            return group.preview.get(index, fallback if current else "—"), bool(current)
         if current == DEFAULT:
             if group.page == "Global":
                 return "Normal", False
@@ -2119,7 +2350,7 @@ class PreferencesWindow:
             frame = tk.Frame(parent, bg=ACCENT_SOFT if on else SURFACE, highlightthickness=2 if on or changed else 1,
                              highlightbackground=border, cursor="hand2", padx=px(8), pady=px(6))
             parts = []
-            if kind == "button":
+            if kind == "button" and not grid_slots:
                 strip = tk.Frame(frame, bg=ACCENT if on else LINE2, height=px(4), width=px(96))
                 strip.pack(fill="x", pady=px((0, 6)))
                 parts.append(strip)
@@ -2132,7 +2363,15 @@ class PreferencesWindow:
                             justify="center" if kind != "button" else "left")
             title.pack(fill="x")
             parts.append(title)
-            if changed:
+            if grid_slots:
+                # The grid gives the row and column. Keep one small position marker.
+                note = self.text(frame, str(index + 1), 8, MOD if changed else MUTED, frame["bg"], mono=True)
+                if kind == "knob":
+                    note.place(x=0, y=0)
+                else:
+                    note.pack(before=title, anchor="w")
+                parts.append(note)
+            elif changed:
                 was = group.name(group.defaults.get(index, DEFAULT) or DEFAULT) if group.page != "Global" else "Normal"
                 note = self.text(frame, f"was {was}", 8, MOD, frame["bg"])
                 note.configure(anchor="center" if kind != "button" else "w")
@@ -2145,9 +2384,22 @@ class PreferencesWindow:
                 note.configure(anchor="center" if kind != "button" else "w")
                 note.pack(fill="x")
                 parts.append(note)
+            if group.page == "OFX" and (group.page_index or index == BLEND_KNOB) and index not in group.rows:
+                frame.configure(cursor="")
+            else:
+                for widget in (frame, *parts):
+                    widget.bind("<Button-1>", lambda _, i=index: self.select_slot(key_name, i))
+            hint = names[index]
+            if group.page == "OFX":
+                row = group.rows.get(index, "")
+                if row:
+                    hint += "\n" + row.partition("|")[2]
+                if changed:
+                    hint += " · Pinned"
+            elif changed and grid_slots:
+                hint += "\n" + self.slot_options(group, index)[0][0]
             for widget in (frame, *parts):
-                widget.bind("<Button-1>", lambda _, i=index: self.select_slot(key_name, i))
-            Tip(frame, names[index], self)
+                Tip(widget, hint, self)
             return frame
 
         if grid_slots:
@@ -2192,17 +2444,50 @@ class PreferencesWindow:
         panel = tk.Frame(band, bg=SURFACE, highlightbackground=LINE, highlightthickness=1, width=px(320), height=px(480))
         panel.pack(side="right", fill="y", before=drawing)
         drawing.pack_configure(padx=px((0, 14)))
+
+        def arrange(wide):
+            drawing.pack_configure(side="left" if wide else "top", padx=px((0, 14)) if wide else 0)
+            panel.pack_configure(side="right" if wide else "bottom", fill="y" if wide else "x",
+                                 pady=0 if wide else px((12, 0)))
+
+        on_width(band, 835, arrange)
         panel.pack_propagate(False)
         head = tk.Frame(panel, bg=SURFACE)
         head.pack(fill="x", padx=px(14), pady=px((12, 8)))
-        self.text(head, group.slots[index], 8, MUTED, SURFACE).pack(anchor="w")
+        slot = group.slots[index]
+        summary = tk.Frame(head, bg=SURFACE)
+        summary.pack(fill="x")
+        if " · row " in slot:
+            location = self.slot_map(summary, index, group.panel)
+            location.pack(side="right", anchor="n")
+            Tip(location, slot, self)
+        self.text(summary, slot.partition(" · row ")[0], 8, MUTED, SURFACE).pack(anchor="w")
         label, changed = self.slot_label(group, index)
-        title = tk.Frame(head, bg=SURFACE)
+        title = tk.Frame(summary, bg=SURFACE)
         title.pack(fill="x", pady=px((3, 0)))
-        self.text(title, label, 13, INK, SURFACE, bold=True).pack(side="left")
+        name = self.text(title, label, 13, INK, SURFACE, bold=True)
+        name.pack(side="left")
+        if group.page == "OFX" and index in group.rows:
+            Tip(name, group.rows[index].partition("|")[2], self)
         if changed:
-            self.tag(title, "Changed", "mod").pack(side="left", padx=px(8))
+            self.tag(title, "Pinned" if group.page == "OFX" else "Changed", "mod").pack(side="left", padx=px(8))
+        if group.page == "OFX":
+            self.fx_inspector(head, group, index)
+            if group.page_index or index == BLEND_KNOB:
+                return
+        binding = custom_key(group.selected(self.assignments, index))
+        if binding:
+            self.text(head, chord(*binding[:2]), 9, ACCENT, SURFACE, mono=True).pack(anchor="w", pady=px((3, 0)))
+        if (group.allows_shortcut and self.warp_shortcuts and
+                self.assignments.get(f"Global/{group.panel}/{WARP_GROUP}/{index}") == WARP_SHORTCUT):
+            self.text(head, "Warp takes priority on this button.", 9, MOD, SURFACE).pack(anchor="w")
         options = self.slot_options(group, index)
+        if group.page == "OFX":
+            # Short names where unique. Keep the whole path for search and ambiguous names.
+            leaves = {}
+            for _, action in options:
+                leaf = action.partition("|")[2].rsplit("/", 1)[-1].casefold()
+                leaves[leaf] = leaves.get(leaf, 0) + 1
         query = tk.StringVar(panel)
         search = tk.Frame(head, bg=GROUND, highlightthickness=1, highlightbackground=ACCENT)
         search.pack(fill="x", pady=px((10, 0)))
@@ -2244,14 +2529,27 @@ class PreferencesWindow:
                 last_section = section
                 on = action == current
                 shown = label.split(" · ", 1)[1] if section and section != "Default" else label
+                if group.page == "OFX" and action:
+                    leaf = shown.rsplit("/", 1)[-1]
+                    if leaves.get(leaf.casefold()) == 1:
+                        shown = leaf
                 row = tk.Label(listing, text=shown, bg=ACCENT_SOFT if on else SURFACE, fg=ACCENT if on else INK2,
                                font=self.font(9, on), anchor="w", padx=px(10), pady=px(5), cursor="hand2")
+                if group.page == "OFX":
+                    row.configure(wraplength=px(238), justify="left")
+                    if action:
+                        kind, _, full_name = action.partition("|")
+                        icon, hint = {"slider": ("knob", "Turn to adjust · press to reset"),
+                                      "toggle": ("power", "Press to switch on or off"),
+                                      "option": ("step", "Turn to step through choices")}[kind]
+                        row.configure(image=self.icon(icon), compound="left", text="  " + shown, wraplength=px(219))
+                        Tip(row, f"{full_name}\n{hint}", self)
                 if on:
                     row.configure(image=self.icon("check", "accent"), compound="right")
                 row.pack(fill="x", pady=0)
-                row.bind("<Button-1>", lambda _, a=action: self.set_assignment(group.key(index), a, refresh=True))
-                row.bind("<Enter>", lambda _, w=row, o=on: w.configure(bg=ACCENT_SOFT if o else RAISED))
-                row.bind("<Leave>", lambda _, w=row, o=on: w.configure(bg=ACCENT_SOFT if o else SURFACE))
+                row.bind("<Button-1>", lambda _, a=action: self.set_assignment(group.key(index), a, refresh=True), add="+")
+                row.bind("<Enter>", lambda _, w=row, o=on: w.configure(bg=ACCENT_SOFT if o else RAISED), add="+")
+                row.bind("<Leave>", lambda _, w=row, o=on: w.configure(bg=ACCENT_SOFT if o else SURFACE), add="+")
                 for sequence in ("<MouseWheel>", "<Button-4>", "<Button-5>"):
                     row.bind(sequence, wheel)
             canvas.yview_moveto(0)
@@ -2262,12 +2560,216 @@ class PreferencesWindow:
         query.trace_add("write", render)
         render()
         foot = tk.Frame(panel, bg=SURFACE)
-        foot.pack(fill="x", side="bottom", padx=px(12), pady=px(10))
-        tk.Frame(panel, bg=LINE, height=1).pack(fill="x", side="bottom")
+        foot.pack(fill="x", side="bottom", before=holder, padx=px(12), pady=px(10))
+        tk.Frame(panel, bg=LINE, height=1).pack(fill="x", side="bottom", before=holder)
         self.button(foot, "Default", lambda: self.set_assignment(group.key(index), DEFAULT, refresh=True),
                     icon="reset").pack(side="left")
-        self.button(foot, "Bank", self.reset_page, kind="ghost", icon="reset",
-                    tip="Reset every control in this bank").pack(side="left", padx=px(6))
+        self.button(foot, "Clear pins" if group.page == "OFX" else "Bank", self.reset_page, kind="ghost", icon="reset",
+                    tip="Remove pins for this effect" if group.page == "OFX" else "Reset every control in this bank"
+                    ).pack(side="left", padx=px(6))
+        if group.allows_shortcut and sys.platform == "win32":
+            self.button(foot, "Shortcut…", lambda: self.shortcut_dialog(group, index),
+                        tip=chord(*binding[:2]) if binding else "Assign your own Resolve shortcut").pack(side="right")
+
+    def open_dialog(self, heading, subtitle):
+        top = self.dialog = tk.Toplevel(self.root, bg=SURFACE)
+        top.withdraw()
+        top.transient(self.root)
+        top.title("Nudge")
+        top.resizable(False, False)
+        top.protocol("WM_DELETE_WINDOW", self.dismiss_dialog)
+        top.bind("<Escape>", lambda _: self.dismiss_dialog())
+        body = tk.Frame(top, bg=SURFACE, padx=px(24), pady=px(20))
+        body.pack(fill="both", expand=True)
+        self.text(body, subtitle.upper(), 8, ACCENT, SURFACE, bold=True).pack(anchor="w")
+        self.text(body, heading, 15, INK, SURFACE, bold=True).pack(anchor="w", pady=px((4, 12)))
+        return body
+
+    def present_dialog(self, focus):
+        top = self.dialog
+        top.update_idletasks()
+        width = max(px(440), top.winfo_reqwidth())
+        height = top.winfo_reqheight()
+        x = self.root.winfo_rootx() + (self.root.winfo_width() - width) // 2
+        y = self.root.winfo_rooty() + (self.root.winfo_height() - height) // 2
+        top.geometry(f"{width}x{height}+{x}+{y}")
+        top.deiconify()
+        top.grab_set()
+        focus.focus_set()
+
+    def dismiss_dialog(self):
+        if self.calibration is not None:
+            self.calibration_end = monotonic()
+            self.calibration = None
+            self.dialog.after_cancel(self.calibration_job)
+        if self.dialog is not None:
+            self.dialog.destroy()
+            self.dialog = None
+
+    def calibration_button(self, card, group):
+        if self.live_calibration:
+            self.button(card.tools, "Calibrate…", lambda: self.calibration_dialog(group),
+                        tip="Measure three small movements on your panel").pack(side="right")
+
+    def calibration_dialog(self, group):
+        from element_calibration import Calibration
+        if self.dialog or not self.live_calibration:
+            return
+        if self.pending:
+            self.notify("Wait for your settings to finish saving.")
+            return
+        try:
+            draft = self.draft()
+        except ValueError as error:
+            self.notify(str(error))
+            return
+        measure = Calibration(group, self.ripple, monotonic())
+        if measure.panel not in self.devices:
+            self.notify(f"Connect {PANELS[measure.panel]} to calibrate.")
+            return
+        self.calibration = measure
+        grade = measure.field == "sensitivity"
+        field = "Sensitivity" if grade else "First step"
+        key = group + "." + measure.field
+        before = getattr(getattr(draft, group), measure.field)
+        body = self.open_dialog("Calibrate the " + measure.label, self.page + "   /   " + field)
+        move = "Roll right" if measure.axis == 0 and measure.panel != "kb" else "Turn clockwise"
+        amount = "one fine adjustment" if grade else "one frame" if group == "jog" else "one jump"
+        cue = tk.Frame(body, bg=SURFACE)
+        cue.pack(fill="x")
+        self.text(cue, ("→" if move == "Roll right" else "↻"), 20, ACCENT, SURFACE).pack(side="left")
+        self.text(cue, f"{move} for {amount}", 10, INK2, SURFACE).pack(side="left", padx=px(10))
+        steps = tk.Frame(body, bg=SURFACE)
+        steps.pack(fill="x", pady=px((10, 0)))
+        bars = []
+        for i in range(3):
+            bar = tk.Frame(steps, bg=LINE2, height=px(4))
+            bar.pack(side="left", fill="x", expand=True, padx=px((4 if i else 0, 0)))
+            bars.append(bar)
+        status = self.text(body, "", 12, ACCENT, GROUND, bold=True)
+        status.configure(padx=px(12), pady=px(12), width=38)
+        status.pack(fill="x", pady=px((14, 8)))
+        strength = tk.IntVar(master=body, value=3)
+        if grade:
+            row = tk.Frame(body, bg=SURFACE)
+            row.pack(fill="x", pady=px(4))
+            self.text(row, "Response", 9, MUTED, SURFACE).pack(side="left")
+            for label, value in (("Fine", 1), ("Normal", 3), ("Bold", 6)):
+                tk.Radiobutton(row, text=label, variable=strength, value=value, font=self.font(9), bg=SURFACE,
+                               fg=INK, selectcolor=GROUND, activebackground=SURFACE, activeforeground=ACCENT,
+                               command=lambda: update()).pack(side="left", padx=px((10, 0)))
+        detail = self.text(body, "", 9, INK2, SURFACE)
+        detail.configure(height=2, wraplength=px(390))
+        detail.pack(fill="x")
+        self.text(body, "Ⅱ  Panel output paused", 9, MUTED, SURFACE).pack(anchor="w")
+        foot = tk.Frame(body, bg=SURFACE)
+        foot.pack(fill="x", pady=px((18, 0)))
+        proposed = None
+        last_view = None
+
+        def update():
+            nonlocal proposed, last_view
+            samples, moving, error = measure.snapshot(monotonic())
+            view = (measure, len(samples), moving, error, strength.get())
+            if view == last_view:
+                return
+            last_view = view
+            proposed = None
+            for i, bar in enumerate(bars):
+                bar.configure(bg=OK if i < len(samples) else ACCENT if moving and i == len(samples) else LINE2)
+            if len(samples) == 3 and not error:
+                try:
+                    proposed = measure.recommend(samples, draft, strength.get())
+                except ValueError as exc:
+                    error = str(exc)
+            if error:
+                status.configure(text="Try again", fg=MOD)
+                detail.configure(text=error)
+            elif proposed is not None:
+                status.configure(text=f"{field}     {before:g}   →   {proposed:g}", fg=ACCENT)
+                detail.configure(text="Use this value, then Apply to save.")
+            else:
+                status.configure(text=f"{len(samples)} of 3    " + ("Pause now…" if moving else "Ready"), fg=ACCENT)
+                detail.configure(text="Pause for a second between moves.")
+            use.configure(state="normal" if proposed is not None else "disabled")
+
+        def poll():
+            if self.calibration is not measure:
+                return
+            update()
+            self.calibration_job = self.dialog.after(100, poll)
+
+        def retry():
+            nonlocal measure
+            measure = self.calibration = Calibration(group, self.ripple, monotonic())
+            update()
+
+        def accept():
+            if proposed is None or self.refresh_devices() or measure.snapshot(monotonic())[2]:
+                return
+            self.dismiss_dialog()
+            self.set_value(key, proposed)
+            self.show_page(self.page)
+            self.notify("Calibration ready. Choose Apply to save.")
+
+        cancel = self.button(foot, "Cancel", self.dismiss_dialog, kind="ghost")
+        cancel.pack(side="left")
+        use = self.button(foot, "Use setting", accept, kind="primary")
+        use.pack(side="right")
+        self.button(foot, "Start again", retry).pack(side="right", padx=px(8))
+        poll()
+        self.present_dialog(cancel)
+
+    def shortcut_dialog(self, group, index):
+        if self.dialog or not group.allows_shortcut:
+            return
+        old = custom_key(group.selected(self.assignments, index))
+        selected = old[:2] if old else None
+        title = f"{group.page}   /   {PANEL_SHORT[group.panel]}   /   {group.title}   /   {group.slots[index].split(' · ')[0]}"
+        body = self.open_dialog("Custom shortcut", title)
+        self.text(body, "Select the box and press your Resolve shortcut.", 10, INK2, SURFACE).pack(anchor="w")
+        if group.panel == "tk":
+            self.text(body, "Reframe reset buttons keep priority in the Baselight layout.", 9, MUTED, SURFACE).pack(anchor="w")
+        capture = tk.Label(body, bg=GROUND, fg=ACCENT, font=self.font(14, True), cursor="hand2",
+                           text=chord(*selected) if selected else "Press keys…", pady=px(14), takefocus=True,
+                           highlightthickness=1, highlightbackground=LINE2, highlightcolor=ACCENT)
+        capture.pack(fill="x", pady=px((10, 15)))
+        capture.bind("<Button-1>", lambda _: capture.focus_set())
+        self.text(body, "Panel label   ·   up to 9 characters", 9, MUTED, SURFACE).pack(anchor="w")
+        entry = tk.Entry(body, bg=GROUND, fg=INK, insertbackground=INK, relief="flat", font=self.font(11),
+                         highlightthickness=1, highlightbackground=LINE2, highlightcolor=ACCENT)
+        entry.pack(fill="x", ipady=px(6), pady=px((5, 6)))
+        if old:
+            entry.insert(0, old[2])
+        info = self.text(body, "Only sent while your Resolve project is in front.", 9, MUTED, SURFACE)
+        info.pack(anchor="w")
+
+        def record(event):
+            nonlocal selected
+            if event.keysym == "Escape":
+                self.dismiss_dialog()
+                return "break"
+            if event.keycode in (16, 17, 18, 160, 161, 162, 163, 164, 165):
+                return "break"
+            selected = recorded_key(event)
+            capture.configure(text=chord(*selected) if selected else "Choose another shortcut")
+            return "break"
+
+        def save():
+            action = make_custom(*selected, entry.get().strip()) if selected else None
+            if action is None:
+                info.configure(text="Use a shortcut and a short label in plain ASCII.", fg=MOD)
+                return
+            self.dismiss_dialog()
+            self.set_assignment(group.key(index), action, refresh=True)
+
+        capture.bind("<KeyPress>", record)
+        entry.bind("<Return>", lambda _: save())
+        foot = tk.Frame(body, bg=SURFACE)
+        foot.pack(fill="x", pady=px((20, 0)))
+        self.button(foot, "Cancel", self.dismiss_dialog, kind="ghost").pack(side="left")
+        self.button(foot, "Use shortcut", save, kind="primary").pack(side="right")
+        self.present_dialog(capture)
 
     def show_warp_assignments(self):
         _, panel, _ = self.assignment_choice or ("Color", "bt", "")
@@ -2275,6 +2777,11 @@ class PreferencesWindow:
         self.show_page("Assignments")
 
     def set_assignment(self, key, action, refresh=False):
+        position = fx_button if fx_button(key) else fx_slot
+        if action and (pin := position(key)):
+            for other, value in list(self.assignments.items()):
+                if value == action and (old := position(other)) and old[0] == pin[0]:
+                    self.assignments.pop(other)
         if action:
             self.assignments[key] = action
         else:
@@ -2296,21 +2803,206 @@ class PreferencesWindow:
 
     # Resolve OFX ---------------------------------------------------------------------------------------------
 
+    def fx_pager(self, parent, group):
+        bar = tk.Frame(parent, bg=SURFACE)
+        bar.pack(side="left")
+        for step, text in ((-1, "‹"), (1, "›")):
+            if step == 1:
+                self.text(bar, f"{group.page_index + 1} / {group.page_count}", 9, INK2, SURFACE).pack(
+                    side="left", padx=px(8))
+            self.button(bar, text, lambda s=step: self.browse_fx((group.page_index + s) % group.page_count),
+                        tip="Previous page" if step < 0 else "Next page").pack(side="left")
+
+    def browse_fx(self, page):
+        self.fx_page_number = page
+        self.show_page(OFX_PAGE)
+
+    def fx_menu(self, parent, label, items):
+        picker = tk.Menubutton(parent, text=label + "   ▾", bg=RAISED, fg=INK, relief="flat",
+                               font=self.font(9, True), activebackground=HOVER, activeforeground=INK,
+                               padx=px(10), pady=px(5), cursor="hand2")
+        menu = tk.Menu(picker, tearoff=False, bg=SURFACE, fg=INK, activebackground=ACCENT_SOFT,
+                       activeforeground=ACCENT, font=self.font(9))
+        picker.configure(menu=menu)
+        for text, command in items:
+            menu.add_command(label=text, command=command, state="normal" if command else "disabled")
+        return picker
+
+    def fx_pin(self, group, row, index):
+        if row not in group.actions or not 0 <= index < BLEND_KNOB:
+            return
+        self.assignment_slot[f"OFX/kb/{group.title}"] = index
+        self.fx_page_number = 0
+        self.set_assignment(group.key(index), row, refresh=True)
+
+    def fx_button_picker(self, head, effect, row):
+        tools = groups()["Color", "bt", "Tools"]
+        keys = [f"{FX_BT}{effect}/{i}" for i in tools.slots]
+        selected = next((i for i, key in enumerate(keys) if self.assignments.get(key) == row), None)
+        items = []
+        if selected is not None:
+            items.append(("Remove from Bt", lambda: self.set_assignment(keys[selected], DEFAULT, refresh=True)))
+        for i, key in enumerate(keys):
+            position = f"Bt {i + 1}   ·   row {i // 3 + 1}, column {i % 3 + 1}"
+            reserved = fx_reserved(self.assignments, i)
+            if reserved:
+                items.append((f"{position}   ·   {reserved} (reserved)", None))
+                continue
+            other = self.assignments.get(key)
+            label = tools.name(tools.configured(self.assignments, i))
+            detail = ("Selected" if i == selected else f"Replace {other.partition('|')[2]}" if other
+                      else f"In place of {label}")
+            items.append((f"{position}   ·   {detail}", lambda k=key: self.set_assignment(k, row, refresh=True)))
+        text = f"Bt button {selected + 1}" if selected is not None else "Assign Bt button"
+        line = tk.Frame(head, bg=SURFACE)
+        line.pack(fill="x", pady=px((8, 0)))
+        self.fx_menu(line, text, items).pack(side="left")
+        if selected is not None:
+            reserved = fx_reserved(self.assignments, selected)
+            diagram = self.slot_map(line, selected, "bt", MOD if reserved else ACCENT)
+            diagram.pack(side="left", padx=px(10))
+            Tip(diagram, tools.slots[selected], self)
+            label = tools.name(tools.configured(self.assignments, selected))
+            note = (f"{reserved} takes priority. Pick another button." if reserved
+                    else f"Overrides {label} · {effect} only")
+            self.text(head, note, 9, MOD if reserved else MUTED, SURFACE, wrap=260).pack(anchor="w", pady=px((5, 0)))
+
+    def fx_inspector(self, head, group, index):
+        row = group.rows.get(index)
+        if not row and not group.page_index:
+            row = group.selected(self.assignments, index)
+        if not row:
+            return
+        kind, _, key = row.partition("|")
+        what = {"slider": "Turn · press to reset", "toggle": "Press to switch", "option": "Turn to step"}[kind]
+        label = self.text(head, what, 9, MUTED, SURFACE)
+        label.pack(anchor="w", pady=px((3, 0)))
+        Tip(label, key, self)
+        if kind == "toggle":
+            self.fx_button_picker(head, group.title, row)
+        else:
+            tune = fx_tune_key(group.title, row)
+            slider = kind == "slider"
+            normal = "1" if slider else str(OPTION_STEPS)
+            values = sorted([normal, *(FX_SPEEDS if slider else FX_SPACING)], key=float)
+            current = self.assignments.get(tune, normal)
+            unit = "×" if slider else ""
+            items = [(v + unit + ("   ·   Default" if v == normal else ""),
+                      lambda value=v: self.set_assignment(tune, DEFAULT if value == normal else value, refresh=True))
+                     for v in values]
+            line = tk.Frame(head, bg=SURFACE)
+            line.pack(fill="x", pady=px((8, 0)))
+            self.text(line, "Slider speed" if slider else "Steps per choice", 9, INK2, SURFACE).pack(side="left")
+            if current != normal:
+                self.icon_button(line, "reset", lambda: self.set_assignment(tune, DEFAULT, refresh=True),
+                                 "Use default response", bg=SURFACE).pack(side="right", padx=px((4, 0)))
+            self.fx_menu(line, current + unit, items).pack(side="right")
+        if group.page_index or index == BLEND_KNOB:
+            if row in group.actions:
+                first = self.fx_map(group.title, 0)
+                items = [(f"Knob {i + 1}   ·   {self.slot_label(first, i)[0]}",
+                          lambda j=i: self.fx_pin(group, row, j)) for i in range(BLEND_KNOB)]
+                self.fx_menu(head, "Pin to page 1", items).pack(anchor="w", pady=px((15, 0)))
+            else:
+                self.text(head, "Blend · all pages", 9, MUTED, SURFACE,
+                          wrap=250).pack(anchor="w", pady=px((15, 0)))
+
+    def fx_map(self, effect, page):
+        layout = next((item for item in self.fx_snapshot.recent if item.effect == effect), None)
+        return effect_group(effect, layout, self.assignments, self.parse("ofx_curated"),
+                            self.parse("ofx_blend_last"), page)
+
+    def show_effect(self, effect=None, index=None):
+        self.fx_snapshot = self.fx_history()
+        self.fx_selected = effect
+        self.fx_page_number = 0
+        if isinstance(index, str):
+            self.fx_page_number, index = self.fx_map(effect, 0).locations.get(index, (0, None))
+        if index is not None:
+            self.assignment_slot[f"OFX/kb/{effect}"] = index
+        if self.page != OFX_PAGE:
+            self.scroll.yview_moveto(0)
+        self.page = OFX_PAGE
+        self.show_page(OFX_PAGE)
+
     def ofx_page(self):
-        group = groups()["Color", "kb", OFX_GROUP]
+        history = self.fx_snapshot or LayoutHistory()
+        recent = {item.effect: item for item in history.recent}
+        saved = {slot[0] for key in self.assignments if (slot := fx_slot(key))}
+        buttons = {key: pair for key in self.assignments if (pair := fx_button(key))}
+        saved.update(effect for effect, _ in buttons.values())
+        tuned = {key: pair for key in self.assignments if (pair := fx_tuning(key))}
+        saved.update(effect for effect, _ in tuned.values())
+        names = [*recent, *sorted(saved - recent.keys())]
+        if self.fx_selected not in names:
+            self.fx_selected = names[0] if names else None
+        effect = self.fx_selected
+        self.heading_button("reset", self.reset_page, "Clear pins for this effect" if effect else "Reset page to defaults")
+        self.fx_group = None
         band = tk.Frame(self.body, bg=GROUND)
         band.pack(fill="x", pady=px((0, 12)))
-        effects = tk.Frame(band, bg=GROUND, highlightthickness=1, highlightbackground=LINE, padx=px(3), pady=px(3))
-        effects.pack(side="left")
-        tk.Label(effects, text=" Any Resolve OFX effect", image=self.icon("fx", "accent"), compound="left", bg=RAISED,
-                 fg=INK, font=self.font(9, True), padx=px(11), pady=px(4), highlightthickness=1,
-                 highlightbackground=LINE2).pack(side="left")
+        if effect:
+            picker = tk.Menubutton(band, text=effect[:36] + "   ▾", bg=RAISED, fg=INK, relief="flat",
+                                   font=self.font(10, True), activebackground=HOVER, activeforeground=INK,
+                                   padx=px(12), pady=px(6), cursor="hand2")
+            menu = tk.Menu(picker, tearoff=False, bg=SURFACE, fg=INK, activebackground=ACCENT_SOFT,
+                           activeforeground=ACCENT, font=self.font(10))
+            picker.configure(menu=menu)
+            for name in names:
+                menu.add_command(label=name + ("" if name in recent else "   ·   Saved"),
+                                 command=lambda n=name: self.show_effect(n))
+            picker.pack(side="left", padx=px((0, 8)))
+        self.button(band, "Show latest", self.show_effect, tip="Use the last effect read by Nudge").pack(side="left")
         self.button(band, "Bt · OFX Knobs", lambda: self.goto("Assignments", choice=("Color", "bt", "Tools")),
                     icon="assign", tip="Assign the Bt button that opens this bank").pack(side="right")
-        pages = self.card("Pages", icon="fx")
-        for key in OFX_FIELDS:
-            self.check(pages, key)
-        self.assignment_editor(group, [OFX_GROUP], lambda _: None)
+        if history.message.startswith("Last read · ") and history.recent:
+            latest = history.recent[0].effect
+            status = self.tag(band, "Last read" if latest == effect else f"Last · {latest[:18]}", "muted")
+            status.pack(side="left", padx=px(8))
+            Tip(status, history.message, self)
+        elif history.message == LayoutHistory().message:
+            self.text(self.body, "Color  →  Effect node  →  Bt · OFX Knobs", 10, INK2, GROUND).pack(
+                anchor="w", pady=px((0, 12)))
+        else:
+            self.text(self.body, history.message, 10, MOD, GROUND, wrap=660).pack(anchor="w", pady=px((0, 12)))
+        pages = self.card()
+        pages.tools = tk.Frame(pages, bg=SURFACE)
+        switches = tk.Frame(pages, bg=SURFACE)
+        switches.pack(fill="x")
+        for key, title in zip(OFX_FIELDS, ("Auto-load", "Curated first page", "Blend on knob 12")):
+            holder = tk.Frame(switches, bg=SURFACE)
+            holder.first_row = True
+            holder.pack(side="left", fill="x", expand=True)
+            switch = self.check(holder, key, title, rebuild=True)
+            switch.columnconfigure(2, minsize=px(12))
+            switch.columnconfigure(5, minsize=0)
+        def arrange(wide):
+            for item in switches.winfo_children():
+                item.pack_configure(side="left" if wide else "top")
+
+        on_width(switches, 720, arrange)
+        if effect:
+            self.fx_group = self.fx_map(effect, self.fx_page_number)
+            self.fx_page_number = self.fx_group.page_index
+            items = [(f"Reset {row.partition('|')[2]}   ·   {self.assignments[key]}" +
+                      ("×" if row.startswith("slider|") else " steps"),
+                      lambda k=key: self.set_assignment(k, DEFAULT, refresh=True))
+                     for key, (name, row) in tuned.items() if name == effect]
+            if items:
+                self.fx_menu(pages.tools, f"Reset tuning ({len(items)})", items).pack(side="right")
+            buttons_here = [(f"Remove Bt {i + 1}   ·   {self.assignments[key].partition('|')[2]}",
+                             lambda k=key: self.set_assignment(k, DEFAULT, refresh=True))
+                            for key, (name, i) in sorted(buttons.items(), key=lambda entry: entry[1])
+                            if name == effect]
+            if buttons_here:
+                self.fx_menu(pages.tools, f"Bt switches ({len(buttons_here)})", buttons_here).pack(
+                    side="right", padx=px((0, 8)))
+            if items or buttons_here:
+                pages.tools.pack(fill="x", padx=px(12), pady=px((0, 8)))
+            self.assignment_editor(self.fx_group, [effect], lambda _: None)
+        else:
+            self.link_row(pages, "Gaussian Blur defaults", "Assign", "knob",
+                          lambda: self.goto("Assignments", choice=("Color", "kb", OFX_GROUP)))
 
     # Search --------------------------------------------------------------------------------------------------
 
@@ -2322,6 +3014,8 @@ class PreferencesWindow:
                 if page not in self.nav:
                     continue
                 for name, key in self.motion_groups(app).items():
+                    if self.live_calibration and app == "resolve":
+                        entries.append(("Calibrate " + name, page, "knob", (page, name, None)))
                     entries.append((f"{name}", page, GROUP_ICONS.get(name, "knob"), (page, name, None)))
                     for field, (label, description, icon, _) in MOTION_FIELDS.items():
                         entries.append((f"{label}", f"{page} · {name}", icon, (page, name, f"{key}.{field}"),
@@ -2364,10 +3058,20 @@ class PreferencesWindow:
                     where = "Edit · Navigation"
                 entries.append((label, where, icon, (page, control, key), description))
         if "Assignments" in self.nav:
+            if sys.platform == "win32":
+                entries.append(("Custom keyboard shortcut", "Assignments", "assign", ("Assignments", None, None)))
             for (page, panel, title) in groups():
                 if page in self.assignment_pages():
                     entries.append((f"{PANEL_SHORT[panel]} {title}", f"Assignments · {page}", "assign",
                                     ("Assignments", None, None, (page, panel, title))))
+        if self.live_calibration and "Edit" in self.nav:
+            entries.append(("Calibrate jog and navigation", "Edit", "ring", ("Edit", None, None)))
+        if OFX_PAGE in self.all_nav():
+            entries.append(("Pin effect controls", OFX_PAGE, "fx", (OFX_PAGE, None, None), "OFX favourite Kb knobs"))
+            entries.append(("OFX switches on Bt", OFX_PAGE, "fx", (OFX_PAGE, None, None),
+                            "effect checkbox button toggle"))
+            entries.append(("Tune effect controls", OFX_PAGE, "knob", (OFX_PAGE, None, None),
+                            "OFX slider speed sensitivity dropdown steps"))
         entries += [("Import profile", "Home", "import", ("import",)), ("Export profile", "Home", "export", ("export",))]
         return entries
 
@@ -2642,7 +3346,12 @@ class PreferencesWindow:
             if self.has_element("kb") or self.has_element("tk"):
                 fields.add("reframe_speed")
         elif self.page in ("Assignments", OFX_PAGE):
-            group = groups()[self.assignment_choice if self.page == "Assignments" else ("Color", "kb", OFX_GROUP)]
+            group = groups()[self.assignment_choice] if self.page == "Assignments" else self.fx_group
+            if group is None:
+                for key in OFX_FIELDS:
+                    self.set_value(key, self.defaults[key])
+                self.show_page(OFX_PAGE)
+                return
             for index in group.slots:
                 self.assignments.pop(group.key(index), None)
             self.show_page(self.page)
@@ -2673,7 +3382,7 @@ class PreferencesWindow:
                 messagebox.showerror("Import settings", str(error), parent=self.root)
 
     def load_profile(self, data):
-        for key, value in flat_settings(read_settings(data)).items():
+        for key, value in flat_settings(read_profile(data)).items():
             self.set_value(key, value)
         self.show_page(self.page)
 
@@ -2723,7 +3432,7 @@ class PreferencesWindow:
                 latest = self.presses.get_nowait()
             except Empty:
                 break
-        if latest is None or self.page != "Assignments" or self.assignment_choice is None:
+        if latest is None or self.dialog or self.page != "Assignments" or self.assignment_choice is None:
             return
         panel, index = latest
         page, current_panel, current = self.assignment_choice
@@ -2771,16 +3480,18 @@ class PreferencesWindow:
 
     def close(self):
         if not self.closed:
+            self.closed = True
+            self.dismiss_dialog()
             if self.search_window is not None:
                 self.search_window.destroy()
                 self.search_window = None
-            self.closed = True
-            for job in (self.poll_job, self.chart_job, self.notice_job, self.home_job):
-                if job is not None:
-                    try:
-                        self.root.after_cancel(job)
-                    except tk.TclError:
-                        pass
+            # This window owns a separate Tk interpreter. Cancel one-shot search flashes,
+            # caption setup and focus callbacks as well as the recurring polling jobs.
+            for job in self.root.tk.splitlist(self.root.tk.call("after", "info")):
+                try:
+                    self.root.tk.call("after", "cancel", job)
+                except tk.TclError:
+                    pass
             self.root.destroy()
 
     def lift(self):

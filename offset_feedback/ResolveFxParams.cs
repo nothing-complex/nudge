@@ -95,7 +95,7 @@ internal static partial class OffsetReader
             {
                 // Open the row's collapsed group, or scroll it into view, then find it again. Our own
                 // click moves the last-input tick, so the guard continues from that tick.
-                var shown = Reveal(title, edit, key, row, processId);
+                var shown = Reveal(title, edit, key, row, token, input);
                 if (shown.Reason is not null)
                     return new(null, shown.Reason);
                 (row, input) = (shown.Row!, shown.Input);
@@ -106,9 +106,9 @@ internal static partial class OffsetReader
             ReadResult result = op switch
             {
                 null => DragFxSlider(row, title, processId, edit, input),
-                "reset" => ResetFxSlider(row, processId, edit),
-                "toggle" => ToggleFxCheckBox(row, edit),
-                _ => StepFxOption(row, op == "next" ? 1 : -1, edit, processId),
+                "reset" => ResetFxSlider(row, processId, edit, input),
+                "toggle" => ToggleFxCheckBox(row, edit, input),
+                _ => StepFxOption(row, op == "next" ? 1 : -1, edit, processId, input),
             };
             return result.Values is { } values
                 ? new(new Dictionary<string, decimal>(values) { ["fx_input_tick"] = HdrPointer.LastInputTick() })
@@ -133,13 +133,16 @@ internal static partial class OffsetReader
     }
 
     private static (FxRow? Row, uint Input, string? Reason) Reveal(string title, HdrEdit edit, string key, FxRow row,
-        int processId)
+        long token, uint expectedInput)
     {
+        if (HdrPointer.LastInputTick() != expectedInput)
+            return (null, 0, "fx_target_changed");
         if (row.Param.Collapsed)
         {
             if (row.Expander is null || !row.Expander.TryGetClickablePoint(out var point)
-                || !HdrPointer.Click(point, edit.Window, edit.Deadline))
+                || !HdrPointer.Click(point, edit.Window, edit.Deadline, expectedInput: expectedInput))
                 return (null, 0, "fx_param_hidden");
+            expectedInput = HdrPointer.LastInputTick();
         }
         else if (row.Widget.TryGetCurrentPattern(ScrollItemPattern.Pattern, out object scroll)
                  && scroll is ScrollItemPattern item)
@@ -155,15 +158,18 @@ internal static partial class OffsetReader
         while (DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() < edit.Deadline - 120)
         {
             Thread.Sleep(25);
-            uint input = HdrPointer.LastInputTick();
-            var again = FindFxRows(title, edit.Window, input);
+            var again = FindFxRows(title, edit.Window, expectedInput);
             if (again.Reason is not null)
                 return (null, 0, again.Reason);
+            if (again.Snapshot!.Token != token || !again.Snapshot.Enabled)
+                return (null, 0, "fx_target_changed");
             var picked = PickRow(again.Rows!, key);
             if (picked.Reason is not null)
                 return (null, 0, picked.Reason);
-            if (picked.Row!.Param.Visible)
-                return (picked.Row, input, null);
+            if (picked.Row!.Param.Kind != row.Param.Kind || picked.Row.Param.Keyed)
+                return (null, 0, "fx_target_changed");
+            if (picked.Row.Param.Visible)
+                return (picked.Row, expectedInput, null);
         }
         return (null, 0, row.Param.Collapsed ? "fx_param_hidden" : "fx_param_offscreen");
     }
@@ -177,38 +183,42 @@ internal static partial class OffsetReader
         return ChangeVisibleValue(slider, title, processId, edit, "ofx_value", null, null, input, sentTick);
     }
 
-    private static ReadResult ResetFxSlider(FxRow row, int processId, HdrEdit edit)
+    private static ReadResult ResetFxSlider(FxRow row, int processId, HdrEdit edit, uint input)
     {
         // The row's own reset button; a single click, then read back.
         if (row.Reset is null || !row.Reset.TryGetClickablePoint(out var point)
-            || !HdrPointer.Click(point, edit.Window, edit.Deadline))
+            || !HdrPointer.Click(point, edit.Window, edit.Deadline, expectedInput: input))
             return new(null, "hdr_read_only");
         Thread.Sleep(40);
         var slider = TreeWalker.RawViewWalker.GetParent(row.Target) ?? row.Target;
         return ReadBlackOffsetValue(slider, FindNumericChild(slider, processId), "ofx_value");
     }
 
-    private static ReadResult ToggleFxCheckBox(FxRow row, HdrEdit edit)
+    private static ReadResult ToggleFxCheckBox(FxRow row, HdrEdit edit, uint input)
     {
         // Live 21.0.4.5: TogglePattern.Toggle changes the box but not the image, so click it.
-        bool before = IsOn(row.Target);
-        if (!row.Target.TryGetClickablePoint(out var point) || !HdrPointer.Click(point, edit.Window, edit.Deadline))
+        if (ReadCheckState(row.Target) is not bool before)
+            return new(null, "fx_param_disabled");
+        if (!row.Target.TryGetClickablePoint(out var point) || !HdrPointer.Click(point, edit.Window, edit.Deadline, expectedInput: input))
             return new(null, "hdr_read_only");
-        for (int i = 0; i < 8 && IsOn(row.Target) == before; i++)
-            Thread.Sleep(15);
-        bool after = IsOn(row.Target);
-        return after == before
-            ? new(null, "hdr_no_change")
-            : new(new Dictionary<string, decimal> { ["ofx_value"] = after ? 1 : 0 });
+        for (int i = 0; i <= 8; i++)
+        {
+            if (i > 0)
+                Thread.Sleep(15);
+            if (ReadCheckState(row.Target) is bool after && after != before)
+                return new(new Dictionary<string, decimal> { ["ofx_value"] = after ? 1 : 0 });
+        }
+        return new(null, "hdr_no_change");
     }
 
-    private static ReadResult StepFxOption(FxRow row, int step, HdrEdit edit, int processId)
+    private static ReadResult StepFxOption(FxRow row, int step, HdrEdit edit, int processId, uint input)
     {
         // Live 21.0.4.5: selection patterns don't apply, so open the list and click the neighbour.
         string current = OptionText(row.Target);
         var before = PopupLists(processId, edit.Window);
-        if (!row.Target.TryGetClickablePoint(out var point) || !HdrPointer.Click(point, edit.Window, edit.Deadline))
+        if (!row.Target.TryGetClickablePoint(out var point) || !HdrPointer.Click(point, edit.Window, edit.Deadline, expectedInput: input))
             return new(null, "hdr_read_only");
+        uint opened = HdrPointer.LastInputTick();
         List<AutomationElement> items = [];
         while (items.Count == 0 && DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() < edit.Deadline - 80)
         {
@@ -231,10 +241,10 @@ internal static partial class OffsetReader
         bool moves = wanted >= 0 && wanted < items.Count && IsVisible(items[wanted]);
         var target = moves ? items[wanted] : selected >= 0 && IsVisible(items[selected]) ? items[selected] : null;
         if (target is null || !target.TryGetClickablePoint(out var itemPoint)
-            || !HdrPointer.Click(itemPoint, edit.Window, edit.Deadline, ownedMenu: true))
+            || !HdrPointer.Click(itemPoint, edit.Window, edit.Deadline, ownedMenu: true, expectedInput: opened))
         {
             // Best effort: a second click on the combo closes the list. It refuses if the list covers it.
-            HdrPointer.Click(point, edit.Window, edit.Deadline);
+            HdrPointer.Click(point, edit.Window, edit.Deadline, expectedInput: opened);
             return new(null, "fx_option_open");
         }
         if (!moves)
@@ -252,9 +262,19 @@ internal static partial class OffsetReader
                 new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.List))).Cast<AutomationElement>())
             .ToList();
 
-    private static bool IsOn(AutomationElement box) =>
-        box.TryGetCurrentPattern(TogglePattern.Pattern, out object p) && p is TogglePattern t
-        && t.Current.ToggleState == ToggleState.On;
+    private static bool? ReadCheckState(AutomationElement box)
+    {
+        if (!box.TryGetCurrentPattern(TogglePattern.Pattern, out object p) || p is not TogglePattern t)
+            return null;
+        return t.Current.ToggleState switch
+        {
+            ToggleState.On => true,
+            ToggleState.Off => false,
+            _ => null
+        };
+    }
+
+    private static bool IsOn(AutomationElement box) => ReadCheckState(box) == true;
 
     private static string OptionText(AutomationElement combo)
     {
@@ -410,20 +430,32 @@ internal static partial class OffsetReader
         AutomationElement? expander, bool collapsed, int processId, string kind)
     {
         var type = kind == FxToggle ? ControlType.CheckBox : ControlType.ComboBox;
-        var controls = widget.FindAll(TreeScope.Descendants, new PropertyCondition(
-            AutomationElement.ControlTypeProperty, type)).Cast<AutomationElement>()
-            .Where(e => e.Current.ProcessId == processId && !InsideKeyframes(e, widget)).ToList();
+        var choices = new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.CheckBox);
+        Condition filter = kind == FxToggle ? choices : new OrCondition(choices,
+            new PropertyCondition(AutomationElement.ControlTypeProperty, type));
+        var controls = new List<AutomationElement>();
+        bool keyed = false;
+        foreach (AutomationElement child in widget.FindAll(TreeScope.Descendants, filter))
+        {
+            if (child.Current.ProcessId != processId)
+                continue;
+            if (InsideKeyframes(child, widget))
+                keyed |= child.Current.ControlType == ControlType.CheckBox && ReadCheckState(child) != false;
+            else if (child.Current.ControlType == type)
+                controls.Add(child);
+        }
         if (controls.Count != 1)
             return null;
         var control = controls[0];
         string label = RowLabel(labelElement, control);
         if (label.Length == 0)
             return null;
-        decimal value = kind == FxToggle ? (IsOn(control) ? 1 : 0) : 0;
+        bool? state = kind == FxToggle ? ReadCheckState(control) : false;
+        decimal value = state == true ? 1 : 0;
         string text = kind == FxOption ? OptionText(control) : "";
         string key = group.Length == 0 ? label : group + "/" + label;
         return new(new FxParam(key, group, label, kind, value, text, !collapsed && IsVisible(control), collapsed,
-            false, control.Current.IsEnabled), widget, control, null, collapsed ? expander : null);
+            keyed, state.HasValue && control.Current.IsEnabled), widget, control, null, collapsed ? expander : null);
     }
 
     // A row's keyframe controls include a check box of their own (on = animated).

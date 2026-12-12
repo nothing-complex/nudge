@@ -72,6 +72,11 @@ class WindowsLauncherTests(unittest.TestCase):
         self.assertIn("exit /b 20", SCRIPT)
         self.assertIn("exit /b 21", SCRIPT)
 
+    def test_user_bin_before_generic_python_and_diagnostics_use_tray_runtime(self):
+        self.assertLess(SCRIPT.index(r"%USERPROFILE%\.local\bin\python3.12.exe"), SCRIPT.index('py.exe -V:3"'))
+        self.assertIn('if /i "%~1"=="--check-edit" set "nudge_needs_tk=1"', SCRIPT)
+        self.assertIn('if /i "%~1"=="--check-edit" goto check_edit', SCRIPT)
+
 
 if __name__ == "__main__":
     unittest.main()

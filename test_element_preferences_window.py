@@ -59,8 +59,9 @@ class WindowCase(unittest.TestCase):
         self.submitted = []
         self.window = PreferencesWindow(
             self.profile(), lambda changes, done: self.submitted.append(changes), "Nudge", Path("Nudge.ico"), Event(),
-            devices=lambda: frozenset(self.devices), warp_shortcuts=True)
+            devices=lambda: frozenset(self.devices), warp_shortcuts=True, live_calibration=True)
         self.window.root.withdraw()
+        self.window.root.update_idletasks()
 
     def profile(self):
         return Preferences()
@@ -84,7 +85,197 @@ class WindowCase(unittest.TestCase):
                 window.root.update_idletasks()
 
 
+class PersonalisationWindowTests(WindowCase):
+    @unittest.skipUnless(sys.platform == "win32", "Windows OFX Settings")
+    def test_ofx_snapshot_pin_move_apply_and_scoped_reset(self):
+        from test_element_ofx import snapshot
+        from element_ofx import LayoutHistory, parse_snapshot
+        history = LayoutHistory().observed(parse_snapshot(snapshot("Glow")), None)
+        w = self.window
+        w.fx_history = lambda: history
+        w.goto("Resolve OFX")
+        group = w.fx_group
+        self.assertEqual(group.title, "Glow")
+        action = list(group.actions)[-1]
+        w.set_assignment(group.key(1), action, refresh=True)
+        w.set_assignment(group.key(4), action, refresh=True)
+        self.assertEqual(w.draft().assignments, {group.key(4): action})
+        self.assertNotEqual(w.fx_group.preview[4], group.preview[4])
+        history = history.observed(parse_snapshot(snapshot("Vignette")), None)
+        w.show_effect()
+        self.assertEqual(w.fx_group.title, "Vignette")
+        w.set_assignment(w.fx_group.key(0), list(w.fx_group.actions)[-1], refresh=True)
+        w.reset_page()
+        self.assertEqual(w.draft().assignments, {group.key(4): action})
+        history = LayoutHistory()
+        w.goto("Home")
+        w.goto(*w.changed_settings()[0][-1])
+        self.assertEqual(w.slot_label(w.fx_group, 4), ("Saved", True))
+        w.reset_page()
+        self.assertFalse(w.changes())
+        self.assertFalse(self.submitted)
+
+    @unittest.skipUnless(sys.platform == "win32", "Windows OFX Settings")
+    def test_later_page_tune_pin_and_offline_reset_are_independent(self):
+        import tkinter as tk
+        from test_element_ofx import snapshot
+        from element_ofx import LayoutHistory, parse_snapshot
+        from element_assignments import fx_tune_key
+        w = self.window
+        history = LayoutHistory().observed(parse_snapshot(snapshot("Glow")), None)
+        w.fx_history = lambda: history
+        w.goto("Resolve OFX")
+        row = "slider|Advanced Controls/Source Recovery"
+        key = fx_tune_key("Glow", row)
+        page, index = w.fx_group.locations[row]
+        self.assertGreater(page, 0)
+
+        def find(parent, kind, text):
+            for widget in parent.winfo_children():
+                if isinstance(widget, kind) and widget.cget("text").strip().startswith(text):
+                    return widget
+                if found := find(widget, kind, text):
+                    return found
+
+        def choose(text, entry):
+            picker = find(w.body, tk.Menubutton, text)
+            self.assertIsNotNone(picker, text)
+            menu = picker.nametowidget(picker.cget("menu"))
+            item = next(i for i in range(menu.index("end") + 1) if menu.entrycget(i, "label").startswith(entry))
+            menu.invoke(item)
+
+        for _ in range(page):
+            find(w.body, tk.Button, "›").invoke()
+        self.assertEqual(w.fx_group.rows[index], row)
+        w.select_slot("OFX/kb/Glow", index)
+        choose("1×", "0.5×")
+        self.assertEqual(w.draft().assignments, {key: "0.5"})
+        self.assertEqual(w.fx_group.page_index, page)
+        w.goto(*w.changed_settings()[0][-1])
+        self.assertEqual(w.fx_group.page_index, page)
+        choose("Pin to page 1", "Knob 2 ")
+        self.assertEqual(w.fx_group.page_index, 0)
+        self.assertEqual(w.draft().assignments, {key: "0.5", "OFX/kb/Glow/1": row})
+        self.assertIsNotNone(find(w.body, tk.Menubutton, "0.5×"))
+        w.reset_page()
+        self.assertEqual(w.draft().assignments, {key: "0.5"})
+        history = LayoutHistory()
+        w.show_effect()
+        choose("Reset tuning", "Reset Advanced Controls/Source Recovery")
+        self.assertFalse(w.changes())
+        self.assertFalse(self.submitted)
+
+    @unittest.skipUnless(sys.platform == "win32", "Windows OFX Settings")
+    def test_bt_switch_picker_protects_reserved_buttons_and_survives_kb_reset(self):
+        import tkinter as tk
+        from test_element_ofx import snapshot
+        from element_ofx import LayoutHistory, parse_snapshot
+        w = self.window
+        history = LayoutHistory().observed(parse_snapshot(snapshot("Glow")), None)
+        w.fx_history = lambda: history
+        original = {"Color/bt/Tools/0": "ofx-knobs", "Global/bt/Warp shortcut/1": "warp"}
+        w.set_value("assignments", original)
+        row = "toggle|Secondary Glow/Add Secondary Glow"
+        w.show_effect("Glow", row)
+
+        def menu(text):
+            stack = [w.body]
+            while stack:
+                widget = stack.pop()
+                if isinstance(widget, tk.Menubutton) and widget.cget("text").startswith(text):
+                    return widget.nametowidget(widget.cget("menu"))
+                stack.extend(widget.winfo_children())
+            self.fail(f"Missing picker: {text}")
+
+        initial = menu("Assign Bt button")
+        for i in (0, 1):
+            self.assertEqual(str(initial.entrycget(i, "state")), "disabled")
+        initial.invoke(11)
+        self.assertEqual(w.draft().assignments, {**original, "OFX/bt/Glow/11": row})
+        menu("Bt button 12").invoke(3)  # first choice now removes the assignment
+        w.set_assignment("OFX/kb/Glow/4", row, refresh=True)
+        self.assertEqual(w.draft().assignments, {**original, "OFX/bt/Glow/2": row, "OFX/kb/Glow/4": row})
+        w.reset_page()
+        self.assertEqual(w.draft().assignments, {**original, "OFX/bt/Glow/2": row})
+        history = LayoutHistory()
+        w.show_effect()
+        menu("Bt switches").invoke(0)
+        self.assertEqual(w.draft().assignments, original)
+        self.assertFalse(self.submitted)
+
+    def test_recorded_key_and_assignment_review(self):
+        from types import SimpleNamespace
+        from element_preferences_window import recorded_key
+        from element_keys import make_custom
+        key = recorded_key(SimpleNamespace(state=0x20005, keycode=76))
+        self.assertEqual(key, (7, 76))
+        self.assertEqual(recorded_key(SimpleNamespace(state=0x102, keycode=76)), (0, 76))
+        self.assertIsNone(recorded_key(SimpleNamespace(state=0x20000, keycode=115)))
+        self.window.set_assignment("Edit/mf/Buttons/1", make_custom(*key, "Cut"))
+        self.assertIn("Cut · Ctrl+Alt+Shift+L", [row[2] for row in self.window.changed_settings()])
+
+    def widget(self, kind, text=None):
+        search = [self.window.dialog]
+        while search:
+            item = search.pop()
+            if item.winfo_class() == kind and (text is None or item.cget("text") == text):
+                return item
+            search.extend(item.winfo_children())
+        self.fail(f"Missing {kind} {text}")
+
+    def test_shortcut_label_staged_then_bank_reset(self):
+        w = self.window
+        group = groups()["Color", "bt", "Tools"]
+        w.goto("Assignments", choice=("Color", "bt", "Tools"))
+        w.set_assignment(group.key(1), "custom:1:71:Old")
+        w.shortcut_dialog(group, 1)
+        self.widget("Label", "Ctrl+G")
+        entry = self.widget("Entry")
+        entry.delete(0, "end")
+        entry.insert(0, "My Grade")
+        self.widget("Button", "Use shortcut").invoke()
+        self.assertIsNone(w.dialog)
+        self.assertEqual(w.draft().assignments[group.key(1)], "custom:1:71:My Grade")
+        w.reset_page()
+        self.assertEqual(w.changes(), {})
+        self.assertEqual(self.submitted, [])
+
+    def test_calibration_draft_retry_disconnect_and_cancel(self):
+        w = self.window
+        w.goto("Grading", "RGB LGG")
+        w.calibration_dialog("resolve_rgb")
+        first = w.calibration
+        self.widget("Button", "Start again").invoke()
+        self.assertIsNot(w.calibration, first)
+        c = w.calibration
+        for i in range(3):
+            c.feed("kb", {"deltas": (6,)}, 1, c.start + i)
+        c.snapshot(c.start + 3)
+        self.widget("Radiobutton", "Normal").invoke()
+        self.widget("Button", "Use setting").invoke()
+        self.assertIsNone(w.calibration)
+        self.assertEqual(w.changes(), {"resolve_rgb.sensitivity": 0.5})
+        w.goto("Edit")
+        w.calibration_dialog("jog")
+        self.widget("Button", "Cancel").invoke()
+        w.calibration_dialog("jog")
+        self.devices.remove("mf")
+        w.refresh_devices()
+        self.assertIsNone(w.dialog)
+        self.assertIsNone(w.calibration)
+        self.assertEqual(w.changes(), {"resolve_rgb.sensitivity": 0.5})
+        self.assertEqual(self.submitted, [])
+        w.discard()
+        self.assertEqual(w.changes(), {})
+
+
 class PreferencesWindowTests(WindowCase):
+    def test_close_cancels_pending_one_shot_callbacks(self):
+        root = self.window.root
+        job = root.after(10000, lambda: None)
+        self.window.close()
+        self.assertNotIn(job, root.tk.splitlist(root.tk.call("after", "info")))
+
     def test_import_then_export_is_byte_identical(self):
         profile = read_settings(asdict(customised()))
         with tempfile.TemporaryDirectory() as temp:
@@ -100,7 +291,8 @@ class PreferencesWindowTests(WindowCase):
         legacy = {"resolve_knobs": asdict(MotionResponse(0.4, 0.2, 0.1, 1, True)), "screensaver": False,
                   "jog": {"nudge_counts": 50}, "unknown": 3, "offset_speed": 99}
         self.window.load_profile(legacy)
-        self.assertEqual(self.window.draft(), read_settings(legacy))
+        self.assertEqual(self.window.draft(), read_settings(dict(legacy, ofx_auto=False, palette_follow="off")))
+        self.assertNotIn("palette_follow", legacy)
         self.assertEqual(self.window.draft().resolve_rgb, MotionResponse(0.4, 0.2, 0.1, 1, True))
 
     def test_apply_sends_only_what_changed(self):
@@ -180,6 +372,112 @@ class PreferencesWindowTests(WindowCase):
 
 
 class DeskAndReadoutTests(WindowCase):
+    def test_narrow_desk_and_assignment_grid_fit_after_resize(self):
+        from element_preferences_window import px
+        w = self.window
+        w.root.geometry(f"{px(860)}x{px(710)}+20000+20000")
+        w.root.deiconify()
+        w.show_page("Home")
+        w.root.update()
+        desk = self.find_desk(w.body)
+        self.assertLessEqual(desk.bbox("ripple")[2], desk.winfo_width())
+        w.goto("Assignments", choice=("Color", "kb", "Primary A"))
+        for width in (860, 1190, 860):
+            w.root.geometry(f"{px(width)}x{px(710)}+20000+20000")
+            w.root.update()
+            band = w.body.winfo_children()[1]
+            grid, inspector = band.winfo_children()
+            self.assertLessEqual(grid.winfo_reqwidth(), grid.winfo_width())
+            self.assertEqual(inspector.winfo_y() > grid.winfo_y(), width == 860)
+        self.assertEqual(w.changes(), {})
+
+    @unittest.skipUnless(sys.platform == "win32", "Windows OFX Settings")
+    def test_ofx_short_names_keep_ambiguous_paths_and_searchable_parents(self):
+        import tkinter as tk
+        from element_ofx import LayoutHistory, parse_snapshot
+        from test_element_ofx import snapshot
+        w = self.window
+        history = LayoutHistory().observed(parse_snapshot(snapshot("Glow")), None)
+        w.fx_history = lambda: history
+        w.show_effect("Glow", 0)
+
+        def find(parent, kind):
+            for widget in parent.winfo_children():
+                if isinstance(widget, kind):
+                    yield widget
+                yield from find(widget, kind)
+
+        def labels():
+            return {widget.cget("text").strip() for widget in find(w.body, tk.Label)}
+
+        self.assertIn("Source Recovery", labels())
+        self.assertIn("Secondary Glow/Gain", labels())
+        self.assertIn("Color and Composite/Gain", labels())
+        next(find(w.body, tk.Entry)).insert(0, "Advanced Controls")
+        self.assertIn("Source Recovery", labels())
+        self.assertNotIn("Secondary Glow/Gain", labels())
+        self.assertFalse(w.changes())
+
+    def test_preview_follows_desk_and_readout_rules_without_applying(self):
+        w = self.window
+        w.show_page("Displays")
+
+        def tiles():
+            return {tile.itemcget("panel", "text"): tile.itemcget("picture", "text")
+                    for tile in w.preview_tiles if tile.find_withtag("picture")}
+
+        self.assertEqual(tiles(), {"Bt": "Balance", "Mf": "Values", "Kb": "Curve"})
+        w.sample_control = "Gain"
+        w.show_page("Displays")
+        self.assertEqual(tiles(), {"Bt": "Balance", "Mf": "Curve", "Kb": "Values"})
+        self.assertEqual(w.changes(), {})
+        w.set_value("readout_layout", "fixed")
+        self.assertEqual(tiles(), {"Bt": "Values", "Mf": "Curve"})
+        w.set_value("desk_order", "kb,tk,mf,bt")
+        self.assertEqual([t.itemcget("panel", "text") for t in w.preview_tiles], ["Kb", "Tk", "Mf", "Bt"])
+        w.set_value("readout_numbers", "tk")
+        self.assertEqual(tiles(), {"Mf": "Curve"})
+        w.set_value("display_style", "classic")
+        self.assertEqual(tiles(), {})
+        w.set_value("display_style", "current")
+        w.set_value("readout_curves", False)
+        self.assertEqual(tiles(), {"Mf": "Balance"})
+        w.set_value("labels_only", True)
+        self.assertEqual(tiles(), {})
+        w.set_value("labels_only", False)
+        w.sample_control = "Contrast"
+        w.show_page("Displays")
+        self.assertEqual(tiles(), {"Tk": "Values"})
+        w.set_value("feedback_hold", 0)
+        self.assertEqual(tiles(), {})
+        w.set_value("feedback_hold", 4)
+        w.set_value("panel_focus", False)
+        self.assertEqual(tiles(), {})
+        self.assertFalse(self.submitted)
+
+    @unittest.skipUnless(sys.platform == "win32", "Windows Extras")
+    def test_home_map_opens_custom_slot_without_reassigning(self):
+        import tkinter as tk
+        w = self.window
+        original = {"Color/bt/Tools/4": "ofx-knobs"}
+        w.set_value("assignments", original)
+        w.root.deiconify()
+        w.root.update()
+
+        def locations(parent):
+            for child in parent.winfo_children():
+                if isinstance(child, tk.Canvas) and child.bind("<Return>"):
+                    yield child
+                yield from locations(child)
+
+        maps = list(locations(w.body))
+        self.assertEqual(len(maps), 3)
+        maps[-1].event_generate("<Button-1>")
+        self.assertEqual(w.assignment_choice, ("Color", "bt", "Tools"))
+        self.assertEqual(w.assignment_slot["Color/bt/Tools"], 4)
+        self.assertEqual(w.draft().assignments, original)
+        self.assertFalse(self.submitted)
+
     def find_desk(self, widget):
         import tkinter
         for child in widget.winfo_children():

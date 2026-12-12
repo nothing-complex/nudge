@@ -2,6 +2,8 @@
 
 These are the default layouts. Use **Settings → Assignments** to change the functions available on a panel, page and bank. [Assignment walkthrough](SETTINGS.md#assignments)
 
+Nudge 1.3.5 for Windows keeps these layouts. You can [assign your own Resolve keys](SETTINGS.md#custom-keyboard-shortcuts) or [calibrate the response](SETTINGS.md#calibrate-your-controls) without changing the other controls.
+
 - [DaVinci Resolve Color](#resolve-color)
 - [DaVinci Resolve Edit](#resolve-edit)
 - [Baselight-style Tk preset](#baselight-style-tk-preset)
@@ -137,7 +139,11 @@ On Windows, assign **RGB LGG** to a Bt button. Press it on the Color page to ope
 
 ### OFX Knobs
 
-On Windows, assign **OFX Knobs** to a Bt button and select a node with a Resolve OFX effect. Press the button: the Kb takes the effect’s sliders, checkboxes and dropdowns. Press it again for the next page; it reads **Next Page** while there are more. Push a knob to toggle a checkbox, turn it to step through a dropdown. Blend stays on knob 12 unless you turn off **Resolve OFX → Pages → Blend on knob 12**. Known effects start with a hand-picked first page; turn off **Curated first page** to list every control in Resolve’s order. A saved Gaussian Blur Strength knob stays where the profile put it. Turn on **Resolve OFX → Pages → Load effects automatically** to have the Kb switch to an effect's pages when you select its node with Resolve's Effects panel open. [OFX effects](OFX-EFFECTS.md)
+In Nudge 1.3.5 for Windows, **Settings → Resolve OFX** lets you [pin controls from any page](OFX-EFFECTS.md#pin-favourite-controls) to the first eleven Kb positions. Use the arrows above the Kb drawing to browse the pages. [Tune slider speed or dropdown steps](OFX-EFFECTS.md#tune-a-control) separately for each control, including Blend.
+
+You can also [assign a checkbox to Bt Tools](OFX-EFFECTS.md#put-a-switch-on-bt). A plus means on and a minus means off. The switch stays put across that effect’s Kb pages. Tap Kb A or B to get your usual Tools back.
+
+On Windows, assign **OFX Knobs** to a Bt button and select a node with a Resolve OFX effect. Press the button: the Kb takes the effect’s sliders, checkboxes and dropdowns. Press it again for the next page; it reads **Next Page** while there are more. Push a knob to toggle a checkbox, turn it to step through a dropdown. Blend stays on knob 12 unless you turn off **Resolve OFX → Blend on knob 12**. Known effects start with a hand-picked first page; turn off **Curated first page** to list every control in Resolve’s order. A saved Gaussian Blur Strength knob stays where the profile put it. Turn on **Resolve OFX → Auto-load** to have the Kb switch to an effect's pages when you select its node with Resolve's Effects panel open. [OFX effects](OFX-EFFECTS.md)
 
 After using the mouse or keyboard, changing tools, or leaving Resolve, press your OFX Knobs button again to re-read the effect.
 
