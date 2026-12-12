@@ -385,6 +385,36 @@ class PreferencesWindowTests(WindowCase):
 
 
 class DeskAndReadoutTests(WindowCase):
+    def test_opening_height_fits_home_or_uses_the_available_height(self):
+        w = self.window
+        # WindowCase withdraws the window before Tk delivers the final canvas resize.
+        w.root.attributes("-alpha", 0.0)
+        w.root.deiconify()
+        w.root.update()
+        self.assertLessEqual(w.root.winfo_height(), w.height_limit)
+        if w.root.winfo_height() < w.height_limit:
+            self.assertLessEqual(w.body.winfo_reqheight(), w.scroll.winfo_height())
+            self.assertEqual(w.scroll.yview(), (0.0, 1.0))
+
+    def test_manual_resize_survives_navigation_and_footer_follows_apply(self):
+        from element_preferences_window import px
+        w = self.window
+        w.root.geometry(f"{px(1180)}x{px(660)}+20000+20000")
+        w.root.deiconify()
+        w.root.update()
+        height = w.root.winfo_height()
+        w.show_page("Displays")
+        w.root.update_idletasks()
+        self.assertEqual(w.root.winfo_height(), height)
+        self.assertLess(w.scroll.yview()[1], 1)
+        hidden = int(w.scroll["scrollregion"].split()[-1])
+        w.show_bar("Test", True)
+        w.root.update_idletasks()
+        self.assertGreater(int(w.scroll["scrollregion"].split()[-1]), hidden)
+        w.bar.place_forget()
+        w.root.update_idletasks()
+        self.assertEqual(int(w.scroll["scrollregion"].split()[-1]), hidden)
+
     def test_narrow_desk_and_assignment_grid_fit_after_resize(self):
         from element_preferences_window import px
         w = self.window

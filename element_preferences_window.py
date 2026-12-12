@@ -38,6 +38,7 @@ CLOSE_HOT = "#C42B1C"
 BACKGROUND, PAPER, MUTED_TEXT = GROUND, SURFACE, MUTED
 
 HOME, OFX_PAGE = "Home", "Resolve OFX"
+APPLY_SPACE = 70  # Logical pixels at the bottom of every settings page.
 PAGES = ("Grading", "Edit", "Assignments", "Capture One", "Displays")
 PAGE_ICONS = {HOME: "home", "Grading": "grade", "Edit": "edit", "Assignments": "assign", "Capture One": "cam",
               "Displays": "disp", OFX_PAGE: "fx"}
@@ -320,6 +321,21 @@ def frameless_window():
     return sys.platform == "win32" or os.environ.get("NUDGE_FRAMELESS") == "1"
 
 
+def work_area(root):
+    """Settings opens on the primary display. Use the same DPI context as Tk."""
+    if sys.platform == "win32":
+        try:
+            import ctypes
+            from ctypes import wintypes
+            rect = wintypes.RECT()
+            # SPI_GETWORKAREA excludes the taskbar, including a top or side taskbar.
+            if ctypes.WinDLL("user32").SystemParametersInfoW(0x0030, 0, ctypes.byref(rect), 0):
+                return rect.left, rect.top, rect.right, rect.bottom
+        except (AttributeError, OSError):
+            pass
+    return 0, 0, root.winfo_screenwidth(), root.winfo_screenheight()
+
+
 class WindowsChrome:
     """Win32 calls that let a borderless Tk window keep its taskbar button, minimise, move and resize."""
 
@@ -549,12 +565,21 @@ class PreferencesWindow:
         set_scale(root, dpi)
         root.title(f"{app_name} · Settings")
         root.configure(bg=LINE if self.frameless else GROUND)
-        width = min(px(1180), root.winfo_screenwidth() - px(70))
-        height = min(px(800), root.winfo_screenheight() - px(90))
-        x = max(0, (root.winfo_screenwidth() - width) // 2)
-        y = max(0, (root.winfo_screenheight() - height) // 3)
+        self.auto_geometry = None
+        left, top, right, bottom = work_area(root)
+        available = right - left
+        width = min(available, px(1180), max(px(860), available - px(70)))
+        # Reserve room for the native title bar when using the system frame.
+        self.height_limit = max(1, bottom - top - px(24 if self.frameless else 72))
+        height = min(px(800), self.height_limit)
+        x = left + (right - left - width) // 2
+        self.opening_top = top + px(12)
+        y = self.opening_top + (self.height_limit - height) // 3
+        opacity = root.attributes("-alpha") if sys.platform == "win32" else None
+        if opacity is not None:
+            root.attributes("-alpha", 0)
         root.geometry(f"{width}x{height}+{x}+{y}")
-        root.minsize(px(860), px(580))
+        root.minsize(min(width, px(860)), min(height, px(580)))
         try:
             root.iconbitmap(str(icon))
         except tk.TclError:
@@ -614,13 +639,15 @@ class PreferencesWindow:
         self.scroll.configure(yscrollcommand=scroll_state)
         self.body = tk.Frame(self.scroll, bg=GROUND)
         self.window = self.scroll.create_window(0, 0, window=self.body, anchor="nw")
-        self.body.bind("<Configure>", lambda _: self.scroll.configure(scrollregion=self.scroll.bbox("all")))
-        self.scroll.bind("<Configure>", lambda event: self.scroll.itemconfigure(self.window, width=event.width - px(18)))
+        self.body.bind("<Configure>", self.update_scroll_region)
+        self.scroll.bind("<Configure>", self.update_scroll_region)
         root.bind("<MouseWheel>", self.wheel, add="+")
         if root.tk.call("tk", "windowingsystem") == "x11":
             root.bind("<Button-4>", self.wheel, add="+")
             root.bind("<Button-5>", self.wheel, add="+")
         self.build_bar(content)
+        self.bar.bind("<Map>", self.update_scroll_region)
+        self.bar.bind("<Unmap>", self.update_scroll_region)
         if self.frameless:
             grip = tk.Label(content, image=self.img("dot-off"), bg=GROUND,
                             cursor="size_nw_se" if root.tk.call("tk", "windowingsystem") == "win32"
@@ -633,6 +660,9 @@ class PreferencesWindow:
             self.show_page(self.page)
         self.draft_changed()
         self.setup_frame()
+        self.fit_page(opening=True)
+        if opacity is not None:
+            root.attributes("-alpha", opacity)
         self.poll_job = root.after(80, self.poll)
 
     # Look and feel -------------------------------------------------------------------------------------------
@@ -817,7 +847,8 @@ class PreferencesWindow:
     def resize(self, event):
         if self.resize_origin is not None:
             x, y, width, height = self.resize_origin
-            self.root.geometry(f"{max(px(860), width + event.x_root - x)}x{max(px(580), height + event.y_root - y)}")
+            min_width, min_height = self.root.minsize()
+            self.root.geometry(f"{max(min_width, width + event.x_root - x)}x{max(min_height, height + event.y_root - y)}")
 
     def build_rail(self, parent):
         rail = self.rail = tk.Frame(parent, bg=RAIL, width=px(208))
@@ -1186,7 +1217,37 @@ class PreferencesWindow:
 
     # Navigation ----------------------------------------------------------------------------------------------
 
+    def update_scroll_region(self, event):
+        if event.widget is self.scroll:
+            self.scroll.itemconfigure(self.window, width=max(1, event.width - px(18)))
+        bounds = self.scroll.bbox(self.window)
+        if bounds:
+            x, y, right, bottom = bounds
+            # Only the empty footer can be clipped. Restore it while Apply overlays the page.
+            if not self.bar.winfo_ismapped():
+                bottom = max(1, bottom - px(APPLY_SPACE) + px(10))
+            self.scroll.configure(scrollregion=(x, y, right, bottom))
+
+    def fit_page(self, *, opening=False):
+        """Grow to fit the measured page until the user moves or resizes Settings."""
+        root = self.root
+        if not opening and (self.auto_geometry is None or root.geometry() != self.auto_geometry):
+            self.auto_geometry = None
+            return
+        # The desk, cards and columns reflow after Tk gives them their final width.
+        root.update_idletasks()
+        height = root.winfo_height()
+        overflow = self.body.winfo_reqheight() - self.scroll.winfo_height()
+        target = min(self.height_limit, height + overflow)
+        if target > height:
+            y = self.opening_top + (self.height_limit - target) // 3 if opening else min(
+                root.winfo_y(), self.opening_top + self.height_limit - target)
+            root.geometry(f"{root.winfo_width()}x{target}+{root.winfo_x()}+{y}")
+            root.update_idletasks()
+        self.auto_geometry = root.geometry()
+
     def show_page(self, page):
+        page_changed = page != self.page
         if page == OFX_PAGE and self.page != OFX_PAGE:
             self.fx_snapshot = self.fx_history()
             self.fx_selected = None
@@ -1232,7 +1293,9 @@ class PreferencesWindow:
             self.ofx_page()
         else:
             self.displays_page()
-        tk.Frame(self.body, bg=GROUND, height=px(70)).pack(fill="x")
+        tk.Frame(self.body, bg=GROUND, height=px(APPLY_SPACE)).pack(fill="x")
+        if page_changed:
+            self.fit_page()
         if keep_position:
             self.root.update_idletasks()
         self.scroll.yview_moveto(position)
