@@ -514,6 +514,7 @@ class PreferencesWindow:
         self.submit = submit
         self.preview = preview
         self.preview_until = 0.0
+        self.preview_job = None
         self.exiting = exiting
         self.app_name = app_name
         self.pages = tuple(pages)
@@ -600,8 +601,8 @@ class PreferencesWindow:
                   else tk.StringVar(root, SETTING_CHOICES.get(key, {}).get(value, str(value))))
             for key, value in self.baseline.items() if key != "assignments"
         }
-        for variable in self.variables.values():
-            variable.trace_add("write", self.draft_changed)
+        self.draft_traces = [(variable, variable.trace_add("write", self.draft_changed))
+                             for variable in self.variables.values()]
 
         frame = tk.Frame(root, bg=GROUND)
         frame.pack(fill="both", expand=True, padx=px(1) if self.frameless else 0, pady=px(1) if self.frameless else 0)
@@ -730,9 +731,9 @@ class PreferencesWindow:
             cell.bind("<Button-1>", choose)
             cell.bind("<Return>", choose)
             cell.bind("<space>", choose)
-            if not on:
-                cell.bind("<Enter>", lambda _, w=cell: w.configure(fg=INK))
-                cell.bind("<Leave>", lambda _, w=cell: w.configure(fg=MUTED))
+            cell.selected = on
+            cell.bind("<Enter>", lambda e: e.widget.configure(fg=INK))
+            cell.bind("<Leave>", lambda e: e.widget.configure(fg=INK if e.widget.selected else MUTED))
         return box
 
     def wheel(self, event):
@@ -1188,18 +1189,28 @@ class PreferencesWindow:
         values = options or tuple(SETTING_CHOICES[key].values())
 
         def pick(value):
+            if self.variables[key].get() == value:
+                return
             self.variables[key].set(value)
             if rebuild:
                 self.show_page(self.page)
 
+        # Keep the button under the pointer alive for the entire click, including
+        # double clicks and keyboard repeats. These choices have no marker widgets.
+        bar = self.segmented(holder, [(value, (short or {}).get(value, value), None, False) for value in values],
+                             self.variables[key].get(), pick, small=small)
+        bar.pack()
+
         def render(*_):
             if not holder.winfo_exists():
                 return
-            for widget in holder.winfo_children():
-                widget.destroy()
-            self.segmented(holder, [(value, (short or {}).get(value, value), None, False) for value in values],
-                           self.variables[key].get(),
-                           pick, small=small).pack()
+            current = self.variables[key].get()
+            for value, cell in zip(values, bar.winfo_children()):
+                on = value == current
+                if cell.selected != on:
+                    cell.selected = on
+                    cell.configure(bg=RAISED if on else GROUND, fg=INK if on else MUTED,
+                                   font=self.font(9, on), highlightbackground=LINE2 if on else GROUND)
             self.mark_row(frame, key)
 
         token = self.variables[key].trace_add("write", render)
@@ -2152,7 +2163,13 @@ class PreferencesWindow:
         for key in BRAND_CHOICES:
             self.choice(card, key, small=True, short=self.BRAND_SHORT, below=key == "brand_style")
         tokens = [(key, self.variables[key].trace_add("write", self.brand_changed)) for key in self.BRAND_FIELDS]
-        card.bind("<Destroy>", lambda _: [self.variables[k].trace_remove("write", t) for k, t in tokens])
+
+        def detach(_):
+            self.cancel_brand_update()
+            for key, token in tokens:
+                self.variables[key].trace_remove("write", token)
+
+        card.bind("<Destroy>", detach)
         return card
 
     def text_row(self, card, key):
@@ -2179,20 +2196,29 @@ class PreferencesWindow:
         """The name settings as drafted (unsaved), for the panels' preview."""
         return {key: self.parse(key) for key in self.BRAND_FIELDS}
 
+    def cancel_brand_update(self):
+        if self.preview_job is not None:
+            self.root.after_cancel(self.preview_job)
+            self.preview_job = None
+
     def test_brand(self, replay=True):
+        self.cancel_brand_update()
         if self.preview is None:
             return
         options = self.brand_options()
         if not options["brand_text"]:
-            self.notify("Type your name first.")
+            if replay:
+                self.notify("Type your name first.")
             return
         self.preview(options, replay)
         self.preview_until = monotonic() + PREVIEW_SECONDS - 0.3
 
     def brand_changed(self, *_):
-        # While the Test preview is on the panels, every edit shows there straight away.
-        if self.preview is not None and monotonic() < self.preview_until:
-            self.test_brand(replay=False)
+        # One pending draft per burst. Read the fields after their write traces
+        # finish, so typing and fast preset changes only render the final choice.
+        if self.preview is not None and not self.closed and monotonic() < self.preview_until:
+            self.cancel_brand_update()
+            self.preview_job = self.root.after(80, self.test_brand, False)
 
     # Assignments ---------------------------------------------------------------------------------------------
 
@@ -3482,7 +3508,8 @@ class PreferencesWindow:
         if changes or self.needs_save:
             self.pending = True
             self.draft_changed()
-            self.submit(changes, lambda preferences, saved: self.results.put((changes, preferences, saved)))
+            results = self.results
+            self.submit(changes, lambda preferences, saved: results.put((changes, preferences, saved)))
 
     def panel_pressed(self, panel, index):
         """Called from Nudge's panel loop (another thread): a desk control was pressed."""
@@ -3548,6 +3575,12 @@ class PreferencesWindow:
     def close(self):
         if not self.closed:
             self.closed = True
+            self.cancel_brand_update()
+            # Variable traces outlive root.destroy(). Release their bound window
+            # on the Tk thread, even when a save is still in the tray queue.
+            for variable, token in self.draft_traces:
+                variable.trace_remove("write", token)
+            self.draft_traces.clear()
             self.dismiss_dialog()
             if self.search_window is not None:
                 self.search_window.destroy()

@@ -85,6 +85,50 @@ class WindowCase(unittest.TestCase):
                 window.root.update_idletasks()
 
 
+class SignatureWindowTests(WindowCase):
+    def test_fast_choices_keep_buttons_and_show_only_latest_draft(self):
+        window = self.window
+        previews = []
+        window.preview = lambda options, replay: previews.append((options, replay))
+        window.show_page("Displays")
+        window.set_value("brand_text", "STUDIO")
+        window.test_brand()
+        frame = window.row_widgets["brand_style"]
+        holder = frame.grid_slaves(row=1, column=1)[0]
+        buttons = holder.winfo_children()[0].winfo_children()
+        for style in ("junk", "inverted", "solid", "on_static", "wide", "shimmer") * 8:
+            window.set_value("brand_style", style)
+        self.assertTrue(all(b.winfo_exists() for b in buttons))
+        self.assertEqual([b["text"] for b in buttons if b.selected], ["Shimmer"])
+        self.assertEqual(len(previews), 1)
+        window.root.after(140, window.root.quit)
+        window.root.mainloop()
+        self.assertEqual([replay for _, replay in previews], [True, False])
+        self.assertEqual(previews[-1][0]["brand_style"], "shimmer")
+        self.assertEqual(self.submitted, [])
+
+    def test_replay_navigation_and_close_cancel_stale_previews(self):
+        window = self.window
+        previews = []
+        window.preview = lambda options, replay: previews.append((options, replay))
+        window.show_page("Displays")
+        window.set_value("brand_text", "TEST")
+        window.test_brand()
+        window.set_value("brand_style", "wide")
+        self.assertIsNotNone(window.preview_job)
+        window.test_brand()
+        self.assertIsNone(window.preview_job)
+        window.set_value("brand_style", "shimmer")
+        window.show_page("Grading")
+        self.assertIsNone(window.preview_job)
+        window.show_page("Displays")
+        window.set_value("brand_style", "solid")
+        window.close()
+        self.assertIsNone(window.preview_job)
+        self.assertFalse(window.draft_traces)
+        self.assertEqual([replay for _, replay in previews], [True, True])
+
+
 class PersonalisationWindowTests(WindowCase):
     @unittest.skipUnless(sys.platform == "win32", "Windows Mf cursor")
     def test_cursor_feel_is_a_home_choice_and_only_changes_mouse_response(self):

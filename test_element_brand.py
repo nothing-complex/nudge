@@ -1,5 +1,6 @@
 import unittest
 from dataclasses import replace
+from unittest.mock import patch
 
 from element_brand import (BRAND_SECONDS, HOLD_FRAMES, REVEAL_FRAMES, STYLE_CHOICES, BrandOptions, brand_frames,
                            clean, corner_label, layout)
@@ -112,6 +113,19 @@ class BrandScreensTests(unittest.TestCase):
         self.assertTrue(any(LIT in payload for payload in rows.values()))
         screens.advance(20.0)
         self.assertEqual(rows["bt", 0, 0].strip(), b"Waiting for Resolve")
+
+    def test_failed_preview_returns_to_live_controls_and_can_retry(self):
+        screens, rows = self.screens()
+        screens.waiting(0.0)
+        screens.preview_brand({"brand_text": "TEST"}, 1.0)
+        screens.display("kb", 0, 0, b"Contrast")
+        with patch.object(screens, "brand_rows", side_effect=ValueError("test render failure")), \
+                self.assertLogs("element_idle", level="ERROR"):
+            screens.advance(1.1)
+        self.assertIsNone(screens.preview)
+        self.assertEqual(rows["kb", 0, 0], b"Contrast")
+        screens.preview_brand({"brand_text": "OK", "brand_reveal": "none"}, 2.0)
+        self.assertTrue(any(LIT in payload for payload in rows.values()))
 
     def test_screensaver_opens_with_name(self):
         screens, rows = self.screens(brand_text="HI", brand_show="screensavers", brand_reveal="none")

@@ -2,6 +2,7 @@
 
 import ctypes as ct
 from ctypes import wintypes as wt
+import gc
 import os
 from pathlib import Path
 from queue import SimpleQueue
@@ -289,6 +290,9 @@ class Tray:
             show_error(f"Could not open settings. {error}")
         finally:
             self.settings_window = None
+            # Collect cycles from destroyed widgets here, on Tk's owning thread,
+            # before panel work on another thread triggers a collection.
+            gc.collect()
             try:
                 from element_preferences_window import leave_sharp_text
                 leave_sharp_text()

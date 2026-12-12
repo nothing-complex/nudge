@@ -1,5 +1,6 @@
 """Keep live Element OLED labels current beneath idle and startup animation."""
 
+import logging
 from math import ceil
 from time import localtime
 
@@ -366,8 +367,15 @@ class PanelScreens:
             return
         if self.preview is not None:
             if now < self.preview_until and self.surfaces:
-                self.draw(self.brand_rows(self.preview, now - self.preview_from))
-                return
+                try:
+                    rows = self.brand_rows(self.preview, now - self.preview_from)
+                except Exception:
+                    # A draft logo is optional. Restore the live labels on this
+                    # tick and keep the panel session alive if rendering fails.
+                    logging.getLogger(__name__).exception("Signature preview stopped")
+                else:
+                    self.draw(rows)
+                    return
             self.preview = None
             self.mode = "preview"  # whatever comes next redraws in full
         mode = None

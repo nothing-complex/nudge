@@ -239,7 +239,7 @@ In the Windows 1.3.6 preview, the launch logo or your custom startup name plays 
 
 ![Six styles for your name on the panels, each drawn on one panel screen.](brand-styles.png)
 
-Under **Displays → Signature**, type your name or studio and an optional tagline. Pick where it shows and how it looks, then click **Test** to see it on the panels. While the test is showing, every change appears straight away. Click **Apply** to keep it.
+Under **Displays → Signature**, type your name or studio and an optional tagline. Pick where it shows and how it looks, then click **Test** to see it on the panels. Flip through styles during the preview and the panels show your latest choice after a brief pause. **Test** replays the reveal. **Apply** saves your changes.
 
 | Setting | What it changes |
 | --- | --- |
