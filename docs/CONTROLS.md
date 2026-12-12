@@ -2,7 +2,7 @@
 
 These are the default layouts. Use **Settings → Assignments** to change the functions available on a panel, page and bank. [Assignment walkthrough](SETTINGS.md#assignments)
 
-Nudge 1.3.5 for Windows keeps these layouts. You can [assign your own Resolve keys](SETTINGS.md#custom-keyboard-shortcuts) or [calibrate the response](SETTINGS.md#calibrate-your-controls) without changing the other controls.
+Nudge 1.3.6 for Windows keeps these layouts. You can [assign your own Resolve keys](SETTINGS.md#custom-keyboard-shortcuts) or [calibrate the response](SETTINGS.md#calibrate-your-controls) without changing the other controls.
 
 - [DaVinci Resolve Color](#resolve-color)
 - [DaVinci Resolve Edit](#resolve-edit)
@@ -139,7 +139,7 @@ On Windows, assign **RGB LGG** to a Bt button. Press it on the Color page to ope
 
 ### OFX Knobs
 
-In Nudge 1.3.5 for Windows, **Settings → Resolve OFX** lets you [pin controls from any page](OFX-EFFECTS.md#pin-favourite-controls) to the first eleven Kb positions. Use the arrows above the Kb drawing to browse the pages. [Tune slider speed or dropdown steps](OFX-EFFECTS.md#tune-a-control) separately for each control, including Blend.
+In Nudge 1.3.6 for Windows, **Settings → Resolve OFX** lets you [pin controls from any page](OFX-EFFECTS.md#pin-favourite-controls) to the first eleven Kb positions. Use the arrows above the Kb drawing to browse the pages. [Tune slider speed or dropdown steps](OFX-EFFECTS.md#tune-a-control) separately for each control, including Blend.
 
 You can also [assign a checkbox to Bt Tools](OFX-EFFECTS.md#put-a-switch-on-bt). A plus means on and a minus means off. The switch stays put across that effect’s Kb pages. Tap Kb A or B to get your usual Tools back.
 
@@ -155,15 +155,17 @@ In Windows 1.3, the panels beside the moving control show its value too, using t
 
 Primaries numeric overlays use the Windows feedback helper. On both platforms, the display writer prioritizes new bank titles and confirmed values and can replace a pending row with newer content. [Display verification](COMPATIBILITY.md)
 
-With **Startup pass** on, the NUDGE logo appears once when you launch Nudge. The last display shows the version if you have multiple screens. You can show your own name instead under **Displays → Signature**. In the Windows 1.3.6 preview, **Classic Nudge** goes straight to the pattern, and the falling version title is gone from both styles.
+With **Startup pass** on, the NUDGE logo appears once when you launch Nudge. The last display shows the version if you have multiple screens. You can show your own name instead under **Displays → Signature**. On Windows 1.3.6, **Classic Nudge** goes straight to the pattern, and the falling version title is gone from both styles.
 
 ![The NUDGE startup logo decoding on one Element screen, drawn by the OLED emulator](startup-logo.gif)
 
-**Tide (text)** is the default startup and idle animation for new settings in Windows 1.3.0, and **Split Pulse** on Linux 1.2.13. Saved settings keep their pattern. You can pick another of the 13 patterns in **Settings → Displays**, including **Meter Wave**, which runs one wave through the firmware meters, and the original **Travelling Square**. By default the idle pass starts after two minutes and the displays go dark after 15 minutes. Hold **Bt A and B together for two seconds** with Resolve in front to toggle the screensaver. Nudge remembers that choice. [Display settings](SETTINGS.md#displays)
+**Tide (text)** is the default startup and idle animation for new settings in Windows 1.3.0, and **Split Pulse** on Linux 1.2.13. Saved settings keep their pattern. You can pick another of the 16 Windows patterns in **Settings → Displays**, including **Meter Wave**, which runs one wave through the firmware meters, and the original **Travelling Square**. By default the idle pass starts after two minutes and the displays go dark after 15 minutes. Hold **Bt A and B together for two seconds** with Resolve in front to toggle the screensaver. Nudge remembers that choice. [Display settings](SETTINGS.md#displays)
 
 ## Resolve Edit
 
 Nudge changes layouts when the Edit page comes forward. Enable Local scripting in Resolve Studio as described in [Setup](SETUP.md#davinci-resolve).
+
+**Custom buttons on Windows.** All 12 Bt and 12 Mf marker buttons can also take a [key combination and a label](SETTINGS.md#custom-keyboard-shortcuts). The map shows the default assignments.
 
 [Open the Edit control map](nudge-resolve-edit-controls.png) for the physical positions on all four panels.
 

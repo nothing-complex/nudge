@@ -2,13 +2,13 @@
 
 # Nudge
 
-**Local Windows preview 1.3.6** adds [Mf cursor precision and gentler scrolling](docs/SETTINGS.md#mf-cursor). Choose **Home → Quick → Cursor feel → Classic** for the previous response.
-
-In the preview you can [customise nine OFX layouts](docs/SETTINGS.md#resolve-ofx) with Resolve closed. Go to **Assignments → Color → Kb → OFX**, choose an effect and click the knob you want to change.
-
 *Your tangent panels, but better.*
 
-**Nudge 1.3.5 for Windows** lets you [preview panel readouts](docs/SETTINGS.md#displays), [put OFX switches on Bt](docs/OFX-EFFECTS.md#put-a-switch-on-bt), [pin favourites and tune individual knobs](docs/OFX-EFFECTS.md#pin-favourite-controls), [assign button shortcuts](docs/SETTINGS.md#custom-keyboard-shortcuts) and [calibrate the controls](docs/SETTINGS.md#calibrate-your-controls). You can switch Mf cursor mode from the tray. This update also improves Edit page detection, profile imports and OFX refresh after node changes. [Download Windows 1.3.5](https://github.com/nothing-complex/nudge/releases/tag/v1.3.5) · [Linux 1.2.13](https://github.com/nothing-complex/nudge/releases/tag/v1.2.13). [What's new](CHANGELOG.md)
+[**Windows 1.3.6**](https://github.com/nothing-complex/nudge/releases/tag/v1.3.6) · [Linux 1.2.13](https://github.com/nothing-complex/nudge/releases/tag/v1.2.13) · [What’s new](CHANGELOG.md)
+
+**New on Windows** — [Customise nine OFX layouts](docs/SETTINGS.md#resolve-ofx) with Resolve closed, try [finer Mf pointer control](docs/SETTINGS.md#mf-cursor) and give each Element display [its own startup text](docs/SETTINGS.md#your-name-on-the-panels). Three new grading screensavers bring the total to 16.
+
+**Prefer keyboard shortcuts to markers?** In [Assignments → Edit → Bt or Mf → Buttons](docs/SETTINGS.md#custom-keyboard-shortcuts), select a button, choose **Shortcut…**, record your keys and give the button a label. Choose **Use shortcut** and **Apply**.
 
 ![Your name on the panels: six styles](docs/brand-styles.png)
 
@@ -137,8 +137,8 @@ On Linux, stop Nudge and open **Nudge Settings** from your applications menu. Li
 | [**Edit**](docs/SETTINGS.md#edit) | Tune the first step and faster sweeps independently for Mf jog and Tk navigation. Reframe speed applies to Kb and the optional Tk preset. |
 | [**Assignments**](docs/SETTINGS.md#assignments) | Choose button, knob and ring functions by page, panel and bank. Select the optional Tk preset, choose what Tk A does or assign a Windows Warp shortcut. Restore defaults for one control, one bank or all assignments. |
 | [**Capture One**](docs/SETTINGS.md#capture-one) | Choose a connection mode and tune Capture One’s knobs, trackballs, rings and fine multiplier. |
-| [**Displays**](docs/SETTINGS.md#displays) | Choose one of 13 screensavers (**Tide (text)** for new settings), shape the nearby-panel readouts, and adjust value hold, startup playback and when the displays go dark. |
-| [**Resolve OFX**](docs/SETTINGS.md#resolve-ofx) | Load effect pages automatically, start known effects on a curated page and keep Blend on knob 12. Windows only. |
+| [**Displays**](docs/SETTINGS.md#displays) | Choose one of 16 screensavers on Windows (**Tide (text)** for new settings), shape the nearby-panel readouts, and adjust value hold, startup playback and when the displays go dark. |
+| [**Resolve OFX**](docs/SETTINGS.md#resolve-ofx) | Customise layouts offline, learn other effects and tune each control. Windows only. |
 
 **Apply** saves edits across all pages. Reset a page with the arrow at its top right, or use **Export** on Home to back up your setup. [Profiles and resets](docs/SETTINGS.md#save-reset-and-share-profiles)
 

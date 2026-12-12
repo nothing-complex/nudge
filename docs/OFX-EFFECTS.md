@@ -4,7 +4,7 @@ Evidence levels follow docs/COMPATIBILITY.md. Nothing here has been run with pan
 
 ## Customise with Resolve closed
 
-In the Windows 1.3.6 preview, go to **Assignments → Color → Kb → OFX** or **Plug-ins → Resolve OFX**. Choose an effect at the top. Click the destination knob, choose a control and click **Apply**. [See the Blur example](SETTINGS.md#resolve-ofx). The built-in list covers nine effects recorded from Resolve Studio 21.0.4.5.
+In Windows 1.3.6, go to **Assignments → Color → Kb → OFX** or **Plug-ins → Resolve OFX**. Choose an effect at the top. Click the destination knob, choose a control and click **Apply**. [See the Blur example](SETTINGS.md#resolve-ofx). The built-in list covers nine effects recorded from Resolve Studio 21.0.4.5.
 
 ## Learn another effect
 
@@ -25,7 +25,7 @@ Older profiles without this setting keep it off. With it on, leave **Effects →
 in Resolve. Kb follows the effect after your mouse or keyboard goes quiet or a panel command settles.
 Press **Kb A** or **Kb B** to leave. Press **OFX Knobs** to open the inspector and load controls manually.
 
-Nudge 1.3.5 reads the inspector again after a panel node command, even when two nodes
+Nudge 1.3.6 reads the inspector again after a panel node command, even when two nodes
 use the same effect. Wait for the new labels before turning. A busy read gets one retry.
 If the labels still look wrong, press **OFX Knobs**. Resolve can reuse the same inspector for
 mouse-selected nodes, so Nudge cannot always tell them apart. Verify the selected node in Resolve.
@@ -45,7 +45,7 @@ inspector is scrolled into view when Resolve allows it, otherwise the knob shows
 
 ## Pin favourite controls
 
-In **Nudge 1.3.5 for Windows**, you can put a frequently used control on page one of the Element Kb. For example, you can keep Glow’s **Source Recovery** on the top-left knob even though it normally appears on a later page. [See the Glow layout in Settings](SETTINGS.md#resolve-ofx).
+In **Nudge 1.3.6 for Windows**, you can put a frequently used control on page one of the Element Kb. For example, you can keep Glow’s **Source Recovery** on the top-left knob even though it normally appears on a later page. [See the Glow layout in Settings](SETTINGS.md#resolve-ofx).
 
 1. Open **Nudge Settings → Resolve OFX** and choose the effect in the top left.
 2. Check the effect name above the knobs. If the effect is missing, [learn it once](#learn-another-effect).
@@ -60,7 +60,7 @@ The picker lists the last eight distinct effects from this Nudge session first. 
 
 ## Tune a control
 
-In Nudge 1.3.5 for Windows, select a knob on any page of the drawing. Browsing in Settings leaves the physical Kb on its current page.
+In Nudge 1.3.6 for Windows, select a knob on any page of the drawing. Browsing in Settings leaves the physical Kb on its current page.
 
 - **Slider speed** multiplies your usual grading knob response. Try **0.5×** on Glow’s Source Recovery for smaller changes, or **2×** to cover a wide range quickly. Choices run from **0.1×** to **4×**. **1×** keeps the original response. Fine mode still works and pressing the knob still resets the value in Resolve.
 - **Steps per choice** appears for dropdowns. Try **12** for more deliberate movement or **3** for faster selection. The default is **6**. Steps are measured after your grading sensitivity and fine mode. A pause of more than 0.3 seconds, a press or a reversal clears a partial step. After a successful dropdown or checkbox change, wait for the labels to refresh. Nudge discards pending turns made under the old layout.
@@ -70,14 +70,14 @@ Click **Apply**. The response follows the exact effect, group, control name and 
 
 ## Put a switch on Bt
 
-Nudge 1.3.5 for Windows lets you keep a checkbox within reach as you turn through an effect’s Kb pages. Your Kb press still works. No Bt buttons change until you assign one.
+Nudge 1.3.6 for Windows lets you keep a checkbox within reach as you turn through an effect’s Kb pages. Your Kb press still works. No Bt buttons change until you assign one.
 
 1. In **Nudge Settings → Resolve OFX**, choose **Glow**.
 2. Select **2nd Glow** in the drawing. On the standard Glow layout that’s knob 10, bottom left.
 3. Choose **Assign Bt button**. Each entry names its physical position and the tool it would replace. For example, Bt 12 temporarily takes the place of HSL Fine on the default layout. Click **Apply**.
 4. Return to Resolve. If needed, press **OFX Knobs** again to reload. With Bt on **Tools**, look for **− 2nd Glow** (off) or **+ 2nd Glow** (on). Press once and wait for the refreshed labels. **Labels only** hides the state sign.
 
-![Glow’s secondary glow checkbox assigned to Bt 12 in the Windows 1.3.6 preview.](settings-ofx-switches.png)
+![Glow’s secondary glow checkbox assigned to Bt 12 in Windows 1.3.6.](settings-ofx-switches.png)
 
 *Recorded Glow controls and simulated panel connections. This example leaves Source Recovery pinned to Kb 1.*
 

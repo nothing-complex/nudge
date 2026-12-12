@@ -4,7 +4,7 @@ On **Windows**, open Nudge, then right-click its dot-tile icon near the clock an
 
 On **Linux**, stop Nudge with **Ctrl+C** in its terminal, then open **Nudge Settings** from your applications menu or run `nudge-element settings`. Save your changes, close Settings and open **Nudge for Resolve** again. [Linux setup](../linux/INSTALL.md#adjust-the-controls)
 
-Windows screenshots show **Nudge 1.3.5** with simulated panels. The search and fixed readout examples are from earlier builds. This version adds [OFX pins](#resolve-ofx), [calibration](#calibrate-your-controls) and [custom keyboard shortcuts](#custom-keyboard-shortcuts). Linux 1.2.13 uses the earlier Settings window with **Apply changes**, **Reset page**, **Export profile…** and **Import profile…** along the bottom. [Linux with Ripple](#linux-with-ripple)
+Windows screenshots use simulated panels in 1.3.6 and earlier builds. Jump to [OFX pins](#resolve-ofx), [calibration](#calibrate-your-controls) and [custom keyboard shortcuts](#custom-keyboard-shortcuts). Linux 1.2.13 uses the earlier Settings window with **Apply changes**, **Reset page**, **Export profile…** and **Import profile…** along the bottom. [Linux with Ripple](#linux-with-ripple)
 
 [Find a setting](#find-a-setting) · [Home](#home) · [Grading](#grading) · [Edit](#edit) · [Assignments](#assignments) · [Capture One](#capture-one) · [Displays](#displays) · [Resolve OFX](#resolve-ofx) · [Linux with Ripple](#linux-with-ripple) · [Save, reset and share profiles](#save-reset-and-share-profiles)
 
@@ -72,7 +72,7 @@ The solid blue **Draft** line shows the selected group’s proposed output from 
 
 ### Calibrate your controls
 
-**Windows 1.3.5.** Connect the panel and open Settings from the tray. Resolve can stay closed.
+**Windows.** Connect the panel and open Settings from the tray. Resolve can stay closed.
 
 1. For grading, choose **Grading**, select a group and click **Calibrate…** beside **Motion**. For a one-frame jog or one navigation jump, choose **Edit** and click **Calibrate…** on the relevant card.
 2. Use the control named in the window. Make one small turn or roll, then wait for **Ready**. Repeat twice. The three bars show how many movements Nudge has measured. Nudge pauses panel input to your apps while you measure.
@@ -190,11 +190,15 @@ Modifier holds and Resolve’s native tool menus still use their original contro
 
 ### Custom keyboard shortcuts
 
-**Windows 1.3.5.** To put your own Resolve shortcut on a button, first check its keys in Resolve's Keyboard Customization.
+**Windows, from 1.3.5.** On Edit, any of the twelve grid buttons on Bt and any of the twelve on Mf can replace its marker with a shortcut. Keep the others as markers if you like. Check the keys in Resolve’s Keyboard Customization first.
 
 1. In **Assignments**, choose the page, panel, bank and button. On **Color**, use the Bt Tools or Keys bank or any Mf grid bank. On **Edit**, use Bt, Mf or Tk Buttons, or Ripple Buttons, hold A buttons or A/B taps.
 2. Choose **Shortcut…**, select the box and press one key with any combination of Ctrl, Alt and Shift. Give it a label of up to nine plain ASCII characters. The label appears on supported Element displays.
 3. Select **Use shortcut** and check the recorded keys. **Apply**, leave Assignments and bring the Resolve project forward. To restore a button later, choose **Default** and **Apply**.
+
+![Mf button 1 on Edit with Ctrl+B labelled Blade. Choose Shortcut at the bottom of the right-hand panel to record your own keys.](settings-edit-shortcut.png)
+
+For example, if you use **Ctrl+B** to split a clip, record **Ctrl+B** and type **Blade**. The chosen label appears on the panel’s screen. This assigns one key or key combination per button. Macros, the Windows key and reserved system combinations such as Alt+Tab are unavailable. The fixed Mf transport keys keep their functions.
 
 The shortcut follows the focused control in Resolve. Click out of text fields before using it. Nudge skips stale presses and refuses to send while you hold a modifier or the assigned key. A global Warp shortcut still takes priority, as do the Tk reset controls used by the Baselight-style Edit layout. Custom Color shortcuts can change nodes, so Nudge clears the previous effect binding as a precaution. With automatic loading off, select your effect again.
 
@@ -220,7 +224,7 @@ In **Desk preview**, click **Lift**, **Gain** or **Contrast**. The blue tile sho
 
 Click a screensaver tile, then **Apply**. The choice applies to idle and startup playback. Under **Idle**, the blue line shows when the pattern plays. A blank time at or before the start skips the animation, except **0**, which keeps it looping.
 
-In the Windows 1.3.6 preview, the launch logo or your custom startup name plays once. Idle goes straight to your pattern unless you chose to show a custom name on screensavers. The screens go straight to black at standby. Move any panel control to bring back the live labels immediately.
+In Windows 1.3.6, the launch logo or your custom startup name plays once. Idle goes straight to your pattern unless you chose to show a custom name on screensavers. The screens go straight to black at standby. Move any panel control to bring back the live labels immediately.
 
 | Setting | What it changes |
 | --- | --- |
@@ -233,7 +237,7 @@ In the Windows 1.3.6 preview, the launch logo or your custom startup name plays 
 | **Nearby panels** | While a value changes, the panels beside the control show it with the panels’ own meters and labels. On by default. |
 | **Desk order** | Your Element panels from left to right. Drag them on the **Home** page, or click a chip here to move it one place left. Readouts and screensavers follow it. Default **Bt, Mf, Tk, Kb**. |
 | **Style** (under **Look**) | **Classic Nudge** keeps the panels as they looked in 1.2.13: no nearby readouts and no name in the screensaver. |
-| **Pattern** | Select a tile on the right and click **Apply**. **Tide (text)** stays the default. The Windows preview adds **Node Run**, **RGB Parade** and **Print Wipe**. Other choices include **Split Pulse**, **Signal Sweep**, **Shutters**, **Code Rain**, **Cipher Rail**, **Glyph Relay**, **Travelling Square**, **Static**, **Fog**, **Static Rain**, **Decode** and **Meter Wave**. |
+| **Pattern** | Select a tile on the right and click **Apply**. **Tide (text)** stays the default. Windows 1.3.6 adds **Node Run**, **RGB Parade** and **Print Wipe**. Other choices include **Split Pulse**, **Signal Sweep**, **Shutters**, **Code Rain**, **Cipher Rail**, **Glyph Relay**, **Travelling Square**, **Static**, **Fog**, **Static Rain**, **Decode** and **Meter Wave**. |
 | **Speed** · **Gap pause** | How quickly the pattern moves, and the pause at the wide gaps either side of the Tk, wherever it sits in your desk order. |
 | **Name in corner** | Show NUDGE and the version in the bottom right corner of the last screen during screensavers. With your name on the screensavers, your name takes the corner. |
 
@@ -294,7 +298,7 @@ On Resolve Color, numeric readback from Primaries uses the Windows feedback help
 
 ## Resolve OFX
 
-In the Windows 1.3.6 preview, **Assignments → Color → Kb → OFX** and **Plug-ins → Resolve OFX** open the same editor. You can set up knobs with Resolve closed.
+In Windows 1.3.6, **Assignments → Color → Kb → OFX** and **Plug-ins → Resolve OFX** open the same editor. You can set up knobs with Resolve closed.
 
 **To move Blur Strength to knob 2**, choose **Gaussian Blur** at the top, click **knob 2**, choose **Strength** and click **Apply**. **Default** restores the old position.
 
@@ -306,7 +310,7 @@ For a plug-in that’s missing, click **Learn effect…** for a visual guide. Nu
 
 ![Nudge Settings showing Glow with Source Recovery pinned to Kb knob 1 at half speed.](settings-ofx-pins.png)
 
-*Windows 1.3.6 preview with simulated panel connections and recorded effect controls.*
+*Windows 1.3.6 with simulated panel connections and recorded effect controls.*
 
 The list uses a dial for sliders, a power symbol for switches and steps for dropdowns. Hover for the full control path. You can search by group name. Controls that share a name keep their group in the list.
 
@@ -338,7 +342,7 @@ Linux 1.2.13 uses the earlier Settings window shown here. Choose **Grading → D
 | **Discard** | Throws away every unapplied edit. |
 | Reset arrow (top right) | Restores defaults for the current page’s controls, including tuning groups hidden behind tabs. On Assignments it resets the selected bank. With a selected effect on Resolve OFX it clears that effect’s pins and keeps its tuning. Click **Apply** to use those defaults. To reset the Capture One connection mode, choose **Resolve only**. |
 | **Home → Export** | Saves the entire current draft as a JSON file, including edits you have yet to apply. Use this to back up your setup before experimenting. |
-| **Home → Import** | Loads the file into the draft. Review it and click **Apply**. In 1.3.5, older files without **Auto-load OFX** or **Follow palettes** keep those features off, just as at startup. Explicit choices are preserved. |
+| **Home → Import** | Loads the file into the draft. Review it and click **Apply**. From 1.3.5, older files without **Auto-load OFX** or **Follow palettes** keep those features off, just as at startup. Explicit choices are preserved. |
 | Close (× or Esc) | Closes Settings and discards unapplied edits. On Windows, Nudge keeps running in the tray. Choose **Exit Nudge** there to stop it. On Linux, reopen **Nudge for Resolve** after closing Settings. |
 
 The panel order you drag on Home is saved in your profile as **Desk order**.

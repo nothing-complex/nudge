@@ -1,6 +1,6 @@
 # Changelog
 
-## v1.3.6 · Windows · local preview
+## v1.3.6 · Windows
 
 - **Assignments → Color → Kb → OFX** opens the full [effect editor](docs/SETTINGS.md#resolve-ofx). Assign knobs for nine effects with Resolve closed. Nudge remembers other effects after their first read. Existing Gaussian Blur placements still work.
 - Three grading screensavers in **Displays**. Follow a signal through **Node Run**, watch three simulated channels drift in **RGB Parade**, or develop a moonlit landscape in **Print Wipe**.
@@ -11,6 +11,7 @@
 - Settings measures the opening page at your display scale and grows for taller tabs when there’s room. Moving or resizing the window keeps your chosen layout.
 - **Home → Quick → Cursor feel** defaults to **Precision**. Small Mf ball movements give finer control, and the ring scrolls more gently as you start and slow down. **Classic** restores the 1.3.5 mouse response.
 - Your choice of **Off**, **Outside Resolve** or **Always** stays the same. The change only affects mouse input. The ring still controls its usual job in Resolve.
+- Added a [labelled Edit shortcut example](docs/SETTINGS.md#custom-keyboard-shortcuts) and checked all 24 Bt and Mf button positions with simulated input. The recorder was introduced in 1.3.5.
 
 ## v1.3.5 · Windows
 

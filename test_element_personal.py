@@ -81,6 +81,28 @@ class CustomKeysTests(TestCase):
         self.layout = ElementLayout(Mock(), Mock(), mark_edit=Mock())
         self.layout.send_resolve_key = Mock(return_value=True)
 
+    def test_edit_shortcuts_replace_all_bt_and_mf_marker_buttons(self):
+        layout = self.layout
+        layout.set_page("edit", 0)
+        layout.set_active(True, 0)
+        assignments = {}
+        for panel, start in (("bt", 65), ("mf", 77)):
+            for index in range(12):
+                assignments[f"Edit/{panel}/Buttons/{index}"] = make_custom(
+                    5, start + index, f"{panel.upper()} Key {index + 1}")
+        profile = read_settings({"assignments": assignments})
+        self.assertEqual(profile.assignments, assignments)
+        layout.apply_preferences(profile)
+        for panel, start in (("bt", 65), ("mf", 77)):
+            for index in range(12):
+                with self.subTest(panel=panel, index=index):
+                    self.assertIn(f"{panel.upper()} Key {index + 1}", plain(layout.feedback(panel, 0, index // 3 + 1)))
+                    layout.send_resolve_key.reset_mock()
+                    for buttons in (1 << index, 1 << index, 0):
+                        layout.input(panel, {"buttons": buttons, "deltas": ()}, 2, captured_at=2)
+                    layout.send_resolve_key.assert_called_once_with((17, 16), start + index)
+        layout.mark_edit.assert_not_called()
+
     def test_validation_and_import(self):
         self.assertEqual(resolve_key(self.action), ("My Grade", "Ctrl+Shift+G", (17, 16), 71))
         self.assertEqual(custom_key(self.action), (5, 71, "My Grade"))
