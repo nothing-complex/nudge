@@ -13,6 +13,8 @@ dropdown steps one option per few detents of a turn.
 
 from dataclasses import dataclass, replace
 from decimal import Decimal, InvalidOperation
+from functools import lru_cache
+import json
 
 from element_assignments import (FX_BT, FX_PREFIX, FX_SPACING, FX_SPEEDS, Group, OFX_GROUP, OFX_STRENGTH,
                                  fx_reserved, fx_slot, fx_tune_key, groups, slots, valid_fx_row)
@@ -428,11 +430,85 @@ class EffectLayout:
     effect: str
     params: tuple
 
+    @classmethod
+    def from_rows(cls, effect, rows):
+        """Create an editor layout from control identities, without a binding or parameter values."""
+        if not isinstance(effect, str) or not fx_slot(f"{FX_PREFIX}{effect}/0"):
+            return None
+        params = []
+        for row in rows:
+            if not isinstance(row, (list, tuple)) or len(row) != 3 or not all(isinstance(s, str) for s in row):
+                return None
+            group, label, kind = row
+            key = f"{group}/{label}" if group else label
+            if not label.strip() or kind not in KINDS or not valid_fx_row(f"{kind}|{key}"):
+                return None
+            params.append(FxParam(key, group, label, Decimal(0), kind=kind))
+        return cls(effect, tuple(params)) if params else None
+
+    def rows(self):
+        return [(p.group, p.label, p.kind) for p in self.params]
+
+
+@lru_cache(maxsize=1)
+def built_in_layouts():
+    # Windows Settings only. Linux routing does not import the Windows inspector catalogue.
+    from fixture_ofx_rows import LIVE_ROWS
+    return {name: EffectLayout.from_rows(name, (row[:3] for row in rows if row[2] in KINDS))
+            for name, rows in LIVE_ROWS.items()}
+
+
+MAX_LEARNED = 64
+MAX_LAYOUT_ROWS = 512
+MAX_LIBRARY_BYTES = 4 * 1024 * 1024
+
 
 @dataclass(frozen=True)
 class LayoutHistory:
     recent: tuple = ()
     message: str = "Select an effect node on Color and press OFX Knobs on Bt."
+    learned: tuple = ()
+
+    def catalogue(self):
+        layouts = built_in_layouts().copy()
+        layouts.update((item.effect, item) for item in self.learned)
+        layouts.update((item.effect, item) for item in self.recent if item.params)
+        return layouts
+
+    @classmethod
+    def load(cls, path):
+        """Only restore names and types. A saved layout is never a live selection."""
+        try:
+            with path.open("rb") as stream:
+                data = stream.read(MAX_LIBRARY_BYTES + 1)
+            if len(data) > MAX_LIBRARY_BYTES:
+                return cls()
+            entries = json.loads(data)
+        except (OSError, ValueError, RecursionError):
+            return cls()
+        if not isinstance(entries, dict):
+            return cls()
+        learned = []
+        for name, rows in entries.items():
+            if isinstance(rows, list) and len(rows) <= MAX_LAYOUT_ROWS:
+                item = EffectLayout.from_rows(name, rows)
+                if item and name not in LIVE_EFFECTS:
+                    learned.append(item)
+            if len(learned) == MAX_LEARNED:
+                break
+        return cls(learned=tuple(learned))
+
+    def save(self, path):
+        from element_settings import save_json
+        entries = {}
+        remaining = MAX_LIBRARY_BYTES - 2
+        for layout in self.learned:
+            rows = layout.rows()
+            size = len(json.dumps({layout.effect: rows}))
+            if size <= remaining:
+                entries[layout.effect] = rows
+                remaining -= size
+        save_json(path, entries)
 
     def observed(self, binding, reason):
         if binding is None:
@@ -452,7 +528,14 @@ class LayoutHistory:
             message = f"No supported controls found for {binding.effect}. Check its inspector view."
         else:
             message = f"Last read · {binding.effect}. Press OFX Knobs on Bt to reload after applying."
-        return LayoutHistory((item,) + others[:7], message)
+        learned = self.learned
+        if item.effect not in LIVE_EFFECTS and 0 < len(item.params) <= MAX_LAYOUT_ROWS:
+            if learned and learned[0].effect == item.effect and learned[0].rows() == item.rows():
+                return LayoutHistory((item,) + others[:7], message, learned)
+            clean = EffectLayout.from_rows(item.effect, item.rows())
+            if clean and all(a.key == b.key for a, b in zip(clean.params, item.params)):
+                learned = (clean,) + tuple(old for old in learned if old.effect != item.effect)[:MAX_LEARNED - 1]
+        return LayoutHistory((item,) + others[:7], message, learned)
 
 
 @dataclass(frozen=True)

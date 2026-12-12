@@ -294,11 +294,21 @@ On Resolve Color, numeric readback from Primaries uses the Windows feedback help
 
 ## Resolve OFX
 
+In the Windows 1.3.6 preview, **Assignments → Color → Kb → OFX** and **Plug-ins → Resolve OFX** open the same editor. You can set up knobs with Resolve closed.
+
+**To move Blur Strength to knob 2**, choose **Gaussian Blur** at the top, click **knob 2**, choose **Strength** and click **Apply**. **Default** restores the old position.
+
+![Gaussian Blur Strength moved to the second knob without opening Resolve.](settings-ofx-blur.png)
+
+The effect picker includes Gaussian Blur, Glow, Film Grain, Vignette, Sharpen, Halation, Lens Blur, Mosaic Blur and Color Space Transform. The latest detected effect opens automatically. Choose a different effect or select a knob to keep editing that layout.
+
+For a plug-in that’s missing, click **Learn effect…** for a visual guide. Nudge needs to see its controls in Resolve once. [How learning works](OFX-EFFECTS.md#learn-another-effect)
+
 ![Nudge Settings showing Glow with Source Recovery pinned to Kb knob 1 at half speed.](settings-ofx-pins.png)
 
-*Windows 1.3.5 with simulated panel connections and previously recorded Glow controls.*
+*Windows 1.3.6 preview with simulated panel connections and recorded effect controls.*
 
-Choose **Plug-ins → Resolve OFX** on Windows. The list uses a dial for sliders, a power symbol for switches and steps for dropdowns. Hover for the full control path. You can still search by group name. Controls that share a name keep their group in the list.
+The list uses a dial for sliders, a power symbol for switches and steps for dropdowns. Hover for the full control path. You can search by group name. Controls that share a name keep their group in the list.
 
 | Setting | What it changes |
 | --- | --- |
@@ -306,13 +316,13 @@ Choose **Plug-ins → Resolve OFX** on Windows. The list uses a dial for sliders
 | **Curated first page** | On by default. Known effects such as Glow, Film Grain and Vignette start with their most used controls. Off lists every control in Resolve’s order. |
 | **Blend on knob 12** | On by default. Keeps the effect’s Blend on the last knob of every page. Off gives every page twelve controls. |
 
-In **Nudge 1.3.5 for Windows**, load an effect on Kb and select **Show latest** here. Check the effect name. Use the arrows above the Kb drawing to preview other pages without changing the physical panel. Pick a knob from 1–11 on page one and search for a control, or select a control on a later page and choose **Pin to page 1**. **Default** removes a pin and **Clear pins** removes all pins for this effect.
+Use the arrows above the Kb drawing to preview other pages without changing the physical panel. Pick a knob from 1–11 on page one and search for a control, or select a control on a later page and choose **Pin to page 1**. **Default** removes a pin and **Clear pins** removes all pins for this effect.
 
 Select a slider on any page and choose **Slider speed**. For example, 0.5× gives Glow’s Source Recovery a finer response while keeping Spread at normal speed. For a dropdown, increase **Steps per choice** if you skip options. **Reset tuning** lets you restore a control to its default even when the effect is offline. Click **Apply** to save. [Walk through the Glow example](OFX-EFFECTS.md#tune-a-control)
 
 Choose a knob that represents a checkbox, then **Assign Bt button**. The menu shows which tool the switch temporarily replaces on Bt Tools. Use **Bt switches** to remove individual switches, even after a restart. **Clear pins** only resets Kb positions. [See how to put Secondary Glow on Bt 12](OFX-EFFECTS.md#put-a-switch-on-bt).
 
-The earlier Gaussian Blur Strength assignment remains under **Assignments → Color → Kb → OFX**. **Bt · OFX Knobs** jumps to the Bt assignment that opens the pages.
+Older Gaussian Blur Strength placements carry over. Clearing a new pin restores the previous placement. The **OFX Knobs** shortcut at the top shows the assigned Bt bank and button when set.
 
 ## Linux with Ripple
 

@@ -273,13 +273,17 @@ def load_preferences(path: Path) -> Preferences:
 
 
 def save_preferences(path: Path, preferences: Preferences) -> None:
+    save_json(path, asdict(preferences))
+
+
+def save_json(path: Path, data) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = None
     try:
         with NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent, suffix=".tmp",
                                 delete=False) as output:
             temporary = Path(output.name)
-            json.dump(asdict(preferences), output)
+            json.dump(data, output)
             output.write("\n")
         temporary.replace(path)
     finally:

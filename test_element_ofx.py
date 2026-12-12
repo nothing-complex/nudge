@@ -334,6 +334,46 @@ class AutoLoadTest(unittest.TestCase):
 
 
 class EffectPinsTest(unittest.TestCase):
+    def test_offline_layouts_match_all_recorded_control_identities(self):
+        from element_ofx import LayoutHistory, row_id
+        offline = LayoutHistory().catalogue()
+        self.assertEqual(set(offline), set(LIVE_ROWS))
+        for name, layout in offline.items():
+            with self.subTest(name=name):
+                binding = parse_snapshot(snapshot(name))
+                self.assertEqual([row_id(p) for p in layout.params], [row_id(p) for p in binding.params])
+                self.assertFalse(any(p.value or p.text for p in layout.params))
+                self.assertFalse(hasattr(layout, "token"))
+
+    def test_learned_effect_survives_restart_without_a_target_or_values(self):
+        from element_ofx import LayoutHistory, effect_group
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from element_settings import read_profile
+        name = "Test / Print"
+        binding = parse_snapshot(snapshot(name, [("Film", "Amount", "slider", "0.823", "", False),
+                                                 ("Film", "Look", "option", 3, "Private look", False)]))
+        history = LayoutHistory().observed(binding, None)
+        history = history.observed(parse_snapshot(snapshot(name, [])), None)
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "ofx-layouts.json"
+            history.save(path)
+            self.assertNotIn("Private look", path.read_text())
+            self.assertNotIn("0.823", path.read_text())
+            restored = LayoutHistory.load(path)
+            self.assertEqual(restored.recent, ())
+            layout = restored.catalogue()[name]
+            group = effect_group(name, layout, {}, True, True)
+            pins = {group.key(5): "slider|Film/Amount"}
+            self.assertEqual(read_profile({"assignments": pins}).assignments, pins)
+            live, _ = FxSession().bind(binding, assignments=pins)
+            self.assertEqual(live[5][0].key, "Film/Amount")
+            self.assertEqual(effect_group(name, layout, pins, True, True).preview[5], live[5][1])
+            path.write_text('{"Bad": [["", "Broken", "button"]], "Empty": []}')
+            self.assertEqual(LayoutHistory.load(path).learned, ())
+            path.write_text("invalid")
+            self.assertIn("Gaussian Blur", LayoutHistory.load(path).catalogue())
+
     def test_pins_preserve_every_other_control_and_match_the_settings_preview(self):
         from element_ofx import LayoutHistory, effect_group, row_id
         from element_assignments import groups, OFX_GROUP

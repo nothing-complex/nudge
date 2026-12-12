@@ -1682,7 +1682,8 @@ def main(argv=None):
             path = (args.settings_file or settings_path()).with_name("panel-beater.log")
             path.parent.mkdir(parents=True, exist_ok=True)
             with path.open("a", encoding="utf-8") as status, redirect_stdout(status), redirect_stderr(status):
-                return run_tray_session(args, str(reader_path.resolve()) if reader_path else None, Tray)
+                factory = partial(Tray, catalogue_path=path.with_name("ofx-layouts.json"))
+                return run_tray_session(args, str(reader_path.resolve()) if reader_path else None, factory)
         except (OSError, ValueError) as error:
             show_error(error)
             return 1

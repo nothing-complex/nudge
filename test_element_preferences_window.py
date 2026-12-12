@@ -232,6 +232,89 @@ class PersonalisationWindowTests(WindowCase):
         self.assertEqual(w.parse("mf_cursor_feel"), "precision")
 
     @unittest.skipUnless(sys.platform == "win32", "Windows OFX Settings")
+    def test_kb_ofx_chip_opens_editor_and_follows_until_a_knob_is_selected(self):
+        import tkinter as tk
+        from test_element_ofx import snapshot
+        from element_ofx import LayoutHistory, parse_snapshot
+        w = self.window
+        history = LayoutHistory()
+        w.fx_history = lambda: history
+
+        def find(kind, text):
+            stack = [w.body]
+            while stack:
+                widget = stack.pop()
+                if isinstance(widget, kind) and widget.cget("text").strip().startswith(text):
+                    return widget
+                stack.extend(widget.winfo_children())
+            self.fail(f"Missing {text}")
+
+        origin = ("Color", "kb", "Primary B")
+        w.goto("Assignments", choice=origin)
+        chip = find(tk.Label, "OFX")
+        chip.event_generate("<Button-1>")
+        self.assertEqual(w.page, "Resolve OFX")
+        self.assertEqual(w.fx_group.title, "Gaussian Blur")
+        self.assertEqual(w.fx_group.preview[0], "Strength")
+        self.assertGreater(len(w.fx_group.actions), 1)
+        find(tk.Menubutton, "Gaussian Blur")
+        find(tk.Button, "Learn effect").invoke()
+        find(tk.Label, "Select a node with an effect")
+        find(tk.Button, "Assign OFX Knobs on Bt")
+        history = history.observed(parse_snapshot(snapshot("Vignette")), None)
+        w.refresh_fx_history()
+        self.assertEqual(w.fx_group.title, "Vignette")
+        history = history.observed(parse_snapshot(snapshot("Glow")), None)
+        w.refresh_fx_history()
+        self.assertEqual(w.fx_group.title, "Glow")
+        self.assertGreater(w.fx_group.page_count, 1)
+        w.select_slot("OFX/kb/Glow", 1)
+        history = history.observed(parse_snapshot(snapshot("Gaussian Blur")), None)
+        w.refresh_fx_history()
+        self.assertEqual(w.fx_group.title, "Glow")
+        picker = find(tk.Menubutton, "Glow")
+        menu = picker.nametowidget(picker.cget("menu"))
+        menu.tk.call(menu.cget("postcommand"))
+        self.assertIn("Latest", menu.entrycget(0, "label"))
+        self.assertIn("Vignette", menu.entrycget(2, "label"))
+        menu.invoke(2)
+        self.assertEqual(w.fx_group.title, "Vignette")
+        w.refresh_fx_history()
+        self.assertEqual(w.fx_group.title, "Vignette")
+        w.goto("Assignments")
+        self.assertEqual(w.assignment_choice, origin)
+        w.goto("Resolve OFX")
+        self.assertEqual(w.fx_group.title, "Gaussian Blur")
+        self.assertFalse(w.changes())
+        self.assertFalse(self.submitted)
+
+    @unittest.skipUnless(sys.platform == "win32", "Windows OFX Settings")
+    def test_kb_ofx_search_preserves_existing_blur_and_bt_assignments(self):
+        from test_element_ofx import snapshot
+        from element_ofx import LayoutHistory, parse_snapshot
+        w = self.window
+        history = LayoutHistory()
+        w.fx_history = lambda: history
+        original = {"Color/kb/OFX/0": OFF, "Color/kb/OFX/5": "strength", "Color/bt/Keys/4": "ofx-knobs"}
+        w.set_value("assignments", original)
+        target = next(item[3] for item in w.search_index() if item[0] == "Kb OFX")
+        w.goto(*target)
+        self.assertEqual(w.page, "Resolve OFX")
+        self.assertEqual(w.fx_group.preview[5], "Strength")
+        self.assertGreater(len(w.fx_group.actions), 1)
+        w.fx_pin(w.fx_group, "slider|Strength", 3)
+        self.assertEqual(w.fx_group.preview[3], "Strength")
+        offline = w.draft()
+        history = history.observed(parse_snapshot(snapshot("Gaussian Blur")), None)
+        w.goto("Resolve OFX")
+        self.assertEqual(w.fx_group.preview[3], "Strength")
+        self.assertEqual(w.draft(), offline)
+        w.reset_page()
+        self.assertEqual(w.fx_group.preview[5], "Strength")
+        self.assertEqual(w.draft().assignments, original)
+        self.assertFalse(self.submitted)
+
+    @unittest.skipUnless(sys.platform == "win32", "Windows OFX Settings")
     def test_ofx_snapshot_pin_move_apply_and_scoped_reset(self):
         from test_element_ofx import snapshot
         from element_ofx import LayoutHistory, parse_snapshot
@@ -255,7 +338,8 @@ class PersonalisationWindowTests(WindowCase):
         history = LayoutHistory()
         w.goto("Home")
         w.goto(*w.changed_settings()[0][-1])
-        self.assertEqual(w.slot_label(w.fx_group, 4), ("Saved", True))
+        self.assertEqual(w.fx_group.rows[4], action)
+        self.assertTrue(w.slot_label(w.fx_group, 4)[1])
         w.reset_page()
         self.assertFalse(w.changes())
         self.assertFalse(self.submitted)

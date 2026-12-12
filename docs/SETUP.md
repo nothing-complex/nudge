@@ -47,7 +47,7 @@ To add Soft Clip, connect Bt and Kb. In **Assignments**, set **Page** to **Color
 
 Assign **HDR Wheels** from **Assignments → Color → Element Bt → Tools** or **Keys**. Press that Bt button from the Color page to open the palette. To adjust Black Offset, assign **HDR Black Offset** under **Color → Element Kb → HDR shortcut**. Turn that knob while HDR Wheels is visible, or press it to reset. [HDR controls](CONTROLS.md#hdr-wheels-and-black-offset)
 
-The Bt Tools and Keys assignment lists also include **Circle Window**, **Tracker**, **RGB LGG**, and **OFX Knobs** on Windows. **OFX Knobs** pages through every control of the selected node’s Resolve OFX effect. [OFX effects](OFX-EFFECTS.md) [Color bank walkthrough](CONTROLS.md#circle-window-and-tracker)
+The Bt Tools and Keys assignment lists also include **Circle Window**, **Tracker**, **RGB LGG**, and **OFX Knobs** on Windows. **OFX Knobs** loads the selected effect and steps through its pages. In the 1.3.6 preview, open **Assignments → Color → Kb → OFX** to [customise layouts offline](SETTINGS.md#resolve-ofx). [Color bank walkthrough](CONTROLS.md#circle-window-and-tracker)
 
 The tray also has **Screensaver**, **Mf RGB Offset**, and **Offset speed** shortcuts. Quick changes from this menu apply immediately.
 

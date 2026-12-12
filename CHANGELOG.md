@@ -2,6 +2,7 @@
 
 ## v1.3.6 · Windows · local preview
 
+- **Assignments → Color → Kb → OFX** opens the full [effect editor](docs/SETTINGS.md#resolve-ofx). Assign knobs for nine effects with Resolve closed. Nudge remembers other effects after their first read. Existing Gaussian Blur placements still work.
 - Three grading screensavers in **Displays**. Follow a signal through **Node Run**, watch three simulated channels drift in **RGB Parade**, or develop a moonlit landscape in **Print Wipe**.
 - Settings adds subtle feedback to sliders, switches, page changes and the Apply bar. Presets and resets move the slider smoothly. Direct adjustments stay immediate. Settings follows the Windows animation preference when opened.
 - **Displays → Signature → Layout** adds **Fill all** and **Custom**. Spread a name across all five Element displays or edit two lines per screen, including the two Mf displays separately.

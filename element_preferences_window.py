@@ -12,7 +12,7 @@ import tkinter as tk
 from tkinter import filedialog, font as tkfont, messagebox
 
 from element_motion import response_gain
-from element_ofx import BLEND_KNOB, OPTION_STEPS, LayoutHistory, effect_group
+from element_ofx import BLEND_KNOB, OPTION_STEPS, LayoutHistory, built_in_layouts, effect_group
 from element_assignments import (FX_BT, FX_SPACING, FX_SPEEDS, fx_button, fx_reserved, fx_slot,
                                  fx_tune_key, fx_tuning)
 from element_keys import chord, custom_key, make_custom
@@ -41,6 +41,7 @@ CLOSE_HOT = "#C42B1C"
 BACKGROUND, PAPER, MUTED_TEXT = GROUND, SURFACE, MUTED
 
 HOME, OFX_PAGE = "Home", "Resolve OFX"
+OFX_BANK = ("Color", "kb", OFX_GROUP)
 APPLY_SPACE = 70  # Logical pixels at the bottom of every settings page.
 PAGES = ("Grading", "Edit", "Assignments", "Capture One", "Displays")
 PAGE_ICONS = {HOME: "home", "Grading": "grade", "Edit": "edit", "Assignments": "assign", "Capture One": "cam",
@@ -659,6 +660,8 @@ class PreferencesWindow:
         self.fx_history = fx_history
         self.fx_snapshot = None
         self.fx_selected = None
+        self.fx_follow = True
+        self.fx_help = False
         self.fx_group = None
         self.fx_page_number = 0
         self.calibration_end = 0
@@ -1039,7 +1042,7 @@ class PreferencesWindow:
                             anchor="w", bg=RAIL, fg=INK2, font=self.font(10), padx=px(10), pady=px(7),
                             cursor="hand2", takefocus=True)
             link.pack(side="left", fill="x", expand=True)
-            go = (lambda _=None, name=page: self.show_page(name))
+            go = (lambda _=None, name=page: self.goto(name))
             link.bind("<Button-1>", go)
             link.bind("<Return>", go)
             link.bind("<Enter>", lambda _: self.motion.tint(link, "bg", SURFACE) if self.page != page else None)
@@ -1437,9 +1440,12 @@ class PreferencesWindow:
 
     def show_page(self, page):
         page_changed = page != self.page
-        if page == OFX_PAGE and self.page != OFX_PAGE:
+        if page == OFX_PAGE and page_changed and self.fx_snapshot is None:
             self.fx_snapshot = self.fx_history()
-            self.fx_selected = None
+        elif page != OFX_PAGE:
+            self.fx_snapshot = self.fx_selected = self.fx_group = None
+            self.fx_follow = True
+            self.fx_help = False
             self.fx_page_number = 0
         keep_position = page == OFX_PAGE and self.page == OFX_PAGE
         position = self.scroll.yview()[0] if keep_position else 0
@@ -1499,9 +1505,17 @@ class PreferencesWindow:
             self.motion.start(self.title, "page", heading, 160)
 
     def goto(self, page, control=None, key=None, choice=None):
-        if page == OFX_PAGE and choice:
-            effect, index = choice
+        if page == "Assignments" and choice == OFX_BANK:
+            # Keep the last real Kb bank for the trip back from the plug-in editor.
+            if OFX_PAGE in self.all_nav():
+                self.show_effect()
+                return
+            choice = ("Color", "kb", "")
+        if page == OFX_PAGE:
+            effect, index = choice or (None, None)
             self.show_effect(effect, index)
+            if key in self.row_widgets:
+                self.flash(self.row_widgets[key])
             return
         if control and page in self.control:
             self.control[page] = control
@@ -2494,6 +2508,8 @@ class PreferencesWindow:
 
     def assignment_page(self):
         choices = groups()
+        if OFX_PAGE not in self.all_nav():
+            choices = {bank: group for bank, group in choices.items() if bank != OFX_BANK}
         pages = self.assignment_pages()
         if self.assignment_choice is None:
             panel = next((name for name in ("ripple", "kb", "tk", "mf", "bt") if name in self.devices), "bt")
@@ -2517,8 +2533,7 @@ class PreferencesWindow:
             updated[field] = value
             if field < 2:
                 updated[2] = ""
-            self.assignment_choice = tuple(updated)
-            self.show_page("Assignments")
+            self.goto("Assignments", choice=tuple(updated))
 
         contexts = self.segmented(bar, [(name, ASSIGN_PAGES[name][1], ASSIGN_PAGES[name][0], False) for name in pages],
                                   page, lambda value: choose(0, value))
@@ -2577,7 +2592,7 @@ class PreferencesWindow:
         if group.title == HDR_GROUP:
             notes.append("All Color banks · Keep HDR Wheels visible" +
                          (" · Needs Remote Panel and desktop accessibility" if sys.platform.startswith("linux") else ""))
-        if group.page == "Color" and group.title in (RGB_GROUP, OFX_GROUP):
+        if group.page == "Color" and group.title == RGB_GROUP:
             notes.append("Windows only · Open from Bt Tools")
         if group.panel == "tk" and self.parse("tk_layout") == "baselight":
             scope = {"Edit": "middle and right controls on Edit",
@@ -2792,6 +2807,8 @@ class PreferencesWindow:
                 column += 1
 
     def select_slot(self, key_name, index):
+        if self.page == OFX_PAGE:
+            self.hold_effect()
         self.assignment_slot[key_name] = index
         self.show_page(self.page)
 
@@ -2853,6 +2870,8 @@ class PreferencesWindow:
         placeholder = tk.Label(search, text=f"{len(options) - 1} choices", bg=GROUND, fg=FAINT, font=self.font(9))
         placeholder.place(x=px(30), rely=.5, anchor="w")
         entry.bind("<FocusIn>", lambda _: placeholder.place_forget())
+        if group.page == "OFX":
+            entry.bind("<FocusIn>", lambda _: self.hold_effect(), add="+")
 
         holder = tk.Frame(panel, bg=SURFACE)
         holder.pack(fill="both", expand=True, padx=px(6))
@@ -3132,6 +3151,8 @@ class PreferencesWindow:
         self.show_page("Assignments")
 
     def set_assignment(self, key, action, refresh=False):
+        if self.page == OFX_PAGE:
+            self.hold_effect()
         position = fx_button if fx_button(key) else fx_slot
         if action and (pin := position(key)):
             for other, value in list(self.assignments.items()):
@@ -3169,6 +3190,7 @@ class PreferencesWindow:
                         tip="Previous page" if step < 0 else "Next page").pack(side="left")
 
     def browse_fx(self, page):
+        self.hold_effect()
         self.fx_page_number = page
         self.show_page(OFX_PAGE)
 
@@ -3263,62 +3285,161 @@ class PreferencesWindow:
                           wrap=250).pack(anchor="w", pady=px((15, 0)))
 
     def fx_map(self, effect, page):
-        layout = next((item for item in self.fx_snapshot.recent if item.effect == effect), None)
+        layout = self.fx_snapshot.catalogue().get(effect)
         return effect_group(effect, layout, self.assignments, self.parse("ofx_curated"),
                             self.parse("ofx_blend_last"), page)
 
     def show_effect(self, effect=None, index=None):
         self.fx_snapshot = self.fx_history()
         self.fx_selected = effect
+        self.fx_follow = effect is None
+        self.fx_help = False
         self.fx_page_number = 0
         if isinstance(index, str):
             self.fx_page_number, index = self.fx_map(effect, 0).locations.get(index, (0, None))
         if index is not None:
             self.assignment_slot[f"OFX/kb/{effect}"] = index
-        if self.page != OFX_PAGE:
-            self.scroll.yview_moveto(0)
-        self.page = OFX_PAGE
+        same_page = self.page == OFX_PAGE
         self.show_page(OFX_PAGE)
+        if same_page:
+            self.scroll.yview_moveto(0)
+            self.fit_page()
+
+    def hold_effect(self):
+        # A newly read inspector must never redirect an edit in progress.
+        self.fx_follow = False
+
+    def refresh_fx_history(self):
+        if self.page != OFX_PAGE or not self.fx_follow or self.dialog or self.search_window:
+            return
+        history = self.fx_history()
+        if history.recent and history.recent[0].params and history.recent[:1] != self.fx_snapshot.recent[:1]:
+            self.show_effect()
+
+    def fx_picker(self, parent, effect, saved):
+        count = len(set(self.fx_snapshot.catalogue()) | saved)
+        picker = self.fx_menu(parent, f"{effect[:30]}    ·    {count} effects", [])
+        picker.configure(bg=ACCENT_SOFT, fg=ACCENT, font=self.font(10, True))
+        menu = picker.nametowidget(picker.cget("menu"))
+
+        def populate():
+            # Keep the menu current even when the editor is held on an older effect.
+            self.hold_effect()
+            history = self.fx_history()
+            recent = [item.effect for item in history.recent if item.params]
+            available = history.catalogue()
+            menu.delete(0, "end")
+            seen = set()
+            for names, source in ((recent, "Recent"), (built_in_layouts(), "Built-in"),
+                                  (available, "Learned"), (saved, "Saved")):
+                options = names if source == "Recent" else sorted(set(names) - seen, key=str.casefold)
+                if options and seen:
+                    menu.add_separator()
+                for name in options:
+                    label = "Latest" if not seen and recent else source
+                    menu.add_command(label=f"{name}   ·   {label}", command=lambda n=name: self.show_effect(n))
+                    seen.add(name)
+
+        menu.configure(postcommand=populate)
+        picker.pack(side="left", padx=px((0, 8)))
+
+    def toggle_fx_guide(self):
+        self.fx_help = not self.fx_help
+        self.fx_follow = self.fx_help
+        self.show_page(OFX_PAGE)
+        if self.fx_help:
+            self.fit_page()
+
+    def fx_guide(self, shortcut):
+        card = self.card("Learn another effect", icon="fx")
+        auto = self.parse("ofx_auto")
+        steps = (("Color", "Select a node with an effect"),
+                 ("Effects  →  Settings", "Leave the controls visible"),
+                 ("Element Kb", "Wait for the effect name" if auto else
+                  f"Press {shortcut}" if shortcut else "Assign and press OFX Knobs"))
+        row = tk.Frame(card, bg=SURFACE)
+        row.pack(fill="x", padx=px(12), pady=px((12, 20)))
+        for i, (title, caption) in enumerate(steps):
+            row.columnconfigure(i * 2, weight=1, uniform="steps")
+            if i:
+                self.text(row, "→", 16, MUTED, SURFACE).grid(row=0, column=i * 2 - 1)
+            tile = tk.Canvas(row, bg=PLOT, width=px(156), height=px(106), highlightthickness=0)
+            tile.grid(row=0, column=i * 2)
+            self.text(row, title, 10, INK, SURFACE, bold=True).grid(row=1, column=i * 2, pady=px((10, 4)))
+            self.text(row, caption, 9, INK2, SURFACE, wrap=160).grid(row=2, column=i * 2, sticky="n")
+            if i == 0:
+                tile.create_line(0, 54, 156, 54, fill=MUTED)
+                for x in (-19, 51, 121):
+                    tile.create_rectangle(x, 35, x + 54, 73, fill=RAISED,
+                                          outline=ACCENT if x == 51 else LINE2, width=px(2))
+                    tile.create_rectangle(x + 2, 60, x + 52, 71, fill=GROUND, outline="")
+                    for port in (x, x + 54):
+                        tile.create_rectangle(port - 2, 52, port + 2, 56, fill=OK, outline="")
+                tile.create_text(78, 48, text="FX", fill=ACCENT, font=self.font(11, True))
+            elif i == 1:
+                tile.create_text(78, 20, text="Settings", fill=ACCENT, font=self.font(9, True))
+                tile.create_line(48, 31, 108, 31, fill=ACCENT, width=px(2))
+                for y, stop in ((48, 68), (66, 104), (84, 49)):
+                    tile.create_line(27, y, 129, y, fill=LINE2, width=px(2))
+                    tile.create_line(27, y, stop, y, fill=ACCENT, width=px(2))
+                    tile.create_oval(stop-4, y-4, stop+4, y+4, fill=INK, outline="")
+            else:
+                for n in range(12):
+                    x, y = 52 + 26 * (n % 3), 20 + 22 * (n // 3)
+                    tone = ACCENT if n == 0 else MUTED
+                    tile.create_oval(x-8, y-8, x+8, y+8, fill=ACCENT_SOFT if n == 0 else RAISED,
+                                     outline=tone, width=px(2) if n == 0 else 1)
+                    tile.create_line(x, y-7, x, y-3, fill=tone, width=px(2))
+            scale_canvas(tile)
+        if not {"kb", "bt"} <= self.devices:
+            hint = "Connect Element Bt and Kb to load effects."
+        elif auto != self.baseline["ofx_auto"]:
+            hint = "Apply the Auto-load change before returning to Resolve."
+        else:
+            hint = "Nudge remembers the controls for next time."
+        self.text(card, hint, 9, MUTED, SURFACE, wrap=540).pack(pady=px((0, 16)))
 
     def ofx_page(self):
         history = self.fx_snapshot or LayoutHistory()
-        recent = {item.effect: item for item in history.recent}
+        recent = {item.effect: item for item in history.recent if item.params}
+        catalogue = history.catalogue()
         saved = {slot[0] for key in self.assignments if (slot := fx_slot(key))}
         buttons = {key: pair for key in self.assignments if (pair := fx_button(key))}
         saved.update(effect for effect, _ in buttons.values())
         tuned = {key: pair for key in self.assignments if (pair := fx_tuning(key))}
         saved.update(effect for effect, _ in tuned.values())
-        names = [*recent, *sorted(saved - recent.keys())]
-        if self.fx_selected not in names:
-            self.fx_selected = names[0] if names else None
+        if self.fx_selected not in catalogue and self.fx_selected not in saved:
+            self.fx_selected = (next(iter(recent), None) or min(saved, default=None)
+                                or (history.learned[0].effect if history.learned else "Gaussian Blur"))
+            self.fx_follow = True
         effect = self.fx_selected
-        self.heading_button("reset", self.reset_page, "Clear pins for this effect" if effect else "Reset page to defaults")
-        self.fx_group = None
+        self.heading_button("reset", self.reset_page, "Clear pins for this effect")
         band = tk.Frame(self.body, bg=GROUND)
         band.pack(fill="x", pady=px((0, 12)))
-        if effect:
-            picker = tk.Menubutton(band, text=effect[:36] + "   ▾", bg=RAISED, fg=INK, relief="flat",
-                                   font=self.font(10, True), activebackground=HOVER, activeforeground=INK,
-                                   padx=px(12), pady=px(6), cursor="hand2")
-            menu = tk.Menu(picker, tearoff=False, bg=SURFACE, fg=INK, activebackground=ACCENT_SOFT,
-                           activeforeground=ACCENT, font=self.font(10))
-            picker.configure(menu=menu)
-            for name in names:
-                menu.add_command(label=name + ("" if name in recent else "   ·   Saved"),
-                                 command=lambda n=name: self.show_effect(n))
-            picker.pack(side="left", padx=px((0, 8)))
-        self.button(band, "Show latest", self.show_effect, tip="Use the last effect read by Nudge").pack(side="left")
-        self.button(band, "Bt · OFX Knobs", lambda: self.goto("Assignments", choice=("Color", "bt", "Tools")),
-                    icon="assign", tip="Assign the Bt button that opens this bank").pack(side="right")
-        if history.message.startswith("Last read · ") and history.recent:
-            latest = history.recent[0].effect
-            status = self.tag(band, "Last read" if latest == effect else f"Last · {latest[:18]}", "muted")
-            status.pack(side="left", padx=px(8))
-            Tip(status, history.message, self)
-        elif history.message == LayoutHistory().message:
-            self.text(self.body, "Color  →  Effect node  →  Bt · OFX Knobs", 10, INK2, GROUND).pack(
-                anchor="w", pady=px((0, 12)))
-        else:
+        self.fx_picker(band, effect, saved)
+        self.button(band, "Hide guide" if self.fx_help else "Learn effect…", self.toggle_fx_guide,
+                    kind="ghost", bg=GROUND, tip="Add an effect that isn’t listed yet").pack(side="left")
+        shortcut = None
+        bank = ("Color", "bt", "Tools")
+        for title in ("Tools", "Keys"):
+            candidate = ("Color", "bt", title)
+            slot = self.extra_slot(candidate, OFX_KNOBS)
+            if slot is not None:
+                bank, shortcut = candidate, f"Bt {title} · {slot + 1}"
+                break
+
+        def open_button():
+            if shortcut:
+                self.assignment_slot["/".join(bank)] = slot
+            self.goto("Assignments", choice=bank)
+
+        self.button(band, f"OFX Knobs · {shortcut}" if shortcut else "Assign OFX Knobs on Bt",
+                    open_button, icon="assign", tip="Choose OFX Knobs on a Bt button for manual loading and paging"
+                    ).pack(side="right")
+        if self.fx_help:
+            self.fx_guide(shortcut)
+        if (history.recent and effect == history.recent[0].effect and
+                (not history.recent[0].params or history.message.startswith(f"{effect} is disabled."))):
             self.text(self.body, history.message, 10, MOD, GROUND, wrap=660).pack(anchor="w", pady=px((0, 12)))
         pages = self.card()
         pages.tools = tk.Frame(pages, bg=SURFACE)
@@ -3336,28 +3457,24 @@ class PreferencesWindow:
                 item.pack_configure(side="left" if wide else "top")
 
         on_width(switches, 720, arrange)
-        if effect:
-            self.fx_group = self.fx_map(effect, self.fx_page_number)
-            self.fx_page_number = self.fx_group.page_index
-            items = [(f"Reset {row.partition('|')[2]}   ·   {self.assignments[key]}" +
-                      ("×" if row.startswith("slider|") else " steps"),
-                      lambda k=key: self.set_assignment(k, DEFAULT, refresh=True))
-                     for key, (name, row) in tuned.items() if name == effect]
-            if items:
-                self.fx_menu(pages.tools, f"Reset tuning ({len(items)})", items).pack(side="right")
-            buttons_here = [(f"Remove Bt {i + 1}   ·   {self.assignments[key].partition('|')[2]}",
-                             lambda k=key: self.set_assignment(k, DEFAULT, refresh=True))
-                            for key, (name, i) in sorted(buttons.items(), key=lambda entry: entry[1])
-                            if name == effect]
-            if buttons_here:
-                self.fx_menu(pages.tools, f"Bt switches ({len(buttons_here)})", buttons_here).pack(
-                    side="right", padx=px((0, 8)))
-            if items or buttons_here:
-                pages.tools.pack(fill="x", padx=px(12), pady=px((0, 8)))
-            self.assignment_editor(self.fx_group, [effect], lambda _: None)
-        else:
-            self.link_row(pages, "Gaussian Blur defaults", "Assign", "knob",
-                          lambda: self.goto("Assignments", choice=("Color", "kb", OFX_GROUP)))
+        self.fx_group = self.fx_map(effect, self.fx_page_number)
+        self.fx_page_number = self.fx_group.page_index
+        items = [(f"Reset {row.partition('|')[2]}   ·   {self.assignments[key]}" +
+                  ("×" if row.startswith("slider|") else " steps"),
+                  lambda k=key: self.set_assignment(k, DEFAULT, refresh=True))
+                 for key, (name, row) in tuned.items() if name == effect]
+        if items:
+            self.fx_menu(pages.tools, f"Reset tuning ({len(items)})", items).pack(side="right")
+        buttons_here = [(f"Remove Bt {i + 1}   ·   {self.assignments[key].partition('|')[2]}",
+                         lambda k=key: self.set_assignment(k, DEFAULT, refresh=True))
+                        for key, (name, i) in sorted(buttons.items(), key=lambda entry: entry[1])
+                        if name == effect]
+        if buttons_here:
+            self.fx_menu(pages.tools, f"Bt switches ({len(buttons_here)})", buttons_here).pack(
+                side="right", padx=px((0, 8)))
+        if items or buttons_here:
+            pages.tools.pack(fill="x", padx=px(12), pady=px((0, 8)))
+        self.assignment_editor(self.fx_group, [effect], lambda _: None)
 
     # Search --------------------------------------------------------------------------------------------------
 
@@ -3416,6 +3533,8 @@ class PreferencesWindow:
             if sys.platform == "win32":
                 entries.append(("Custom keyboard shortcut", "Assignments", "assign", ("Assignments", None, None)))
             for (page, panel, title) in groups():
+                if (page, panel, title) == OFX_BANK and OFX_PAGE not in self.all_nav():
+                    continue
                 if page in self.assignment_pages():
                     entries.append((f"{PANEL_SHORT[panel]} {title}", f"Assignments · {page}", "assign",
                                     ("Assignments", None, None, (page, panel, title))))
@@ -3713,6 +3832,8 @@ class PreferencesWindow:
                     self.set_value(key, self.defaults[key])
                 self.show_page(OFX_PAGE)
                 return
+            if self.page == OFX_PAGE:
+                self.hold_effect()
             for index in group.slots:
                 self.assignments.pop(group.key(index), None)
             self.show_page(self.page)
@@ -3807,9 +3928,8 @@ class PreferencesWindow:
         for title in banks:
             group = groups()[page, panel, title]
             if index in group.slots:
-                self.assignment_choice = page, panel, title
                 self.assignment_slot["/".join((page, panel, title))] = index
-                self.show_page("Assignments")
+                self.goto("Assignments", choice=(page, panel, title))
                 return
 
     def poll(self):
@@ -3819,6 +3939,7 @@ class PreferencesWindow:
             return
         self.refresh_devices()
         self.take_presses()
+        self.refresh_fx_history()
         try:
             changes, preferences, saved = self.results.get_nowait()
         except Empty:

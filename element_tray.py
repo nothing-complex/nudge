@@ -68,7 +68,7 @@ def installed_tangent_hub():
 
 
 class Tray:
-    def __init__(self, preferences, *, stock=False):
+    def __init__(self, preferences, *, stock=False, catalogue_path=None):
         self.preferences = preferences
         self.stock = stock
         self.status = "Starting Nudge"
@@ -81,7 +81,9 @@ class Tray:
         self.error = None
         self.data = None
         self.settings_window = None
-        self.fx_history = LayoutHistory()
+        self.catalogue_path = catalogue_path
+        self.fx_history = LayoutHistory.load(catalogue_path) if catalogue_path else LayoutHistory()
+        self.saved_layouts = self.fx_history.learned
         self.hub_handoff = None
         self.handoff_error = None
         self.ready = False
@@ -98,6 +100,17 @@ class Tray:
         if self.window is not None:
             self.post(self.window, WM_CLOSE, 0, 0)
         self.thread.join()
+        self.save_layouts()
+
+    def save_layouts(self):
+        # Disk access stays off the panel input path. Never save a grade or a live binding.
+        history = self.fx_history
+        if self.catalogue_path and self.saved_layouts != history.learned:
+            try:
+                history.save(self.catalogue_path)
+                self.saved_layouts = history.learned
+            except OSError as error:
+                print(f"Could not cache effect controls: {error}", flush=True)
 
     def run(self):
         try:
@@ -273,6 +286,7 @@ class Tray:
     def open_settings(self):
         if not self.ready or self.hub_handoff is not None:
             return
+        self.save_layouts()
         if self.settings_window is not None:
             self.settings_window.lift()
             return
@@ -290,6 +304,7 @@ class Tray:
             show_error(f"Could not open settings. {error}")
         finally:
             self.settings_window = None
+            self.save_layouts()
             # Collect cycles from destroyed widgets here, on Tk's owning thread,
             # before panel work on another thread triggers a collection.
             gc.collect()

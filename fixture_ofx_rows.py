@@ -1,7 +1,8 @@
 """Effect rows read live from DaVinci Resolve Studio 21.0.4.5 (Color page OFX inspector, Dec 8 2026).
 
 (group, label, kind, value, option text, inside a collapsed group). Colour pickers and push buttons
-are listed as Resolve shows them; Nudge does not drive them. Used by test_element_ofx.py.
+are listed as Resolve shows them. The offline Settings catalogue reads only names and control
+types. The sample values and collapsed state are used only by tests and preview tools.
 """
 
 LIVE_ROWS = {
