@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.3.9 · Windows
+
+- On Edit, Bt and Mf both show **Edit - Shortcuts**. Disabled buttons, knobs and rings leave their label positions blank. Active controls keep their positions.
+
 ## v1.3.8 · Windows
 
 - Hold a button assigned to a Resolve keyboard shortcut and the key stays down until you release it. Existing profiles work as saved. Ripple A/B tap actions still fire on release so the buttons can also shift banks.

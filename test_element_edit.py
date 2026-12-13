@@ -774,5 +774,5 @@ class EditPageTests(unittest.TestCase):
         host.button.assert_called_once_with("mf", 13, True)
         self.assertEqual(add.call_count, 24)
         layout.advance(5.1)
-        self.assertIn(b"Edit - Markers", layout.feedback("bt", 0, 0))
-        self.assertIn(b"Edit - More Markers", layout.feedback("mf", 0, 0))
+        for panel in ("bt", "mf"):
+            self.assertEqual(layout.feedback(panel, 0, 0).strip(), b"Edit - Shortcuts")

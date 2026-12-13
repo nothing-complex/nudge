@@ -1,5 +1,7 @@
 # Compatibility and verification
 
+**Windows 1.3.9.** Simulated Edit reports check that disabling a slot clears the text and its background without shifting nearby labels. Tests cover all 36 Bt, Mf and Kb grid positions, Tk and Mf ring labels, the Warp override, and the return to **Edit - Shortcuts** after a marker message. The OLEDs still need visual confirmation on a physical desk.
+
 **Windows 1.3.7 · build 2.** On a disposable 24 fps timeline in Resolve Studio 21.2.1 build 7, simulated Mf reports through Nudge’s layout and Windows transport moved Edit and Color from 01:00:20:00 to frames 01, 02, 01 and 00 with Stop held. Sustained movement, forward-to-reverse, reverse-to-forward and stopping were checked on both pages. This used replayed reports and a live Resolve project. Physical Mf timing is still open. Automated tests cover focus loss, disconnects, key releases, cursor routing and the tray. Test **Always + scroll** over a scrollable Resolve area with your own mouse settings.
 
 **Windows 1.3.8.** Simulated panel reports and a mock Windows input receiver cover held shortcuts across Edit and Color, including stale releases, focus changes, shared modifiers and disconnects. Settings window tests exercise wheel routing over sliders, numeric fields and assignment lists. Still open is a physical Mf check of **C** with Resolve’s **Go To → Mouse Pointer**.

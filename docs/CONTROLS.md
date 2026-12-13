@@ -2,7 +2,7 @@
 
 These are the default layouts. Use **Settings → Assignments** to change the functions available on a panel, page and bank. [Assignment walkthrough](SETTINGS.md#assignments)
 
-Nudge 1.3.8 for Windows keeps these layouts. You can [assign your own Resolve keys](SETTINGS.md#custom-keyboard-shortcuts) or [calibrate the response](SETTINGS.md#calibrate-your-controls) without changing the other controls.
+Nudge 1.3.9 for Windows keeps these layouts. You can [assign your own Resolve keys](SETTINGS.md#custom-keyboard-shortcuts) or [calibrate the response](SETTINGS.md#calibrate-your-controls) without changing the other controls.
 
 - [DaVinci Resolve Color](#resolve-color)
 - [DaVinci Resolve Edit](#resolve-edit)
@@ -139,13 +139,13 @@ On Windows, assign **RGB LGG** to a Bt button. Press it on the Color page to ope
 
 ### OFX Knobs
 
-In Nudge 1.3.8 for Windows, **Settings → Resolve OFX** lets you [pin controls from any page](OFX-EFFECTS.md#pin-favourite-controls) to the first eleven Kb positions. Use the arrows above the Kb drawing to browse the pages. [Tune slider speed or dropdown steps](OFX-EFFECTS.md#tune-a-control) separately for each control, including Blend.
+In Nudge 1.3.9 for Windows, **Settings → Resolve OFX** lets you [pin controls from any page](OFX-EFFECTS.md#pin-favourite-controls) to the first eleven Kb positions. Use the arrows above the Kb drawing to browse the pages. [Tune slider speed or dropdown steps](OFX-EFFECTS.md#tune-a-control) separately for each control, including Blend.
 
 You can also [assign a checkbox to Bt Tools](OFX-EFFECTS.md#put-a-switch-on-bt). A plus means on and a minus means off. The switch stays put across that effect’s Kb pages. Tap Kb A or B to get your usual Tools back.
 
 On Windows, assign **OFX Knobs** to a Bt button and select a node with a Resolve OFX effect. Press the button: the Kb takes the effect’s sliders, checkboxes and dropdowns. Press it again for the next page; it reads **Next Page** while there are more. Push a knob to toggle a checkbox, turn it to step through a dropdown. Blend stays on knob 12 unless you turn off **Resolve OFX → Blend on knob 12**. Known effects start with a hand-picked first page; turn off **Curated first page** to list every control in Resolve’s order. A saved Gaussian Blur Strength knob stays where the profile put it. Turn on **Resolve OFX → Auto-load** to have the Kb switch to an effect's pages when you select its node with Resolve's Effects panel open. [OFX effects](OFX-EFFECTS.md)
 
-Nudge 1.3.8 for Windows rechecks the visible effect after a refused turn. Let the labels return and start a fresh turn. **Turn knob to retry** requests a new read. You can also press your OFX Knobs button to load the effect manually.
+Nudge 1.3.9 for Windows rechecks the visible effect after a refused turn. Let the labels return and start a fresh turn. **Turn knob to retry** requests a new read. You can also press your OFX Knobs button to load the effect manually.
 
 ### OLED feedback
 
@@ -155,7 +155,7 @@ In Windows 1.3, the panels beside the moving control show its value too, using t
 
 Primaries numeric overlays use the Windows feedback helper. On both platforms, the display writer prioritizes new bank titles and confirmed values and can replace a pending row with newer content. [Display verification](COMPATIBILITY.md)
 
-With **Startup pass** on, the NUDGE logo appears once when you launch Nudge. The last display shows the version if you have multiple screens. You can show your own name instead under **Displays → Signature**. On Windows 1.3.8, **Classic Nudge** goes straight to the pattern, and the falling version title is gone from both styles.
+With **Startup pass** on, the NUDGE logo appears once when you launch Nudge. The last display shows the version if you have multiple screens. You can show your own name instead under **Displays → Signature**. On Windows 1.3.9, **Classic Nudge** goes straight to the pattern, and the falling version title is gone from both styles.
 
 ![The NUDGE startup logo decoding on one Element screen, drawn by the OLED emulator](startup-logo.gif)
 
@@ -166,6 +166,8 @@ With **Startup pass** on, the NUDGE logo appears once when you launch Nudge. The
 Nudge changes layouts when the Edit page comes forward. Enable Local scripting in Resolve Studio as described in [Setup](SETUP.md#davinci-resolve).
 
 **Custom buttons on Windows.** All 12 Bt and 12 Mf marker buttons can also take a [key combination and a label](SETTINGS.md#custom-keyboard-shortcuts). The map shows the default assignments.
+
+**Edit displays.** Bt and Mf both show **Edit - Shortcuts** between status messages. Choosing **Disabled** leaves the corresponding Edit label blank. Neighbouring controls stay in place.
 
 [Open the Edit control map](nudge-resolve-edit-controls.png) for the physical positions on all four panels.
 

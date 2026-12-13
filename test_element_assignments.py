@@ -87,6 +87,59 @@ class AssignmentTests(unittest.TestCase):
         self.assertEqual(self.layout.reframe_edit.call_args_list, [call(3, None, 1.1),
                          call(3, 10, 1.1), call(4, 12, 1.1)])
 
+    def test_edit_disabling_a_slot_clears_its_inverse_pixels_without_moving_neighbours(self):
+        layout = self.layout
+        layout.set_page("edit", 1)
+        layout.set_active(True, 1)
+        for panel, group in (("bt", "Buttons"), ("mf", "Buttons"), ("kb", "Knobs")):
+            for index in range(12):
+                with self.subTest(panel=panel, index=index):
+                    row, start = 1 + index // 3, 11 * (index % 3)
+                    original = layout.feedback(panel, 0, row)
+                    layout.emit.reset_mock()
+                    layout.apply_preferences(Preferences(assignments={f"Edit/{panel}/{group}/{index}": "off"}))
+                    cleared = original[:start] + b" " * 10 + original[start + 10:]
+                    self.assertEqual(layout.feedback(panel, 0, row), cleared)
+                    layout.emit.assert_any_call(panel, 0, row, cleared)
+                    layout.apply_preferences(Preferences())
+                    self.assertEqual(layout.feedback(panel, 0, row), original)
+
+    def test_edit_shortcuts_title_and_live_overrides(self):
+        layout = self.layout
+        layout.set_page("edit", 1)
+        layout.set_active(True, 1)
+        layout.show_warp_buttons = True
+        layout.apply_preferences(Preferences(assignments={
+            "Edit/bt/Buttons/0": "off", "Edit/bt/Buttons/1": "custom:0:67:-",
+            "Global/bt/Warp shortcut/0": "warp", "Edit/mf/Buttons/1": "off"}))
+        buttons = layout.feedback("bt", 0, 1)
+        self.assertIn("Warp", plain(buttons[:10]))
+        self.assertEqual(plain(buttons[11:21]).strip(), "-")
+        self.assertTrue(all(b & 0x80 for b in buttons[11:21]))
+        for panel in ("bt", "mf"):
+            self.assertEqual(layout.feedback(panel, 0, 0).strip(), b"Edit - Shortcuts")
+        layout.show_marker_status("Marker added", 2)
+        self.assertIn(b"Marker added", layout.feedback("mf", 0, 0))
+        layout.advance(6)
+        self.assertEqual(layout.feedback("mf", 0, 0).strip(), b"Edit - Shortcuts")
+
+    def test_disabled_edit_ring_labels_clear_without_hiding_active_controls(self):
+        layout = self.layout
+        layout.set_page("edit", 1)
+        layout.set_active(True, 1)
+        layout.show_jog_timecode("01:00:02:09")
+        disabled = {"Edit/tk/Rings/2": "off", "Edit/mf/Ring/2": "off"}
+        layout.emit.reset_mock()
+        layout.apply_preferences(Preferences(assignments=disabled))
+        for row in range(5):
+            layout.emit.assert_any_call("mf", 1, row, b" " * 32)
+        self.assertEqual(layout.feedback("tk", 0, 1)[:10], b" " * 10)
+        self.assertIn("Markers", plain(layout.feedback("tk", 0, 1)))
+        layout.apply_preferences(Preferences(assignments=disabled, tk_layout="baselight", mf_cursor="on"))
+        self.assertEqual(layout.feedback("tk", 0, 1)[:10], b" " * 10)
+        self.assertEqual(layout.feedback("mf", 1, 2), b" " * 32)
+        self.assertIn(b"Ball moves", layout.feedback("mf", 1, 1))
+
     def test_stock_capture_one_uses_the_snapshot_and_label_for_a_reassigned_control(self):
         layout = CaptureOneStock(Mock(), foreground=Mock())
         group = groups()["Capture One", "ripple", "Dials"]

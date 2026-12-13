@@ -129,7 +129,7 @@ For older versions of Resolve, turn on **Playback and clips → Clip at playhead
 
 On Windows, keep **Edit → Playback and clips → J / K / L** on for Resolve’s keyboard transport on Edit and Color. You can also find it under **Home → Quick**. Turn it off and click **Apply** to use the native Element buttons.
 
-| Mf gesture | Resolve action in 1.3.8 |
+| Mf gesture | Resolve action in 1.3.9 |
 | --- | --- |
 | Tap Reverse, Stop or Forward | J, K or L |
 | Hold Stop and tap Reverse or Forward | Step one frame per tap |
@@ -148,7 +148,7 @@ On Linux, the experimental desktop route needs Resolve’s stock **J/K/L** bindi
 ![Nudge Settings on Assignments, with Edit, Ripple and Buttons selected. The left hollow dot is assigned to a purple timeline marker.](settings-assignments.png)
 
 1. Choose **Assignments**, then pick a page at the top left (**Color**, **Edit**, **Capture One** or **Warp**), a panel (**Bt**, **Mf**, **Tk**, **Kb** or **Ripple**) and a bank under the panel’s name. You can set up all five supported panel types before plugging them in.
-2. Click the button, knob or dial on the panel drawing. Pick its function from the list on the right, or type to filter it. **Disabled** prevents input from that position, and the **Default** button restores its original job. Hover over a changed slot to see its default.
+2. Click the button, knob or dial on the panel drawing. Pick its function from the list on the right, or type to filter it. **Disabled** prevents input from that position. From Windows 1.3.9, the corresponding Edit label is blank on the panel. **Default** restores the original action and label. Hover over a changed slot to see its default.
 3. Click **Apply** and return to the editor. The assignments follow the selected page and bank.
 
 While Assignments is open, press a button, knob or dot on the desk to select it in the drawing. The press doesn't act in Resolve until you leave Assignments. A blue outline marks the selection. Orange marks changes. Hover over a numbered position to see its row and column. In a narrow window, scroll below the diagram to see the choices.
@@ -323,7 +323,7 @@ On Resolve Color, numeric readback from Primaries uses the Windows feedback help
 
 ## Resolve OFX
 
-In Windows 1.3.8, **Assignments → Color → Kb → OFX** and **Plug-ins → Resolve OFX** open the same editor. You can set up knobs with Resolve closed.
+In Windows 1.3.9, **Assignments → Color → Kb → OFX** and **Plug-ins → Resolve OFX** open the same editor. You can set up knobs with Resolve closed.
 
 **To move Blur Strength to knob 2**, choose **Gaussian Blur** at the top, click **knob 2**, choose **Strength** and click **Apply**. **Default** restores the old position.
 

@@ -4,9 +4,11 @@
 
 *Your tangent panels, but better.*
 
-[**Windows 1.3.8**](https://github.com/nothing-complex/nudge/releases/tag/v1.3.8) · [Linux 1.2.13](https://github.com/nothing-complex/nudge/releases/tag/v1.2.13) · [What’s new](CHANGELOG.md)
+[**Windows 1.3.9**](https://github.com/nothing-complex/nudge/releases/tag/v1.3.9) · [Linux 1.2.13](https://github.com/nothing-complex/nudge/releases/tag/v1.2.13) · [What’s new](CHANGELOG.md)
 
-**Windows 1.3.8** keeps keyboard shortcuts held for as long as you hold the panel button. If you already mapped **C** to **Go To → Mouse Pointer** on Mf, it works with your saved layout. Scrolling over sliders and numbers now moves the Settings page without changing your values. [Assign a shortcut](docs/SETTINGS.md#custom-keyboard-shortcuts)
+**Windows 1.3.9** leaves disabled Edit slots blank on the Element displays. Bt and Mf now both show **Edit - Shortcuts**. Your buttons and knobs stay in their usual positions. [Edit controls](docs/CONTROLS.md#resolve-edit)
+
+Nudge keeps keyboard shortcuts held for as long as you hold the panel button. If you already mapped **C** to **Go To → Mouse Pointer** on Mf, it works with your saved layout. Scrolling over sliders and numbers now moves the Settings page without changing your values. [Assign a shortcut](docs/SETTINGS.md#custom-keyboard-shortcuts)
 
 Hold Mf Stop and tap Reverse or Forward to step a frame on Edit or Color. For mouse-wheel scrolling inside Resolve, choose **Mf cursor → Always + scroll** from the tray. [Transport](docs/SETTINGS.md#mf-transport) · [Cursor modes](docs/SETTINGS.md#mf-cursor)
 

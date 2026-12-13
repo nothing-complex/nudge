@@ -161,6 +161,9 @@ def line(text):
 
 
 def box(label):
+    if not label:
+        # Clear an old assignment with ordinary spaces, including its inverse background.
+        return b" " * LABEL_WIDTH
     glyphs = panel_text(label)[:LABEL_WIDTH].center(LABEL_WIDTH).encode("ascii")
     return bytes(glyph | INVERSE_VIDEO for glyph in glyphs)
 
@@ -175,7 +178,7 @@ def with_box(row, column, label):
 def grid(labels):
     """Four rows, with three columns in the same order as the physical controls."""
     for start in range(0, len(labels), 3):
-        cells = [box(label) if label else b" " * LABEL_WIDTH for label in labels[start:start + 3]]
+        cells = [box(label) for label in labels[start:start + 3]]
         yield b" ".join(cells).ljust(ROW_BYTES, b" ")
 
 
@@ -1277,6 +1280,9 @@ class ElementLayout:
                 row_bytes = with_box(row_bytes, column, label)
                 continue
             action = self.assignment(page, panel, name, index)
+            if action == OFF:
+                row_bytes = with_box(row_bytes, column, "" if page == "Edit" else "-")
+                continue
             if action:
                 group = self.assigned_group(page, panel, name)
                 label = "Circle Win" if action == CIRCLE_WINDOW else group.name(action)
@@ -1291,7 +1297,7 @@ class ElementLayout:
                     label = KEY_LABELS[action][:LABEL_WIDTH]
                 if action.startswith(("a:", "b:")):
                     label = label[:LABEL_WIDTH]
-                row_bytes = with_box(row_bytes, column, "-" if action == OFF else label)
+                row_bytes = with_box(row_bytes, column, label)
         return row_bytes
 
     def bt_node_actions(self):
@@ -1333,9 +1339,13 @@ class ElementLayout:
                     cuts = f"Cuts V{self.edit_cut_track}" if self.edit_cut_track else "Cuts All"
                     default = (cuts, self.edit_marker_color or "Markers", "Clip Ends")
                     group = self.assigned_group("Edit", "tk", "Rings")
-                    return next(grid(tuple(
-                        group.name(action) if (action := self.assignment("Edit", "tk", "Rings", i)) else label
-                        for i, label in zip(DIALS, default))))
+                    labels = []
+                    for i, label in zip(DIALS, default):
+                        action = self.assignment("Edit", "tk", "Rings", i)
+                        if action:
+                            label = "" if action == OFF else group.name(action)
+                        labels.append(label)
+                    return next(grid(labels))
                 buttons = self.assigned_group("Edit", "tk", "Buttons")
                 if any(is_resolve_key(self.assignment("Edit", "tk", "Buttons", i)) for i in buttons.slots):
                     def caption(i):
@@ -1376,6 +1386,8 @@ class ElementLayout:
                 return labels
             if panel == "mf" and display == 1 and self.page == "edit":
                 action = self.assignment("Edit", "mf", "Ring", 2)
+                if action == OFF:
+                    return BLANK
                 if row == 0:
                     return line((self.assigned_group("Edit", "mf", "Ring").name(action)
                                  if action else "Timeline Jog").center(ROW_BYTES))
@@ -1385,7 +1397,7 @@ class ElementLayout:
                     if action == NATIVE_MF_RING:
                         return line("Ring: Resolve controls" if self.host else "Native ring unavailable")
                     if action and action != "jog":
-                        return line("" if action == OFF else "Ring left: back / right: next")
+                        return line("Ring left: back / right: next")
                     return line("Ring: ~1/4 sec per tick" if self.edit_fast else "Ring: Variable jog")
                 if row == 4 and action in ("", "jog"):
                     return line("Hold A for fast jog")
@@ -1395,10 +1407,7 @@ class ElementLayout:
                     return self.assigned_labels(EDIT_MARKER_ROWS[panel][row - 1], "Edit", panel, "Buttons", row)
                 if panel == "bt" and self.screensaver_message:
                     return line(self.screensaver_message.center(ROW_BYTES))
-                title = "Edit - Markers" if panel == "bt" else "Edit - More Markers"
-                if any(is_resolve_key(self.assignment("Edit", panel, "Buttons", i)) for i in range(12)):
-                    title = "Edit - Shortcuts"
-                return line((self.marker_status or title).center(ROW_BYTES))
+                return line((self.marker_status or "Edit - Shortcuts").center(ROW_BYTES))
             if (panel, display, row) == ("bt", 0, 0):
                 title = "Waiting for Resolve page" if self.page == "paused" else "Switch to Edit or Color"
                 return line(title.center(ROW_BYTES))
@@ -1778,6 +1787,8 @@ class ElementLayout:
             return "Ring scrolls"
         if self.page == "edit":
             action = self.assignment("Edit", "mf", "Ring", 2)
+            if action == OFF:
+                return ""
             name = self.assigned_group("Edit", "mf", "Ring").name(action) if action else "Timeline Jog"
             return f"Ring: {name}"
         if self.configured("Color", "mf", "Offset", 2) == NATIVE_MF_RING:
@@ -1863,7 +1874,7 @@ class ElementLayout:
         if row == 4:
             return line("Middle/Right Dots Reset")
         first_ring = self.configured("Edit", "tk", "Rings", 2)
-        navigation = self.assigned_group("Edit", "tk", "Rings").name(first_ring)
+        navigation = "" if first_ring == OFF else self.assigned_group("Edit", "tk", "Rings").name(first_ring)
         labels = [navigation if row == 1 else ""]
         labels.extend(self.reframe_values.get(index, (REFRAME_CONTROLS[index].label,))[0]
                       for index in TK_REFRAME_ROWS[row])
@@ -1875,7 +1886,7 @@ class ElementLayout:
         for panel in ("bt", "kb", "mf"):
             for row in range(PANELS[panel].rows):
                 self.paint(panel, 0, row)
-        for row in (0, 2, 4):
+        for row in range(PANELS["mf"].rows) if self.page == "edit" else (0, 2, 4):
             self.paint("mf", 1, row)
         if self.tk_preset:
             for row in range(PANELS["tk"].rows):
