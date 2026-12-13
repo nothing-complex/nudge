@@ -1,6 +1,7 @@
 """Identify the foreground Resolve project or exact Capture One process and window."""
 
 import ctypes as ct
+import time
 from ctypes import wintypes as wt
 from dataclasses import dataclass
 from pathlib import PureWindowsPath
@@ -113,20 +114,27 @@ class ResolveProjectWindow:
             return None
         return info.focus
 
-    def playback_key(self, project, key):
-        """Queue one transport keystroke on the verified focused Resolve control."""
+    def playback_down(self, project, key, expected_target=None):
+        """Return the exact recipient and message bits only after a successful down."""
         if project is None or self() != project:
-            return False
-        if any(self.key_state(modifier) & 0x8000 for modifier in PLAYBACK_MODIFIERS):
-            return False
+            return None
+        if any(self.key_state(vk) & 0x8000 for vk in (*PLAYBACK_MODIFIERS, key)):
+            return None
         target = self.playback_target(project)
         scancode = self.map_virtual_key(key, 0)
-        if (not target or not scancode or self.foreground() != project.handle
+        if (not target or not scancode or (expected_target is not None and target != expected_target)
+                or self.foreground() != project.handle
                 or self.playback_target(project) != target):
-            return False
+            return None
         event = 1 | (scancode << 16)
-        if not self.post_message(target, WM_KEYDOWN, key, event):
+        return (target, event) if self.post_message(target, WM_KEYDOWN, key, event) else None
+
+    def playback_key(self, project, key):
+        """Single tap for Stop outside the Edit and Color layouts."""
+        receipt = self.playback_down(project, key)
+        if not receipt:
             return False
+        target, event = receipt
         # A queued key-down may already have run. Never send a second transport action.
         self.post_message(target, WM_KEYUP, key, event | (3 << 30))
         return True
@@ -205,6 +213,90 @@ class ResolveProjectWindow:
             return None
         self.process_id = pid
         return ProjectWindow(handle, pid, text.value)
+
+
+class PlaybackKeys:
+    """Keep Mf key edges paired with one verified Resolve control, even on focus loss."""
+
+    HOLD_DELAY = 0.35
+    REPEAT_INTERVAL = 0.10
+
+    def __init__(self, window, current_project):
+        self.window = window
+        self.current_project = current_project
+        self.project = self.target = None
+        self.held = {}
+        self.pending_up = set()
+        self.repeat_key = None
+        self.repeat_at = 0.0
+
+    def press(self, key):
+        if key in self.held:
+            return True
+        project = self.current_project()
+        if self.pending_up or (self.held and project != self.project):
+            return False
+        receipt = self.window.playback_down(project, key, self.target)
+        if not receipt:
+            return False
+        self.project = project
+        self.target, self.held[key] = receipt
+        # A tap steps once. A held direction after K needs a keyboard repeat
+        # to start slow play in Edit, and recurring repeats on Color.
+        self.repeat_key = None
+        if key in (ord("J"), ord("L")) and ord("K") in self.held and len(self.held) == 2:
+            self.repeat_key = key
+            self.repeat_at = time.monotonic() + self.HOLD_DELAY
+        return True
+
+    def repeat(self, now):
+        key = self.repeat_key
+        if key is None or now < self.repeat_at:
+            return
+        # No catch-up bursts or target changes. Only repeat a verified K+direction.
+        if (self.pending_up or self.window() != self.project or self.window.playback_target(self.project) != self.target
+                or any(self.window.key_state(vk) & 0x8000 for vk in (*PLAYBACK_MODIFIERS, key, ord("K")))
+                or self.window.foreground() != self.project.handle
+                or not self.window.post_message(self.target, WM_KEYDOWN, key, self.held[key] | (1 << 30))):
+            self.clear()
+            return
+        self.repeat_at = now + self.REPEAT_INTERVAL
+
+    def owns_target(self):
+        # A release can be necessary after focus has moved. Never send it to the new window.
+        pid = wt.DWORD()
+        root = self.project.handle
+        thread = self.window.window_process(root, ct.byref(pid))
+        return bool(thread and pid.value == self.project.process_id
+                    and (self.target == root or self.window.is_child(root, self.target))
+                    and self.window.window_process(self.target, ct.byref(pid)) == thread
+                    and pid.value == self.project.process_id)
+
+    def release(self, key):
+        if key not in self.held:
+            return
+        self.repeat_key = None
+        if self.owns_target() and not self.window.post_message(
+                self.target, WM_KEYUP, key, self.held[key] | (3 << 30)):
+            self.pending_up.add(key)
+            return
+        self.pending_up.discard(key)
+        del self.held[key]
+        if not self.held:
+            self.project = self.target = None
+
+    def clear(self):
+        for key in reversed(tuple(self.held)):
+            self.release(key)
+
+    def poll(self, project):
+        if not self.held:
+            return
+        if project != self.project or self.window.playback_target(project) != self.target:
+            self.clear()
+        else:
+            for key in tuple(self.pending_up):
+                self.release(key)
 
 
 class CaptureOneForeground(ResolveProjectWindow):

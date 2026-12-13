@@ -39,7 +39,7 @@ Hover over a label or icon for help. **Import** and **Export** are at the top ri
 - **Your desk.** Each Element panel and Ripple, with a green dot when it’s connected. Drag the panels sideways into the order they sit on your desk. Nearby readouts and screensavers follow that order. [Nearby readouts](#nearby-readouts)
 - **Knobs, Trackballs and Rings.** A small response curve and the **Balanced**, **Precision** and **Fast sweep** presets for each group. The arrow opens the full group on **Grading**.
 - **Changed.** Every setting that differs from its default, with its old and new value. Click one to go to it. **All** shows the full list.
-- **Quick.** **Tk layout** (Nudge or Baselight), **Tk A** (Resolve or Offset; Cursor stays for anyone already using it), **Mf cursor** (Off, Outside Resolve or Always, Windows), **Auto-load OFX**, **Follow palettes** and **Open palettes for knobs** (Windows), **J / K / L** for Mf playback, the **Screensaver** switch and the **Warp** shortcut.
+- **Quick.** **Tk layout** (Nudge or Baselight), **Tk A** (Resolve or Offset; Cursor stays for anyone already using it), **Mf cursor** (Off, Outside Resolve, Always or Always + scroll on Windows), **Auto-load OFX**, **Follow palettes** and **Open palettes for knobs** (Windows), **J / K / L** for Mf playback, the **Screensaver** switch and the **Warp** shortcut.
 - **Extras** (Windows). Small circles show the Kb knobs and squares show the Bt buttons. Click the map beside **Black Offset**, **RGB LGG** or **OFX Knobs** to jump to that exact position. The switch changes the draft assignment. Check which tool it replaces before clicking **Apply**. Turning a shortcut off restores the default for its position.
 
 **Follow palettes** decides how the panels follow Resolve's Color page palettes, looked at once the mouse and keyboard go quiet, never during a turn:
@@ -91,7 +91,7 @@ On Windows with Element Kb, select **Grading → RGB LGG** to tune sensitivity, 
 
 ### Mf Offset
 
-On Windows, right-click the Nudge tray icon and choose **Mf cursor → Outside Resolve** to use the ball as a mouse in other apps and for Offset in Resolve. Enable **Mf RGB Offset** too. **Always** keeps the ball in mouse mode even when RGB Offset is enabled. Both settings are independent.
+On Windows, right-click the Nudge tray icon and choose **Mf cursor → Outside Resolve** to use the ball as a mouse in other apps and for Offset in Resolve. Enable **Mf RGB Offset** too. Both **Always** and **Always + scroll** keep the ball in mouse mode even when RGB Offset is enabled. Both settings are independent.
 
 ![The Mf Offset group on the Grading page, with separate ring and ball speeds and the RGB ball switch turned on.](settings-mf-offset.png)
 
@@ -125,7 +125,17 @@ For older versions of Resolve, turn on **Playback and clips → Clip at playhead
 
 ### Mf transport
 
-On Windows, Mf Reverse, Stop and Forward use Resolve’s **J**, **K** and **L** shortcuts on Edit and Color. Turn off **Edit → Playback and clips → J / K / L** (also on Home under **Quick**) and apply to use the native Element buttons.
+On Windows, keep **Edit → Playback and clips → J / K / L** on for Resolve’s keyboard transport on Edit and Color. You can also find it under **Home → Quick**. Turn it off and click **Apply** to use the native Element buttons.
+
+| Mf gesture | Resolve action in 1.3.7 build 2 |
+| --- | --- |
+| Tap Reverse, Stop or Forward | J, K or L |
+| Hold Stop and tap Reverse or Forward | Step one frame per tap |
+| Hold Stop, then hold a direction for about a third of a second | Move slowly until you release the direction |
+| Tap the same direction again during playback | Increase playback speed |
+| Tap the opposite direction | Reverse playback |
+
+Use Resolve’s standard J/K/L bindings with your project in front. Release held buttons before switching pages or apps. Nudge releases its keys if the target changes or the Mf disconnects.
 
 On Windows and Linux, pressing a dedicated playback button clears queued jogs and jumps so an earlier ring movement won’t move the playhead afterwards.
 
@@ -157,7 +167,16 @@ On Windows with the Nudge default Tk layout, **Tk A** (on Home, and on the Tk Co
 
 ### Mf cursor
 
-On Windows, go to **Home → Quick → Mf cursor**. Choose **Outside** for mouse control in other windows or **Always** to keep using the ball as a mouse in Resolve. **Off** is the default. The ball reset dot left-clicks and the ring reset dot right-clicks. The ring scrolls outside Resolve. In Resolve it keeps its job on Color or Edit.
+On Windows, use **Home → Quick → Mf cursor** and click **Apply**, or right-click the Nudge tray icon and choose **Mf cursor** for an immediate switch.
+
+| Mode | In Resolve | Outside Resolve |
+| --- | --- | --- |
+| **Off** (default) | Assigned ball and ring | Mouse off |
+| **Outside Resolve** | Assigned ball and ring | Mouse and scroll |
+| **Always** | Mouse ball and assigned ring | Mouse and scroll |
+| **Always + scroll** | Mouse ball and scroll wheel | Mouse and scroll |
+
+In mouse mode the ball dot left-clicks and the ring dot right-clicks. When the display says **Ring scrolls**, point at the area to scroll and turn the ring. Jog, shuttle and Master Offset stay assigned but receive no ring movement. Return to **Always** to resume them. The Tk wheels keep their own controls.
 
 Under **Cursor feel**, choose a response and click **Apply**.
 

@@ -26,7 +26,7 @@ from element_brand import (BRAND_CHOICES, PREVIEW_SECONDS, SCREEN_FIELDS, SCREEN
                            layout as brand_layout)
 from element_logo import LIT
 from element_settings import (
-    TEXT_SETTINGS, APP_VERSION, CAPTURE_MODES, JOG_LIMITS, MOTION_LIMITS, NUMBER_LIMITS, SETTING_CHOICES, MotionResponse, Preferences,
+    TEXT_SETTINGS, APP_VERSION, APP_BUILD, CAPTURE_MODES, JOG_LIMITS, MOTION_LIMITS, NUMBER_LIMITS, SETTING_CHOICES, MotionResponse, Preferences,
     apply_changes, read_profile, save_preferences,
 )
 from element_settings_assets import IMAGES
@@ -90,8 +90,8 @@ FIELDS = {
     "ripple_reframe_speed": ("Reframe speed", "Hold B to adjust the selected clip.", "clip", .05),
     "legacy_clip_at_playhead": ("Clip at playhead", "For older Resolve versions: when Resolve cannot report the "
                                 "selection, use the single video clip under the playhead.", "clip", None),
-    "mf_playback_shortcuts": ("J / K / L", "Mf transport uses Resolve’s J, K and L shortcuts. Turn off to use "
-                              "native Element buttons.", "play", None),
+    "mf_playback_shortcuts": ("J / K / L", "Hold Stop and tap Reverse or Forward to step a frame. "
+                              "Turn off for native Element transport.", "play", None),
     "feedback_hold": ("Value hold · s", "Live values replace labels after you move a control. 0 shows labels only.",
                       "timer", .25),
     "screensaver": ("Screensaver", "Plays the pattern when idle and at startup, then blanks. Also in the tray, "
@@ -106,8 +106,8 @@ FIELDS = {
     "tk_a_action": ("Tk A", "With the Nudge default Tk layout on Color, A can switch the balls and rings to Offset, or "
                     "turn the Tk balls and Mf ball into a mouse: rings scroll, reset dots click left and right. "
                     "Press A again to go back.", "ball", None),
-    "mf_cursor": ("Mf cursor", "Outside uses the mouse only outside Resolve. Always takes over the ball in Resolve too. "
-                  "Ball dot → left click · Ring dot → right click.", "ball", None),
+    "mf_cursor": ("Mf cursor", "Outside uses the mouse outside Resolve. Always keeps the ring’s Resolve job. "
+                  "Always + scroll uses the ring as a mouse wheel everywhere.", "ball", None),
     "mf_cursor_feel": ("Cursor feel", "Precision slows small ball movements and eases ring scrolling. "
                        "Classic restores the 1.3.5 response.", "speed", None),
     "capture_mode": ("Connection", "Restart Nudge to switch modes.", "cam", None),
@@ -1068,7 +1068,7 @@ class PreferencesWindow:
         rail.rowconfigure(row, weight=1)
         footer = tk.Frame(rail, bg=RAIL)
         footer.grid(row=row + 1, column=0, sticky="ew", padx=px(20), pady=px(12))
-        self.text(footer, f"Nudge {APP_VERSION}", 8, FAINT, RAIL).pack(side="left")
+        self.text(footer, f"Nudge {APP_VERSION} · build {APP_BUILD}", 8, FAINT, RAIL).pack(side="left")
 
     def all_nav(self):
         return {**self.extra_nav, **self.nav}
@@ -1721,10 +1721,12 @@ class PreferencesWindow:
                 self.choice(quick, "tk_a_action", self.tk_a_options(), small=True,
                             short={"LGG / Offset": "Offset"})
         if self.mf_cursor_offered():
-            self.choice(quick, "mf_cursor", small=True, short={"Outside Resolve": "Outside"})
+            self.choice(quick, "mf_cursor", small=True, short={"Outside Resolve": "Outside"}, below=True)
             self.choice(quick, "mf_cursor_feel", small=True)
-            if self.parse("mf_cursor") == "on":
-                self.text(quick, "Mouse active · RGB Offset unavailable",
+            if self.parse("mf_cursor") in ("on", "scroll"):
+                hint = ("Ball moves pointer · Ring scrolls" if self.parse("mf_cursor") == "scroll"
+                        else "Ball moves pointer · Ring keeps its job")
+                self.text(quick, hint,
                           9, MOD, SURFACE, wrap=310).pack(fill="x", padx=px(14), pady=px((0, 8)))
         if OFX_PAGE in self.all_nav():
             self.check(quick, "ofx_auto")
@@ -2103,7 +2105,7 @@ class PreferencesWindow:
 
         extras = []
         if self.motion_group == "resolve_offset":
-            if self.parse("mf_cursor") == "on":
+            if self.parse("mf_cursor") in ("on", "scroll"):
                 self.text(motion, "RGB Offset needs Home → Mf cursor → Outside or Off.",
                           9, MOD, SURFACE, wrap=340).pack(anchor="w", padx=px(14), pady=px(8))
             extras += [("offset_speed", self.number), ("mf_color_offset", self.check), ("offset_ball_speed", self.number)]

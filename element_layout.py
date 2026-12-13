@@ -22,7 +22,7 @@ from element_value_map import OFFSET_FIELDS, ValueTarget, value_target
 from element_workflow import (
     BT_NODE_NAVIGATION, MF_STOP, MF_VERIFIED_ACTIONS, native_menu_slot,
     MF_BANK_NAMES, MF_NATIVE_BANKS, MF_NATIVE_KEYS, MF_PLAYBACK, MF_PLAYBACK_KEYS,
-    MF_PLAYBACK_MASK, MF_PLAY_FORWARD, MF_SOFTKEYS, MENU_A, MENU_B,
+    MF_PLAYBACK_MASK, MF_PLAY_REVERSE, MF_PLAY_FORWARD, MF_SOFTKEYS, MENU_A, MENU_B,
     native_menu, native_menu_cells, native_menu_row,
 )
 
@@ -242,6 +242,7 @@ class ElementLayout:
         self.reframe_edit = reframe_edit
         self.filter_edit = filter_edit
         self.playback_key = None
+        self.playback = None
         self.script_playback_key = None
         self.cancel_jog = None
         self.set_hdr_black_offset = None
@@ -398,6 +399,8 @@ class ElementLayout:
         if self.stock or self.preferences == preferences:
             return
         previous, self.preferences = self.preferences, preferences
+        if self.playback and previous.mf_playback_shortcuts != preferences.mf_playback_shortcuts:
+            self.playback.clear()
         if previous.tk_layout != preferences.tk_layout:
             self.tk_use_standard_wheels = False
         if getattr(previous, "mf_cursor", "off") != getattr(preferences, "mf_cursor", "off"):
@@ -462,6 +465,8 @@ class ElementLayout:
                 self.show_jog_timecode(None)
                 self.set_reframe_selection(None)
         if not active:
+            if self.playback:
+                self.playback.clear()
             self.tracker_keys = False
             self.motion_controls.clear()
             for panel, index in dict.fromkeys(self.paired.values()):
@@ -488,6 +493,8 @@ class ElementLayout:
 
     def reset_project(self):
         """Clear native aliases and labels before attaching to a different project."""
+        if self.playback:
+            self.playback.clear()
         self.rows.clear()
         self.offset_hop = None
         self.clip_selection = None
@@ -536,6 +543,8 @@ class ElementLayout:
             if name == "bt":
                 self.reset_bt_gesture(0)
             if name == "mf":
+                if self.playback:
+                    self.playback.clear()
                 if self.pointer is not None:
                     self.pointer.reset_precision()
                 self.mf_pending.clear()
@@ -1737,9 +1746,13 @@ class ElementLayout:
         if self.stock:
             return False
         choice = getattr(self.preferences, "mf_cursor", "off")
-        return choice == "on" or (choice == "outside" and not self.active)
+        return choice in ("on", "scroll") or (choice == "outside" and not self.active)
 
     def mf_cursor_changed(self):
+        if self.preferences.mf_cursor == "scroll":
+            self.cancel_offset_motion()
+            if self.cancel_jog:
+                self.cancel_jog()
         if self.pointer is not None and not self.cursor_mode:
             self.pointer.release()
         self.motion_controls.clear()
@@ -1747,9 +1760,8 @@ class ElementLayout:
             self.paint("mf", 1, row)
 
     def mf_cursor_keeps_ring(self):
-        """Always: while Resolve is in front the Mf ring keeps its Assignments job (Master Offset, Resolve
-        jog/shuttle, Edit jog); it scrolls only when another window is in front."""
-        return self.active
+        """Only the original Always mode retains the assigned ring inside Resolve."""
+        return self.active and self.preferences.mf_cursor != "scroll"
 
     def mf_cursor_ring_label(self):
         if not self.mf_cursor_keeps_ring():
@@ -1939,7 +1951,16 @@ class ElementLayout:
         if panel == "kb" and self.page == "edit" and changes & (1 << KB_A):
             self.reframe_fine = fresh and bool(current & (1 << KB_A))
             self.paint("kb", 0, 0)
-        for index in range(PANELS[panel].buttons):
+        indices = range(PANELS[panel].buttons)
+        if (panel == "mf" and self.playback and self.page in ("color", "edit")
+                and self.preferences.mf_playback_shortcuts and changes & MF_PLAYBACK_MASK):
+            # One USB report can contain both edges. End old keys before new presses,
+            # and lead with K when two buttons land together, even for J (index 13).
+            order = (MF_STOP, MF_PLAY_REVERSE, MF_PLAY_FORWARD)
+            indices = [i for i in reversed(order) if not current & (1 << i)]
+            indices += [i for i in order if current & (1 << i)]
+            indices += [i for i in range(PANELS[panel].buttons) if i not in MF_PLAYBACK]
+        for index in indices:
             bit = 1 << index
             if changes & bit:
                 self.button(panel, index, bool(current & bit), now, fresh, captured_at=captured_at)
@@ -2040,6 +2061,8 @@ class ElementLayout:
     def button(self, panel, index, pressed, now, fresh, *, captured_at=None):
         source = panel, index
         if not pressed:
+            if panel == "mf" and self.playback and index in MF_PLAYBACK_KEYS:
+                self.playback.release(MF_PLAYBACK_KEYS[index])
             target = self.paired.pop(source, None)
             if target is not None and target not in self.paired.values():
                 self.host.button(*target, False)
@@ -2067,13 +2090,28 @@ class ElementLayout:
         if not self.stock and panel == "mf" and index in MF_PLAYBACK:
             if self.cancel_jog:
                 self.cancel_jog()
-            can_use_desktop = self.page in ("color", "edit") or (index == MF_STOP and self.page != "paused")
-            if (can_use_desktop and self.preferences.mf_playback_shortcuts
-                    and self.playback_key and index in MF_PLAYBACK_KEYS
-                    and self.playback_key(MF_PLAYBACK_KEYS[index])):
-                self.cancel_offset_motion()
-                self.clear_readouts()
-                return
+            desktop = self.page in ("color", "edit")
+            if self.preferences.mf_playback_shortcuts and (desktop or (index == MF_STOP and self.page != "paused")):
+                key = MF_PLAYBACK_KEYS[index]
+                if desktop and self.playback:
+                    if captured_at is not None and not 0 <= now - captured_at <= 0.25:
+                        return
+                    # Do not turn a step into normal playback if a held Stop was
+                    # cancelled by a focus change or was already down on reconnect.
+                    if (index != MF_STOP and self.buttons.get("mf", 0) & (1 << MF_STOP)
+                            and MF_PLAYBACK_KEYS[MF_STOP] not in self.playback.held
+                            and ("mf", MF_STOP) not in self.paired):
+                        return
+                    native_held = any(("mf", button) in self.paired for button in MF_PLAYBACK)
+                    sent = not native_held and self.playback.press(key)
+                    if not sent and self.playback.held:
+                        return  # never mix native and keyboard events in a chord
+                else:
+                    sent = self.playback_key and self.playback_key(key)
+                if sent:
+                    self.cancel_offset_motion()
+                    self.clear_readouts()
+                    return
         if self.page != "color":
             if self.page == "edit" and panel == "tk" and self.tk_preset and index in EDIT_TK_RESETS:
                 if self.reframe_edit:

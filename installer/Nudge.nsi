@@ -14,10 +14,10 @@ SetCompressor /SOLID lzma
 Name "Nudge"
 OutFile "${OutputFile}"
 InstallDir "$LOCALAPPDATA\Programs\${InstallId}"
-VIProductVersion "${Version}.0"
+VIProductVersion "${Version}.${BuildNumber}"
 VIAddVersionKey "ProductName" "Nudge"
 VIAddVersionKey "FileDescription" "Nudge Windows Installer"
-VIAddVersionKey "FileVersion" "${Version}"
+VIAddVersionKey "FileVersion" "${Version}.${BuildNumber}"
 VIAddVersionKey "ProductVersion" "${Version}"
 VIAddVersionKey "LegalCopyright" "Copyright Luka Kauzlaric"
 

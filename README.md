@@ -6,7 +6,9 @@
 
 [**Windows 1.3.7**](https://github.com/nothing-complex/nudge/releases/tag/v1.3.7) · [Linux 1.2.13](https://github.com/nothing-complex/nudge/releases/tag/v1.2.13) · [What’s new](CHANGELOG.md)
 
-**New on Windows** — [Set up Color Compressor](docs/SETTINGS.md#resolve-ofx) with Resolve closed. Hue, Saturation and Luminance each get a knob. Choose the Bt button for paging through effects directly in the editor. If a turn fails, Nudge rechecks the visible effect and discards the old motion. [OFX test coverage](docs/COMPATIBILITY.md)
+**Windows 1.3.7 · build 2** replaces the first 1.3.7 download. Check the bottom of Settings for **build 2**. Hold Mf Stop and tap Reverse or Forward to step a frame on Edit or Color. For mouse-wheel scrolling inside Resolve, choose **Mf cursor → Always + scroll** from the tray. [Transport](docs/SETTINGS.md#mf-transport) · [Cursor modes](docs/SETTINGS.md#mf-cursor)
+
+**OFX** — [Set up Color Compressor](docs/SETTINGS.md#resolve-ofx) with Resolve closed. Hue, Saturation and Luminance each get a knob. Choose the Bt button for paging through effects directly in the editor. If a turn fails, Nudge rechecks the visible effect and discards the old motion. [OFX test coverage](docs/COMPATIBILITY.md)
 
 **Prefer keyboard shortcuts to markers?** In [Assignments → Edit → Bt or Mf → Buttons](docs/SETTINGS.md#custom-keyboard-shortcuts), select a button, choose **Shortcut…**, record your keys and give it a label of up to ten characters. Choose **Use shortcut** and **Apply**. **Home → Export** saves your keys and labels with the rest of the layout.
 

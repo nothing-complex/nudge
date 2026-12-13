@@ -4,7 +4,7 @@ These steps are for Windows x64. Nudge works with the Tangent Element Bt, Mf, Tk
 
 ## Install or use a portable copy
 
-Before updating an existing install, choose **Exit Nudge** from the tray.
+Before updating an existing install, choose **Exit Nudge** from the tray. If you already downloaded 1.3.7, check the bottom of Settings. The refreshed Windows files show **Nudge 1.3.7 · build 2**. Download again if you have the first build. Your saved settings carry over.
 
 1. Install **Python 3.12 or newer** with Tcl/Tk support. For **Resolve Studio 20 on Windows**, use **Python 3.12** for Local scripting on Edit. Nudge prefers it when it’s installed alongside a newer interpreter. Tcl/Tk is selected by default in the standard Python installer. [Python for Windows](https://www.python.org/downloads/windows/)
 2. Download the Windows **setup.exe** for your Nudge version and run it. Setup installs Nudge for your Windows account and adds it to Start. The installer is unsigned. For a portable copy, extract the **win-x64.zip** and keep the extracted files together. [Nudge Windows downloads](https://github.com/nothing-complex/nudge/releases)

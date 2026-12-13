@@ -1356,6 +1356,31 @@ class MfCursorTests(TkAOptionTests.__base__):
         self.assertEqual(pointer.events, [])
         self.assertEqual(self.host.events, [("move", "mf", 2, 3)])
 
+    def test_scroll_override_on_both_pages_never_jogs_or_grades_and_restores_assignment(self):
+        self.primary()
+        self.layout.cancel_jog = Mock()
+        self.layout.jog_edit = Mock()
+        settings = {"Color/mf/Offset/2": "native", "Edit/mf/Buttons/0": "custom:0:37:Prev Frame"}
+        self.choose("scroll", assignments=settings, mf_color_offset=True)
+        self.layout.cancel_jog.assert_called_once()
+        pointer = self.layout.pointer = FakePointer()
+        for page in ("color", "edit"):
+            self.layout.set_page(page, 1)
+            self.layout.set_active(True, 1)
+            self.host.events.clear()
+            pointer.events.clear()
+            self.report("mf", 0, (3, 1, -6), 2)
+            self.report("mf", 0, (0, 0, 5), 3)
+            self.report("mf", 0, (0, 0, 4), 4, fresh=False)
+            self.assertEqual(pointer.events, [("move", 3, 1), ("scroll", -6), ("scroll", 5)])
+            self.assertEqual(self.host.events, [])
+            self.layout.jog_edit.assert_not_called()
+            self.assertEqual(plain(self.layout.feedback("mf", 1, 2)).strip(), "Ring scrolls")
+        self.choose("on", assignments=settings)
+        self.report("mf", 0, (0, 0, 5), 5)
+        self.layout.jog_edit.assert_called_once_with(5, False, 5)
+        self.assertEqual(self.layout.preferences.assignments, settings)
+
     def test_always_ring_scrolls_outside_resolve(self):
         self.primary()
         self.choose("on")

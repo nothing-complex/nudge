@@ -17,12 +17,13 @@ from element_brand import BRAND_CHOICES, SCREEN_FIELDS, TAGLINE_LIMIT, TEXT_LIMI
 DEFAULT_OFFSET_SPEED = 0.5
 APP_NAME = "Nudge"
 APP_VERSION = "1.3.7"
+APP_BUILD = 2
 CAPTURE_MODES = {"off": "Resolve only", "stock": "Stock Capture One", "bridge": "Spektrafilm bridge"}
 SETTING_CHOICES = {
     "capture_mode": CAPTURE_MODES,
     "tk_layout": {"standard": "Nudge default", "baselight": "Baselight-style"},
     "tk_a_action": {"resolve": "Resolve", "offset": "LGG / Offset", "cursor": "Cursor"},
-    "mf_cursor": {"off": "Off", "outside": "Outside Resolve", "on": "Always"},
+    "mf_cursor": {"off": "Off", "outside": "Outside Resolve", "on": "Always", "scroll": "Always + scroll"},
     "mf_cursor_feel": {"precision": "Precision", "classic": "Classic"},
     "screensaver_pattern": {key: pattern.title for key, pattern in SCREENSAVER_PATTERNS.items()
                             if CUSTOM_GLYPHS_WORK or pattern.glyphs is None},

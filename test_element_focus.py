@@ -5,7 +5,9 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, call, patch
 
-from element_focus import CaptureOneForeground, CaptureOneWindow, ProjectWindow, ResolveProjectWindow
+from element_focus import CaptureOneForeground, CaptureOneWindow, PlaybackKeys, ProjectWindow, ResolveProjectWindow
+from element_layout import ElementLayout
+from element_settings import Preferences
 import element_resolve
 
 
@@ -139,6 +141,146 @@ class CaptureOneWindowTests(unittest.TestCase):
         self.assertEqual(window(), CaptureOneWindow(4, 21, trial, versions[trial]))
         selected = (5, 30)
         self.assertIsNone(window())
+
+
+class MfHeldKeysTests(unittest.TestCase):
+    def setUp(self):
+        self.project = ProjectWindow(10, 3, "DaVinci Resolve Studio - Test")
+        window = self.window = object.__new__(ResolveProjectWindow)
+        window.foreground = Mock(return_value=10)
+        window.playback_target = Mock(return_value=12)
+        window.key_state = Mock(return_value=0)
+        window.map_virtual_key = Mock(side_effect=lambda key, mode: {74: 36, 75: 37, 76: 38}[key])
+        window.is_child = Mock(return_value=True)
+        window.post_message = Mock(return_value=True)
+        self.owner = 3
+
+        def thread(handle, pid):
+            pid._obj.value = self.owner if handle == 12 else 3
+            return 5
+
+        window.window_process = thread
+        self.enterContext(patch.object(ResolveProjectWindow, "__call__", return_value=self.project))
+        self.layout = ElementLayout(Mock(), Mock())
+        self.keys = self.layout.playback = PlaybackKeys(window, lambda: self.project)
+        self.layout.set_active(True, 0)
+        self.layout.cancel_jog = Mock()
+        self.layout.jog_edit = Mock()
+
+    def report(self, keys, fresh=True, age=0):
+        buttons = sum(1 << (13 + "JKL".index(k)) for k in keys)
+        self.layout.input("mf", {"buttons": buttons, "deltas": (0, 0, 0)}, 1, fresh, captured_at=1-age)
+
+    def edges(self):
+        result = []
+        for event in self.window.post_message.call_args_list:
+            target, message, key, flags = event.args
+            self.assertEqual(target, 12)
+            self.assertEqual(flags, 1 | ((key - 38) << 16) | ((3 << 30) if message == 0x101 else 0))
+            result.append(chr(key) + ("+" if message == 0x100 else "-"))
+        return " ".join(result)
+
+    def test_tap_both_directions_under_stop_on_edit_and_color(self):
+        for page in ("edit", "color"):
+            self.layout.set_page(page, 0)
+            self.layout.set_active(True, 0)
+            self.window.post_message.reset_mock()
+            self.layout.cancel_jog.reset_mock()
+            for keys in ("K", "K", "KL", "KL", "K", "KJ", "K", "KL", ""):
+                self.report(keys)
+            self.assertEqual(self.edges(), "K+ L+ L- J+ J- L+ L- K-")
+            self.assertEqual(self.layout.cancel_jog.call_count, 4)
+            self.assertFalse(self.keys.held)
+            self.layout.host.button.assert_not_called()
+            self.layout.jog_edit.assert_not_called()
+
+    def test_simultaneous_and_reversed_edges(self):
+        for keys in ("JK", "KL", "L", "J", ""):
+            self.report(keys)
+        self.assertEqual(self.edges(), "K+ J+ J- L+ K- L- J+ J-")
+
+    def test_cancel_on_focus_page_disconnect_project_or_mode_change(self):
+        for reason in ("focus", "child", "page", "disconnect", "reset", "native"):
+            with self.subTest(reason=reason):
+                self.layout.apply_preferences(Preferences())
+                self.layout.set_active(True, 0)
+                self.window.playback_target.return_value = 12
+                self.window.post_message.reset_mock()
+                self.report("KL")
+                if reason == "focus":
+                    self.layout.set_active(False, 1)
+                elif reason == "child":
+                    self.window.playback_target.return_value = 14
+                    self.keys.poll(self.project)
+                elif reason == "page":
+                    self.layout.set_page("edit", 1)
+                elif reason == "disconnect":
+                    self.layout.module_connection_changed("mf", False, 1)
+                elif reason == "reset":
+                    self.layout.reset_project()
+                else:
+                    self.layout.apply_preferences(Preferences(mf_playback_shortcuts=False))
+                self.assertEqual(self.edges(), "K+ L+ L- K-")
+                self.report("")
+                self.assertFalse(self.keys.held)
+
+    def test_stale_release_clears_and_stale_stop_never_starts_playback(self):
+        self.report("K", age=.4)
+        self.report("KL")
+        self.report("")
+        self.assertFalse(self.edges())
+        self.report("K")
+        self.report("", fresh=False)
+        self.assertEqual(self.edges(), "K+ K-")
+
+    def test_failed_release_retries_and_changed_owner_never_gets_a_release(self):
+        self.report("K")
+        self.window.post_message.return_value = False
+        self.report("")
+        self.assertTrue(self.keys.pending_up)
+        self.window.post_message.return_value = True
+        self.keys.poll(self.project)
+        self.assertFalse(self.keys.held)
+        self.report("J")
+        self.owner = 7
+        self.keys.poll(None)
+        self.assertEqual(self.edges(), "K+ K- K- J+")
+        self.assertFalse(self.keys.held)
+
+    def test_blocked_second_key_cannot_fall_back_to_native_play(self):
+        self.report("K")
+        self.window.key_state.return_value = 0x8000
+        self.report("KL")
+        self.report("")
+        self.assertEqual(self.edges(), "K+ K-")
+        self.layout.host.button.assert_not_called()
+
+    def test_only_held_direction_repeats_and_never_catches_up_after_stall(self):
+        with patch("element_focus.time.monotonic", return_value=2):
+            self.report("K")
+            self.report("KL")
+        self.keys.repeat(2.34)
+        self.assertEqual(self.edges(), "K+ L+")
+        self.keys.repeat(2.36)
+        self.keys.repeat(2.37)
+        self.keys.repeat(4.0)
+        self.assertEqual(self.window.post_message.call_count, 4)
+        self.window.post_message.assert_called_with(12, 0x100, ord("L"), (1 << 30) | (38 << 16) | 1)
+        self.report("K")
+        self.keys.repeat(6.0)
+        self.report("")
+        self.assertEqual(self.window.post_message.call_count, 6)
+        self.report("L")
+        self.keys.repeat(1e12)
+        self.assertEqual(self.window.post_message.call_count, 7)
+        self.report("")
+
+    def test_hold_cancels_when_control_changes_before_repeat(self):
+        self.report("KJ")
+        self.window.playback_target.return_value = 22
+        self.keys.repeat(1e12)
+        self.assertEqual(self.edges(), "K+ J+ J- K-")
+        self.assertFalse(self.keys.held)
 
 
 class FocusSessionTests(unittest.TestCase):

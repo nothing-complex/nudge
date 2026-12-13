@@ -23,6 +23,10 @@ class CursorTrayTests(TestCase):
         Tray.menu(tray, 20)
         tray.append.assert_any_call(101, MF_CHECKED, next(i for i, mode in CURSOR_MODES.items() if mode == "on"), "Always")
         tray.commands.put.assert_called_once_with(("mf_cursor", "outside"))
+        tray.create_menu.side_effect = [103, 104, 105]
+        tray.track.return_value = next(i for i, mode in CURSOR_MODES.items() if mode == "scroll")
+        Tray.menu(tray, 20)
+        tray.commands.put.assert_called_with(("mf_cursor", "scroll"))
 
 
 class CalibrationTests(TestCase):

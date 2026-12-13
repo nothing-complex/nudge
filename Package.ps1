@@ -44,6 +44,8 @@ if ($displayVersion.Matches[0].Groups[1].Value -ne $Version) {
     throw 'The package and OLED display versions differ.'
 }
 
+$buildLine = Select-String -LiteralPath (Join-Path $PSScriptRoot 'element_settings.py') -Pattern '^APP_BUILD = (\d+)$'
+$buildNumber = [int]$buildLine.Matches[0].Groups[1].Value
 $OutDirectory = [IO.Path]::GetFullPath($OutDirectory)
 $binaryName = "Nudge-$Version-$runtimeId"
 $sourceName = "Nudge-$Version-source"
@@ -141,6 +143,7 @@ Copy-ReleaseFiles $source $sourceFiles
 
 $manifest = [ordered]@{
     version = $Version
+    build = $buildNumber
     platform = $runtimeId
     requires = 'Python 3.12 or later with Tcl/Tk'
     runtimes = $runtimeFrameworks
@@ -196,7 +199,7 @@ $uninstallCommands += foreach ($folder in (Get-ChildItem -LiteralPath $binary -R
 $uninstallCommands | Set-Content -LiteralPath $uninstallFile -Encoding utf8
 $installer = Join-Path $stage $installerName
 $script = Join-Path $PSScriptRoot 'installer/Nudge.nsi'
-& $installerCompiler /V2 "/DVersion=$Version" "/DPayload=$binary" "/DOutputFile=$installer" "/DUninstallFiles=$uninstallFile" $script
+& $installerCompiler /V2 "/DVersion=$Version" "/DBuildNumber=$buildNumber" "/DPayload=$binary" "/DOutputFile=$installer" "/DUninstallFiles=$uninstallFile" $script
 if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $installer -PathType Leaf)) {
     throw 'The Windows installer build failed.'
 }

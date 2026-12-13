@@ -40,7 +40,7 @@ The three trackballs, rings and resets keep Resolve’s native Lift, Gamma and G
 
 On Windows, **Settings → Home → Tk A** changes what **A** does with the Nudge default layout. **Offset** switches every ball to RGB Offset and every ring to Master Offset until you press A again; the reset dots reset Offset. It needs a connected Kb. **Cursor** turns the Tk balls and the Mf ball into a mouse: the rings scroll, the left reset dots left-click and the right ones right-click, until you press A again. **Resolve** is the default. [Tk A setting](SETTINGS.md#assignments)
 
-On Windows, **Settings → Home → Mf cursor** (1.3.1) makes the Mf a mouse on its own while the Tk keeps grading: the ball moves the pointer, the ring keeps its job in Resolve and scrolls in other windows, the ball reset dot left-clicks and the ring reset dot right-clicks. **Outside Resolve** switches it on whenever Resolve isn’t the window in front; **Always** keeps it on. [Mf cursor](SETTINGS.md#assignments)
+On Windows, **Settings → Home → Mf cursor** makes the Mf a mouse while Tk keeps grading. The ball moves the pointer, the ball dot left-clicks and the ring dot right-clicks. **Outside Resolve** only uses the mouse in other apps. **Always** keeps the ring’s Resolve assignment, while **Always + scroll** uses it as a mouse wheel everywhere. [Mf cursor](SETTINGS.md#mf-cursor)
 
 ### Kb knobs
 
@@ -66,7 +66,7 @@ Use **Log** on Bt Tools for the Log controls. Other Bt tools put their native kn
 
 ### Mf transport and Offset
 
-The Mf’s dedicated **Reverse**, **Stop** and **Forward** buttons control playback on Edit and Color. On Windows, Nudge sends Resolve’s **J**, **K** and **L** shortcuts to the focused project. On Linux, the experimental Local scripting and Remote Panel routes send the same shortcuts to Resolve’s focused X11 or XWayland window. The legacy Tangent route passes through the native buttons. [Mf transport settings](SETTINGS.md#mf-transport)
+The Mf’s dedicated **Reverse**, **Stop** and **Forward** buttons control playback on Edit and Color. On Windows, Nudge sends Resolve’s **J**, **K** and **L** shortcuts to the focused project. Hold Stop and tap Reverse or Forward to step a frame. Hold the direction too to move slowly. On Linux, the experimental Local scripting and Remote Panel routes send the same shortcuts to Resolve’s focused X11 or XWayland window. The legacy Tangent route passes through the native buttons. [Mf transport settings](SETTINGS.md#mf-transport)
 
 Use **Settings → Assignments → Color → Element Mf → Offset → Resolve jog/shuttle** to give the Mf ring and its reset to Resolve. **Master Offset** is Nudge’s default. The default left display has these shortcuts.
 

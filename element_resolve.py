@@ -26,7 +26,7 @@ from element_spread import spread
 import element_spread_grid
 from element_glyphs import CUSTOM_GLYPHS_WORK
 from element_edit import JOG_LIFETIME, JUMP_LIFETIME, REFRAME_LIFETIME, EditSession, ResolveEditor
-from element_focus import ProjectWindow, ResolveProjectWindow
+from element_focus import PlaybackKeys, ProjectWindow, ResolveProjectWindow
 from element_idle import PanelScreens
 from element_layout import DEFAULT_OFFSET_SPEED, ElementLayout, plain
 from element_settings import (APP_NAME, apply_changes, load_preferences, save_preferences, settings_path,
@@ -873,7 +873,10 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
             return None, "Read only"
         return adjust_black_offset(reader, request, rgb_worker)
 
+    playback = None
     if sys.platform == "win32" and follow_project and not stock:
+        playback = layout.playback = PlaybackKeys(resolve_project, lambda: active_project if ready else None)
+
         def playback_key(key):
             queued = ready and resolve_project.playback_key(active_project, key)
             if trace:
@@ -1020,6 +1023,8 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
             focus_since = time.monotonic()
             screens.focused(now)
         layout.set_active(active, now)
+        if playback:
+            playback.poll(active_project if active else None)
         if color is not None:
             color.update(readback_title if active and layout.page == "color" else None, edit.view, now)
         layout.advance(now)
@@ -1297,6 +1302,8 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
                             break
                         update_session(time.monotonic())
                 if report_event is None:
+                    if playback:
+                        playback.repeat(time.monotonic())
                     continue
                 timestamp, name, report = report_event
                 now = time.monotonic()
@@ -1323,6 +1330,8 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
                     fresh = fresh and now - timestamp <= REFRAME_LIFETIME
                 settings = getattr(tray, "settings_window", None) if tray is not None else None
                 if settings is not None and timely and settings.wants_presses():
+                    if playback:
+                        playback.clear()
                     # Settings is open on Assignments: a press selects that control there instead of acting.
                     pressed = report["buttons"] & ~layout.buttons.get(name, 0)
                     for bit in range(32):
@@ -1335,7 +1344,11 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
                     state = "paused" if not layout.active else "active" if fresh else "stale"
                     log(f"INPUT {name} {report['buttons']:#x} {report['deltas']} {state}")
                 layout.input(name, report, now, fresh, captured_at=timestamp)
+                if playback and playback.repeat_key is not None and workers.input.empty():
+                    playback.repeat(time.monotonic())
         finally:
+            if playback:
+                playback.clear()
             if host is None or host.ready:
                 try:
                     layout.set_active(False, time.monotonic())

@@ -2,6 +2,14 @@
 
 ## v1.3.7 · Windows
 
+### Build 2
+
+- The Windows files were refreshed under the same 1.3.7 download links. If your Settings footer lacks **build 2**, exit Nudge and download the installer or portable ZIP again. Existing profiles carry over.
+- Mf Reverse, Stop and Forward now follow button presses and releases on Edit and Color. Hold Stop and tap a direction to step one frame, or hold the direction too for slow movement.
+- **Mf cursor → Always + scroll** makes the ring a mouse wheel even inside Resolve. Choose **Always** to get your assigned ring back and keep the ball as a mouse.
+
+### Included from the first build
+
 - Custom shortcut labels now fit ten characters, including **Prev Frame** and **Next Frame**. Existing shortcuts and labels carry over in saved and exported profiles.
 
 - Color Compressor is available in [Resolve OFX](docs/SETTINGS.md#resolve-ofx) with Resolve closed. Hue, Saturation and Luminance have separate labels on the Kb.
