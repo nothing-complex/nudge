@@ -15,7 +15,7 @@ from element_motion import response_gain
 from element_ofx import BLEND_KNOB, OPTION_STEPS, LayoutHistory, built_in_layouts, effect_group
 from element_assignments import (FX_BT, FX_SPACING, FX_SPEEDS, fx_button, fx_reserved, fx_slot,
                                  fx_tune_key, fx_tuning)
-from element_keys import chord, custom_key, make_custom
+from element_keys import SHORTCUT_LABEL_LIMIT, chord, custom_key, make_custom
 from element_assignments import (DEFAULT, HDR_BLACK_OFFSET, HDR_GROUP, OFF, OFX_GROUP, OFX_KNOBS, PANELS, RGB_GROUP,
                                  RGB_LGG, WARP_GROUP, WARP_SHORTCUT, WINDOWS_COLOR_ACTIONS, groups)
 from element_glyphs import CUSTOM_GLYPHS_WORK
@@ -3109,7 +3109,7 @@ class PreferencesWindow:
                            highlightthickness=1, highlightbackground=LINE2, highlightcolor=ACCENT)
         capture.pack(fill="x", pady=px((10, 15)))
         capture.bind("<Button-1>", lambda _: capture.focus_set())
-        self.text(body, "Panel label   ·   up to 9 characters", 9, MUTED, SURFACE).pack(anchor="w")
+        self.text(body, f"Panel label   ·   up to {SHORTCUT_LABEL_LIMIT} characters", 9, MUTED, SURFACE).pack(anchor="w")
         entry = tk.Entry(body, bg=GROUND, fg=INK, insertbackground=INK, relief="flat", font=self.font(11),
                          highlightthickness=1, highlightbackground=LINE2, highlightcolor=ACCENT)
         entry.pack(fill="x", ipady=px(6), pady=px((5, 6)))
@@ -3351,12 +3351,12 @@ class PreferencesWindow:
             self.fit_page()
 
     def fx_guide(self, shortcut):
-        card = self.card("Learn another effect", icon="fx")
+        card = self.card("Add from Resolve", icon="fx")
         auto = self.parse("ofx_auto")
         steps = (("Color", "Select a node with an effect"),
                  ("Effects  →  Settings", "Leave the controls visible"),
                  ("Element Kb", "Wait for the effect name" if auto else
-                  f"Press {shortcut}" if shortcut else "Assign and press OFX Knobs"))
+                  f"Press {shortcut}" if shortcut else "Turn on Auto-load and apply"))
         row = tk.Frame(card, bg=SURFACE)
         row.pack(fill="x", padx=px(12), pady=px((12, 20)))
         for i, (title, caption) in enumerate(steps):
@@ -3396,8 +3396,40 @@ class PreferencesWindow:
         elif auto != self.baseline["ofx_auto"]:
             hint = "Apply the Auto-load change before returning to Resolve."
         else:
-            hint = "Nudge remembers the controls for next time."
+            hint = "Nudge adds the controls to this list automatically."
         self.text(card, hint, 9, MUTED, SURFACE, wrap=540).pack(pady=px((0, 16)))
+
+    def fx_page_button(self, parent):
+        """Pick the physical load/page button here, independently of per-effect switches."""
+        for title in ("Tools", "Keys"):
+            bank = ("Color", "bt", title)
+            slot = self.extra_slot(bank, OFX_KNOBS)
+            if slot is not None:
+                shortcut = f"Bt {title} · {slot + 1}"
+
+                def open_button():
+                    self.assignment_slot["/".join(bank)] = slot
+                    self.goto("Assignments", choice=bank)
+
+                self.button(parent, f"FX pages · {shortcut}", open_button, icon="assign",
+                            tip="Open the assigned OFX Knobs button").pack(side="right")
+                return shortcut
+
+        group = groups()["Color", "bt", "Tools"]
+        occupied = {pair[1] for key in self.assignments if (pair := fx_button(key))}
+        items = []
+        for i in group.slots:
+            reserved = fx_reserved(self.assignments, i) or ("Effect switch" if i in occupied else None)
+            if not reserved and (binding := custom_key(group.selected(self.assignments, i))):
+                reserved = binding[2]
+            label = reserved or group.name(group.configured(self.assignments, i))
+            caption = f"Bt {i + 1}   ·   " + (f"{label} (reserved)" if reserved else f"Replace {label}")
+            items.append((caption, None if reserved else
+                          lambda k=group.key(i): self.set_assignment(k, OFX_KNOBS, refresh=True)))
+        picker = self.fx_menu(parent, "Assign FX page button", items)
+        picker.pack(side="right")
+        Tip(picker, "Load the effect or turn the page with one Bt Tools button", self)
+        return None
 
     def ofx_page(self):
         history = self.fx_snapshot or LayoutHistory()
@@ -3417,27 +3449,14 @@ class PreferencesWindow:
         band = tk.Frame(self.body, bg=GROUND)
         band.pack(fill="x", pady=px((0, 12)))
         self.fx_picker(band, effect, saved)
-        self.button(band, "Hide guide" if self.fx_help else "Learn effect…", self.toggle_fx_guide,
-                    kind="ghost", bg=GROUND, tip="Add an effect that isn’t listed yet").pack(side="left")
-        shortcut = None
-        bank = ("Color", "bt", "Tools")
-        for title in ("Tools", "Keys"):
-            candidate = ("Color", "bt", title)
-            slot = self.extra_slot(candidate, OFX_KNOBS)
-            if slot is not None:
-                bank, shortcut = candidate, f"Bt {title} · {slot + 1}"
-                break
-
-        def open_button():
-            if shortcut:
-                self.assignment_slot["/".join(bank)] = slot
-            self.goto("Assignments", choice=bank)
-
-        self.button(band, f"OFX Knobs · {shortcut}" if shortcut else "Assign OFX Knobs on Bt",
-                    open_button, icon="assign", tip="Choose OFX Knobs on a Bt button for manual loading and paging"
-                    ).pack(side="right")
+        self.button(band, "Hide guide" if self.fx_help else "Missing effect?", self.toggle_fx_guide,
+                    kind="ghost", bg=GROUND, tip="Show how Nudge picks up new effects").pack(side="left")
+        shortcut = self.fx_page_button(band)
         if self.fx_help:
             self.fx_guide(shortcut)
+        elif not shortcut and not self.parse("ofx_auto"):
+            self.text(self.body, "Turn on Auto-load or assign an FX page button to use these knobs.",
+                      10, MOD, GROUND, wrap=660).pack(anchor="w", pady=px((0, 12)))
         if (history.recent and effect == history.recent[0].effect and
                 (not history.recent[0].params or history.message.startswith(f"{effect} is disabled."))):
             self.text(self.body, history.message, 10, MOD, GROUND, wrap=660).pack(anchor="w", pady=px((0, 12)))

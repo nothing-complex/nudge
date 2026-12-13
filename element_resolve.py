@@ -18,7 +18,7 @@ import sys
 from threading import Thread
 import time
 
-from element_assignments import OFX_GROUP, OFX_KNOBS, OFX_STRENGTH, TRACKER_ACTIONS, warp_button_masks
+from element_assignments import OFX_GROUP, OFX_KNOBS, TRACKER_ACTIONS, warp_button_masks
 from element_ofx import AutoLoad, FxSession, leaves_bank, parse_snapshot, status_text
 from element_palettes import HDR_BUTTON, HDR_PAGE, PRIMARIES_BUTTON, PaletteWatch, palette_tool, parse_palettes
 from element_display import DISPLAY_INTERVALS_MS, ElementPanel
@@ -48,6 +48,9 @@ HDR_LIFETIME = 0.5
 GRADE_KNOB_LIFETIME = 0.65
 FX_FIELD = "ofx_strength"
 FX_ARM = "ofx-arm"
+FX_REFRESH = "ofx-refresh"  # recheck an open bank without changing pages or opening any UI
+FX_TRANSIENT = ("automation_unavailable", "busy", "hdr_expired", "timeout",
+                "fx_target_changed", "wrong_foreground_window")
 FX_AUTO = "ofx-auto"  # look at the inspector without opening it (Load effects automatically)
 PALETTE_LOOK = "palette-look"  # which palettes are lit under Resolve's viewer (Follow palettes)
 # A knob turn that needs the other palette opens it (one helper click) and tries once more.
@@ -154,6 +157,7 @@ class HdrAdjustment:
     movement: float | None
     started: float
     field: str = "hdr_black_offset"
+    queued_at: float | None = None
 
     @property
     def deadline(self):
@@ -444,11 +448,16 @@ def last_input():
     return int(info.dwTime), elapsed / 1000
 
 
-def fx_params_probe(reader, project, expires):
+def fx_params_probe(reader, project, expires, worker=None):
     """Experimental: read every numeric row of the visible effect. Returns (FxBinding or None, reason)."""
     remaining = expires - time.monotonic()
     if remaining <= 0:
         return None, "hdr_expired"
+    if worker is not None:
+        payload, reason = worker.send(dict(Op="ofx-probe", Title=project.title, Handle=project.handle),
+                                      remaining + 0.1)
+        binding = parse_snapshot(payload)
+        return (binding, None) if binding else (None, reason or "automation_unavailable")
     try:
         result = subprocess.run([reader, "--window-title", project.title, "--probe-ofx-params"],
                                 capture_output=True, text=True, timeout=remaining + 0.1,
@@ -565,6 +574,8 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
     fx_bound = None  # experimental generic OFX: (project, epoch, FxBinding, {index: key})
     fx_session = FxSession()
     fx_bound_at = 0.0
+    fx_last_turn = None
+    fx_wait_for_rest = False
     previews = WritePreview()
 
     def own_pointer_tick(bound_tick):
@@ -623,23 +634,67 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
             layout.bind_ofx_slots("Reading FX" if layout.preferences.ofx_auto else "Press OFX Knobs", "", {})
 
     def bind_ofx(captured, advance=False):
-        nonlocal ofx_binding
+        nonlocal ofx_binding, fx_bound
+        if time.monotonic() - captured >= HDR_OPEN_LIFETIME:
+            fx_unavailable(time.monotonic())
+            return
         ofx_binding = None
         # A re-arm after mouse or keyboard use keeps the page; only a press on a live binding turns it.
         fx_session.request(advance and fx_bound is not None)
-        pending_values.pop(FX_FIELD, None)
-        for index in range(12):
-            if layout.configured("Color", "kb", OFX_GROUP, index) == OFX_STRENGTH:
-                show_fx(index, {}, "Arming FX")
+        fx_bound = None
+        discard_fx_turns()
+        # Until the inspector answers, even a saved Blur knob has no verified target.
+        layout.bind_ofx_slots("Reading effect", "", {}, retry=remember_fx_turn)
         queue_hdr_open(captured, FX_ARM)
 
+    def remember_fx_turn(captured):
+        nonlocal fx_last_turn
+        fx_last_turn = captured
+        # A focus or panel change may have cancelled the read that put up the waiting title.
+        if pending_hdr_open is None and hdr_job is None:
+            refresh_ofx(time.monotonic())
+
+    def refresh_ofx(now):
+        """Discard the whole gesture and read the visible inspector once, even in manual mode."""
+        nonlocal fx_bound, fx_wait_for_rest
+        fx_wait_for_rest = True
+        fx_bound = None
+        discard_fx_turns()
+        layout.invalidate_ofx_buttons()
+        reading = (hdr_job and isinstance(hdr_job[0], HdrOpen)
+                   and hdr_job[0].action in (FX_ARM, FX_REFRESH, FX_AUTO))
+        if (layout.extra_bank == OFX_KNOBS and layout.page == "color" and layout.active
+                and pending_hdr_open is None and not reading):
+            layout.hdr_feedback.clear()
+            layout.bind_ofx_slots("Checking effect", "", {}, retry=remember_fx_turn)
+            queue_hdr_open(now, FX_REFRESH)
+
+    def fx_unavailable(now):
+        nonlocal fx_bound, fx_wait_for_rest
+        fx_bound = None
+        fx_wait_for_rest = True
+        discard_fx_turns()
+        layout.hdr_feedback.clear()
+        # A fresh physical gesture can restart the read even with no OFX shortcut assigned.
+        def retry(captured):
+            nonlocal fx_last_turn
+            previous, fx_last_turn = fx_last_turn, captured
+            if captured > now and (previous is None or captured - previous >= 0.3):
+                refresh_ofx(time.monotonic())
+        layout.bind_ofx_slots("Turn knob to retry", "", {}, retry=retry)
+
     def set_ofx_param(index, movement, captured):
+        nonlocal fx_last_turn, fx_wait_for_rest
+        previous, fx_last_turn = fx_last_turn, captured
         if captured < fx_bound_at or (movement is not None and not math.isfinite(movement)):
             return
+        if fx_wait_for_rest and movement is not None and previous is not None and captured - previous < 0.3:
+            return  # don't continue the refused gesture on a freshly discovered target
+        fx_wait_for_rest = False
         project = active_project
         if (fx_bound is None or fx_bound[:2] != (project, layout.feedback_epoch) or index not in fx_bound[3]
                 or not ready or resolve_project() != project):
-            layout.show_hdr_feedback(index, None, "Re-arm FX", time.monotonic())
+            refresh_ofx(time.monotonic())
             return
         queue_hdr(index, movement, captured, f"{FX_PARAM}:{index}")
 
@@ -649,7 +704,8 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
         if (captured < fx_bound_at or not switch or not switch.key or not ready
                 or fx_bound is None or fx_bound[:2] != (project, layout.feedback_epoch)
                 or resolve_project() != project or layout.ofx_button(index) != switch):
-            layout.show_hdr_tool_notice("Re-arm FX", time.monotonic())
+            if captured >= fx_bound_at:
+                refresh_ofx(time.monotonic())
             return
         # A checkbox can rewrite the inspector. Never carry a pending drag across that change.
         discard_fx_turns()
@@ -668,10 +724,13 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
                 del pending_values[field]
 
     def apply_fx_arm(request, binding, reason, now):
-        nonlocal fx_bound, fx_bound_at
+        nonlocal fx_bound, fx_bound_at, fx_wait_for_rest
         discard_fx_turns()
         fx_bound = None
         if binding is not None:
+            if fx_session.binding and (binding.token, binding.effect) != (
+                    fx_session.binding.token, fx_session.binding.effect):
+                fx_wait_for_rest = True
             layout.clear_readouts(replacing_fx=True)
             fx_bound_at = now
             slots, title = fx_session.bind(binding, lambda i: layout.configured("Color", "kb", OFX_GROUP, i),
@@ -694,9 +753,7 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
             layout.leave_ofx("No FX on node", now)
         else:
             fx_session.echo = None
-            layout.invalidate_ofx_buttons()
-            for index in range(12):
-                layout.show_hdr_feedback(index, None, status_text(reason), now)
+            fx_unavailable(now)
         if trace:
             log(f"COLOR OFX arm: {binding.effect if binding else reason} "
                 f"{[p.key for p in binding.params] if binding else ''}")
@@ -715,7 +772,8 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
         if active_project is None or movement is not None and not math.isfinite(movement):
             return
         epoch = layout.feedback_epoch
-        request = HdrAdjustment(active_project, epoch, index, movement, captured_at, field)
+        request = HdrAdjustment(active_project, epoch, index, movement, captured_at, field,
+                                time.monotonic() if field.startswith(FX_PARAM) else None)
         if time.monotonic() >= request.deadline:
             return
         pending_hdr = pending_values.get(field)
@@ -724,7 +782,7 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
                 and movement is not None):
             if pending_hdr.movement is None:
                 return
-            request = replace(request, started=pending_hdr.started,
+            request = replace(request, started=pending_hdr.started, queued_at=pending_hdr.queued_at,
                               movement=max(-1000, min(1000, pending_hdr.movement + movement)))
         elif movement is not None:
             request = replace(request, movement=max(-1000, min(1000, movement)))
@@ -749,10 +807,10 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
 
     def write_hdr(request, binding=None):
         if isinstance(request, HdrOpen):
-            if request.action == FX_AUTO:
+            if request.action in (FX_AUTO, FX_REFRESH):
                 if not hdr_current(request):
                     return None, "busy"
-                return fx_params_probe(reader, request.project, request.deadline)
+                return fx_params_probe(reader, request.project, request.deadline, rgb_worker)
             if request.action == PALETTE_LOOK:
                 if not hdr_current(request) or rgb_worker is None:
                     return {}, "busy"
@@ -760,11 +818,11 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
             if request.action == FX_ARM:
                 if not hdr_current(request):
                     return None, "fx_target_changed"
-                binding, reason = fx_params_probe(reader, request.project, request.deadline)
+                binding, reason = fx_params_probe(reader, request.project, request.deadline, rgb_worker)
                 if reason == "fx_inspector_closed" and hdr_current(request):
                     remaining = request.deadline - time.monotonic()
                     if resolve_action(reader, request.project, "effects", remaining) == "sent" and hdr_current(request):
-                        return fx_params_probe(reader, request.project, request.deadline)
+                        return fx_params_probe(reader, request.project, request.deadline, rgb_worker)
                 return binding, reason
             if not hdr_current(request):
                 return "HDR unavailable"
@@ -1029,13 +1087,18 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
                 active = update_session(now)
                 if hdr_job is not None and hdr_job[1].done():
                     request, result = hdr_job
+                    hdr_job = None
                     if active and hdr_current(request):
-                        if isinstance(request, HdrOpen) and request.action == FX_ARM:
+                        if isinstance(request, HdrOpen) and request.action in (FX_ARM, FX_REFRESH):
                             binding, reason = result.result()
                             if tray is not None and hasattr(tray, "fx_history"):
                                 tray.fx_history = tray.fx_history.observed(binding, reason)
-                            fx_auto.seen(binding)
-                            apply_fx_arm(request, binding, reason, now)
+                            if request.action == FX_ARM and binding is None and reason in FX_TRANSIENT:
+                                # The panel may still be opening. Never repeat the original click.
+                                refresh_ofx(now)
+                            else:
+                                fx_auto.seen(binding)
+                                apply_fx_arm(request, binding, reason, now)
                         elif isinstance(request, HdrOpen) and request.action == FX_AUTO:
                             binding, reason = result.result()
                             if tray is not None and hasattr(tray, "fx_history"):
@@ -1048,11 +1111,10 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
                                 apply_fx_arm(request, binding, None, now)  # same effect keeps its page
                             elif step == "leave":
                                 apply_fx_arm(request, None, reason, now)
-                            elif reason in ("automation_unavailable", "busy", "hdr_expired"):
+                            elif reason in FX_TRANSIENT:
                                 fx_auto.retry_busy(now)
                                 if layout.extra_bank == OFX_KNOBS:
-                                    fx_bound = None
-                                    layout.bind_ofx_slots("FX busy - press OFX", "", {})
+                                    fx_unavailable(now)
                             if trace and step:
                                 log(f"COLOR OFX auto: {step} {binding.effect if binding else reason}")
                         elif isinstance(request, HdrOpen) and request.action == PALETTE_LOOK:
@@ -1080,9 +1142,12 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
                             layout.show_hdr_feedback(request.index, value, status, now)
                             if trace:
                                 log(f"COLOR VALUE {request.field}: {value if value is not None else status}")
-                    hdr_job = None
                 if pending_hdr_open is not None:
-                    if not active or not hdr_current(pending_hdr_open) or now >= pending_hdr_open.deadline:
+                    if not active or not hdr_current(pending_hdr_open):
+                        pending_hdr_open = None
+                    elif now >= pending_hdr_open.deadline:
+                        if pending_hdr_open.action in (FX_ARM, FX_REFRESH):
+                            fx_unavailable(now)
                         pending_hdr_open = None
                     elif hdr_job is None:
                         hdr_job = pending_hdr_open, hdr_writer.submit(write_hdr, pending_hdr_open)
@@ -1092,7 +1157,9 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
                     hdr_job = held, hdr_writer.submit(rgb_worker.release)
                     held = None
                 for field, request in tuple(pending_values.items()):
-                    age = now - request.started
+                    # Reports waiting behind a synchronous drag arrive already older than the
+                    # batch interval. Collect them together, keeping the original expiry time.
+                    age = now - (request.queued_at if request.queued_at is not None else request.started)
                     holds = rgb_worker is not None and linux_hdr is None and holdable(field)
                     batch_time = (HDR_BATCH_TIME if not holds and (field in ("hdr_black_offset", FX_FIELD)
                                                                    or field.startswith(FX_PARAM))
@@ -1105,7 +1172,10 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
                         if request.movement is not None and abs(request.movement) > limit and not holds:
                             # Send what one drag can carry now and keep the rest for the next write.
                             step = math.copysign(limit, request.movement)
-                            pending_values[field] = replace(request, movement=request.movement - step, started=now)
+                            if field.startswith(FX_PARAM):
+                                pending_values[field] = replace(request, movement=request.movement - step, queued_at=now)
+                            else:
+                                pending_values[field] = replace(request, movement=request.movement - step, started=now)
                             request = replace(request, movement=step)
                         if field.startswith(FX_PARAM):
                             # Like Strength: synchronous, so no node switch is dispatched mid-write.
@@ -1140,18 +1210,20 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
                                         # A mode switch may replace even the next row in this same USB report.
                                         fx_bound = None
                                         queue_hdr_open(now, FX_ARM)
-                                elif button or reason in ("fx_target_changed", "wrong_foreground_window", "fx_param_missing"):
-                                    fx_bound = None  # mouse, keyboard or a node change: press OFX Knobs again
+                                elif reason in FX_TRANSIENT or reason == "fx_param_missing":
+                                    refresh_ofx(time.monotonic())
+                                elif button:
+                                    fx_bound = None
                             value = values.get("ofx_value")
                             if button:
-                                if not tick and hdr_current(request):
+                                if not tick and hdr_current(request) and not layout.ofx_retry:
                                     layout.show_hdr_tool_notice(status_text(reason), now)
                             elif change is None and reason is None:
                                 # A dropdown: a press shows the current option, a short turn gathers steps.
                                 param = fx_session.slots.get(request.index, (None, ""))[0]
                                 if request.movement is None and param is not None and hdr_current(request):
                                     layout.show_hdr_feedback(request.index, None, param.display, now)
-                            elif hdr_current(request) and not (tick and fx_session.echo):
+                            elif hdr_current(request) and fx_bound is not None and not (tick and fx_session.echo):
                                 layout.show_hdr_feedback(request.index, value if isinstance(value, Decimal) else None,
                                                          status_text(reason), now)
                                 if isinstance(value, Decimal) and tick:

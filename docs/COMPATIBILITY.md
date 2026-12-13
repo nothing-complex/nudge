@@ -1,5 +1,9 @@
 # Compatibility and verification
 
+**Windows 1.3.7 profiles.** Settings tests cover importing existing custom shortcuts, exporting a mixed layout, applying it and loading the saved JSON at startup. Simulated Bt and Mf text rows show **Prev Frame** and **Next Frame** together. The separate nine-character graphics cell limit stays in place. Use 1.3.7 or later to open profiles with ten-character shortcut labels.
+
+**Windows 1.3.7 OFX.** A 1.3.6 field recording showed Color Compressor on Kb with identical labels, rejected turns and slow Gaussian Blur changes. The new offline Compressor layout uses the recorded slider names and assumes the standard Global Blend row. Simulated tests check three independent slider keys, coalescing delayed reports, failed reads, a changed target mid-turn and a fresh turn after recovery. The Windows helper build rejected a mismatched foreground window. Live Resolve timing, the actual Compressor row identifiers and the physical panel loop still need verification.
+
 **Windows 1.3.6.** Simulated Edit reports covered each of the twelve Bt and twelve Mf grid buttons, including its OLED label, key combination, held press and suppression of the default marker. The offline OFX editor was checked against nine recorded layouts. A sample extra effect retained its control names and types across a tray restart. The Settings screenshots use example profiles. Physical panel testing with a live Resolve project remains open for these changes.
 
 **Settings, Windows 1.3.5.** The Settings screenshots use simulated devices and example profiles. The desk preview uses sample values and the same placement rules as the live readouts. Automated checks cover moving a shortcut, shrinking and expanding the window, changing the preview layout and searching OFX by group. The preview illustrates which panel gets each readout. Actual display timing and physical controls were outside this pass.

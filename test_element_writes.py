@@ -70,6 +70,23 @@ class BlackOffsetWorkerTests(unittest.TestCase):
             project, 0, 3, 1, element_resolve.time.monotonic()), worker)
         self.assertEqual((value, status), (None, "Open HDR"))
 
+    def test_ofx_probe_and_write_share_a_process_and_preserve_64_bit_target(self):
+        from test_element_ofx import snapshot
+        token = 8685150473203539306
+        worker, helpers = self.start(lambda req: {"values": dict(snapshot("Gaussian Blur"), token=token)
+                                                if req.get("Op") == "ofx-probe" else
+                                                {"fx_input_tick": 1235, "ofx_value": 0.42}})
+        project = ProjectWindow(42, 7, "Project - DaVinci Resolve")
+        expiry = element_resolve.time.monotonic() + 0.5
+        binding, reason = element_resolve.fx_params_probe("helper.exe", project, expiry, worker)
+        self.assertIsNone(reason)
+        self.assertEqual(binding.token, token)
+        worker.fx_param(project, expiry, binding.token, binding.tick, "Strength", "0.025")
+        self.assertEqual(len(helpers), 1)
+        probe, write = helpers[0].requests
+        self.assertEqual(probe, {"Op": "ofx-probe", "Title": project.title, "Handle": project.handle})
+        self.assertEqual((write["Target"], write["Input"]), (token, 1234))
+
     def test_ofx_rows_change_through_the_running_helper(self):
         worker, helpers = self.start(lambda request: {"values": {"ofx_value": 0.5, "fx_input_tick": 99}})
         project = ProjectWindow(42, 7, "Project - DaVinci Resolve")

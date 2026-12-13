@@ -38,6 +38,9 @@ KINDS = (SLIDER, TOGGLE, OPTION)
 # effect. None leaves a knob empty. Rows were read live from Resolve Studio 21.0.4.5 (Dec 8 2026),
 # see docs/OFX-EFFECTS.md. Every row a map leaves out still appears on the following pages.
 EFFECT_MAPS = {
+    "Color Compressor": (
+        ("Compress Hue", "Hue"), ("Compress Saturation", "Saturation"), ("Compress Luminance", "Luminance"),
+    ),
     "Gaussian Blur": (
         ("Strength", "Strength"), ("Split Horizontal and Vertical", "Split H/V"), None,
         ("Horizontal Channel Adjustment/Red", "H Red"), ("Horizontal Channel Adjustment/Green", "H Green"),
@@ -158,6 +161,7 @@ EFFECT_MAPS.update({
         ("Sensitivity (×)", "Sensitive"), ("Preserve Luminance (%)", "Keep Luma"),
     ),
 })
+COMPRESSOR_LABELS = dict(EFFECT_MAPS["Color Compressor"])
 LIVE_EFFECTS = ("Gaussian Blur", "Vignette", "Film Grain", "Sharpen", "Glow", "Halation", "Lens Blur", "Mosaic Blur",
                 "Color Space Transform")
 
@@ -320,11 +324,22 @@ def is_blend(param):
 
 def generic_label(param, params, effect=""):
     """Short label; a label repeated in the effect (Glow has two Gains) gets its group's initials."""
+    if effect == "Color Compressor" and param.label in COMPRESSOR_LABELS:
+        return COMPRESSOR_LABELS[param.label]
     drop = tuple(effect.split()[:1])
     if sum(1 for other in params if other.label == param.label) > 1 and param.group:
         prefix = group_prefix(param.group)
         return f"{prefix} {short_label(param.label, LABEL_WIDTH - len(prefix) - 1, drop)}".strip()
-    return short_label(param.label, drop=drop)
+    label = short_label(param.label, drop=drop)
+    # Keep the distinguishing word when a shared prefix fills the OLED cell.
+    prefix, _, tail = param.label.partition(" ")
+    if tail and label == prefix[:LABEL_WIDTH]:
+        siblings = [p for p in params if p.label.startswith(prefix + " ")]
+        if len(siblings) > 1:
+            tails = [short_label(p.label.partition(" ")[2]) for p in siblings]
+            if len(set(tails)) == len(tails):
+                return short_label(tail)
+    return label
 
 
 def row_id(param):
@@ -454,8 +469,12 @@ class EffectLayout:
 def built_in_layouts():
     # Windows Settings only. Linux routing does not import the Windows inspector catalogue.
     from fixture_ofx_rows import LIVE_ROWS
-    return {name: EffectLayout.from_rows(name, (row[:3] for row in rows if row[2] in KINDS))
-            for name, rows in LIVE_ROWS.items()}
+    layouts = {name: EffectLayout.from_rows(name, (row[:3] for row in rows if row[2] in KINDS))
+               for name, rows in LIVE_ROWS.items()}
+    # From the field recording. A real inspector read always takes precedence.
+    layouts["Color Compressor"] = EffectLayout.from_rows("Color Compressor", [
+        *(("", label, SLIDER) for label in COMPRESSOR_LABELS), ("Global Blend", "Blend", SLIDER)])
+    return layouts
 
 
 MAX_LEARNED = 64

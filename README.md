@@ -4,17 +4,17 @@
 
 *Your tangent panels, but better.*
 
-[**Windows 1.3.6**](https://github.com/nothing-complex/nudge/releases/tag/v1.3.6) · [Linux 1.2.13](https://github.com/nothing-complex/nudge/releases/tag/v1.2.13) · [What’s new](CHANGELOG.md)
+[**Windows 1.3.7**](https://github.com/nothing-complex/nudge/releases/tag/v1.3.7) · [Linux 1.2.13](https://github.com/nothing-complex/nudge/releases/tag/v1.2.13) · [What’s new](CHANGELOG.md)
 
-**New on Windows** — [Customise nine OFX layouts](docs/SETTINGS.md#resolve-ofx) with Resolve closed, try [finer Mf pointer control](docs/SETTINGS.md#mf-cursor) and give each Element display [its own startup text](docs/SETTINGS.md#your-name-on-the-panels). Three new grading screensavers bring the total to 16.
+**New on Windows** — [Set up Color Compressor](docs/SETTINGS.md#resolve-ofx) with Resolve closed. Hue, Saturation and Luminance each get a knob. Choose the Bt button for paging through effects directly in the editor. If a turn fails, Nudge rechecks the visible effect and discards the old motion. [OFX test coverage](docs/COMPATIBILITY.md)
 
-**Prefer keyboard shortcuts to markers?** In [Assignments → Edit → Bt or Mf → Buttons](docs/SETTINGS.md#custom-keyboard-shortcuts), select a button, choose **Shortcut…**, record your keys and give the button a label. Choose **Use shortcut** and **Apply**.
+**Prefer keyboard shortcuts to markers?** In [Assignments → Edit → Bt or Mf → Buttons](docs/SETTINGS.md#custom-keyboard-shortcuts), select a button, choose **Shortcut…**, record your keys and give it a label of up to ten characters. Choose **Use shortcut** and **Apply**. **Home → Export** saves your keys and labels with the rest of the layout.
 
 ![Your name on the panels: six styles](docs/brand-styles.png)
 
 **From 1.3.1.** Fixed readout panels, a tie side for nearby readouts, an Mf cursor that works on its own, screensavers that space themselves to your desk order and a decoding NUDGE logo at startup.
 
-**From 1.3.0.** Turn a control and the Element panels beside it show its value with the panels' own meters, numbers and a text tone curve, for grading, Edit reframes and OFX. Drag the panels on the Settings Home page into your desk order, and shape the readouts under **Displays → Nearby readouts**. OFX Knobs reaches every control of any Resolve OFX effect and can load an effect’s pages by itself when you select its node. The screens update about 4.7 times faster, Settings is redesigned with Ctrl+K search, Tk A can switch to Offset or drive the mouse, Nudge has a new dot-tile icon and there are six new screensavers. Linux remains on 1.2.13. [Settings](docs/SETTINGS.md) · [Nearby readouts](docs/SETTINGS.md#nearby-readouts) · [OFX effects](docs/OFX-EFFECTS.md) · [Changelog](CHANGELOG.md)
+**From 1.3.0.** Turn a control and the Element panels beside it show its value with the panels' own meters, numbers and a text tone curve, for grading, Edit reframes and OFX. Drag the panels on the Settings Home page into your desk order, and shape the readouts under **Displays → Nearby readouts**. OFX Knobs maps supported sliders, checkboxes and dropdowns and can load an effect’s pages by itself when you select its node. The screens update about 4.7 times faster, Settings is redesigned with Ctrl+K search, Tk A can switch to Offset or drive the mouse, Nudge has a new dot-tile icon and there are six new screensavers. Linux remains on 1.2.13. [Settings](docs/SETTINGS.md) · [Nearby readouts](docs/SETTINGS.md#nearby-readouts) · [OFX effects](docs/OFX-EFFECTS.md) · [Changelog](CHANGELOG.md)
 
 Nudge gives the Tangent Element Bt, Mf, Tk and Kb custom Resolve Color and Edit layouts on Windows and Linux. The panels connect over USB, and their displays show control names and confirmed values where the host provides them. Windows also supports stock Capture One.
 

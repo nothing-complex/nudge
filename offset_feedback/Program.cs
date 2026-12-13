@@ -201,6 +201,16 @@ internal static class Program
             try
             {
                 var request = JsonSerializer.Deserialize<RgbRequest>(line);
+                if (request is { Op: "ofx-probe", Handle: > 0 } && !string.IsNullOrWhiteSpace(request.Title))
+                {
+                    // Use the writer's UI Automation session for both the snapshot and the edit.
+                    // A probe never opens the inspector or sends input.
+                    var probe = OffsetReader.ProbeFxParams(request.Title, new IntPtr(request.Handle));
+                    Console.WriteLine(probe.Json is null
+                        ? JsonSerializer.Serialize(new { reason = probe.Reason })
+                        : "{\"values\":" + probe.Json + "}");
+                    continue;
+                }
                 if (request is { Op: "release" })
                     result = OffsetReader.HoldRelease();
                 else if (request is { Op: "hold", Fields: null, Field: { } holdField } && request.Handle > 0

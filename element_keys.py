@@ -19,6 +19,8 @@ KEY_LABELS = {key: label for key, (label, _, _, _) in RESOLVE_KEYS.items()}
 
 
 MODIFIERS = ((1, VK_CONTROL, "Ctrl"), (2, VK_MENU, "Alt"), (4, VK_SHIFT, "Shift"))
+# Button labels use the ten-column text rows, never the shorter graphics cells.
+SHORTCUT_LABEL_LIMIT = 10
 KEY_NAMES = {
     **{vk: chr(vk) for vk in (*range(48, 58), *range(65, 91))},
     **{112 + i: f"F{i + 1}" for i in range(24)},
@@ -41,7 +43,7 @@ def chord(mask, vk):
 
 
 def make_custom(mask, vk, label):
-    if (not chord(mask, vk) or not isinstance(label, str) or not 1 <= len(label) <= 9
+    if (not chord(mask, vk) or not isinstance(label, str) or not 1 <= len(label) <= SHORTCUT_LABEL_LIMIT
             or not label.isascii() or not label.isprintable() or label != label.strip()):
         return None
     return f"custom:{mask}:{vk}:{label}"
@@ -68,4 +70,4 @@ def is_resolve_key(action):
     return resolve_key(action) is not None
 
 
-__all__ = ["KEY_LABELS", "RESOLVE_KEYS", "chord", "custom_key", "make_custom", "resolve_key", "is_resolve_key"]
+__all__ = ["KEY_LABELS", "RESOLVE_KEYS", "SHORTCUT_LABEL_LIMIT", "chord", "custom_key", "make_custom", "resolve_key", "is_resolve_key"]

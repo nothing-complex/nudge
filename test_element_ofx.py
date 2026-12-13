@@ -337,13 +337,30 @@ class EffectPinsTest(unittest.TestCase):
     def test_offline_layouts_match_all_recorded_control_identities(self):
         from element_ofx import LayoutHistory, row_id
         offline = LayoutHistory().catalogue()
-        self.assertEqual(set(offline), set(LIVE_ROWS))
-        for name, layout in offline.items():
+        self.assertEqual(set(offline), set(LIVE_ROWS) | {"Color Compressor"})
+        for name in LIVE_ROWS:
+            layout = offline[name]
             with self.subTest(name=name):
                 binding = parse_snapshot(snapshot(name))
                 self.assertEqual([row_id(p) for p in layout.params], [row_id(p) for p in binding.params])
                 self.assertFalse(any(p.value or p.text for p in layout.params))
                 self.assertFalse(hasattr(layout, "token"))
+
+    def test_compressor_panel_labels_match_offline_and_preserve_full_row_names(self):
+        from element_ofx import LayoutHistory, effect_group
+        name = "Color Compressor"
+        keys = ["Compress Hue", "Compress Saturation", "Compress Luminance"]
+        rows = [("", key, "slider", 0, "", False) for key in keys] + [
+            ("Global Blend", "Blend", "slider", 1, "", True)]
+        for curated in (True, False):
+            layout = LayoutHistory().catalogue()[name]
+            preview = effect_group(name, layout, {}, curated, True).preview
+            self.assertEqual(preview, {0: "Hue", 1: "Saturation", 2: "Luminance", 11: "Blend"})
+            live, _ = FxSession().bind(parse_snapshot(snapshot(name, rows)), curated=curated)
+            self.assertEqual({i: label for i, (_, label) in live.items()}, preview)
+            self.assertEqual([live[i][0].key for i in range(3)], keys)
+        generic, _ = FxSession().bind(parse_snapshot(snapshot("Other", rows)))
+        self.assertEqual(len({generic[i][1] for i in range(3)}), 3)
 
     def test_learned_effect_survives_restart_without_a_target_or_values(self):
         from element_ofx import LayoutHistory, effect_group
@@ -627,7 +644,42 @@ class PinRoutingTest(unittest.TestCase):
         self.assertIn("Re-arm FX", shown)
         self.assertNotIn("+ 2nd Glow", shown)
 
-    def run_turn(self, effect, pins, deltas, *, bt=None, after=None, fail=False):
+    def test_compressor_three_turns_address_independent_sliders(self):
+        helper, _, _ = self.run_turn("Color Compressor", {}, (10, 4, 8))
+        self.assertEqual([call.args[4] for call in helper.fx_param.call_args_list],
+                         ["Compress Hue", "Compress Saturation", "Compress Luminance"])
+
+    def test_refused_drag_refreshes_without_replaying_and_needs_a_fresh_turn(self):
+        from element_layout import plain
+        after = parse_snapshot(dict(snapshot("Gaussian Blur"), token=99, input_tick=2200))
+        for error in ("fx_target_changed", "automation_unavailable", "wrong_foreground_window"):
+            helper, _, screens = self.run_turn("Color Compressor", {}, (100, 12), after=after,
+                                               refused=error, extra={10: (12,), 11: (10,), 15: (3,)})
+            calls = helper.fx_param.call_args_list
+            self.assertEqual(len(calls), 2)
+            self.assertEqual(calls[0].args[4], "Compress Hue")
+            self.assertEqual(calls[1].args[2:6], (99, 2200, "Strength", "0.003750000"))
+            titles = [plain(c.args[3]).strip() for c in screens.display.call_args_list if c.args[:3] == ("kb", 0, 0)]
+            self.assertIn("Checking effect", titles)
+            self.assertTrue(any("Gaussian Blur" in title for title in titles))
+
+    def test_queued_blur_reports_are_collected_after_a_slow_write(self):
+        helper, _, _ = self.run_turn("Gaussian Blur", {}, (2,), extra={9: (4,), 10: (3,)},
+                                     times={9: 1.02, 10: 1.021}, captured={9: 0.85, 10: 0.86})
+        calls = helper.fx_param.call_args_list
+        self.assertEqual([call.args[5] for call in calls], ["0.002500000", "0.008750000"])
+        self.assertAlmostEqual(calls[1].args[1], 0.85 + 0.65)
+
+    def test_busy_read_retries_without_a_write_and_recovers_on_a_new_gesture(self):
+        from element_layout import plain
+        helper, _, screens = self.run_turn("Gaussian Blur", {}, (4,), busy_reads=2, extra={14: (8,)})
+        titles = [plain(c.args[3]).strip() for c in screens.display.call_args_list if c.args[:3] == ("kb", 0, 0)]
+        self.assertIn("Turn knob to retry", titles)
+        helper.fx_param.assert_called_once()
+        self.assertEqual(helper.fx_param.call_args.args[4:], ("Strength", "0.010000000"))
+
+    def run_turn(self, effect, pins, deltas, *, bt=None, after=None, fail=False,
+                 refused=None, extra=None, times=None, captured=None, busy_reads=0):
         from concurrent.futures import Future
         from contextlib import nullcontext
         from queue import Empty
@@ -646,13 +698,21 @@ class PinRoutingTest(unittest.TestCase):
                 return result
 
         project = ProjectWindow(12, 4, "DaVinci Resolve Studio - Fixture")
-        binding = parse_snapshot(snapshot(effect))
+        if effect == "Color Compressor":
+            binding = parse_snapshot(snapshot(effect, [
+                ("", "Compress " + name, "slider", "0.000", "", False)
+                for name in ("Hue", "Saturation", "Luminance")]))
+        else:
+            binding = parse_snapshot(snapshot(effect))
         pins = {"Color/bt/Tools/0": "ofx-knobs", **pins}
         prefs = Preferences(assignments=pins, ofx_auto=False, palette_follow="off", labels_only=bt is None)
         tray = SimpleNamespace(hub_handoff=None, fx_history=LayoutHistory())
         screens = SimpleNamespace(buttons={}, display=Mock(), connected=Mock(), focused=Mock(),
                                   advance=Mock(), report=Mock())
         reports = {4: ("bt", 1, ()), 5: ("bt", 0, ()), 8: ("kb", 0, deltas), 11: ("kb", 0, (4,))}
+        if extra is not None:
+            reports.pop(11)
+            reports.update({i: ("kb", 0, value) for i, value in extra.items()})
         if bt is not None:
             reports.update({8: ("bt", 1 << bt, ()), 9: ("bt", 1 << bt, ()), 10: ("bt", 0, ())})
             reports.pop(11)
@@ -669,7 +729,14 @@ class PinRoutingTest(unittest.TestCase):
             if tick not in reports:
                 raise Empty
             panel, buttons, deltas = reports.pop(tick)
-            return tick / 10, panel, {"buttons": buttons, "deltas": deltas}
+            return (captured or {}).get(tick, tick / 10), panel, {"buttons": buttons, "deltas": deltas}
+
+        def probe(*_):
+            nonlocal busy_reads
+            if busy_reads:
+                busy_reads -= 1
+                return None, "automation_unavailable"
+            return after if after and tick > 8 else binding, None
 
         workers = SimpleNamespace(panel_names=("bt", "kb"), sessions=lambda: {"kb": 0, "bt": 0},
                                   devices=lambda: {"kb", "bt"}, input=SimpleNamespace(get=read),
@@ -678,18 +745,20 @@ class PinRoutingTest(unittest.TestCase):
         helper.fx_param.return_value = ({"fx_input_tick": 1235, "ofx_value": Decimal("0.35")}, None)
         if fail:
             helper.fx_param.return_value = ({}, "fx_target_changed")
+        if refused:
+            helper.fx_param.side_effect = [({}, refused), helper.fx_param.return_value]
         with (patch.object(bridge.sys, "platform", "win32"),
               patch.object(bridge, "NativeTangent", return_value=Mock(ready=True)),
               patch.object(bridge, "ResolveProjectWindow", return_value=lambda: project),
               patch.object(bridge, "RgbWorker", return_value=helper),
-              patch.object(bridge, "fx_params_probe", side_effect=lambda *_: (after if after and tick > 8 else binding, None)),
+              patch.object(bridge, "fx_params_probe", side_effect=probe),
               patch.object(bridge, "last_input", return_value=(1234, 1)),
               patch.object(bridge, "ThreadPoolExecutor", return_value=nullcontext(Inline())),
-              patch.object(bridge.time, "monotonic", lambda: tick / 10),
+              patch.object(bridge.time, "monotonic", lambda: (times or {}).get(tick, tick / 10)),
               patch.object(bridge, "log"),
               patch.object(ElementLayout, "resume_tool_selection")):
             bridge.serve(None, workers, screens, "fake", project.title, 1.0, False, False, stop,
-                         follow_project=True, tray=tray, update_preferences=lambda _: prefs if tick < 12 else
+                         follow_project=True, tray=tray, update_preferences=lambda _: prefs if extra or tick < 12 else
                          Preferences(ofx_auto=False, palette_follow="off", labels_only=True))
         return helper, tray, screens
 

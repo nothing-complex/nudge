@@ -29,11 +29,11 @@ internal static partial class OffsetReader
     private sealed record FxRow(FxParam Param, AutomationElement Widget, AutomationElement Target,
         AutomationElement? Reset, AutomationElement? Expander);
 
-    internal static (string? Json, string? Reason) ProbeFxParams(string title)
+    internal static (string? Json, string? Reason) ProbeFxParams(string title, IntPtr window = default)
     {
         try
         {
-            var found = FindFxRows(title);
+            var found = FindFxRows(title, window);
             if (found.Reason is not null)
                 return (null, found.Reason);
             var snap = found.Snapshot!;
@@ -64,7 +64,7 @@ internal static partial class OffsetReader
     {
         try
         {
-            var found = FindFxRows(title, edit.Window, expectedInput);
+            var found = FindFxRows(title, edit.Window, expectedInput, key);
             if (found.Reason is not null)
                 return new(null, found.Reason);
             var snap = found.Snapshot!;
@@ -158,7 +158,7 @@ internal static partial class OffsetReader
         while (DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() < edit.Deadline - 120)
         {
             Thread.Sleep(25);
-            var again = FindFxRows(title, edit.Window, expectedInput);
+            var again = FindFxRows(title, edit.Window, expectedInput, key);
             if (again.Reason is not null)
                 return (null, 0, again.Reason);
             if (again.Snapshot!.Token != token || !again.Snapshot.Enabled)
@@ -289,7 +289,7 @@ internal static partial class OffsetReader
     }
 
     private static (FxSnapshot? Snapshot, List<FxRow>? Rows, string? Reason) FindFxRows(
-        string title, IntPtr bound = default, uint expectedInput = 0)
+        string title, IntPtr bound = default, uint expectedInput = 0, string? requestedKey = null)
     {
         IntPtr handle = GetForegroundWindow();
         if ((bound != IntPtr.Zero && handle != bound) || !MatchesForegroundWindow(handle, title, out int processId))
@@ -312,7 +312,7 @@ internal static partial class OffsetReader
         bool enabled = state is not null && IsOn(state);
 
         var rows = new List<FxRow>();
-        Walk(pane, "", null, false, rows, processId, 0);
+        Walk(pane, "", null, false, rows, processId, 0, requestedKey);
         var ids = new[] { pane.GetRuntimeId(), header.GetRuntimeId() };
         if (ids.Any(id => id is null || id.Length == 0))
             return (null, null, "fx_unavailable");
@@ -329,7 +329,7 @@ internal static partial class OffsetReader
     // Live in Resolve 21.0.4.5: a group's header frame follows its drawer container, and a collapsed
     // drawer has empty bounds while its rows keep real bounds and IsOffscreen=false.
     private static void Walk(AutomationElement parent, string group, AutomationElement? expander, bool collapsed,
-        List<FxRow> rows, int processId, int depth)
+        List<FxRow> rows, int processId, int depth, string? requestedKey)
     {
         if (depth > 24)
             return;
@@ -340,7 +340,7 @@ internal static partial class OffsetReader
             string cls = child.Current.ClassName ?? "";
             if (cls.EndsWith("UiOFXPluginParamDoubleWidget", StringComparison.Ordinal))
             {
-                if (ReadDoubleRow(child, previous, group, expander, collapsed, processId) is { } row)
+                if (ReadDoubleRow(child, previous, group, expander, collapsed, processId, requestedKey) is { } row)
                     rows.Add(row);
             }
             else if (cls.EndsWith("UiOFXPluginParamBooleanWidget", StringComparison.Ordinal))
@@ -362,14 +362,16 @@ internal static partial class OffsetReader
             {
                 var bounds = child.Current.BoundingRectangle;
                 var next = walker.GetNextSibling(child);
-                var headerFrame = GroupTitle(next) is not null ? next : GroupTitle(previous) is not null ? previous : null;
+                var heading = GroupTitle(next);
+                var headerFrame = heading is not null ? next : previous;
+                heading ??= GroupTitle(previous);
                 bool closed = bounds.IsEmpty || bounds.Width < 1 || bounds.Height < 1;
-                Walk(child, GroupTitle(headerFrame) ?? group, closed ? GroupButton(headerFrame) ?? expander : expander,
-                    collapsed || closed, rows, processId, depth + 1);
+                Walk(child, heading ?? group, closed && heading is not null ? GroupButton(headerFrame) ?? expander : expander,
+                    collapsed || closed, rows, processId, depth + 1, requestedKey);
             }
             else
             {
-                Walk(child, group, expander, collapsed, rows, processId, depth + 1);
+                Walk(child, group, expander, collapsed, rows, processId, depth + 1, requestedKey);
             }
             previous = child;
         }
@@ -470,7 +472,7 @@ internal static partial class OffsetReader
     }
 
     private static FxRow? ReadDoubleRow(AutomationElement widget, AutomationElement? labelElement, string group,
-        AutomationElement? expander, bool collapsed, int processId)
+        AutomationElement? expander, bool collapsed, int processId, string? requestedKey)
     {
         string label = RowLabel(labelElement, null);
         if (label.Length == 0)
@@ -490,6 +492,12 @@ internal static partial class OffsetReader
         if (number is null || slider is null || !TryParseValue(number.Current.Name, out decimal value))
             return null;
 
+        // Rebuild the complete identity on every write. Only the addressed row needs the expensive
+        // keyframe and reset queries. Identity-only rows must never be treated as writable.
+        string key = group.Length == 0 ? label : group + "/" + label;
+        if (requestedKey is not null && key != requestedKey)
+            return new(new FxParam(key, group, label, FxSlider, value, "", false, collapsed, true, false),
+                widget, number, null, null);
         bool keyed = false;
         AutomationElement? reset = null;
         foreach (AutomationElement element in widget.FindAll(TreeScope.Descendants, Condition.TrueCondition))
@@ -515,7 +523,6 @@ internal static partial class OffsetReader
                 }
             }
         }
-        string key = group.Length == 0 ? label : group + "/" + label;
         return new(new FxParam(key, group, label, FxSlider, value, "", !collapsed && IsVisible(number), collapsed,
             keyed, slider.Current.IsEnabled), widget, number, reset, collapsed ? expander : null);
     }

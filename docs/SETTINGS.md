@@ -4,7 +4,7 @@ On **Windows**, open Nudge, then right-click its dot-tile icon near the clock an
 
 On **Linux**, stop Nudge with **Ctrl+C** in its terminal, then open **Nudge Settings** from your applications menu or run `nudge-element settings`. Save your changes, close Settings and open **Nudge for Resolve** again. [Linux setup](../linux/INSTALL.md#adjust-the-controls)
 
-Windows screenshots use simulated panels in 1.3.6 and earlier builds. Jump to [OFX pins](#resolve-ofx), [calibration](#calibrate-your-controls) and [custom keyboard shortcuts](#custom-keyboard-shortcuts). Linux 1.2.13 uses the earlier Settings window with **Apply changes**, **Reset page**, **Export profile…** and **Import profile…** along the bottom. [Linux with Ripple](#linux-with-ripple)
+Windows screenshots use simulated panels in 1.3.7 and earlier builds. Jump to [OFX pins](#resolve-ofx), [calibration](#calibrate-your-controls) and [custom keyboard shortcuts](#custom-keyboard-shortcuts). Linux 1.2.13 uses the earlier Settings window with **Apply changes**, **Reset page**, **Export profile…** and **Import profile…** along the bottom. [Linux with Ripple](#linux-with-ripple)
 
 [Find a setting](#find-a-setting) · [Home](#home) · [Grading](#grading) · [Edit](#edit) · [Assignments](#assignments) · [Capture One](#capture-one) · [Displays](#displays) · [Resolve OFX](#resolve-ofx) · [Linux with Ripple](#linux-with-ripple) · [Save, reset and share profiles](#save-reset-and-share-profiles)
 
@@ -193,7 +193,7 @@ Modifier holds and Resolve’s native tool menus still use their original contro
 **Windows, from 1.3.5.** On Edit, any of the twelve grid buttons on Bt and any of the twelve on Mf can replace its marker with a shortcut. Keep the others as markers if you like. Check the keys in Resolve’s Keyboard Customization first.
 
 1. In **Assignments**, choose the page, panel, bank and button. On **Color**, use the Bt Tools or Keys bank or any Mf grid bank. On **Edit**, use Bt, Mf or Tk Buttons, or Ripple Buttons, hold A buttons or A/B taps.
-2. Choose **Shortcut…**, select the box and press one key with any combination of Ctrl, Alt and Shift. Give it a label of up to nine plain ASCII characters. The label appears on supported Element displays.
+2. Choose **Shortcut…**, select the box and press one key with any combination of Ctrl, Alt and Shift. Give it a label of up to ten plain ASCII characters, including spaces. **Prev Frame** and **Next Frame** both fit.
 3. Select **Use shortcut** and check the recorded keys. **Apply**, leave Assignments and bring the Resolve project forward. To restore a button later, choose **Default** and **Apply**.
 
 ![Mf button 1 on Edit with Ctrl+B labelled Blade. Choose Shortcut at the bottom of the right-hand panel to record your own keys.](settings-edit-shortcut.png)
@@ -202,7 +202,9 @@ For example, if you use **Ctrl+B** to split a clip, record **Ctrl+B** and type *
 
 The shortcut follows the focused control in Resolve. Click out of text fields before using it. Nudge skips stale presses and refuses to send while you hold a modifier or the assigned key. A global Warp shortcut still takes priority, as do the Tk reset controls used by the Baselight-style Edit layout. Custom Color shortcuts can change nodes, so Nudge clears the previous effect binding as a precaution. With automatic loading off, select your effect again.
 
-Profiles include the shortcuts. Check the actual keys in Settings before applying someone else's profile. Earlier versions may drop custom shortcuts when saving a profile.
+**Home → Export** saves each button’s key, modifiers and label. **Home → Import** loads the whole layout into a draft. Review the keys and click **Apply** to keep it after restarting Nudge. This does not change Resolve’s own keyboard preset.
+
+Existing 1.3.5 and 1.3.6 shortcuts load as saved. If you share a profile with someone on either version, use labels of nine characters or fewer. Those builds drop the entire assignment for a ten-character label. Older builds without custom keys may drop all custom shortcuts.
 
 ## Capture One
 
@@ -298,19 +300,23 @@ On Resolve Color, numeric readback from Primaries uses the Windows feedback help
 
 ## Resolve OFX
 
-In Windows 1.3.6, **Assignments → Color → Kb → OFX** and **Plug-ins → Resolve OFX** open the same editor. You can set up knobs with Resolve closed.
+In Windows 1.3.7, **Assignments → Color → Kb → OFX** and **Plug-ins → Resolve OFX** open the same editor. You can set up knobs with Resolve closed.
 
 **To move Blur Strength to knob 2**, choose **Gaussian Blur** at the top, click **knob 2**, choose **Strength** and click **Apply**. **Default** restores the old position.
 
 ![Gaussian Blur Strength moved to the second knob without opening Resolve.](settings-ofx-blur.png)
 
-The effect picker includes Gaussian Blur, Glow, Film Grain, Vignette, Sharpen, Halation, Lens Blur, Mosaic Blur and Color Space Transform. The latest detected effect opens automatically. Choose a different effect or select a knob to keep editing that layout.
+The effect picker includes Gaussian Blur, Glow, Film Grain, Vignette, Sharpen, Halation, Lens Blur, Mosaic Blur and Color Space Transform. Windows 1.3.7 also includes **Color Compressor**. The latest detected effect opens automatically. Choose a different effect or select a knob to keep editing that layout.
 
-For a plug-in that’s missing, click **Learn effect…** for a visual guide. Nudge needs to see its controls in Resolve once. [How learning works](OFX-EFFECTS.md#learn-another-effect)
+![Color Compressor with Hue, Saturation and Luminance on the top row, and Blend on knob 12.](settings-ofx-compressor.png)
+
+*Windows 1.3.7 with simulated panels. Set the target colour in Resolve.*
+
+Nudge remembers other plug-ins after seeing their controls in Resolve once. **Missing effect?** opens a [visual guide](OFX-EFFECTS.md#learn-another-effect). For manual loading and paging, select **Assign FX page button**, choose a Bt Tools position and click **Apply**.
 
 ![Nudge Settings showing Glow with Source Recovery pinned to Kb knob 1 at half speed.](settings-ofx-pins.png)
 
-*Windows 1.3.6 with simulated panel connections and recorded effect controls.*
+*Windows 1.3.7 with simulated panel connections and recorded effect controls.*
 
 The list uses a dial for sliders, a power symbol for switches and steps for dropdowns. Hover for the full control path. You can search by group name. Controls that share a name keep their group in the list.
 
@@ -326,7 +332,7 @@ Select a slider on any page and choose **Slider speed**. For example, 0.5× give
 
 Choose a knob that represents a checkbox, then **Assign Bt button**. The menu shows which tool the switch temporarily replaces on Bt Tools. Use **Bt switches** to remove individual switches, even after a restart. **Clear pins** only resets Kb positions. [See how to put Secondary Glow on Bt 12](OFX-EFFECTS.md#put-a-switch-on-bt).
 
-Older Gaussian Blur Strength placements carry over. Clearing a new pin restores the previous placement. The **OFX Knobs** shortcut at the top shows the assigned Bt bank and button when set.
+Older Gaussian Blur Strength placements carry over. Clearing a new pin restores the previous placement. **FX pages** shows the assigned Bt bank and button when set.
 
 ## Linux with Ripple
 

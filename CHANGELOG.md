@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.3.7 · Windows
+
+- Custom shortcut labels now fit ten characters, including **Prev Frame** and **Next Frame**. Existing shortcuts and labels carry over in saved and exported profiles.
+
+- Color Compressor is available in [Resolve OFX](docs/SETTINGS.md#resolve-ofx) with Resolve closed. Hue, Saturation and Luminance have separate labels on the Kb.
+- Choose **Assign FX page button** directly in the editor to put **OFX Knobs** on Bt Tools. Existing shortcuts and effect switches stay in place.
+- Nudge groups turns waiting behind a slow OFX drag and rechecks the visible effect after a rejected adjustment. It discards the old turn before accepting input on the refreshed controls.
+
 ## v1.3.6 · Windows
 
 - **Assignments → Color → Kb → OFX** opens the full [effect editor](docs/SETTINGS.md#resolve-ofx). Assign knobs for nine effects with Resolve closed. Nudge remembers other effects after their first read. Existing Gaussian Blur placements still work.

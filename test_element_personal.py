@@ -108,13 +108,23 @@ class CustomKeysTests(TestCase):
         self.assertEqual(custom_key(self.action), (5, 71, "My Grade"))
         for args in [(2, 115), (3, 46), (2, 9), (8, 71), (0, 91), (0, 16), (0, 27)]:
             self.assertIsNone(chord(*args))
-        for bad in ["custom:05:71:X", "custom:0:71:ABC\n", "custom:0:71:1234567890", "custom:0:71: ", "custom:::"]:
+        for bad in ["custom:05:71:X", "custom:0:71:ABC\n", "custom:0:71:12345678901", "custom:0:71: ", "custom:::"]:
             self.assertIsNone(custom_key(bad))
         valid = {s: self.action for s in ("Color/mf/Shortcuts/1", "Color/bt/Keys/3", "Edit/tk/Buttons/2",
                                            "Edit/ripple/Buttons · hold A/4", "Edit/ripple/A/B taps/0")}
         invalid = {s: self.action for s in ("Color/kb/Primary A/0", "Global/mf/Warp shortcut/3",
                                              "Edit/mf/Ring/2", "Color/tk/Reset buttons/2", "Color/mf/Offset/2")}
         self.assertEqual(read_settings({"assignments": {**valid, **invalid}}).assignments, valid)
+
+    def test_full_width_edit_labels_leave_neighbouring_buttons_intact(self):
+        layout = self.layout
+        layout.set_page("edit", 0)
+        layout.set_active(True, 0)
+        for panel in ("bt", "mf"):
+            assignments = {f"Edit/{panel}/Buttons/{i}": make_custom(0, vk, label)
+                           for i, (vk, label) in enumerate(((37, "Prev Frame"), (39, "Next Frame"), (32, "Play")))}
+            layout.apply_preferences(read_settings({"assignments": assignments}))
+            self.assertEqual(plain(layout.feedback(panel, 0, 1)).strip(), "Prev Frame Next Frame    Play")
 
     def test_color_press_only_once_and_never_queued(self):
         layout = self.layout

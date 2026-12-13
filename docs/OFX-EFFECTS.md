@@ -1,22 +1,26 @@
 # Resolve OFX effects on the Element panels (experimental, Windows)
 
-Evidence levels follow docs/COMPATIBILITY.md. Nothing here has been run with panels yet.
+See [compatibility and verification](COMPATIBILITY.md) for what has been tested. The development changes still need a live panel check.
 
 ## Customise with Resolve closed
 
-In Windows 1.3.6, go to **Assignments → Color → Kb → OFX** or **Plug-ins → Resolve OFX**. Choose an effect at the top. Click the destination knob, choose a control and click **Apply**. [See the Blur example](SETTINGS.md#resolve-ofx). The built-in list covers nine effects recorded from Resolve Studio 21.0.4.5.
+Go to **Assignments → Color → Kb → OFX** or **Plug-ins → Resolve OFX**. Choose an effect at the top. Click the destination knob, choose a control and click **Apply**. [See the Blur example](SETTINGS.md#resolve-ofx). Windows 1.3.7 includes ten offline layouts, including Color Compressor.
+
+**Color Compressor** uses the first row for Hue, Saturation and Luminance. Pick the target colour in Resolve. Turn a knob to adjust compression or push it to reset. Blend stays on knob 12 by default.
 
 ## Learn another effect
 
-If a plug-in is missing, click **Learn effect…** for the illustrated guide. With Bt and Kb connected, select a node with that effect on Color and open **Effects → Settings**. With **Auto-load** on, wait for the effect name on Kb. Otherwise press **OFX Knobs** on Bt. To assign that shortcut, click **Assign OFX Knobs on Bt**, pick a button, choose **OFX Knobs** and click **Apply**.
+Nudge picks up other effects automatically with **Auto-load** on. With Bt and Kb connected, select the effect node on Color and open **Effects → Settings** in Resolve. Once the effect name appears on Kb, its layout is available in Settings. **Missing effect?** opens a visual guide.
+
+For manual loading or paging, choose **Assign FX page button** in the editor, pick a Bt Tools position and click **Apply**. The menu shows which tool you’ll replace. Press **OFX Knobs** on Bt in Resolve. To put an individual checkbox on Bt, [select its switch instead](#put-a-switch-on-bt).
 
 Nudge remembers the control names and types for up to 64 additional effects locally in `ofx-layouts.json` beside your settings. It saves when you open or close Settings or quit Nudge normally. This cache excludes project details, grade values, selections and live targets. It stays on this computer when you export a profile.
 
 ## How it works on the panels
 
-1. Select a node that has an effect, then press **OFX Knobs** on Bt.
-2. Kb shows `FX <effect>` and up to 11 parameters. Knob 12 (bottom right) is the effect's **Blend** on every page.
-3. Press **OFX Knobs** again to turn to the next page (`FX Glow 2/3`). After the last page it wraps to page 1.
+1. Select an effect node with **Effects → Settings** open. If Auto-load is off, press **OFX Knobs** on Bt.
+2. Kb shows the effect name and controls. Knob 12 (bottom right) is the effect's **Blend** on every page by default.
+3. If a page number appears, press **Next Page** on Bt to switch pages. After the last page it wraps to page 1.
 4. **Kb A** (tap) or **Kb B** returns to normal grading on the same node. A node with no effect drops back on its own.
 5. Hold **Kb A** for fine turns, as on the grading pages.
 
@@ -25,10 +29,7 @@ Older profiles without this setting keep it off. With it on, leave **Effects →
 in Resolve. Kb follows the effect after your mouse or keyboard goes quiet or a panel command settles.
 Press **Kb A** or **Kb B** to leave. Press **OFX Knobs** to open the inspector and load controls manually.
 
-Nudge 1.3.6 reads the inspector again after a panel node command, even when two nodes
-use the same effect. Wait for the new labels before turning. A busy read gets one retry.
-If the labels still look wrong, press **OFX Knobs**. Resolve can reuse the same inspector for
-mouse-selected nodes, so Nudge cannot always tell them apart. Verify the selected node in Resolve.
+**Checking effect** means Nudge is verifying the visible controls again. It drops the interrupted turn to protect the new selection. Once the labels return, start a fresh turn. If **Turn knob to retry** appears, the next turn only requests a read. Resolve can reuse inspector controls across nodes, so confirm the node in Resolve before continuing.
 
 Under **Settings → Resolve OFX**, **Curated first page** (on by default) starts known effects with their most used controls, and **Blend on knob 12** (on by default) keeps Blend on the last knob. Turn it off to give every page twelve controls.
 
@@ -45,7 +46,7 @@ inspector is scrolled into view when Resolve allows it, otherwise the knob shows
 
 ## Pin favourite controls
 
-In **Nudge 1.3.6 for Windows**, you can put a frequently used control on page one of the Element Kb. For example, you can keep Glow’s **Source Recovery** on the top-left knob even though it normally appears on a later page. [See the Glow layout in Settings](SETTINGS.md#resolve-ofx).
+In **Nudge 1.3.7 for Windows**, you can put a frequently used control on page one of the Element Kb. For example, you can keep Glow’s **Source Recovery** on the top-left knob even though it normally appears on a later page. [See the Glow layout in Settings](SETTINGS.md#resolve-ofx).
 
 1. Open **Nudge Settings → Resolve OFX** and choose the effect in the top left.
 2. Check the effect name above the knobs. If the effect is missing, [learn it once](#learn-another-effect).
@@ -60,7 +61,7 @@ The picker lists the last eight distinct effects from this Nudge session first. 
 
 ## Tune a control
 
-In Nudge 1.3.6 for Windows, select a knob on any page of the drawing. Browsing in Settings leaves the physical Kb on its current page.
+In Nudge 1.3.7 for Windows, select a knob on any page of the drawing. Browsing in Settings leaves the physical Kb on its current page.
 
 - **Slider speed** multiplies your usual grading knob response. Try **0.5×** on Glow’s Source Recovery for smaller changes, or **2×** to cover a wide range quickly. Choices run from **0.1×** to **4×**. **1×** keeps the original response. Fine mode still works and pressing the knob still resets the value in Resolve.
 - **Steps per choice** appears for dropdowns. Try **12** for more deliberate movement or **3** for faster selection. The default is **6**. Steps are measured after your grading sensitivity and fine mode. A pause of more than 0.3 seconds, a press or a reversal clears a partial step. After a successful dropdown or checkbox change, wait for the labels to refresh. Nudge discards pending turns made under the old layout.
@@ -70,14 +71,14 @@ Click **Apply**. The response follows the exact effect, group, control name and 
 
 ## Put a switch on Bt
 
-Nudge 1.3.6 for Windows lets you keep a checkbox within reach as you turn through an effect’s Kb pages. Your Kb press still works. No Bt buttons change until you assign one.
+Nudge 1.3.7 for Windows lets you keep a checkbox within reach as you turn through an effect’s Kb pages. Your Kb press still works. No Bt buttons change until you assign one.
 
 1. In **Nudge Settings → Resolve OFX**, choose **Glow**.
 2. Select **2nd Glow** in the drawing. On the standard Glow layout that’s knob 10, bottom left.
 3. Choose **Assign Bt button**. Each entry names its physical position and the tool it would replace. For example, Bt 12 temporarily takes the place of HSL Fine on the default layout. Click **Apply**.
 4. Return to Resolve. If needed, press **OFX Knobs** again to reload. With Bt on **Tools**, look for **− 2nd Glow** (off) or **+ 2nd Glow** (on). Press once and wait for the refreshed labels. **Labels only** hides the state sign.
 
-![Glow’s secondary glow checkbox assigned to Bt 12 in Windows 1.3.6.](settings-ofx-switches.png)
+![Glow’s secondary glow checkbox assigned to Bt 12 in Windows 1.3.7.](settings-ofx-switches.png)
 
 *Recorded Glow controls and simulated panel connections. This example leaves Source Recovery pinned to Kb 1.*
 
@@ -95,6 +96,7 @@ including every third-party plug-in, gets all its rows in inspector order.
 
 | Effect | Rows from | Pages |
 |---|---|---|
+| Color Compressor | Field recording and simulated control names. The live inspector takes precedence. | 1 |
 | Gaussian Blur (keeps a profile's saved Strength knob), Vignette, Film Grain, Sharpen, Glow, Halation, Lens Blur, Mosaic Blur, Color Space Transform | Live inspector dump, Resolve Studio 21.0.4.5 (fixture_ofx_rows.py) | 1 to 3 |
 | Canopy Chroma, Canopy Cohesion, CanopyForm, Canopy Turn, CanopyPivot, Petal, PetalSpin, Petalhue | Plug-in source (Dec 2026), not read live | varies with Simple or Advanced view |
 | Spektrafilm (0.3.12, upstream) and all other Resolve FX | Generic: inspector order | varies |

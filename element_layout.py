@@ -260,6 +260,7 @@ class ElementLayout:
         self.ofx_title = None
         self.ofx_pager = ""
         self.ofx_slots = {}
+        self.ofx_retry = None
         self.ofx_gains = {}
         # Called with (knob index, info dict from FxSession.changed) when an OFX value changes, so the
         # nearby panels can show it like a grading readout. None until the display side sets it.
@@ -1101,6 +1102,9 @@ class ElementLayout:
             action = self.configured("Color", "kb", RGB_GROUP, index)
             if action != OFF:
                 self.set_rgb_channel(action, index, movement, captured)
+        elif self.ofx_retry is not None:
+            # A failed inspector read has no knob targets. This gesture requests a fresh read only.
+            self.ofx_retry(captured)
         elif self.ofx_slots and self.set_ofx_param is not None:
             if index in self.ofx_slots:
                 # A turn drags the parameter; a knob press clicks that row's reset button.
@@ -1549,11 +1553,12 @@ class ElementLayout:
                 for row in {i // 3 + 1 for i in self.ofx_buttons}:
                     self.paint("bt", 0, row)
 
-    def bind_ofx_slots(self, title, pager, slots, gains=None, switches=None):
+    def bind_ofx_slots(self, title, pager, slots, gains=None, switches=None, retry=None):
         """Show the bound effect's parameters on Kb: {index: (key, short label)}; pager is "2/3" or ""."""
         self.ofx_title = title
         self.ofx_pager = pager
         self.ofx_slots = dict(slots)
+        self.ofx_retry = retry
         self.ofx_gains = dict(gains or {})
         if switches is not None:
             self.ofx_buttons = dict(switches)
@@ -1570,6 +1575,7 @@ class ElementLayout:
         self.ofx_title = None
         self.ofx_pager = ""
         self.ofx_slots = {}
+        self.ofx_retry = None
         self.ofx_gains.clear()
         self.extra_bank = OFX_KNOBS
         self.refresh_controls()
@@ -1626,6 +1632,7 @@ class ElementLayout:
         self.ofx_title = None
         self.ofx_pager = ""
         self.ofx_slots = {}
+        self.ofx_retry = None
         self.ofx_gains.clear()
         self.ofx_buttons.clear()
         self.clear_readouts()

@@ -258,9 +258,9 @@ class PersonalisationWindowTests(WindowCase):
         self.assertEqual(w.fx_group.preview[0], "Strength")
         self.assertGreater(len(w.fx_group.actions), 1)
         find(tk.Menubutton, "Gaussian Blur")
-        find(tk.Button, "Learn effect").invoke()
+        find(tk.Button, "Missing effect?").invoke()
         find(tk.Label, "Select a node with an effect")
-        find(tk.Button, "Assign OFX Knobs on Bt")
+        find(tk.Menubutton, "Assign FX page button")
         history = history.observed(parse_snapshot(snapshot("Vignette")), None)
         w.refresh_fx_history()
         self.assertEqual(w.fx_group.title, "Vignette")
@@ -286,6 +286,33 @@ class PersonalisationWindowTests(WindowCase):
         w.goto("Resolve OFX")
         self.assertEqual(w.fx_group.title, "Gaussian Blur")
         self.assertFalse(w.changes())
+        self.assertFalse(self.submitted)
+
+    @unittest.skipUnless(sys.platform == "win32", "Windows OFX Settings")
+    def test_compressor_ready_offline_and_page_button_assigns_here(self):
+        import tkinter as tk
+        w = self.window
+        original = {"OFX/bt/Glow/0": "toggle|Secondary Glow/Add Secondary Glow",
+                    "Color/bt/Tools/2": "custom:0:37:Prev Frame",
+                    "Global/bt/Warp shortcut/1": "warp"}
+        w.set_value("assignments", original)
+        w.show_effect("Color Compressor")
+        self.assertEqual([w.fx_group.preview[i] for i in range(3)], ["Hue", "Saturation", "Luminance"])
+        stack = [w.body]
+        while stack:
+            widget = stack.pop()
+            if isinstance(widget, tk.Menubutton) and widget.cget("text").startswith("Assign FX page button"):
+                menu = widget.nametowidget(widget.cget("menu"))
+                for i in (0, 1, 2):
+                    self.assertEqual(str(menu.entrycget(i, "state")), "disabled")
+                menu.invoke(4)
+                break
+            stack.extend(widget.winfo_children())
+        else:
+            self.fail("No direct Bt selector")
+        self.assertEqual(w.page, "Resolve OFX")
+        self.assertEqual(w.fx_group.title, "Color Compressor")
+        self.assertEqual(w.draft().assignments, {**original, "Color/bt/Tools/4": "ofx-knobs"})
         self.assertFalse(self.submitted)
 
     @unittest.skipUnless(sys.platform == "win32", "Windows OFX Settings")
@@ -515,6 +542,31 @@ class PreferencesWindowTests(WindowCase):
             self.assertEqual(self.window.draft(), profile)
             save_preferences(exported, self.window.draft())
             self.assertEqual(exported.read_bytes(), original.read_bytes())
+
+    def test_shortcuts_survive_export_import_apply_and_startup(self):
+        from element_settings import load_preferences
+        w = self.window
+        old = {"Edit/bt/Buttons/11": "custom:5:71:Old Grade", "Color/mf/Shortcuts/2": "custom:1:71:Go:Grade",
+               "Color/kb/Primary A/0": "2", "OFX/kb/Gaussian Blur/1": "slider|Strength"}
+        w.load_profile({"assignments": old})
+        saved = {**old, "Edit/mf/Buttons/0": "custom:0:37:Prev Frame", "Edit/mf/Buttons/1": "custom:0:39:Next Frame"}
+        for slot, action in saved.items():
+            if slot not in old:
+                w.set_assignment(slot, action)
+        with tempfile.TemporaryDirectory() as temp:
+            exported, startup = Path(temp, "profile.json"), Path(temp, "screens.json")
+            with patch("tkinter.filedialog.asksaveasfilename", return_value=str(exported)):
+                w.export_profile()
+            self.assertEqual(load_preferences(exported).assignments, saved)
+            w.set_value("assignments", {})
+            with patch("tkinter.filedialog.askopenfilename", return_value=str(exported)):
+                w.import_profile()
+            self.assertEqual(w.draft().assignments, saved)
+            self.assertFalse(self.submitted)
+            w.apply()
+            save_preferences(startup, apply_changes(self.profile(), self.submitted[0]))
+            self.assertEqual(load_preferences(startup).assignments, saved)
+            self.assertEqual(startup.read_bytes(), exported.read_bytes())
 
     def test_import_matches_the_stored_reader_for_old_and_partial_profiles(self):
         legacy = {"resolve_knobs": asdict(MotionResponse(0.4, 0.2, 0.1, 1, True)), "screensaver": False,
