@@ -42,6 +42,25 @@ def first_frame(screens):
 
 
 class ElementIdleTests(unittest.TestCase):
+    def test_theatre_mode_restores_original_labels_and_preserves_graphics(self):
+        from element_layout import box
+        shown = {}
+        screens = PanelScreens(lambda p, d, r, data: shown.update({(p, d, r): data}), ("kb", "mf"))
+        raw = box("Lift") + b" " + box("0.013") + b" " + box("")
+        key = ("kb", 0, 1)
+        screens.publish(*key, raw, priority=False)
+        screens.apply_preferences(Preferences(theatre_mode=True), 1)
+        self.assertEqual(shown[key], b"   Lift      0.013              ")
+        self.assertEqual(screens.base_rows[key], raw)
+        screens.mode = "idle"
+        screens.write(key, SQUARE * 32)
+        self.assertEqual(shown[key], SQUARE * 32)
+        screens.mode = None
+        screens.draw(screens.live_rows())
+        self.assertTrue(shown[key].isascii())
+        screens.apply_preferences(Preferences(), 2)
+        self.assertEqual(shown[key], raw)
+
     def square_column(self, frame):
         rows = desk_rows(frame)
         expected_blank = BLANK_ROW * len(DESK_ORDER)

@@ -114,6 +114,5 @@ class Pointer:
             self.clicked_at = self.tick() & 0xFFFFFFFF
 
     def release(self):
-        for button in ("left", "right"):
-            self.click(button, False)
+        # The layout releases owned presses. Never release a physical mouse button here.
         self.reset_motion()

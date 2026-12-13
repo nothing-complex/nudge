@@ -33,6 +33,7 @@ TRACKER_ACTIONS = {"track-backward": "Track Back", "track-stop": "Track Stop", "
 RGB_LGG = "rgb-lgg"
 OFX_KNOBS = "ofx-knobs"
 RGB_GROUP = "RGB LGG"
+MF_DOTS = "Reset buttons"
 OFX_GROUP = "OFX"
 OFX_STRENGTH = "strength"
 FX_PREFIX = "OFX/kb/"
@@ -74,7 +75,8 @@ class Group:
     @property
     def allows_shortcut(self):
         if self.page == "Edit":
-            return self.title in ("Buttons", "Buttons · hold A", "A/B taps")
+            return self.title in ("Buttons", "Buttons · hold A", "A/B taps") or (
+                self.panel == "mf" and self.title == MF_DOTS)
         return self.page == "Color" and self.panel in ("bt", "mf") and self.title != "Offset"
 
 
@@ -134,7 +136,10 @@ def groups():
             {**own, **{f"{prefix}:{key}": label for key, label in other.items()}},
             {**{int(key): key for key in own}, **extras})
     add("Color", "kb", HDR_GROUP, slots("Knob"), {HDR_BLACK_OFFSET: "HDR Black Offset"}, {})
-    add("Color", "kb", RGB_GROUP, slots("Knob"), RGB_LABELS, dict(enumerate(RGB_LABELS)))
+    rgb_choices = {**RGB_LABELS, HDR_BLACK_OFFSET: "HDR Black Offset",
+                   **{f"a:{k}": name for k, name in primary_a.items()},
+                   **{f"b:{k}": name for k, name in primary_b.items()}}
+    add("Color", "kb", RGB_GROUP, slots("Knob"), rgb_choices, dict(enumerate(RGB_LABELS)))
     add("Color", "kb", OFX_GROUP, slots("Knob"), {OFX_STRENGTH: "Blur Strength"}, {0: OFX_STRENGTH})
     add("Color", "mf", "Offset", {2: "Ring"}, {"2": "Master Offset", NATIVE_MF_RING: NATIVE_MF_LABEL}, {2: "2"})
 
@@ -144,6 +149,9 @@ def groups():
         add("Edit", panel, "Buttons", slots("Button"), {**markers, **FILTERS},
             {i: f"{scope}:{color}" for i, (scope, color) in enumerate(assignments)})
     add("Edit", "mf", "Ring", {2: "Ring"}, {**NAVIGATION, NATIVE_MF_RING: NATIVE_MF_LABEL}, {2: "jog"})
+    for page in ("Edit", "Color"):
+        add(page, "mf", MF_DOTS, {19: "Ball reset", 20: "Ring reset"},
+            {"mouse-left": "Left click", "mouse-right": "Right click"}, {})
 
     reframe = {str(i): knob.label for i, knob in enumerate(REFRAME_KNOBS) if knob}
     add("Edit", "kb", "Knobs", slots("Knob"), reframe, {int(i): i for i in reframe})

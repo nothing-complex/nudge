@@ -4,7 +4,7 @@ These steps are for Windows x64. Nudge works with the Tangent Element Bt, Mf, Tk
 
 ## Install or use a portable copy
 
-Before updating, choose **Exit Nudge** from the tray. Run the new installer or unpack the portable ZIP into its own folder. Check the bottom of Settings for **Nudge 1.3.9 · build 1**. Your saved settings and shortcuts carry over.
+Before updating, choose **Exit Nudge** from the tray. Run the new installer or unpack the portable ZIP into its own folder. Check the bottom of Settings for **Nudge 1.3.10 · build 1**. Your saved settings and shortcuts carry over.
 
 1. Install **Python 3.12 or newer** with Tcl/Tk support. For **Resolve Studio 20 on Windows**, use **Python 3.12** for Local scripting on Edit. Nudge prefers it when it’s installed alongside a newer interpreter. Tcl/Tk is selected by default in the standard Python installer. [Python for Windows](https://www.python.org/downloads/windows/)
 2. Download the Windows **setup.exe** for your Nudge version and run it. Setup installs Nudge for your Windows account and adds it to Start. The installer is unsigned. For a portable copy, extract the **win-x64.zip** and keep the extracted files together. [Nudge Windows downloads](https://github.com/nothing-complex/nudge/releases)
@@ -47,7 +47,7 @@ To add Soft Clip, connect Bt and Kb. In **Assignments**, set **Page** to **Color
 
 Assign **HDR Wheels** from **Assignments → Color → Element Bt → Tools** or **Keys**. Press that Bt button from the Color page to open the palette. To adjust Black Offset, assign **HDR Black Offset** under **Color → Element Kb → HDR shortcut**. Turn that knob while HDR Wheels is visible, or press it to reset. [HDR controls](CONTROLS.md#hdr-wheels-and-black-offset)
 
-The Bt Tools and Keys assignment lists also include **Circle Window**, **Tracker**, **RGB LGG**, and **OFX Knobs** on Windows. **OFX Knobs** loads the selected effect and steps through its pages. In 1.3.9, open **Assignments → Color → Kb → OFX** to [customise layouts offline](SETTINGS.md#resolve-ofx). [Color bank walkthrough](CONTROLS.md#circle-window-and-tracker)
+The Bt Tools and Keys assignment lists also include **Circle Window**, **Tracker**, **RGB LGG**, and **OFX Knobs** on Windows. **OFX Knobs** loads the selected effect and steps through its pages. In 1.3.10, open **Assignments → Color → Kb → OFX** to [customise layouts offline](SETTINGS.md#resolve-ofx). [Color bank walkthrough](CONTROLS.md#circle-window-and-tracker)
 
 The tray also has **Screensaver**, **Mf RGB Offset**, and **Offset speed** shortcuts. Quick changes from this menu apply immediately.
 
@@ -77,7 +77,7 @@ dotnet build offset_feedback/ResolveOffsetFeedback.csproj -c Release
 | Option | Behavior |
 | --- | --- |
 | `--check-startup` | On Windows, check which Python Nudge can use, Tcl/Tk and the Resolve feedback helper without taking control of the panels. |
-| `--check-edit` | In Nudge 1.3.9 for Windows, open a project and run `Run-Nudge.cmd --check-edit` from Command Prompt in the Nudge folder. It prints the Python version, path and the page Resolve reports. It does not claim the panels, move the playhead or edit your project. |
+| `--check-edit` | In Nudge 1.3.10 for Windows, open a project and run `Run-Nudge.cmd --check-edit` from Command Prompt in the Nudge folder. It prints the Python version, path and the page Resolve reports. It does not claim the panels, move the playhead or edit your project. |
 | `--follow-project` | Follow the verified foreground Resolve project. The tray uses this by default. |
 | `--window-title "DaVinci Resolve Studio - My Project"` | Activate only for the exact foreground project title. Use this or `--follow-project`. |
 | `--capture-one-stock` | Select stock Capture One for this launch. |

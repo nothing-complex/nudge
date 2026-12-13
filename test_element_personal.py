@@ -142,6 +142,21 @@ class AssignedKeysTests(TestCase):
                     layout.mark_edit.assert_not_called()
                     layout.send_resolve_key.assert_not_called()
 
+    def test_reset_dot_holds_shortcut_in_scroll_mode_without_clicking(self):
+        from dataclasses import replace
+        layout = self.layout(groups()["Edit", "mf", "Reset buttons"], 19)
+        layout.apply_preferences(replace(layout.preferences, mf_cursor="scroll"))
+        pointer = layout.pointer = Mock()
+        for t in (1, 1.1):
+            layout.input("mf", {"buttons": 1 << 19, "deltas": (2, 1, 3)}, t)
+        self.assertEqual(self.events, [(67, 0)])
+        self.assertEqual(pointer.move.call_count, 2)
+        self.assertEqual(pointer.scroll.call_count, 2)
+        layout.set_active(False, 1.2)
+        layout.input("mf", {"buttons": 0, "deltas": ()}, 2, fresh=False)
+        self.assertEqual(self.events, [(67, 0), (67, 2)])
+        pointer.click.assert_not_called()
+
     def test_interruption_releases_once_without_replaying_a_held_button(self):
         for cancel in (lambda w: w.set_active(False, 2), lambda w: w.set_page("color", 2),
                        lambda w: w.module_connection_changed("mf", False, 2), lambda w: w.reset_project(),

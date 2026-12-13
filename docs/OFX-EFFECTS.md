@@ -4,7 +4,7 @@ See [compatibility and verification](COMPATIBILITY.md) for what has been tested.
 
 ## Customise with Resolve closed
 
-Go to **Assignments → Color → Kb → OFX** or **Plug-ins → Resolve OFX**. Choose an effect at the top. Click the destination knob, choose a control and click **Apply**. [See the Blur example](SETTINGS.md#resolve-ofx). Windows 1.3.9 includes ten offline layouts, including Color Compressor.
+Go to **Assignments → Color → Kb → OFX** or **Plug-ins → Resolve OFX**. Choose an effect at the top. Click the destination knob, choose a control and click **Apply**. [See the Blur example](SETTINGS.md#resolve-ofx). Windows 1.3.10 includes ten offline layouts, including Color Compressor.
 
 **Color Compressor** uses the first row for Hue, Saturation and Luminance. Pick the target colour in Resolve. Turn a knob to adjust compression or push it to reset. Blend stays on knob 12 by default.
 
@@ -46,7 +46,7 @@ inspector is scrolled into view when Resolve allows it, otherwise the knob shows
 
 ## Pin favourite controls
 
-In **Nudge 1.3.9 for Windows**, you can put a frequently used control on page one of the Element Kb. For example, you can keep Glow’s **Source Recovery** on the top-left knob even though it normally appears on a later page. [See the Glow layout in Settings](SETTINGS.md#resolve-ofx).
+In **Nudge 1.3.10 for Windows**, you can put a frequently used control on page one of the Element Kb. For example, you can keep Glow’s **Source Recovery** on the top-left knob even though it normally appears on a later page. [See the Glow layout in Settings](SETTINGS.md#resolve-ofx).
 
 1. Open **Nudge Settings → Resolve OFX** and choose the effect in the top left.
 2. Check the effect name above the knobs. If the effect is missing, [learn it once](#learn-another-effect).
@@ -61,7 +61,7 @@ The picker lists the last eight distinct effects from this Nudge session first. 
 
 ## Tune a control
 
-In Nudge 1.3.9 for Windows, select a knob on any page of the drawing. Browsing in Settings leaves the physical Kb on its current page.
+In Nudge 1.3.10 for Windows, select a knob on any page of the drawing. Browsing in Settings leaves the physical Kb on its current page.
 
 - **Slider speed** multiplies your usual grading knob response. Try **0.5×** on Glow’s Source Recovery for smaller changes, or **2×** to cover a wide range quickly. Choices run from **0.1×** to **4×**. **1×** keeps the original response. Fine mode still works and pressing the knob still resets the value in Resolve.
 - **Steps per choice** appears for dropdowns. Try **12** for more deliberate movement or **3** for faster selection. The default is **6**. Steps are measured after your grading sensitivity and fine mode. A pause of more than 0.3 seconds, a press or a reversal clears a partial step. After a successful dropdown or checkbox change, wait for the labels to refresh. Nudge discards pending turns made under the old layout.
@@ -71,7 +71,7 @@ Click **Apply**. The response follows the exact effect, group, control name and 
 
 ## Put a switch on Bt
 
-Nudge 1.3.9 for Windows lets you keep a checkbox within reach as you turn through an effect’s Kb pages. Your Kb press still works. No Bt buttons change until you assign one.
+Nudge 1.3.10 for Windows lets you keep a checkbox within reach as you turn through an effect’s Kb pages. Your Kb press still works. No Bt buttons change until you assign one.
 
 1. In **Nudge Settings → Resolve OFX**, choose **Glow**.
 2. Select **2nd Glow** in the drawing. On the standard Glow layout that’s knob 10, bottom left.

@@ -17,7 +17,7 @@ from element_assignments import (FX_BT, FX_SPACING, FX_SPEEDS, fx_button, fx_res
                                  fx_tune_key, fx_tuning)
 from element_keys import SHORTCUT_LABEL_LIMIT, chord, custom_key, make_custom
 from element_assignments import (DEFAULT, HDR_BLACK_OFFSET, HDR_GROUP, OFF, OFX_GROUP, OFX_KNOBS, PANELS, RGB_GROUP,
-                                 RGB_LGG, WARP_GROUP, WARP_SHORTCUT, WINDOWS_COLOR_ACTIONS, groups)
+                                 MF_DOTS, RGB_LGG, WARP_GROUP, WARP_SHORTCUT, WINDOWS_COLOR_ACTIONS, groups)
 from element_glyphs import CUSTOM_GLYPHS_WORK
 from element_patterns import SCREENSAVER_PATTERNS, desk_route
 from element_spread import spread
@@ -26,7 +26,7 @@ from element_brand import (BRAND_CHOICES, PREVIEW_SECONDS, SCREEN_FIELDS, SCREEN
                            layout as brand_layout)
 from element_logo import LIT
 from element_settings import (
-    TEXT_SETTINGS, APP_VERSION, APP_BUILD, CAPTURE_MODES, JOG_LIMITS, MOTION_LIMITS, NUMBER_LIMITS, SETTING_CHOICES, MotionResponse, Preferences,
+    TEXT_SETTINGS, APP_VERSION, APP_BUILD, CAPTURE_MODES, JOG_LIMITS, motion_limits, NUMBER_LIMITS, SETTING_CHOICES, MotionResponse, Preferences,
     apply_changes, read_profile, save_preferences,
 )
 from element_settings_assets import IMAGES
@@ -113,6 +113,7 @@ FIELDS = {
     "capture_mode": ("Connection", "Restart Nudge to switch modes.", "cam", None),
     "screensaver_pattern": ("Pattern", "Used at startup and when idle.", "pattern", None),
     "display_style": ("Style", "Classic Nudge shows the panels as they looked in 1.2.13.", "disp", None),
+    "theatre_mode": ("Theatre mode", "Light lettering on black. Keeps label positions and values.", "disp", None),
     "desk_order": ("Desk order", "Your panels from left to right. Click a panel to move it one place left. "
                    "Nearby readouts and screensavers follow this order.", "disp", None),
     "labels_only": ("Labels only", "The panels show control names and no values. Nudge stops reading values "
@@ -214,13 +215,15 @@ def settings_limits(path):
     group, _, key = path.partition(".")
     if group in ("jog", "navigation", "ripple_navigation"):
         return JOG_LIMITS[key]
-    return MOTION_LIMITS[key] if key else NUMBER_LIMITS[group]
+    return motion_limits(group)[key] if key else NUMBER_LIMITS[group]
 
 
 def field_meta(key):
     group, _, name = key.partition(".")
     if name:
         table = JOG_FIELDS if group in ("jog", "navigation", "ripple_navigation") else MOTION_FIELDS
+        if name == "sensitivity" and group in ("resolve_rgb", "resolve_knobs"):
+            return (*table[name][:3], .01)
         return table[name]
     return FIELDS.get(key, (key.replace("_", " ").capitalize(), "", "gauge", None))
 
@@ -2319,6 +2322,18 @@ class PreferencesWindow:
                 self.choice(readouts, key, small=True, rebuild=key == "readout_layout")
         look = self.card("Look", left, icon="disp")
         self.choice(look, "display_style", small=True, rebuild=True)
+        self.check(look, "theatre_mode")
+        sample = self.text(look.tools, "  Pivot  ", 9, INK, GROUND, mono=True)
+        sample.pack(side="right")
+        theatre = self.variables["theatre_mode"]
+
+        def show_label(*_):
+            foreground, background = (INK, "#000000") if theatre.get() else ("#000000", INK)
+            sample.configure(fg=foreground, bg=background)
+
+        show_label()
+        token = theatre.trace_add("write", show_label)
+        sample.bind("<Destroy>", lambda _: theatre.trace_remove("write", token))
 
         pattern = self.card(self.variables["screensaver_pattern"].get(), right, icon="pattern")
         if self.parse("screensaver_pattern") != self.defaults["screensaver_pattern"]:
@@ -2513,6 +2528,8 @@ class PreferencesWindow:
 
     def assignment_page(self):
         choices = groups()
+        if sys.platform != "win32":
+            choices = {k: g for k, g in choices.items() if k[1:] != ("mf", MF_DOTS)}
         if OFX_PAGE not in self.all_nav():
             choices = {bank: group for bank, group in choices.items() if bank != OFX_BANK}
         pages = self.assignment_pages()
@@ -2598,7 +2615,9 @@ class PreferencesWindow:
             notes.append("All Color banks · Keep HDR Wheels visible" +
                          (" · Needs Remote Panel and desktop accessibility" if sys.platform.startswith("linux") else ""))
         if group.page == "Color" and group.title == RGB_GROUP:
-            notes.append("Windows only · Open from Bt Tools")
+            notes.append("Windows · Knobs 10–12 start empty · RGB, Primaries or Black Offset")
+        if group.panel == "mf" and group.title == MF_DOTS:
+            notes.append("Hold to drag or hold a key · Default follows Mf cursor")
         if group.panel == "tk" and self.parse("tk_layout") == "baselight":
             scope = {"Edit": "middle and right controls on Edit",
                      "Color": "rings and the right ball on Primary A"}.get(group.page)
@@ -2678,7 +2697,7 @@ class PreferencesWindow:
         if sys.platform.startswith("linux") and (group.page, group.panel) == ("Color", "bt"):
             actions = [(action, label if action not in WINDOWS_COLOR_ACTIONS else label + " · Windows")
                        for action, label in actions]
-        default = ("Default · Normal button action" if group.page == "Global"
+        default = ("Default · Normal button action" if group.page == "Global" or (group.panel, group.title) == ("mf", MF_DOTS)
                    else f"Default · {group.name(group.defaults.get(index, DEFAULT) or DEFAULT)}")
         if (group.page, group.panel, group.title) == ("Color", "bt", "Keys"):
             default = "Default · Resolve key"
@@ -2697,7 +2716,7 @@ class PreferencesWindow:
             fallback = "Missing" if group.page_count else "Saved"
             return group.preview.get(index, fallback if current else "—"), bool(current)
         if current == DEFAULT:
-            if group.page == "Global":
+            if group.page == "Global" or (group.panel, group.title) == ("mf", MF_DOTS):
                 return "Normal", False
             if (group.page, group.panel, group.title) == ("Color", "bt", "Keys"):
                 return "Resolve key", False
@@ -2746,7 +2765,7 @@ class PreferencesWindow:
                 else:
                     note.pack(before=title, anchor="w")
                 parts.append(note)
-            elif changed:
+            elif changed and (group.panel, group.title) != ("mf", MF_DOTS):
                 was = group.name(group.defaults.get(index, DEFAULT) or DEFAULT) if group.page != "Global" else "Normal"
                 note = self.text(frame, f"was {was}", 8, MOD, frame["bg"])
                 note.configure(anchor="center" if kind != "button" else "w")
@@ -3526,7 +3545,7 @@ class PreferencesWindow:
                          *([] if self.labels_only() else ["feedback_hold", "panel_focus"]), "desk_order",
                          *([] if self.labels_only() else [*READOUT_SCENES, *READOUT_EXTRAS,
                                                           *self.readout_choices()]),
-                         "display_style", "screensaver_pattern", "animation_speed", "animation_gap",
+                         "display_style", "theatre_mode", "screensaver_pattern", "animation_speed", "animation_gap",
                          "screensaver_signature", "brand_text", "brand_tagline", *BRAND_CHOICES]
                         if "Displays" in self.nav and self.devices != {"ripple"} else [],
             HOME: (["tk_layout", "tk_a_action"] if "Assignments" in self.nav else [])
@@ -3859,7 +3878,7 @@ class PreferencesWindow:
         elif self.page == HOME:
             return
         else:
-            fields.update(("display_style", "desk_order", "feedback_hold", "labels_only", "panel_focus", "screensaver", "screensaver_pattern", "startup_animation", "idle_minutes",
+            fields.update(("display_style", "theatre_mode", "desk_order", "feedback_hold", "labels_only", "panel_focus", "screensaver", "screensaver_pattern", "startup_animation", "idle_minutes",
                            "standby_minutes", "animation_speed", "animation_gap", "screensaver_signature",
                            *self.BRAND_FIELDS, *READOUT_SCENES, *READOUT_EXTRAS, *READOUT_CHOICES))
         for key, value in self.defaults.items():

@@ -29,7 +29,7 @@ def customised():
     assignments[bt.key(5)] = OFF
     return replace(
         Preferences(), screensaver=False, screensaver_pattern="code_rain", mf_color_offset=True, offset_speed=1.25,
-        offset_ball_speed=0.3, resolve_fine=0.2, wipe_speed=2.0,
+        offset_ball_speed=0.3, resolve_fine=0.2, wipe_speed=2.0, theatre_mode=True,
         resolve_knobs=MotionResponse(0.55, 0.1, 0.8, 2, True), resolve_rgb=MotionResponse(0.7, 0.2, 0.3, 1, False),
         resolve_balls=MotionResponse(1.5, 0.4, 0.2, 3, True), resolve_rings=MotionResponse(1, 0.85, 0.35, 0, False),
         resolve_ripple_balls=MotionResponse(0.9, 0, 0, 0, True), resolve_ripple_rings=MotionResponse(2, 1, 1, 1, False),
@@ -663,6 +663,29 @@ class PreferencesWindowTests(WindowCase):
             window.reset_all_assignments()
         self.assertEqual(window.assignments, {})
         self.assertEqual(window.parse("tk_layout"), "standard")
+
+    @unittest.skipUnless(sys.platform == "win32", "Windows Resolve assignments")
+    def test_mf_dot_selection_rgb_choices_and_theatre_toggle(self):
+        w = self.window
+        w.goto("Assignments", choice=("Edit", "mf", "Buttons"))
+        w.panel_pressed("mf", 20)
+        w.take_presses()
+        self.assertEqual(w.assignment_choice, ("Edit", "mf", "Reset buttons"))
+        self.assertEqual(w.assignment_slot["Edit/mf/Reset buttons"], 20)
+        w.set_assignment("Edit/mf/Reset buttons/20", "mouse-left", refresh=True)
+        w.goto("Assignments", choice=("Color", "kb", "RGB LGG"))
+        w.set_assignment("Color/kb/RGB LGG/9", "a:2", refresh=True)
+        w.set_assignment("Color/kb/RGB LGG/10", "hdr-black-offset", refresh=True)
+        w.goto("Grading", "RGB LGG")
+        w.set_value("resolve_rgb.sensitivity", .01)
+        w.goto("Displays")
+        self.assertIn("theatre_mode", w.row_widgets)
+        w.set_value("theatre_mode", True)
+        self.assertTrue(w.draft().theatre_mode)
+        self.assertEqual(w.draft().resolve_rgb.sensitivity, .01)
+        self.assertEqual(len(w.draft().assignments), 3)
+        w.reset_page()
+        self.assertFalse(w.draft().theatre_mode)
 
     def test_every_slot_offers_default_and_its_actions(self):
         window = self.window

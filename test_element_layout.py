@@ -119,6 +119,66 @@ class ElementLayoutTests(unittest.TestCase):
         self.report("bt", 1, now=3.1)
         self.assertEqual(self.layout.open_hdr_wheels.call_count, 2)
 
+    def test_mixed_rgb_bank_uses_native_saturation_and_verified_hdr_route(self):
+        from element_settings import MotionResponse
+        self.primary()
+        self.layout.set_rgb_channel = Mock()
+        self.layout.set_hdr_black_offset = Mock()
+        self.layout.apply_preferences(Preferences(resolve_rgb=MotionResponse(.05), assignments={
+            "Color/kb/RGB LGG/9": "a:2", "Color/kb/RGB LGG/10": "hdr-black-offset",
+            "Color/kb/RGB LGG/11": "a:1"}))
+        self.layout.extra_bank = "rgb-lgg"
+        self.assertFalse(self.layout.enter_hdr_page([]))
+        labels = plain(self.layout.feedback("kb", 0, 4))
+        for label in ("Saturation", "Black Ofs", "Pivot"):
+            self.assertIn(label, labels)
+        self.layout.move("kb", 9, 1, 1)
+        self.layout.readouts.update({"saturation": Decimal("51.22")}, 1.1)
+        self.assertIn("51.22", plain(self.layout.feedback("kb", 0, 4)))
+        self.layout.button("kb", 9, True, 1.2, True)
+        self.assertEqual(self.host.events, [("move", "kb", 6, .05), ("button", "kb", 6, True),
+                                           ("button", "kb", 6, False)])
+        self.layout.move("kb", 10, 20, 2)
+        self.layout.button("kb", 10, True, 2.1, True)
+        self.assertEqual(self.layout.set_hdr_black_offset.call_args_list, [call(10, 1, 2), call(10, None, 2.1)])
+        self.layout.set_rgb_channel.assert_not_called()
+
+    def test_rgb_primary_b_waits_for_confirmed_bank_and_restores_rgb(self):
+        self.primary()
+        self.offset_mode()
+        self.layout.apply_preferences(Preferences(assignments={"Color/kb/RGB LGG/11": "b:2"}))
+        self.layout.extra_bank = "rgb-lgg"
+        self.layout.move("kb", 11, 3, 1)
+        self.layout.button("kb", 11, True, 1.05, True)
+        self.layout.advance(1.1)
+        self.assertEqual(self.host.events, [("button", "bt", 11, True), ("button", "bt", 11, False)])
+        self.primary_adjustments()
+        self.layout.advance(1.2)
+        self.assertEqual(self.host.events[2:5], [
+            ("move", "kb", 2, 3), ("button", "kb", 2, True), ("button", "kb", 2, False)])
+        self.layout.advance(2)
+        self.offset_mode()
+        self.layout.advance(2.1)
+        self.assertIsNone(self.layout.offset_hop)
+        self.assertEqual(self.layout.extra_bank, "rgb-lgg")
+        self.assertIn("Temperatur", plain(self.layout.feedback("kb", 0, 4)))
+
+    def test_slow_rgb_drag_accumulates_and_clears_on_reversal_pause_and_reset(self):
+        from element_settings import MotionResponse
+        self.primary()
+        self.layout.set_rgb_channel = Mock()
+        self.layout.apply_preferences(Preferences(resolve_rgb=MotionResponse(.01)))
+        self.layout.extra_bank = "rgb-lgg"
+        for t, delta in [(1, 99), (1.1, -99), (3, -1), (3.4, -98)]:
+            self.layout.move("kb", 0, delta, t)
+        self.layout.set_rgb_channel.assert_not_called()
+        self.layout.move("kb", 0, -1, 3.8)
+        self.layout.move("kb", 0, 99, 4)
+        self.layout.button("kb", 0, True, 4.1, True)
+        self.layout.move("kb", 0, 1, 4.2)
+        self.assertEqual(self.layout.set_rgb_channel.call_args_list,
+                         [call("lift_r", 0, -1, 3.8), call("lift_r", 0, None, 4.1)])
+
     def test_windows_rgb_bank_routes_nine_controls_and_restores_primary(self):
         self.primary()
         self.layout.resolve_color_action = Mock()
@@ -1335,6 +1395,27 @@ class MfCursorTests(TkAOptionTests.__base__):
         # The Tk is untouched: its ring still goes to Resolve.
         self.report("tk", 0, (0, 0, -5), 5)
         self.assertEqual(self.host.events, [("move", "tk", 2, -5)])
+
+    def test_mf_dot_drag_scroll_stale_release_and_disconnect(self):
+        self.primary()
+        self.choose("scroll", assignments={"Color/mf/Reset buttons/19": "mouse-right",
+                                           "Color/mf/Reset buttons/20": "mouse-right"})
+        self.layout.assigned_keys = Mock(held={})
+        pointer = self.layout.pointer = FakePointer()
+        self.report("mf", 1 << 19, now=2, fresh=False)
+        self.report("mf", 0, now=2.1)
+        self.assertEqual(pointer.events, [])
+        self.report("mf", 1 << 19, now=3)
+        self.report("mf", 3 << 19, (4, 2, 1), 3.1)
+        self.report("mf", 1 << 20, now=3.2)
+        self.assertEqual(pointer.events, [("click", "right", True), ("move", 4, 2), ("scroll", 1)])
+        self.report("mf", 0, now=3.3, fresh=False)
+        self.report("mf", 1 << 20, now=3.4)
+        self.layout.module_connection_changed("mf", False, 3.5)
+        self.assertEqual(pointer.events[-3:], [("click", "right", False), ("click", "right", True),
+                                              ("click", "right", False)])
+        self.assertFalse(self.layout.mouse_holds)
+        self.assertEqual(self.host.events, [])
 
     def test_always_leaves_the_ring_its_job_while_resolve_is_in_front(self):
         self.primary()

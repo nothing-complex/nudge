@@ -4,9 +4,11 @@
 
 *Your tangent panels, but better.*
 
-[**Windows 1.3.9**](https://github.com/nothing-complex/nudge/releases/tag/v1.3.9) · [Linux 1.2.13](https://github.com/nothing-complex/nudge/releases/tag/v1.2.13) · [What’s new](CHANGELOG.md)
+[**Windows 1.3.10**](https://github.com/nothing-complex/nudge/releases/tag/v1.3.10) · [Linux 1.2.13](https://github.com/nothing-complex/nudge/releases/tag/v1.2.13) · [What’s new](CHANGELOG.md)
 
-**Windows 1.3.9** leaves disabled Edit slots blank on the Element displays. Bt and Mf now both show **Edit - Shortcuts**. Your buttons and knobs stay in their usual positions. [Edit controls](docs/CONTROLS.md#resolve-edit)
+**New in Windows 1.3.10** · For a darker grading room, turn on **Displays → Look → Theatre mode**. Element labels and values appear as light text on black.
+
+Fill the spare row in **Assignments → Color → Kb → RGB LGG** with Saturation, HDR Black Offset or other Primary controls. Both Kb response curves now go down to **0.01**. On Edit and Color, the **Mf → Reset buttons** can hold a shortcut or a mouse click until you let go. [Grading](docs/SETTINGS.md#rgb-lift-gamma-and-gain) · [Mf cursor](docs/SETTINGS.md#mf-cursor)
 
 Nudge keeps keyboard shortcuts held for as long as you hold the panel button. If you already mapped **C** to **Go To → Mouse Pointer** on Mf, it works with your saved layout. Scrolling over sliders and numbers now moves the Settings page without changing your values. [Assign a shortcut](docs/SETTINGS.md#custom-keyboard-shortcuts)
 

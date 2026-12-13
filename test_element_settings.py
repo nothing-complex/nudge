@@ -10,6 +10,21 @@ from element_settings import (MotionResponse, Preferences, apply_changes, load_p
 
 
 class ElementSettingsTests(unittest.TestCase):
+    def test_theatre_slow_knobs_mixed_bank_and_mf_dots_roundtrip(self):
+        from element_keys import make_custom
+        assignments = {"Color/kb/RGB LGG/9": "a:2", "Color/kb/RGB LGG/10": "hdr-black-offset",
+                       "Color/kb/RGB LGG/11": "b:2", "Edit/mf/Reset buttons/19": make_custom(0, 67, "Pointer"),
+                       "Color/mf/Reset buttons/20": "mouse-right"}
+        p = apply_changes(Preferences(), {"resolve_rgb.sensitivity": .01, "resolve_knobs.sensitivity": .03,
+                                          "theatre_mode": True, "assignments": assignments})
+        self.assertEqual((p.resolve_rgb.sensitivity, p.resolve_knobs.sensitivity), (.01, .03))
+        self.assertTrue(p.theatre_mode)
+        self.assertEqual(p.assignments, assignments)
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "settings.json"
+            save_preferences(path, p)
+            self.assertEqual(load_preferences(path), p)
+
     def test_import_and_startup_preserve_explicit_and_missing_choices(self):
         from element_settings import read_profile
         with TemporaryDirectory() as directory:

@@ -87,6 +87,10 @@ Grading uses the middle response of the three samples and changes only the group
 
 On Windows with Element Kb, select **Grading → RGB LGG** to tune sensitivity, acceleration, rolloff, dead zone and direction for the RGB bank. The regular **Knobs** group keeps its own curve. Existing profiles start with the curve you had under **Knobs**. **Kb A** still applies the Color fine multiplier.
 
+For a lighter touch, try **0.05** under **Grading → RGB LGG → Sensitivity**. You can type values down to **0.01** here and under **Grading → Knobs**. Small movements accumulate during a turn. A direction change discards any leftover fraction of a drag.
+
+In **Assignments → Color → Kb → RGB LGG**, select any of the twelve knobs. Try **Saturation** on 10, **HDR Black Offset** on 11 and **Pivot** on 12. The last row stays empty until you assign it. With **Open palettes for knobs** on, switching between Black Offset and RGB can change the visible Resolve palette while Kb keeps your layout.
+
 ![Nudge Settings showing the separate RGB LGG response curve](settings-rgb-response.png)
 
 [Open the RGB LGG bank](CONTROLS.md#rgb-lift-gamma-and-gain)
@@ -129,7 +133,7 @@ For older versions of Resolve, turn on **Playback and clips → Clip at playhead
 
 On Windows, keep **Edit → Playback and clips → J / K / L** on for Resolve’s keyboard transport on Edit and Color. You can also find it under **Home → Quick**. Turn it off and click **Apply** to use the native Element buttons.
 
-| Mf gesture | Resolve action in 1.3.9 |
+| Mf gesture | Resolve action in 1.3.10 |
 | --- | --- |
 | Tap Reverse, Stop or Forward | J, K or L |
 | Hold Stop and tap Reverse or Forward | Step one frame per tap |
@@ -179,6 +183,8 @@ On Windows, use **Home → Quick → Mf cursor** and click **Apply**, or right-c
 | **Always + scroll** | Mouse ball and scroll wheel | Mouse and scroll |
 
 In mouse mode the ball dot left-clicks and the ring dot right-clicks. When the display says **Ring scrolls**, point at the area to scroll and turn the ring. Jog, shuttle and Master Offset stay assigned but receive no ring movement. Return to **Always** to resume them. The Tk wheels keep their own controls.
+
+On Windows, use **Assignments → Edit or Color → Mf → Reset buttons** to change either dot for that page. Choose a keyboard shortcut, **Left click**, **Right click** or **Disabled**. **Default** follows your cursor and reset settings. Click **Apply**, then leave Assignments. Hold a dot while moving the ball to drag, or hold a shortcut until you lift your finger. Outside Resolve, the regular mouse controls still follow **Mf cursor**.
 
 Under **Cursor feel**, choose a response and click **Apply**.
 
@@ -262,6 +268,7 @@ In Windows 1.3.6, the launch logo or your custom startup name plays once. Idle g
 | **Nearby panels** | While a value changes, the panels beside the control show it with the panels’ own meters and labels. On by default. |
 | **Desk order** | Your Element panels from left to right. Drag them on the **Home** page, or click a chip here to move it one place left. Readouts and screensavers follow it. Default **Bt, Mf, Tk, Kb**. |
 | **Style** (under **Look**) | **Classic Nudge** keeps the panels as they looked in 1.2.13: no nearby readouts and no name in the screensaver. |
+| **Theatre mode** (under **Look**) | Light text on black for live labels and values. Leaves OLED brightness, nearby graphics and animations alone. Turn off **Nearby panels**, **Startup pass** and the screensaver separately for a darker room. |
 | **Pattern** | Select a tile on the right and click **Apply**. **Tide (text)** stays the default. Windows 1.3.6 adds **Node Run**, **RGB Parade** and **Print Wipe**. Other choices include **Split Pulse**, **Signal Sweep**, **Shutters**, **Code Rain**, **Cipher Rail**, **Glyph Relay**, **Travelling Square**, **Static**, **Fog**, **Static Rain**, **Decode** and **Meter Wave**. |
 | **Speed** · **Gap pause** | How quickly the pattern moves, and the pause at the wide gaps either side of the Tk, wherever it sits in your desk order. |
 | **Name in corner** | Show NUDGE and the version in the bottom right corner of the last screen during screensavers. With your name on the screensavers, your name takes the corner. |
@@ -323,7 +330,7 @@ On Resolve Color, numeric readback from Primaries uses the Windows feedback help
 
 ## Resolve OFX
 
-In Windows 1.3.9, **Assignments → Color → Kb → OFX** and **Plug-ins → Resolve OFX** open the same editor. You can set up knobs with Resolve closed.
+In Windows 1.3.10, **Assignments → Color → Kb → OFX** and **Plug-ins → Resolve OFX** open the same editor. You can set up knobs with Resolve closed.
 
 **To move Blur Strength to knob 2**, choose **Gaussian Blur** at the top, click **knob 2**, choose **Strength** and click **Apply**. **Default** restores the old position.
 

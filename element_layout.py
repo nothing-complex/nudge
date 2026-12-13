@@ -9,7 +9,7 @@ from unicodedata import normalize
 from tangent_native import PANELS
 from element_assignments import (CIRCLE_WINDOW, DIALS, HDR_BLACK_OFFSET, HDR_GROUP, HDR_WHEELS, NATIVE_MF_LABEL,
                                  NATIVE_MF_RING, OFF, OFX_GROUP, OFX_KNOBS, OFX_STRENGTH, RESET_BUTTONS, RGB_GROUP,
-                                 RGB_LABELS, RGB_LGG, TRACKER, TRACKER_ACTIONS, WARP_GROUP, WARP_SHORTCUT,
+                                 MF_DOTS, RGB_LABELS, RGB_LGG, TRACKER, TRACKER_ACTIONS, WARP_GROUP, WARP_SHORTCUT,
                                  WINDOWS_COLOR_ACTIONS, fx_reserved, groups, selected)
 from element_edit_controls import EDIT_TK_AXES, EDIT_TK_RESETS, REFRAME_CONTROLS, REFRAME_KNOBS
 from element_keys import KEY_LABELS, is_resolve_key, resolve_key
@@ -236,6 +236,7 @@ class ElementLayout:
         self.tk_offset_mode = False
         self.cursor_mode = False
         self.pointer = None
+        self.mouse_holds = {}
         self.ripple_controls = RippleControls(self)
         self.mf_color_offset = mf_color_offset and not stock
         self.log = log
@@ -403,6 +404,8 @@ class ElementLayout:
         if self.stock or self.preferences == preferences:
             return
         previous, self.preferences = self.preferences, preferences
+        if previous.assignments != preferences.assignments or previous.mf_cursor != preferences.mf_cursor:
+            self.release_mouse("mf")
         if self.assigned_keys and (previous.assignments != preferences.assignments
                                    or previous.tk_layout != preferences.tk_layout):
             self.assigned_keys.clear()
@@ -435,6 +438,7 @@ class ElementLayout:
             for row in range(PANELS["tk"].rows):
                 self.paint("tk", 0, row)
         if changed_motion or offset_changed:
+            self.hdr_fraction.clear()
             self.cancel_offset_motion()
             self.paint("mf", 1, 2)
         if changed_motion or previous.wipe_speed != preferences.wipe_speed:
@@ -453,6 +457,8 @@ class ElementLayout:
         if active == self.active:
             return
         was_cursor = self.mf_cursor_active()
+        if self.active:
+            self.release_mouse()
         self.active = active
         if was_cursor != self.mf_cursor_active():
             self.mf_cursor_changed()
@@ -460,6 +466,7 @@ class ElementLayout:
             if self.pointer is not None:
                 self.pointer.reset_precision()
             self.paint("mf", 1, 2)  # Always: the ring line says whether it scrolls or keeps its job
+            self.paint("mf", 1, 3)
         self.ripple_controls.clear()
         self.reset_bt_gesture(self.buttons.get("bt", 0) & BT_AB)
         self.screensaver_message = None
@@ -502,6 +509,7 @@ class ElementLayout:
 
     def reset_project(self):
         """Clear native aliases and labels before attaching to a different project."""
+        self.release_mouse()
         if self.assigned_keys:
             self.assigned_keys.clear()
         if self.playback:
@@ -520,6 +528,7 @@ class ElementLayout:
             self.paint("tk", 0, row)
 
     def module_connection_changed(self, name, connected, now):
+        self.release_mouse(name)
         if self.assigned_keys:
             self.assigned_keys.release_missing(name, 0)
         if name == "tk":
@@ -955,18 +964,26 @@ class ElementLayout:
             return False
         if action == OFF or self.is_transitioning(now):
             return True
-        primary_a = action.startswith("a:") if cross else bank == "Primary A"
+        self.assigned_primary(index, action, movement, now, bank)
+        return True
+
+    def assigned_primary(self, index, action, movement, now, bank):
+        primary_a = action.startswith("a:") if ":" in action else bank == "Primary A"
         target = int(action.split(":")[-1])
         native = KNOBS[target][1] if primary_a else target
         if movement is not None:
-            movement = self.motion_controls.move("kb", index, movement, now)
+            movement = self.motion_controls.move("kb", index, movement, now, "rgb" if bank == RGB_GROUP else "knobs")
             if self.fine:
                 movement *= self.preferences.resolve_fine
             if not movement:
-                return True
+                return
         change = PrimaryKnob("Primary" if primary_a else "Primary Adj", index, native, movement)
-        self.primary_knob_input(now, change)
-        return True
+        # A confirmed Primary A needs no bank hop or navigation footer.
+        if (bank == RGB_GROUP and primary_a and self.offset_hop is None and self.grade
+                and self.confirmed_grading_tool() == GRADE):
+            self.send_primary_knob(change, now)
+        else:
+            self.primary_knob_input(now, change)
 
     def send_offset(self, index, delta, now, *, feedback_panel="mf"):
         if delta is None:
@@ -1100,6 +1117,14 @@ class ElementLayout:
     def extra_knob_input(self, index, movement, now, captured_at):
         if self.is_transitioning(now):
             return
+        if self.extra_bank == RGB_LGG:
+            action = self.configured("Color", "kb", RGB_GROUP, index)
+            if action == OFF:
+                return
+            if action.startswith(("a:", "b:")):
+                # The native connection accepts fractional movement. Only drags need whole pixels.
+                self.assigned_primary(index, action, movement, now, RGB_GROUP)
+                return
         captured = now if captured_at is None else captured_at
         if movement is not None:
             group = "rgb" if self.extra_bank == RGB_LGG else "knobs"
@@ -1121,8 +1146,10 @@ class ElementLayout:
             elif field is not None and self.set_rgb_channel is not None:
                 self.set_rgb_channel(field, index, movement, captured)
         elif self.extra_bank == RGB_LGG:
-            action = self.configured("Color", "kb", RGB_GROUP, index)
-            if action != OFF:
+            if action == HDR_BLACK_OFFSET:
+                if self.set_hdr_black_offset is not None:
+                    self.set_hdr_black_offset(index, movement, captured)
+            elif action in RGB_LABELS and self.set_rgb_channel is not None:
                 self.set_rgb_channel(action, index, movement, captured)
         elif self.ofx_retry is not None:
             # A failed inspector read has no knob targets. This gesture requests a fresh read only.
@@ -1138,10 +1165,11 @@ class ElementLayout:
         if not movement:
             return 0
         residual, last = self.hdr_fraction.get(index, (0.0, now))
-        if now - last > 0.3 or residual * movement < 0:
+        expiry = 1.0 if self.extra_bank == RGB_LGG and self.preferences.resolve_rgb.sensitivity < .1 else .3
+        if not 0 <= now - last <= expiry or residual * movement < 0:
             residual = 0.0
         total = residual + movement
-        if self.extra_bank == OFX_KNOBS and math.isclose(total, round(total), rel_tol=0, abs_tol=1e-12):
+        if math.isclose(total, round(total), rel_tol=0, abs_tol=1e-12):
             total = round(total)
         steps = math.trunc(total)
         self.hdr_fraction[index] = (total - steps, now)
@@ -1513,9 +1541,13 @@ class ElementLayout:
                 return line(f"{'Fine' if self.fine else '':<5}{title[:22]:^22}{pager:>5}")
             group = RGB_GROUP if self.extra_bank == RGB_LGG else HDR_PAGE if self.extra_bank == HDR_PAGE else OFX_GROUP
             start = (row - 1) * 3
-            return next(grid(tuple(
+            labels = next(grid(tuple(
                 self.hdr_feedback.get(i, (self.extra_knob_label(group, i), 0))[0]
                 for i in range(start, start + 3))))
+            if group == RGB_GROUP:
+                for target, values in self.readouts.visible("kb", row):
+                    labels = with_box(labels, target.column, format(values[0], "f"))
+            return labels
         if self.grade:
             native = KNOB_ROWS[row - 1] if row else native
         if row == 0:
@@ -1560,7 +1592,9 @@ class ElementLayout:
             return hdr_label(field) if field else ""
         action = self.configured("Color", "kb", group, index)
         if group == RGB_GROUP:
-            return RGB_LABELS.get(action, "")
+            if action == HDR_BLACK_OFFSET:
+                return "Black Ofs"
+            return self.assigned_group("Color", "kb", group).actions.get(action, "")
         if self.ofx_slots:
             return self.ofx_slots.get(index, ("", ""))[1]
         if self.ofx_title:
@@ -1616,6 +1650,10 @@ class ElementLayout:
     def enter_hdr_page(self, sliders):
         """Kb shows the HDR palette's sliders while it is open (Follow palettes)."""
         if "kb" not in self.connected or self.extra_bank == OFX_KNOBS:
+            return False
+        if self.extra_bank == RGB_LGG and any(
+                self.configured("Color", "kb", RGB_GROUP, i) == HDR_BLACK_OFFSET for i in range(12)):
+            # Opening HDR for a mixed-bank knob must leave the other eleven knobs in place.
             return False
         slots = hdr_slots(sliders, self.hdr_page_knob())
         if self.extra_bank == HDR_PAGE and slots == self.hdr_slots:
@@ -1730,7 +1768,9 @@ class ElementLayout:
         if (offset, cursor) == (self.tk_offset_mode, self.cursor_mode):
             return
         if self.cursor_mode and not cursor and self.pointer is not None:
-            self.pointer.release()
+            self.release_mouse("tk")
+            if not self.mouse_holds:
+                self.pointer.release()
         self.tk_offset_mode, self.cursor_mode = offset, cursor
         self.motion_controls.clear()
         self.clear_readouts()
@@ -1768,6 +1808,7 @@ class ElementLayout:
         return choice in ("on", "scroll") or (choice == "outside" and not self.active)
 
     def mf_cursor_changed(self):
+        self.release_mouse("mf")
         if self.preferences.mf_cursor == "scroll":
             self.cancel_offset_motion()
             if self.cancel_jog:
@@ -1796,10 +1837,40 @@ class ElementLayout:
         return "Ring: Master Offset"
 
     def mf_cursor_feedback(self, row):
+        labels = []
+        for index, default in MF_CURSOR_CLICKS.items():
+            action = self.mf_dot_action(index)
+            labels.append(self.assigned_group(self.page.title(), "mf", MF_DOTS).name(action)
+                          if action else default)
+        dots = "Dots: " + " / ".join(labels)
+        if labels == ["left", "right"]:
+            dots += " click"
         return {0: line("Mf cursor".center(ROW_BYTES)),
                 1: line("Ball moves the pointer"),
                 2: line(self.mf_cursor_ring_label()[:ROW_BYTES]),
-                3: line("Dots: left / right click")}.get(row, BLANK)
+                3: line(dots)}.get(row, BLANK)
+
+    def mf_dot_action(self, index):
+        if self.active and self.assigned_keys and self.page in ("edit", "color"):
+            return self.assignment(self.page.title(), "mf", MF_DOTS, index)
+        return ""
+
+    def press_mouse(self, source, button):
+        if self.pointer is None:
+            from element_pointer import Pointer
+            self.pointer = Pointer()
+        if button not in self.mouse_holds.values():
+            self.pointer.click(button, True)
+        self.mouse_holds[source] = button
+
+    def release_mouse(self, panel=None, current=0):
+        # Multiple dots may be holding the same button. Only release the last owner's click.
+        for source in tuple(self.mouse_holds):
+            if panel is not None and (source[0] != panel or current & (1 << source[1])):
+                continue
+            button = self.mouse_holds.pop(source)
+            if button not in self.mouse_holds.values():
+                self.pointer.click(button, False)
 
     def cursor_input(self, panel, current, changes, report, captured_at, fresh):
         """Tk A toggles cursor control when chosen in Settings. Returns the report left for the layout, or None."""
@@ -1816,10 +1887,6 @@ class ElementLayout:
             self.pointer = Pointer()
         deltas = tuple(report["deltas"])
         if panel == "mf":
-            if mf_own:
-                for index, button in MF_CURSOR_CLICKS.items():
-                    if changes & (1 << index):
-                        self.pointer.click(button, bool(current & (1 << index)))
             x, y, ring = (deltas + (0, 0, 0))[:3]
             keep_ring = mf_own and self.mf_cursor_keeps_ring()
             if fresh:
@@ -1831,8 +1898,8 @@ class ElementLayout:
             return {**report, "deltas": (0, 0, ring if keep_ring else 0) + deltas[3:]}
         deltas += (0,) * (9 - len(deltas))
         for index in RESET_BUTTONS:
-            if changes & (1 << index):
-                self.pointer.click("left" if index % 2 else "right", bool(current & (1 << index)))
+            if fresh and changes & current & (1 << index):
+                self.press_mouse((panel, index), "left" if index % 2 else "right")
         if fresh:
             x = sum(deltas[index] for index in (0, 3, 6))
             y = sum(deltas[index] for index in (1, 4, 7))
@@ -1886,7 +1953,7 @@ class ElementLayout:
         for panel in ("bt", "kb", "mf"):
             for row in range(PANELS[panel].rows):
                 self.paint(panel, 0, row)
-        for row in range(PANELS["mf"].rows) if self.page == "edit" else (0, 2, 4):
+        for row in range(PANELS["mf"].rows) if self.page == "edit" or self.mf_cursor_active() else (0, 2, 4):
             self.paint("mf", 1, row)
         if self.tk_preset:
             for row in range(PANELS["tk"].rows):
@@ -1919,6 +1986,23 @@ class ElementLayout:
         # Releases survive stale reports, bank changes, cursor mode and Ripple modifiers.
         if self.assigned_keys and self.assigned_keys.held:
             self.assigned_keys.release_missing(panel, current)
+        if self.mouse_holds:
+            self.release_mouse(panel, current)
+        if panel == "mf" and not self.stock and changes & current & MF_CURSOR_MASK:
+            for index, default in MF_CURSOR_CLICKS.items():
+                bit = 1 << index
+                if not changes & current & bit:
+                    continue
+                action = self.mf_dot_action(index)
+                if not action and not self.mf_cursor_active():
+                    continue
+                changes &= ~bit
+                if not fresh or action == OFF:
+                    continue
+                if is_resolve_key(action):
+                    self.press_resolve_key(action, now, captured_at, source=(panel, index))
+                elif not action or action in ("mouse-left", "mouse-right"):
+                    self.press_mouse((panel, index), action.removeprefix("mouse-") or default)
         if panel in ("tk", "mf") and not self.stock and (
                 self.cursor_mode or (panel == "mf" and self.mf_cursor_active())
                 or (self.active and panel == "tk" and changes & current & (1 << TK_A))):

@@ -16,7 +16,7 @@ from element_brand import BRAND_CHOICES, SCREEN_FIELDS, TAGLINE_LIMIT, TEXT_LIMI
 
 DEFAULT_OFFSET_SPEED = 0.5
 APP_NAME = "Nudge"
-APP_VERSION = "1.3.9"
+APP_VERSION = "1.3.10"
 APP_BUILD = 1
 CAPTURE_MODES = {"off": "Resolve only", "stock": "Stock Capture One", "bridge": "Spektrafilm bridge"}
 SETTING_CHOICES = {
@@ -111,6 +111,7 @@ class Preferences:
     # Labels only: the panels show control names and never live values, so Nudge stops reading values back
     # from Resolve (no readout samples, no readout helper) and every write goes out without company.
     labels_only: bool = False
+    theatre_mode: bool = False
     panel_focus: bool = True
     display_style: str = "current"
     desk_order: str = "bt,mf,tk,kb"
@@ -178,6 +179,13 @@ NUMBER_LIMITS = {
     "animation_speed": (0.5, 2), "animation_gap": (0, 10),
 }
 MOTION_LIMITS = {"sensitivity": (0.1, 4), "acceleration": (0, 2), "rolloff": (0, 3), "deadzone": (0, 12)}
+KB_LIMITS = {**MOTION_LIMITS, "sensitivity": (0.01, 4)}
+
+
+def motion_limits(group):
+    return KB_LIMITS if group in ("resolve_knobs", "resolve_rgb") else MOTION_LIMITS
+
+
 JOG_LIMITS = {
     "nudge_counts": (5, 90), "sweep_counts": (3, 40), "acceleration": (0, 2),
     "rolloff": (0, 3), "fast_seconds": (0.02, 0.75), "fast_max_seconds": (0.5, 15), "max_frames": (8, 96),
@@ -198,11 +206,11 @@ def trackball_preferences(preferences, devices):
                    navigation=preferences.ripple_navigation, navigation_spacing=preferences.ripple_navigation_spacing)
 
 
-def read_settings(data, defaults=None):
+def read_settings(data, defaults=None, *, group=None):
     defaults = defaults or Preferences()
     if not isinstance(data, dict):
         return defaults
-    limits = MOTION_LIMITS if isinstance(defaults, MotionResponse) else (
+    limits = motion_limits(group) if isinstance(defaults, MotionResponse) else (
         JOG_LIMITS if isinstance(defaults, JogResponse) else NUMBER_LIMITS)
     result = {}
     for field in fields(defaults):
@@ -213,7 +221,7 @@ def read_settings(data, defaults=None):
             from element_assignments import validate
             result[key] = validate(value)
         elif isinstance(fallback, (MotionResponse, JogResponse)):
-            result[key] = read_settings(value, fallback)
+            result[key] = read_settings(value, fallback, group=key)
         elif key in TEXT_SETTINGS:
             result[key] = clean(value, TEXT_SETTINGS[key]) if isinstance(value, str) else fallback
         elif type(fallback) is bool:

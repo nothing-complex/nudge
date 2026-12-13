@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.3.10 · Windows
+
+- **Theatre mode** under **Displays → Look** switches the Element labels and values to light text on black.
+- **RGB LGG** can mix individual channels, Primary A and B controls, and HDR Black Offset. Knobs 10–12 stay empty until assigned. Knobs and RGB LGG now accept sensitivity down to **0.01**.
+- **Assignments → Edit or Color → Mf → Reset buttons** lets each dot hold a keyboard shortcut or mouse button. Existing assignments keep working. Nudge releases its own clicks on disconnect and exit.
+
 ## v1.3.9 · Windows
 
 - On Edit, Bt and Mf both show **Edit - Shortcuts**. Disabled buttons, knobs and rings leave their label positions blank. Active controls keep their positions.

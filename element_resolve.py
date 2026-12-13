@@ -1316,6 +1316,7 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
                     if report is None:
                         break
                 if capture_one is not None and capture_one.focus is not None:
+                    layout.release_mouse()
                     capture_one.input(name, report, timestamp, now)
                     # Keep only the physical button baseline for Resolve's next foreground session.
                     layout.buttons[name] = report["buttons"]
@@ -1332,6 +1333,7 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
                     fresh = fresh and now - timestamp <= REFRAME_LIFETIME
                 settings = getattr(tray, "settings_window", None) if tray is not None else None
                 if settings is not None and timely and settings.wants_presses():
+                    layout.release_mouse()
                     if playback:
                         playback.clear()
                         assigned_keys.clear()
@@ -1350,6 +1352,7 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
                 if playback and playback.repeat_key is not None and workers.input.empty():
                     playback.repeat(time.monotonic())
         finally:
+            layout.release_mouse()
             if playback:
                 playback.clear()
                 assigned_keys.clear()

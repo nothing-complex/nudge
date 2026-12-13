@@ -2,7 +2,7 @@
 
 These are the default layouts. Use **Settings → Assignments** to change the functions available on a panel, page and bank. [Assignment walkthrough](SETTINGS.md#assignments)
 
-Nudge 1.3.9 for Windows keeps these layouts. You can [assign your own Resolve keys](SETTINGS.md#custom-keyboard-shortcuts) or [calibrate the response](SETTINGS.md#calibrate-your-controls) without changing the other controls.
+Nudge 1.3.10 for Windows keeps these layouts. You can [assign your own Resolve keys](SETTINGS.md#custom-keyboard-shortcuts) or [calibrate the response](SETTINGS.md#calibrate-your-controls) without changing the other controls.
 
 - [DaVinci Resolve Color](#resolve-color)
 - [DaVinci Resolve Edit](#resolve-edit)
@@ -41,6 +41,8 @@ The three trackballs, rings and resets keep Resolve’s native Lift, Gamma and G
 On Windows, **Settings → Home → Tk A** changes what **A** does with the Nudge default layout. **Offset** switches every ball to RGB Offset and every ring to Master Offset until you press A again; the reset dots reset Offset. It needs a connected Kb. **Cursor** turns the Tk balls and the Mf ball into a mouse: the rings scroll, the left reset dots left-click and the right ones right-click, until you press A again. **Resolve** is the default. [Tk A setting](SETTINGS.md#assignments)
 
 On Windows, **Settings → Home → Mf cursor** makes the Mf a mouse while Tk keeps grading. The ball moves the pointer, the ball dot left-clicks and the ring dot right-clicks. **Outside Resolve** only uses the mouse in other apps. **Always** keeps the ring’s Resolve assignment, while **Always + scroll** uses it as a mouse wheel everywhere. [Mf cursor](SETTINGS.md#mf-cursor)
+
+On Windows, choose **Assignments → Edit or Color → Mf → Reset buttons** to give the ball and ring dots their own clicks or keyboard shortcuts. Hold the dot to hold the button or key, then lift to release. Choose **Default** to restore the usual reset or mouse action.
 
 ### Kb knobs
 
@@ -123,6 +125,8 @@ The shortcut needs a visible Black Offset field. On Windows the knob works like 
 
 With **Follow palettes** set to **HDR** or **All**, opening HDR Wheels (from Bt, the toolbar or the mouse) gives Kb an **HDR Wheels** page with the palette's sliders: Black Offset keeps the knob it has in the HDR shortcut bank, or knob 1, and the rest follow in palette order. Tap **Kb A** or **B** to go back; closing HDR hands Kb back too. **Read only** means Nudge could not safely adjust the field. Select **Default · Normal knob action** in the HDR shortcut bank to return the knob to its usual assignments.
 
+On Windows, an RGB LGG bank with its own Black Offset assignment stays in place when HDR opens. Tap **Kb A** or **B** to leave that bank.
+
 Both HDR assignments are experimental on Linux. They require Nudge’s Remote Panel mode, Resolve running in X11 or XWayland, and desktop accessibility that exposes the corresponding toolbar button or field. [Linux requirements and verification](../linux/INSTALL.md#experimental-mf-transport-and-hdr-black-offset)
 
 ### Circle Window and Tracker
@@ -137,15 +141,17 @@ In **Nodes → Bt B**, **Prev Node** and **Next Node** use Resolve’s confirmed
 
 On Windows, assign **RGB LGG** to a Bt button. Press it on the Color page to open Primaries and switch Kb to individual channels. The first three rows hold Lift, Gamma and Gain, each ordered red, green, blue. Turn a knob and watch the number on Kb: one held drag per turn, like Black Offset. If HDR has the palette slot, the first turn opens Primaries again. Press the knob to reset a channel when Resolve exposes its reset. Hold **Kb A** for finer movement, or tap **Kb A** or **B** to return to the regular Primary banks. Reassign channels in **Color → Element Kb → RGB LGG**. To tune the knobs independently, use [Grading → RGB LGG](SETTINGS.md#rgb-lift-gamma-and-gain).
 
+In **Assignments → Color → Kb → RGB LGG** you can fill the three spare positions with controls from either Primary bank or **HDR Black Offset**. Try Saturation, Black Offset and Pivot along the bottom. Push a knob to reset its assigned control. Leave **Home → Open palettes for knobs** on so Resolve can open HDR Wheels for Black Offset and return to Primaries for RGB adjustments.
+
 ### OFX Knobs
 
-In Nudge 1.3.9 for Windows, **Settings → Resolve OFX** lets you [pin controls from any page](OFX-EFFECTS.md#pin-favourite-controls) to the first eleven Kb positions. Use the arrows above the Kb drawing to browse the pages. [Tune slider speed or dropdown steps](OFX-EFFECTS.md#tune-a-control) separately for each control, including Blend.
+In Nudge 1.3.10 for Windows, **Settings → Resolve OFX** lets you [pin controls from any page](OFX-EFFECTS.md#pin-favourite-controls) to the first eleven Kb positions. Use the arrows above the Kb drawing to browse the pages. [Tune slider speed or dropdown steps](OFX-EFFECTS.md#tune-a-control) separately for each control, including Blend.
 
 You can also [assign a checkbox to Bt Tools](OFX-EFFECTS.md#put-a-switch-on-bt). A plus means on and a minus means off. The switch stays put across that effect’s Kb pages. Tap Kb A or B to get your usual Tools back.
 
 On Windows, assign **OFX Knobs** to a Bt button and select a node with a Resolve OFX effect. Press the button: the Kb takes the effect’s sliders, checkboxes and dropdowns. Press it again for the next page; it reads **Next Page** while there are more. Push a knob to toggle a checkbox, turn it to step through a dropdown. Blend stays on knob 12 unless you turn off **Resolve OFX → Blend on knob 12**. Known effects start with a hand-picked first page; turn off **Curated first page** to list every control in Resolve’s order. A saved Gaussian Blur Strength knob stays where the profile put it. Turn on **Resolve OFX → Auto-load** to have the Kb switch to an effect's pages when you select its node with Resolve's Effects panel open. [OFX effects](OFX-EFFECTS.md)
 
-Nudge 1.3.9 for Windows rechecks the visible effect after a refused turn. Let the labels return and start a fresh turn. **Turn knob to retry** requests a new read. You can also press your OFX Knobs button to load the effect manually.
+Nudge 1.3.10 for Windows rechecks the visible effect after a refused turn. Let the labels return and start a fresh turn. **Turn knob to retry** requests a new read. You can also press your OFX Knobs button to load the effect manually.
 
 ### OLED feedback
 
@@ -155,7 +161,7 @@ In Windows 1.3, the panels beside the moving control show its value too, using t
 
 Primaries numeric overlays use the Windows feedback helper. On both platforms, the display writer prioritizes new bank titles and confirmed values and can replace a pending row with newer content. [Display verification](COMPATIBILITY.md)
 
-With **Startup pass** on, the NUDGE logo appears once when you launch Nudge. The last display shows the version if you have multiple screens. You can show your own name instead under **Displays → Signature**. On Windows 1.3.9, **Classic Nudge** goes straight to the pattern, and the falling version title is gone from both styles.
+With **Startup pass** on, the NUDGE logo appears once when you launch Nudge. The last display shows the version if you have multiple screens. You can show your own name instead under **Displays → Signature**. On Windows 1.3.10, **Classic Nudge** goes straight to the pattern, and the falling version title is gone from both styles.
 
 ![The NUDGE startup logo decoding on one Element screen, drawn by the OLED emulator](startup-logo.gif)
 

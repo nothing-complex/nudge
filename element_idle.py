@@ -28,6 +28,10 @@ BRAND_REPEAT_SECONDS = 60.0
 HANDBACK_STEP = 0.12
 
 
+# Only printable inverse text. Custom glyph slots and live meter graphics have their own encoding.
+LIGHT_TEXT = bytes.maketrans(bytes(range(0xa0, 0xff)), bytes(range(0x20, 0x7f)))
+
+
 class PanelScreens:
     """Keep live OLED rows current underneath the animation."""
 
@@ -37,6 +41,7 @@ class PanelScreens:
         self.define_glyph = define_glyph
         self.surface_glyphs = {}
         self.spread_enabled = True
+        self.theatre_mode = False
         self.borrowed = {}
         self.spread_source = None
         self.spread_until = 0.0
@@ -118,6 +123,13 @@ class PanelScreens:
         self.intro_until = self.started + len(self.animation_frames) * self.animation_interval()
 
     def apply_preferences(self, preferences, now):
+        theatre = getattr(preferences, "theatre_mode", False)
+        if theatre != self.theatre_mode:
+            self.theatre_mode = theatre
+            if self.display_override is not None:
+                self.override(self.display_override, now)
+            elif self.mode is None:
+                self.draw(self.live_rows())
         self.classic = getattr(preferences, "display_style", "current") == "classic"
         surfaces = tuple(surface for surface in desk_route(getattr(preferences, "desk_order", ""))
                          if surface[0] in self.panels)
@@ -295,6 +307,9 @@ class PanelScreens:
     def write(self, key, payload, *, priority=False, partial=False):
         name, _, row = key
         grid = is_grid_row(row)
+        if (self.theatre_mode and not grid and key[:2] not in self.borrowed
+                and (self.mode is None or self.display_override is not None)):
+            payload = payload.translate(LIGHT_TEXT)
         if grid != (name in self.grid_panels):
             # Switching between text rows and grid cells blanks what the other mode showed.
             (self.grid_panels.add if grid else self.grid_panels.discard)(name)

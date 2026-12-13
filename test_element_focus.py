@@ -319,6 +319,9 @@ class FocusSessionTests(unittest.TestCase):
                 self.active = False
                 self.host = host
                 self.buttons = {}
+                self.mouse_holds = {}
+
+            release_mouse = ElementLayout.release_mouse
 
             def set_active(self, active, when):
                 self.active = active

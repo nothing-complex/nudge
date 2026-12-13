@@ -6,7 +6,7 @@ from threading import Lock
 
 from element_edit_controls import JogGesture
 from element_motion import GESTURE_GAP, MotionControls
-from element_settings import JOG_LIMITS, MOTION_LIMITS
+from element_settings import JOG_LIMITS, motion_limits
 
 
 def target(group, ripple):
@@ -82,7 +82,7 @@ class Calibration:
             amount = median(totals)
             if not amount:
                 raise ValueError("Reduce the deadzone or make larger movements.")
-            low, high = MOTION_LIMITS[self.field]
+            low, high = motion_limits(self.group)[self.field]
             return round(max(low, min(high, strength / amount)), 2)
 
         # Prefer exactly one frame or jump on at least two samples. Leave a
