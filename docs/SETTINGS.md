@@ -4,11 +4,13 @@ On **Windows**, open Nudge, then right-click its dot-tile icon near the clock an
 
 On **Linux**, stop Nudge with **Ctrl+C** in its terminal, then open **Nudge Settings** from your applications menu or run `nudge-element settings`. Save your changes, close Settings and open **Nudge for Resolve** again. [Linux setup](../linux/INSTALL.md#adjust-the-controls)
 
-Windows screenshots use simulated panels in 1.3.7 and earlier builds. Jump to [OFX pins](#resolve-ofx), [calibration](#calibrate-your-controls) and [custom keyboard shortcuts](#custom-keyboard-shortcuts). Linux 1.2.13 uses the earlier Settings window with **Apply changes**, **Reset page**, **Export profile…** and **Import profile…** along the bottom. [Linux with Ripple](#linux-with-ripple)
+Windows screenshots use simulated panels in 1.3.8 and earlier builds. Jump to [OFX pins](#resolve-ofx), [calibration](#calibrate-your-controls) and [custom keyboard shortcuts](#custom-keyboard-shortcuts). Linux 1.2.13 uses the earlier Settings window with **Apply changes**, **Reset page**, **Export profile…** and **Import profile…** along the bottom. [Linux with Ripple](#linux-with-ripple)
 
 [Find a setting](#find-a-setting) · [Home](#home) · [Grading](#grading) · [Edit](#edit) · [Assignments](#assignments) · [Capture One](#capture-one) · [Displays](#displays) · [Resolve OFX](#resolve-ofx) · [Linux with Ripple](#linux-with-ripple) · [Save, reset and share profiles](#save-reset-and-share-profiles)
 
 Settings opens to fit Home and grows for taller tabs when there’s room above the taskbar. Move or resize it to keep your preferred size for the rest of the session. Longer pages scroll when needed.
+
+**Windows 1.3.8.** Scroll anywhere over a setting to move the page. To change a number, drag its slider, type a value or use the up and down arrows in the number field. Long lists in Assignments scroll separately.
 
 On Windows, Settings follows **Accessibility → Visual effects → Animation effects** when it opens. Turn that off and reopen Settings for instant transitions. Panel response and screensavers are independent of these effects.
 
@@ -127,7 +129,7 @@ For older versions of Resolve, turn on **Playback and clips → Clip at playhead
 
 On Windows, keep **Edit → Playback and clips → J / K / L** on for Resolve’s keyboard transport on Edit and Color. You can also find it under **Home → Quick**. Turn it off and click **Apply** to use the native Element buttons.
 
-| Mf gesture | Resolve action in 1.3.7 build 2 |
+| Mf gesture | Resolve action in 1.3.8 |
 | --- | --- |
 | Tap Reverse, Stop or Forward | J, K or L |
 | Hold Stop and tap Reverse or Forward | Step one frame per tap |
@@ -215,9 +217,11 @@ Modifier holds and Resolve’s native tool menus still use their original contro
 2. Choose **Shortcut…**, select the box and press one key with any combination of Ctrl, Alt and Shift. Give it a label of up to ten plain ASCII characters, including spaces. **Prev Frame** and **Next Frame** both fit.
 3. Select **Use shortcut** and check the recorded keys. **Apply**, leave Assignments and bring the Resolve project forward. To restore a button later, choose **Default** and **Apply**.
 
-![Mf button 1 on Edit with Ctrl+B labelled Blade. Choose Shortcut at the bottom of the right-hand panel to record your own keys.](settings-edit-shortcut.png)
+![Mf button 1 on Edit with C labelled Pointer. Choose Shortcut at the bottom of the right-hand panel to record your own keys.](settings-edit-shortcut.png)
 
 For example, if you use **Ctrl+B** to split a clip, record **Ctrl+B** and type **Blade**. The chosen label appears on the panel’s screen. This assigns one key or key combination per button. Macros, the Windows key and reserved system combinations such as Alt+Tab are unavailable. The fixed Mf transport keys keep their functions.
+
+**Held shortcuts in Windows 1.3.8.** If **Playback → Go To → Mouse Pointer** is **C** in your Resolve preset, assign **C** to an Edit button on Mf. Hold the button to hold **C**, then let go to release it. Existing assignments pick this up automatically. Nudge releases held shortcuts if you switch pages, leave the project or disconnect that panel. Ripple’s **A/B taps** fire on release because holding A or B also selects a bank.
 
 The shortcut follows the focused control in Resolve. Click out of text fields before using it. Nudge skips stale presses and refuses to send while you hold a modifier or the assigned key. A global Warp shortcut still takes priority, as do the Tk reset controls used by the Baselight-style Edit layout. Custom Color shortcuts can change nodes, so Nudge clears the previous effect binding as a precaution. With automatic loading off, select your effect again.
 
@@ -319,13 +323,13 @@ On Resolve Color, numeric readback from Primaries uses the Windows feedback help
 
 ## Resolve OFX
 
-In Windows 1.3.7, **Assignments → Color → Kb → OFX** and **Plug-ins → Resolve OFX** open the same editor. You can set up knobs with Resolve closed.
+In Windows 1.3.8, **Assignments → Color → Kb → OFX** and **Plug-ins → Resolve OFX** open the same editor. You can set up knobs with Resolve closed.
 
 **To move Blur Strength to knob 2**, choose **Gaussian Blur** at the top, click **knob 2**, choose **Strength** and click **Apply**. **Default** restores the old position.
 
 ![Gaussian Blur Strength moved to the second knob without opening Resolve.](settings-ofx-blur.png)
 
-The effect picker includes Gaussian Blur, Glow, Film Grain, Vignette, Sharpen, Halation, Lens Blur, Mosaic Blur and Color Space Transform. Windows 1.3.7 also includes **Color Compressor**. The latest detected effect opens automatically. Choose a different effect or select a knob to keep editing that layout.
+The effect picker includes Gaussian Blur, Glow, Film Grain, Vignette, Sharpen, Halation, Lens Blur, Mosaic Blur and Color Space Transform. Windows 1.3.8 also includes **Color Compressor**. The latest detected effect opens automatically. Choose a different effect or select a knob to keep editing that layout.
 
 ![Color Compressor with Hue, Saturation and Luminance on the top row, and Blend on knob 12.](settings-ofx-compressor.png)
 

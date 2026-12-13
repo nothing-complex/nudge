@@ -94,6 +94,55 @@ class SettingsMotionTests(WindowCase):
         self.window.show_page("Grading")
         self.window.root.update()
 
+    def test_wheel_over_value_navigates_without_editing_and_fitted_pages_stay_put(self):
+        from element_preferences_window import px
+        w = self.window
+        w.root.minsize(1, 1)
+        w.root.geometry(f"{px(1180)}x{px(400)}+20000+20000")
+        w.root.update()
+        row = w.row_widgets["resolve_knobs.sensitivity"]
+        entry, = row.grid_slaves(row=0, column=4)
+        self.assertLess(w.scroll.yview()[1], 1)
+        for control in (entry, row.slider):
+            w.scroll.yview_moveto(0)
+            for _ in range(4):
+                control.event_generate("<MouseWheel>", delta=-30)
+            self.assertAlmostEqual(w.scroll.canvasy(0), px(42), delta=1)
+            control.event_generate("<MouseWheel>", delta=120)
+            self.assertEqual(w.scroll.canvasy(0), 0)
+        self.assertEqual(w.changes(), {})
+        w.root.geometry(f"{px(1180)}x{w.body.winfo_reqheight() + px(500)}+20000+20000")
+        w.root.update()
+        self.assertEqual(w.scroll.yview(), (0, 1))
+        for delta in (120, -120):
+            w.body.event_generate("<MouseWheel>", delta=delta)
+            self.assertEqual(w.scroll.canvasy(0), 0)
+
+    def test_assignment_sections_scroll_only_the_choices(self):
+        from element_preferences_window import px
+        w = self.window
+        w.root.geometry(f"{px(860)}x{px(660)}+20000+20000")
+        w.goto("Assignments", choice=("Color", "bt", "Tools"))
+        w.root.update()
+
+        def choices(parent):
+            for child in parent.winfo_children():
+                if getattr(child, "assignment_choices", False):
+                    yield child
+                yield from choices(child)
+
+        canvas, = choices(w.body)
+        listing, = canvas.winfo_children()
+        heading = next(child for child in listing.winfo_children() if not child["cursor"])
+        self.assertLess(canvas.yview()[1], 1)
+        page = w.scroll.yview()
+        heading.event_generate("<MouseWheel>", delta=-120)
+        self.assertGreater(canvas.yview()[0], 0)
+        canvas.yview_moveto(1)
+        listing.event_generate("<MouseWheel>", delta=-120)
+        self.assertEqual(w.scroll.yview(), page)
+        self.assertEqual(w.changes(), {})
+
     def test_preset_value_is_immediate_and_direct_input_takes_over(self):
         from element_preferences_window import PRESETS
         w = self.window

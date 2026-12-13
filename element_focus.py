@@ -139,32 +139,37 @@ class ResolveProjectWindow:
         self.post_message(target, WM_KEYUP, key, event | (3 << 30))
         return True
 
-    def shortcut(self, project, modifiers, key):
-        """Press one keyboard shortcut in the verified focused Resolve project. Refused while any modifier is
-        held, so it can never combine with the user's own keys; returns whether it was sent whole."""
+    def shortcut_target(self, project, key, owned=()):
         if project is None or self() != project or self.foreground() != project.handle:
-            return False
-        if any(self.key_state(modifier) & 0x8000 for modifier in PLAYBACK_MODIFIERS):
-            return False
-        target = self.playback_target(project)
-        if not target or self.key_state(key) & 0x8000:
-            return False
-        order = [*modifiers, key]
+            return None
+        if any(self.key_state(vk) & 0x8000 for vk in (*PLAYBACK_MODIFIERS, key) if vk not in owned):
+            return None
+        return self.playback_target(project)
 
+    def shortcut_events(self, downs, ups, project=None, target=None):
+        """Only key-ups for previously sent keys may bypass the foreground check."""
         def event(vk, up):
             flags = (KEYEVENTF_KEYUP if up else 0) | (KEYEVENTF_EXTENDEDKEY if vk in EXTENDED_KEYS else 0)
             return KeyInput(type=1, u=InputUnion(ki=KeyboardInput(vk=vk, scan=self.map_virtual_key(vk, 0) & 0xFF,
                                                                    flags=flags)))
 
-        events = [event(vk, False) for vk in order] + [event(vk, True) for vk in reversed(order)]
+        events = [event(vk, False) for vk in downs] + [event(vk, True) for vk in ups]
         array = (KeyInput * len(events))(*events)
-        if self.foreground() != project.handle or self.playback_target(project) != target:
+        if downs and (not project or not target or self.foreground() != project.handle
+                      or self.playback_target(project) != target):
+            return 0
+        return self.send_input(len(events), array, ct.sizeof(KeyInput))
+
+    def shortcut(self, project, modifiers, key):
+        """Immediate tap for a gesture recognised only on release."""
+        target = self.shortcut_target(project, key)
+        if not target:
             return False
-        sent = self.send_input(len(events), array, ct.sizeof(KeyInput))
-        if sent != len(events):
-            # Never leave a modifier down: release everything that may have gone out.
-            ups = [event(vk, True) for vk in reversed(order)]
-            self.send_input(len(ups), (KeyInput * len(ups))(*ups), ct.sizeof(KeyInput))
+        order = (*modifiers, key)
+        sent = self.shortcut_events(order, reversed(order), project, target)
+        if sent != 2 * len(order):
+            if sent:
+                self.shortcut_events((), reversed(order))
             return False
         return True
 
@@ -213,6 +218,75 @@ class ResolveProjectWindow:
             return None
         self.process_id = pid
         return ProjectWindow(handle, pid, text.value)
+
+
+class AssignedKeys:
+    """Pair each Windows shortcut with its physical button, independent of bank changes."""
+
+    def __init__(self, window, current_project):
+        self.window = window
+        self.current_project = current_project
+        self.project = self.target = None
+        self.held = {}
+        self.pending_up = []
+
+    def press(self, source, modifiers, key):
+        order = (*modifiers, key)
+        if source in self.held:
+            return self.held[source] == order
+        # Two Ctrl shortcuts may share Ctrl. Never silently turn C into Ctrl+C.
+        if self.pending_up or any(keys[:-1] != order[:-1] for keys in self.held.values()):
+            return False
+        project = self.current_project()
+        owned = {vk for keys in self.held.values() for vk in keys}
+        target = self.window.shortcut_target(project, key, owned)
+        if not target:
+            return False
+        if self.held and (project, target) != (self.project, self.target):
+            self.clear()
+            return False
+        downs = [vk for vk in order if vk not in owned]
+        if downs:
+            sent = self.window.shortcut_events(downs, (), project, target)
+            if sent != len(downs):
+                self.pending_up.extend(reversed(downs[:sent]))
+                self.flush()
+                return False
+        self.project, self.target = project, target
+        self.held[source] = order
+        return True
+
+    def release(self, source):
+        order = self.held.pop(source, ())
+        for vk in reversed(order):
+            if not any(vk in keys for keys in self.held.values()):
+                self.pending_up.append(vk)
+        self.flush()
+
+    def flush(self):
+        if self.pending_up:
+            sent = self.window.shortcut_events((), self.pending_up)
+            del self.pending_up[:sent]
+        if not self.held:
+            self.project = self.target = None
+
+    def release_missing(self, panel, buttons):
+        for source in tuple(self.held):
+            if source[0] == panel and not buttons & (1 << source[1]):
+                self.release(source)
+
+    def clear(self):
+        for source in reversed(tuple(self.held)):
+            self.release(source)
+        self.flush()
+
+    def poll(self, project):
+        if not self.held and not self.pending_up:
+            return
+        if self.held and (project != self.project or self.window.playback_target(project) != self.target):
+            self.clear()
+        else:
+            self.flush()
 
 
 class PlaybackKeys:

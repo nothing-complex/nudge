@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.3.8 · Windows
+
+- Hold a button assigned to a Resolve keyboard shortcut and the key stays down until you release it. Existing profiles work as saved. Ripple A/B tap actions still fire on release so the buttons can also shift banks.
+- Scrolling over sliders and numbers now moves the Settings page without changing values. Pages that fit stay still. Long assignment lists scroll independently, including over section headings.
+
 ## v1.3.7 · Windows
 
 ### Build 2

@@ -526,7 +526,6 @@ class Slider(tk.Canvas):
         self.dragging = False
         self.light = 0.0
         for sequence, handler in (("<Button-1>", self.press), ("<B1-Motion>", self.press),
-                                  ("<MouseWheel>", self.wheel), ("<Button-4>", self.wheel), ("<Button-5>", self.wheel),
                                   ("<Left>", lambda _: self.nudge(-1)), ("<Right>", lambda _: self.nudge(1)),
                                   ("<Configure>", lambda _: self.draw())):
             self.bind(sequence, handler)
@@ -567,7 +566,7 @@ class Slider(tk.Canvas):
         return max(0.0, min(1.0, (value - self.low) / (self.high - self.low)))
 
     def value_changed(self, *_):
-        # A drag, keystroke or wheel movement takes over immediately.
+        # A drag or keystroke takes over immediately.
         self.window.motion.cancel(self, "glide")
         self.shown = self.window.safe(self.key)
         self.draw()
@@ -629,10 +628,6 @@ class Slider(tk.Canvas):
             self.paint_light(1.0)
             self.highlight(0.55 if self.hover else 0.0)
         return "break"
-
-    def wheel(self, event):
-        direction = {4: 1, 5: -1}.get(event.num) or (1 if event.delta > 0 else -1)
-        return self.nudge(direction)
 
 
 class PreferencesWindow:
@@ -903,9 +898,25 @@ class PreferencesWindow:
         return box
 
     def wheel(self, event):
-        if str(event.widget).startswith(str(self.scroll)):
-            steps = {4: -1, 5: 1}.get(event.num)
-            self.scroll.yview_scroll((steps if steps is not None else -int(event.delta / 120)) * 3, "units")
+        # Find the nearest scrollable region even over a heading, slider or entry.
+        # A long list owns the wheel at its ends too, so the page stays put.
+        if self.dialog is not None:
+            return
+        widget = event.widget
+        while widget is not None:
+            if widget is self.scroll or getattr(widget, "assignment_choices", False):
+                first, last = widget.yview()
+                if last - first < 1:
+                    delta = {4: -120, 5: 120}.get(event.num, 0) or -event.delta
+                    distance = delta * px(42) / 120 + getattr(widget, "wheel_fraction", 0)
+                    pixels = round(distance)
+                    widget.wheel_fraction = distance - pixels
+                    if pixels:
+                        widget.yview_moveto(first + pixels * (last - first) / max(1, widget.winfo_height()))
+                    return "break"
+                if widget is self.scroll:
+                    return "break"
+            widget = getattr(widget, "master", None)
 
     # Window chrome -------------------------------------------------------------------------------------------
 
@@ -1234,16 +1245,8 @@ class PreferencesWindow:
             else:
                 reset.grid_remove()
 
-        def wheel(event):
-            direction = {4: 1, 5: -1}.get(event.num) or (1 if event.delta > 0 else -1)
-            for child in frame.grid_slaves(row=0, column=3):
-                child.nudge(direction)
-            return "break"
-
-        for sequence in ("<MouseWheel>", "<Button-4>", "<Button-5>"):
-            entry.bind(sequence, wheel)
-        entry.bind("<Up>", lambda _: wheel(type("E", (), {"num": 4, "delta": 120})()))
-        entry.bind("<Down>", lambda _: wheel(type("E", (), {"num": 5, "delta": -120})()))
+        entry.bind("<Up>", lambda _: slider.nudge(1))
+        entry.bind("<Down>", lambda _: slider.nudge(-1))
         token = variable.trace_add("write", refresh)
         entry.bind("<Destroy>", lambda _: variable.trace_remove("write", token))
         refresh()
@@ -1418,7 +1421,7 @@ class PreferencesWindow:
             # Only the empty footer can be clipped. Restore it while Apply overlays the page.
             if not self.bar.winfo_ismapped():
                 bottom = max(1, bottom - px(APPLY_SPACE) + px(10))
-            self.scroll.configure(scrollregion=(x, y, right, bottom))
+            self.scroll.configure(scrollregion=(x, y, right, max(bottom, self.scroll.winfo_height())))
 
     def fit_page(self, *, opening=False):
         """Grow to fit the measured page until the user moves or resizes Settings."""
@@ -2878,17 +2881,13 @@ class PreferencesWindow:
         holder = tk.Frame(panel, bg=SURFACE)
         holder.pack(fill="both", expand=True, padx=px(6))
         canvas = tk.Canvas(holder, bg=SURFACE, highlightthickness=0, bd=0)
+        canvas.assignment_choices = True
         canvas.pack(fill="both", expand=True)
         listing = tk.Frame(canvas, bg=SURFACE)
         item = canvas.create_window(0, 0, window=listing, anchor="nw")
         listing.bind("<Configure>", lambda _: canvas.configure(scrollregion=canvas.bbox("all")))
         canvas.bind("<Configure>", lambda event: canvas.itemconfigure(item, width=event.width))
         current = group.selected(self.assignments, index)
-
-        def wheel(event):
-            steps = {4: -1, 5: 1}.get(event.num)
-            canvas.yview_scroll((steps if steps is not None else -int(event.delta / 120)) * 2, "units")
-            return "break"
 
         def render(*_):
             for widget in listing.winfo_children():
@@ -2926,13 +2925,8 @@ class PreferencesWindow:
                 row.bind("<Button-1>", lambda _, a=action: self.set_assignment(group.key(index), a, refresh=True), add="+")
                 row.bind("<Enter>", lambda _, w=row, o=on: self.motion.tint(w, "bg", ACCENT_SOFT if o else RAISED), add="+")
                 row.bind("<Leave>", lambda _, w=row, o=on: self.motion.tint(w, "bg", ACCENT_SOFT if o else SURFACE), add="+")
-                for sequence in ("<MouseWheel>", "<Button-4>", "<Button-5>"):
-                    row.bind(sequence, wheel)
             canvas.yview_moveto(0)
 
-        for sequence in ("<MouseWheel>", "<Button-4>", "<Button-5>"):
-            canvas.bind(sequence, wheel)
-            listing.bind(sequence, wheel)
         query.trace_add("write", render)
         render()
         foot = tk.Frame(panel, bg=SURFACE)
@@ -3117,7 +3111,9 @@ class PreferencesWindow:
         entry.pack(fill="x", ipady=px(6), pady=px((5, 6)))
         if old:
             entry.insert(0, old[2])
-        info = self.text(body, "Only sent while your Resolve project is in front.", 9, MUTED, SURFACE)
+        hint = ("A/B taps send the shortcut on release." if group.title == "A/B taps"
+                else "Hold the button to hold the shortcut in Resolve.")
+        info = self.text(body, hint, 9, MUTED, SURFACE)
         info.pack(anchor="w")
 
         def record(event):

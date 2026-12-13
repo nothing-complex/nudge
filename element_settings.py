@@ -16,8 +16,8 @@ from element_brand import BRAND_CHOICES, SCREEN_FIELDS, TAGLINE_LIMIT, TEXT_LIMI
 
 DEFAULT_OFFSET_SPEED = 0.5
 APP_NAME = "Nudge"
-APP_VERSION = "1.3.7"
-APP_BUILD = 2
+APP_VERSION = "1.3.8"
+APP_BUILD = 1
 CAPTURE_MODES = {"off": "Resolve only", "stock": "Stock Capture One", "bridge": "Spektrafilm bridge"}
 SETTING_CHOICES = {
     "capture_mode": CAPTURE_MODES,

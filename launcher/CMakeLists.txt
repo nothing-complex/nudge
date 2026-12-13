@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(NudgeLauncher VERSION 1.3.7 LANGUAGES CXX RC)
+project(NudgeLauncher VERSION 1.3.8 LANGUAGES CXX RC)
 file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/../element_settings.py" BUILD_LINE REGEX "^APP_BUILD = [0-9]+$")
 string(REGEX REPLACE "^APP_BUILD = " "" NUDGE_BUILD "${BUILD_LINE}")
 

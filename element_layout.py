@@ -223,6 +223,7 @@ class ElementLayout:
         self.stock = stock
         self.windows_pressed_at = float("-inf")
         self.send_resolve_key = None  # (modifiers, virtual key) -> sent; set where keystrokes can reach Resolve
+        self.assigned_keys = None
         self.hdr_slots = {}
         self.preferences = Preferences(offset_speed=offset_speed, mf_color_offset=mf_color_offset)
         self.motion_controls = MotionControls("resolve")
@@ -399,6 +400,9 @@ class ElementLayout:
         if self.stock or self.preferences == preferences:
             return
         previous, self.preferences = self.preferences, preferences
+        if self.assigned_keys and (previous.assignments != preferences.assignments
+                                   or previous.tk_layout != preferences.tk_layout):
+            self.assigned_keys.clear()
         if self.playback and previous.mf_playback_shortcuts != preferences.mf_playback_shortcuts:
             self.playback.clear()
         if previous.tk_layout != preferences.tk_layout:
@@ -465,6 +469,8 @@ class ElementLayout:
                 self.show_jog_timecode(None)
                 self.set_reframe_selection(None)
         if not active:
+            if self.assigned_keys:
+                self.assigned_keys.clear()
             if self.playback:
                 self.playback.clear()
             self.tracker_keys = False
@@ -493,6 +499,8 @@ class ElementLayout:
 
     def reset_project(self):
         """Clear native aliases and labels before attaching to a different project."""
+        if self.assigned_keys:
+            self.assigned_keys.clear()
         if self.playback:
             self.playback.clear()
         self.rows.clear()
@@ -509,6 +517,8 @@ class ElementLayout:
             self.paint("tk", 0, row)
 
     def module_connection_changed(self, name, connected, now):
+        if self.assigned_keys:
+            self.assigned_keys.release_missing(name, 0)
         if name == "tk":
             self.ripple_controls.clear()
         if connected:
@@ -1880,9 +1890,9 @@ class ElementLayout:
         elif action in ("cuts", "markers", "clip") and self.jump_edit:
             self.jump_edit(action, delta, timestamp)
 
-    def run_edit_button(self, action, now, captured_at=None):
+    def run_edit_button(self, action, now, captured_at=None, *, source=None):
         if is_resolve_key(action):
-            self.press_resolve_key(action, now, captured_at)
+            self.press_resolve_key(action, now, captured_at, source=source)
             return
         kind, _, value = action.partition(":")
         if kind in ("timeline", "clip") and self.mark_edit:
@@ -1895,6 +1905,9 @@ class ElementLayout:
         old = self.buttons.get(panel, 0)
         self.buttons[panel] = current
         changes = old ^ current
+        # Releases survive stale reports, bank changes, cursor mode and Ripple modifiers.
+        if self.assigned_keys and self.assigned_keys.held:
+            self.assigned_keys.release_missing(panel, current)
         if panel in ("tk", "mf") and not self.stock and (
                 self.cursor_mode or (panel == "mf" and self.mf_cursor_active())
                 or (self.active and panel == "tk" and changes & current & (1 << TK_A))):
@@ -2061,6 +2074,8 @@ class ElementLayout:
     def button(self, panel, index, pressed, now, fresh, *, captured_at=None):
         source = panel, index
         if not pressed:
+            if self.assigned_keys and source in self.assigned_keys.held:
+                self.assigned_keys.release(source)
             if panel == "mf" and self.playback and index in MF_PLAYBACK_KEYS:
                 self.playback.release(MF_PLAYBACK_KEYS[index])
             target = self.paired.pop(source, None)
@@ -2096,6 +2111,8 @@ class ElementLayout:
                 if desktop and self.playback:
                     if captured_at is not None and not 0 <= now - captured_at <= 0.25:
                         return
+                    if self.assigned_keys and any(key in keys for keys in self.assigned_keys.held.values()):
+                        return  # the assigned button owns this key until it is released
                     # Do not turn a step into normal playback if a held Stop was
                     # cancelled by a focus change or was already down on reconnect.
                     if (index != MF_STOP and self.buttons.get("mf", 0) & (1 << MF_STOP)
@@ -2119,7 +2136,7 @@ class ElementLayout:
                         self.reframe_input(target, None, now)
             elif self.page == "edit" and panel in ("bt", "mf", "tk") and (
                     panel == "tk" or index < 12):
-                self.run_edit_button(self.configured("Edit", panel, "Buttons", index), now, captured_at)
+                self.run_edit_button(self.configured("Edit", panel, "Buttons", index), now, captured_at, source=source)
             elif (self.page == "edit" and panel == "kb" and index < len(REFRAME_KNOBS)
                     and self.reframe_edit):
                 if (target := self.configured("Edit", "kb", "Knobs", index)) != OFF:
@@ -2149,7 +2166,7 @@ class ElementLayout:
                 if chosen == OFF:
                     return
                 if chosen or not self.tool_keys:
-                    self.open_bt_tool(chosen or str(index), now, captured_at=captured_at)
+                    self.open_bt_tool(chosen or str(index), now, captured_at=captured_at, source=source)
                     return
                 if action := self.bt_node_actions().get(index):
                     self.open_bt_tool(action, now, captured_at=captured_at)
@@ -2158,7 +2175,7 @@ class ElementLayout:
                 group = MF_BANK_NAMES.get(self.mf_bank, "Shortcuts")
                 action = self.configured("Color", "mf", group, index)
                 if is_resolve_key(action):
-                    self.press_resolve_key(action, now, captured_at)
+                    self.press_resolve_key(action, now, captured_at, source=source)
                     return
                 if action != OFF:
                     shortcut = MF_SOFTKEYS[int(action)] if action.isdecimal() else MF_NATIVE_KEYS[action]
@@ -2234,24 +2251,29 @@ class ElementLayout:
         if target in self.paired.values() or self.host.button(*target, True):
             self.paired[source] = target
 
-    def press_resolve_key(self, action, now, captured_at=None):
+    def press_resolve_key(self, action, now, captured_at=None, *, source=None):
         """A Resolve keyboard action assigned to a panel button (element_keys.py)."""
         notice = self.show_marker_status if self.page == "edit" else self.show_hdr_tool_notice
-        if (not self.active or self.page not in ("color", "edit") or self.send_resolve_key is None
+        held = self.assigned_keys if source is not None else None
+        if (not self.active or self.page not in ("color", "edit") or (not held and self.send_resolve_key is None)
                 or self.is_transitioning(now)
-                or (action.startswith("custom:") and captured_at is not None and not 0 <= now - captured_at <= 0.25)):
+                or (captured_at is not None and not 0 <= now - captured_at <= 0.25)):
             notice("Unavailable", now)
             return
         label, _, modifiers, key = resolve_key(action)
-        if not self.send_resolve_key(modifiers, key):
+        if self.playback and (key in self.playback.held or (modifiers and self.playback.held)):
+            notice("Release keys", now)
+            return
+        sent = held.press(source, modifiers, key) if held else self.send_resolve_key(modifiers, key)
+        if not sent:
             notice("Release keys", now)
         elif self.page == "color" and self.node_dispatched and action.startswith("custom:"):
             self.node_dispatched(now)
 
-    def open_bt_tool(self, action, now, *, captured_at=None):
+    def open_bt_tool(self, action, now, *, captured_at=None, source=None):
         captured = now if captured_at is None else captured_at
         if is_resolve_key(action):
-            self.press_resolve_key(action, now, captured)
+            self.press_resolve_key(action, now, captured, source=source)
             return
         if action in BT_NODE_NAVIGATION:
             if "mf" not in self.connected:

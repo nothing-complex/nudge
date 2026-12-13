@@ -26,7 +26,7 @@ from element_spread import spread
 import element_spread_grid
 from element_glyphs import CUSTOM_GLYPHS_WORK
 from element_edit import JOG_LIFETIME, JUMP_LIFETIME, REFRAME_LIFETIME, EditSession, ResolveEditor
-from element_focus import PlaybackKeys, ProjectWindow, ResolveProjectWindow
+from element_focus import AssignedKeys, PlaybackKeys, ProjectWindow, ResolveProjectWindow
 from element_idle import PanelScreens
 from element_layout import DEFAULT_OFFSET_SPEED, ElementLayout, plain
 from element_settings import (APP_NAME, apply_changes, load_preferences, save_preferences, settings_path,
@@ -873,9 +873,10 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
             return None, "Read only"
         return adjust_black_offset(reader, request, rgb_worker)
 
-    playback = None
+    playback = assigned_keys = None
     if sys.platform == "win32" and follow_project and not stock:
         playback = layout.playback = PlaybackKeys(resolve_project, lambda: active_project if ready else None)
+        assigned_keys = layout.assigned_keys = AssignedKeys(resolve_project, lambda: active_project if ready else None)
 
         def playback_key(key):
             queued = ready and resolve_project.playback_key(active_project, key)
@@ -1025,6 +1026,7 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
         layout.set_active(active, now)
         if playback:
             playback.poll(active_project if active else None)
+            assigned_keys.poll(active_project if active else None)
         if color is not None:
             color.update(readback_title if active and layout.page == "color" else None, edit.view, now)
         layout.advance(now)
@@ -1332,6 +1334,7 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
                 if settings is not None and timely and settings.wants_presses():
                     if playback:
                         playback.clear()
+                        assigned_keys.clear()
                     # Settings is open on Assignments: a press selects that control there instead of acting.
                     pressed = report["buttons"] & ~layout.buttons.get(name, 0)
                     for bit in range(32):
@@ -1349,6 +1352,7 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
         finally:
             if playback:
                 playback.clear()
+                assigned_keys.clear()
             if host is None or host.ready:
                 try:
                     layout.set_active(False, time.monotonic())

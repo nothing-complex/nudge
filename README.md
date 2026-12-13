@@ -4,9 +4,11 @@
 
 *Your tangent panels, but better.*
 
-[**Windows 1.3.7**](https://github.com/nothing-complex/nudge/releases/tag/v1.3.7) · [Linux 1.2.13](https://github.com/nothing-complex/nudge/releases/tag/v1.2.13) · [What’s new](CHANGELOG.md)
+[**Windows 1.3.8**](https://github.com/nothing-complex/nudge/releases/tag/v1.3.8) · [Linux 1.2.13](https://github.com/nothing-complex/nudge/releases/tag/v1.2.13) · [What’s new](CHANGELOG.md)
 
-**Windows 1.3.7 · build 2** replaces the first 1.3.7 download. Check the bottom of Settings for **build 2**. Hold Mf Stop and tap Reverse or Forward to step a frame on Edit or Color. For mouse-wheel scrolling inside Resolve, choose **Mf cursor → Always + scroll** from the tray. [Transport](docs/SETTINGS.md#mf-transport) · [Cursor modes](docs/SETTINGS.md#mf-cursor)
+**Windows 1.3.8** keeps keyboard shortcuts held for as long as you hold the panel button. If you already mapped **C** to **Go To → Mouse Pointer** on Mf, it works with your saved layout. Scrolling over sliders and numbers now moves the Settings page without changing your values. [Assign a shortcut](docs/SETTINGS.md#custom-keyboard-shortcuts)
+
+Hold Mf Stop and tap Reverse or Forward to step a frame on Edit or Color. For mouse-wheel scrolling inside Resolve, choose **Mf cursor → Always + scroll** from the tray. [Transport](docs/SETTINGS.md#mf-transport) · [Cursor modes](docs/SETTINGS.md#mf-cursor)
 
 **OFX** — [Set up Color Compressor](docs/SETTINGS.md#resolve-ofx) with Resolve closed. Hue, Saturation and Luminance each get a knob. Choose the Bt button for paging through effects directly in the editor. If a turn fails, Nudge rechecks the visible effect and discards the old motion. [OFX test coverage](docs/COMPATIBILITY.md)
 

@@ -99,5 +99,6 @@ class RippleControls:
         group = "Buttons · hold A" if self.held & A_MASK else "Buttons"
         for index in range(1, 7):
             if pressed & (1 << index):
-                layout.run_edit_button(layout.configured("Edit", "ripple", group, index), now, captured_at)
+                layout.run_edit_button(layout.configured("Edit", "ripple", group, index), now, captured_at,
+                                       source=("tk", index))
                 break

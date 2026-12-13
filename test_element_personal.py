@@ -6,9 +6,10 @@ import sys
 from unittest import skipUnless
 
 from element_calibration import Calibration
-from element_focus import ProjectWindow, ResolveProjectWindow
+from element_assignments import groups
+from element_focus import AssignedKeys, ProjectWindow, ResolveProjectWindow
 from element_keys import chord, custom_key, make_custom, resolve_key
-from element_layout import ElementLayout, plain
+from element_layout import ElementLayout, MF_BANK_NAMES, plain
 from element_settings import MotionResponse, Preferences, read_settings
 
 
@@ -77,6 +78,132 @@ class CalibrationTests(TestCase):
             for t, delta in ((1, 3), (1.1, -3)):
                 capture.feed(capture.panel, {"deltas": (delta,) * 3}, 1, t)
             self.assertTrue(capture.snapshot(2)[2])
+
+
+class AssignedKeysTests(TestCase):
+    def setUp(self):
+        project = self.project = ProjectWindow(10, 3, "DaVinci Resolve Studio - Test")
+        window = self.window = object.__new__(ResolveProjectWindow)
+        window.foreground = Mock(return_value=10)
+        window.map_virtual_key = Mock(return_value=1)
+        window.key_state = Mock(return_value=0)
+        window.playback_target = Mock(return_value=12)
+        check = patch.object(ResolveProjectWindow, "__call__", return_value=project)
+        check.start()
+        self.addCleanup(check.stop)
+        self.events = []
+
+        def send(count, array, size):
+            self.events.extend((item.u.ki.vk, item.u.ki.flags) for item in array)
+            return count
+
+        window.send_input = Mock(side_effect=send)
+        self.keys = AssignedKeys(window, lambda: project)
+        self.c = make_custom(0, 67, "Pointer")
+
+    def layout(self, group, index):
+        layout = ElementLayout(Mock(), Mock(), mark_edit=Mock())
+        layout.assigned_keys = self.keys
+        layout.send_resolve_key = Mock(return_value=True)
+        layout.apply_preferences(read_settings({"assignments": {group.key(index): self.c}}))
+        layout.ripple = group.panel == "ripple"
+        layout.set_page(group.page.lower(), 0)
+        layout.set_active(True, 0)
+        layout.pulses.clear()
+        layout.grade = True
+        layout.tool_keys = group.title == "Keys"
+        layout.mf_bank = next((bank for bank, title in MF_BANK_NAMES.items() if title == group.title), None)
+        return layout
+
+    def test_saved_c_tracks_physical_button_on_every_shortcut_bank(self):
+        for group in groups().values():
+            if not group.allows_shortcut:
+                continue
+            for index in group.slots:
+                with self.subTest(button=group.key(index)):
+                    self.events.clear()
+                    layout = self.layout(group, index)
+                    panel = "tk" if layout.ripple else group.panel
+                    mask = 1 << index
+                    if group.title.endswith("hold A"):
+                        mask |= 1
+                    for t in (1, 1.1):
+                        layout.input(panel, {"buttons": mask, "deltas": ()}, t)
+                    if group.title == "A/B taps":
+                        self.assertEqual(self.events, [])
+                        layout.input(panel, {"buttons": 0, "deltas": ()}, 1.2)
+                        layout.send_resolve_key.assert_called_once_with((), 67)
+                        continue
+                    self.assertEqual(self.events, [(67, 0)])
+                    layout.tool_keys = not layout.tool_keys
+                    layout.mf_bank = None
+                    layout.input(panel, {"buttons": 0, "deltas": ()}, 2, fresh=False)
+                    self.assertEqual(self.events, [(67, 0), (67, 2)])
+                    layout.mark_edit.assert_not_called()
+                    layout.send_resolve_key.assert_not_called()
+
+    def test_interruption_releases_once_without_replaying_a_held_button(self):
+        for cancel in (lambda w: w.set_active(False, 2), lambda w: w.set_page("color", 2),
+                       lambda w: w.module_connection_changed("mf", False, 2), lambda w: w.reset_project(),
+                       lambda w: w.apply_preferences(Preferences()), lambda w: self.keys.poll(None),
+                       lambda w: self.keys.clear()):
+            self.events.clear()
+            layout = self.layout(groups()["Edit", "mf", "Buttons"], 0)
+            layout.input("mf", {"buttons": 1, "deltas": ()}, 1)
+            cancel(layout)
+            self.assertEqual(self.events, [(67, 0), (67, 2)])
+            layout.input("mf", {"buttons": 0, "deltas": ()}, 3)
+            self.assertEqual(len(self.events), 2)
+
+    def test_overlapping_assignments_share_only_compatible_keys(self):
+        keys = self.keys
+        self.assertTrue(keys.press(("mf", 0), (17,), 67))
+        self.assertTrue(keys.press(("bt", 1), (17,), 67))
+        self.assertFalse(keys.press(("mf", 1), (), 66))
+        self.assertTrue(keys.press(("mf", 2), (17,), 37))
+        keys.release(("mf", 0))
+        self.assertEqual(self.events, [(17, 0), (67, 0), (37, 1)])
+        keys.release(("bt", 1))
+        self.window.playback_target.return_value = 15
+        keys.poll(self.project)
+        self.assertEqual(self.events[3:], [(67, 2), (37, 3), (17, 2)])
+        self.assertFalse(keys.held)
+
+    def test_transport_and_assignments_cannot_release_each_others_keys(self):
+        from element_workflow import MF_STOP
+        layout = self.layout(groups()["Edit", "mf", "Buttons"], 0)
+        layout.apply_preferences(Preferences(assignments={"Edit/mf/Buttons/0": make_custom(0, 75, "K")}))
+        layout.playback = Mock(held={75: 1})
+        for buttons in (1, 0):
+            layout.input("mf", {"buttons": buttons, "deltas": ()}, 1)
+        self.assertEqual(self.events, [])
+        layout.playback.held.clear()
+        for buttons in (1, 1 | (1 << MF_STOP), 1):
+            layout.input("mf", {"buttons": buttons, "deltas": ()}, 2)
+        layout.playback.press.assert_not_called()
+        self.assertEqual(self.events, [(75, 0)])
+        layout.input("mf", {"buttons": 0, "deltas": ()}, 3)
+        self.assertEqual(self.events, [(75, 0), (75, 2)])
+
+    def test_racing_focus_and_stale_or_physically_held_c_never_start_a_hold(self):
+        layout = self.layout(groups()["Edit", "mf", "Buttons"], 0)
+        self.window.playback_target.side_effect = [12, 14]
+        for t in (1, 2, 3):
+            if t == 3:
+                self.window.key_state.side_effect = lambda vk: 0x8000 if vk == 67 else 0
+            layout.input("mf", {"buttons": 1, "deltas": ()}, t, captured_at=1 if t == 2 else t)
+            layout.input("mf", {"buttons": 0, "deltas": ()}, t + .1)
+        self.assertEqual(self.events, [])
+        self.assertFalse(self.keys.held)
+
+    def test_failed_or_partial_down_releases_only_sent_keys_and_retries_failed_up(self):
+        self.window.send_input.side_effect = [1, 0, 1]
+        self.assertFalse(self.keys.press(("mf", 0), (17, 16), 67))
+        self.assertEqual(self.keys.pending_up, [17])
+        self.assertFalse(self.keys.press(("mf", 1), (), 68))
+        self.keys.poll(None)
+        self.assertEqual(self.keys.pending_up, [])
+        self.assertEqual([c.args[0] for c in self.window.send_input.call_args_list], [3, 1, 1])
 
 
 class CustomKeysTests(TestCase):
