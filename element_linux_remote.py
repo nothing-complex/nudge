@@ -130,8 +130,12 @@ BANKS.update({
 })
 BANKS["HSL Fine"] = BANKS["Qualifier"]
 for side, base in (("High", 6), ("Low", 4)):
-    BANKS[side + " Clip"] = (None, None, None, visible(side + " Clip", f"curves:{base}"),
-                             None, None, None, None, visible(side + " Soft", f"curves:{base+1}"))
+    BANKS[side + " Clip"] = (
+        *(visible(c + " Clip", f"curves:{base}:{c}") for c in "RGB"),
+        visible(side + " Clip", f"curves:{base}"), None, None,
+        None, None, visible(side + " Soft", f"curves:{base+1}"),
+        *(visible(c + " Soft", f"curves:{base+1}:{c}") for c in "RGB"),
+    )
 TOOL_BANKS = tuple(name for name in BANKS if not name.startswith("Primary"))
 GRADING_FIELDS = frozenset(field for bank in BANKS.values() for knob in bank if knob for field in knob.fields)
 WHEEL_MODES = {"Primary": (WHEELS, WHEEL_COLORS), "Log": (LOG_WHEELS, LOG_COLORS)}

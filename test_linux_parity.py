@@ -37,6 +37,38 @@ class ParityTests(unittest.TestCase):
         self.assertEqual(self.layout.set_rgb_channel.call_args.args[:2], ("sizing:7", 7))
         self.panel.turn.assert_not_called()
 
+    def test_clip_banks_match_windows_positions(self):
+        for bank, base in (("High Clip", 6), ("Low Clip", 4)):
+            self.color.enqueue(bank, None, 1.04)
+            for i, index in ((0, base), (9, base+1)):
+                for offset, channel in enumerate("RGB"):
+                    self.turn(i+offset)
+                    self.assertEqual(self.layout.set_rgb_channel.call_args.args[:2],
+                                     (f"curves:{index}:{channel}", i+offset))
+                    self.turn(i+offset, 0, 1 << (i+offset))
+                    self.assertIsNone(self.layout.set_rgb_channel.call_args.args[2])
+            for i, index in ((3, base), (8, base+1)):
+                self.assertEqual(self.color.knob(i).visual, f"curves:{index}")
+            for i in (4, 5, 6, 7):
+                self.assertIsNone(self.color.knob(i))
+
+    def test_unconfirmed_soft_channel_cannot_drag(self):
+        from element_linux_palette import LinuxPalette
+        from element_resolve import HdrAdjustment
+        import time
+        palette = LinuxPalette()
+        frame = Mock()
+        frame.soft_channel.return_value = (10, 123, "master")
+        palette.capture = Mock(return_value=(75, 4, frame))
+        palette.gesture = Mock(return_value=True)
+        request = HdrAdjustment(1, 1, 1, 5, time.monotonic(), "curves:6:G")
+        with patch("element_linux_palette.time.sleep"):
+            result = palette.adjust(request, lambda: True)
+        self.assertIsNone(result[0])
+        self.assertEqual(palette.gesture.call_count, 1)
+        self.assertEqual(palette.gesture.call_args.args[-2:], (160, 136))
+        frame.control.assert_not_called()
+
     def test_rgb_all_nine_and_reset(self):
         self.color.enqueue(RGB_GROUP, None, 1.04)
         for i, field in enumerate(sum(WHEEL_COLORS, ())):

@@ -25,6 +25,16 @@ HDR_FIELDS = {"hdr:" + name: i for i, name in enumerate(HDR)}
 HDR_FIELDS["hdr_black_offset"] = 6
 
 
+# The link icon has a transient highlighted state after a click. Include
+# the whole link + R/G/B group so a partial selection can never count as RGB.
+SOFT_CHANNELS = {
+    "995918bd81d849569be9": "master", "b347f5a590df9e4ab991": "master",
+    "35ed77904827c2ffc545": "R", "925305517e03008bcdbd": "G",
+    "29d429f0eb66d72acfcc": "B", "c0651fba87132392f873": "R",
+}
+CHANNEL_BUTTONS = {"master": 101, "R": 123, "G": 150, "B": 177}
+
+
 class View:
     def __init__(self, data, width):
         self.data, self.width = data, width
@@ -53,14 +63,23 @@ class View:
                 found = (x, y, w, h)
         return None
 
-    def control(self, palette, index):
+    def soft_channel(self):
+        soft = self.locate("soft")
+        if not soft or not self.locate("curves") or not self.locate("curves-on"):
+            return None
+        x, y = soft[:2]
+        stamp = sha256(self.rect(x+86, y, 110, 27)).hexdigest()[:20]
+        channel = SOFT_CHANNELS.get(stamp)
+        return (x, y, channel) if channel else None
+
+    def control(self, palette, index, channel="master"):
         heading = self.locate(palette)
         if not heading or not self.locate(palette + "-on"):
             return None
         left, top = heading[:2]
         if palette == "curves" and index >= 4:
-            soft, link = self.locate("soft"), self.locate("linked")
-            if not soft or not link or link[:2] != (soft[0]+63, soft[1]):
+            soft = self.soft_channel()
+            if index > 7 or not soft or soft[2] != channel:
                 return None
             x, y = soft[0]+70, soft[1]+43+(index-4)*27
             row = self.rect(x-5, y, 163, 1)
@@ -201,25 +220,50 @@ class LinuxPalette:
                 break
         return "Unavailable"
 
+    def select_channel(self, project, valid, frame, channel):
+        state = frame[2].soft_channel()
+        if not state:
+            return None
+        x, y, selected = state
+        if selected == channel:
+            return frame
+        if not self.gesture(project, valid, frame, x + CHANNEL_BUTTONS[channel], y + 13):
+            return None
+        for _ in range(5):
+            time.sleep(.018)
+            updated = self.capture(project, valid)
+            if not updated or updated[:2] != frame[:2]:
+                return None
+            if updated[2].soft_channel() == (x, y, channel):
+                return updated
+        return None
+
     def adjust(self, request, valid):
         project, field = request.project, request.field
+        channel = "master"
         if field in HDR_FIELDS:
             palette, index = "hdr", HDR_FIELDS[field]
         elif field in PRIMARY:
             palette, index = "primaries", PRIMARY[field]
         else:
             palette, _, index = field.partition(":")
+            if ":" in index:
+                index, _, channel = index.partition(":")
+                if palette != "curves" or index not in ("4", "5", "6", "7") or channel not in ("R", "G", "B"):
+                    return None, "No field"
             if palette not in ROWS or not index.isdecimal():
                 return None, "No field"
             index = int(index)
         current = lambda: time.monotonic() < request.deadline and valid()
         frame = self.capture(project, current)
-        item = frame and frame[2].control(palette, index)
+        if frame and palette == "curves" and 4 <= index <= 7:
+            frame = self.select_channel(project, current, frame, channel)
+        item = frame and frame[2].control(palette, index, channel)
         if not item:
             return None, "Open " + palette[:5]
         x, y, rx, ry, before = item
         again = self.capture(project, current)
-        if (not again or again[:2] != frame[:2] or again[2].control(palette, index) != item):
+        if (not again or again[:2] != frame[:2] or again[2].control(palette, index, channel) != item):
             return None, "Turn again"
         if request.movement is None:
             if rx is None:
@@ -248,7 +292,7 @@ class LinuxPalette:
         for _ in range(3):
             time.sleep(.018)
             after = self.capture(project, current)
-            item = after and after[2].control(palette, index)
+            item = after and after[2].control(palette, index, channel)
             if not item:
                 break
             if item[-1] != before:
@@ -289,6 +333,24 @@ class LinuxColor(LinuxBlackOffset):
         if status == "Unavailable" and request.action == "hdr-wheels" and valid():
             return super().open_palette(request, valid)
         return status
+
+    def select_channel(self, project, valid, frame, channel):
+        state = frame[2].soft_channel()
+        if not state:
+            return None
+        x, y, selected = state
+        if selected == channel:
+            return frame
+        if not self.gesture(project, valid, frame, x + CHANNEL_BUTTONS[channel], y + 13):
+            return None
+        for _ in range(5):
+            time.sleep(.018)
+            updated = self.capture(project, valid)
+            if not updated or updated[:2] != frame[:2]:
+                return None
+            if updated[2].soft_channel() == (x, y, channel):
+                return updated
+        return None
 
     def adjust(self, request, valid):
         from Xlib import error
