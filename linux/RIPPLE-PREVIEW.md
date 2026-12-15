@@ -1,5 +1,9 @@
 # Ripple preview for Linux
 
+> **[Linux 1.3.10 experimental](https://github.com/nothing-complex/nudge/releases/tag/v1.3.10-linux.1)** · [Download the x86-64 RPM](https://github.com/nothing-complex/nudge/releases/download/v1.3.10-linux.1/nudge-element-1.3.10-1.x86_64.rpm) · [Setup](https://github.com/nothing-complex/nudge/blob/v1.3.10-linux.1/linux/INSTALL.md) · [Controls and test results](https://github.com/nothing-complex/nudge/blob/v1.3.10-linux.1/linux/PARITY.md)
+>
+> The instructions below are for the previous Linux 1.2.13 build. For the new tray and live Settings, follow the [experimental guide](https://github.com/nothing-complex/nudge/blob/v1.3.10-linux.1/linux/INSTALL.md#tray-and-settings).
+
 If `nudge-element monitor ripple` shows motion but Resolve stays at **Waiting for Resolve**, the USB side is working. Nudge 1.2.6 waits for Resolve’s Tangent registration. In the inspected Linux Resolve 21.0.4 and 21.2.1 builds, the panel preference can appear even though Resolve does not open that connection. A Fedora 44 KDE report from Resolve Studio 21.0 build 47 showed the same missing registration.
 
 Nudge 1.2.13 uses Local scripting for Edit and Remote Panel for Color. For Fedora, Nobara, AlmaLinux or Rocky Linux on x86-64, save the RPM to Downloads and install it.

@@ -2,7 +2,9 @@
 
 On **Windows**, open Nudge, then right-click its dot-tile icon near the clock and choose **Settings…**. The arrow beside the clock opens the hidden icons. Double-clicking the Nudge icon also opens Settings.
 
-On **Linux**, stop Nudge with **Ctrl+C** in its terminal, then open **Nudge Settings** from your applications menu or run `nudge-element settings`. Save your changes, close Settings and open **Nudge for Resolve** again. [Linux setup](../linux/INSTALL.md#adjust-the-controls)
+On **[Linux 1.3.10 experimental](https://github.com/nothing-complex/nudge/blob/v1.3.10-linux.1/linux/INSTALL.md#tray-and-settings)**, click the tray icon or launch **Nudge Settings**. Click **Apply** and return to Resolve. Nudge keeps running.
+
+On **Linux 1.2.13**, stop Nudge with **Ctrl+C** in its terminal, then open **Nudge Settings** from your applications menu or run `nudge-element settings`. Save your changes, close Settings and open **Nudge for Resolve** again. [Linux setup](../linux/INSTALL.md#adjust-the-controls)
 
 Windows screenshots use simulated panels in 1.3.8 and earlier builds. Jump to [OFX pins](#resolve-ofx), [calibration](#calibrate-your-controls) and [custom keyboard shortcuts](#custom-keyboard-shortcuts). Linux 1.2.13 uses the earlier Settings window with **Apply changes**, **Reset page**, **Export profile…** and **Import profile…** along the bottom. [Linux with Ripple](#linux-with-ripple)
 

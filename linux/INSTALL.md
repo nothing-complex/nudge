@@ -1,8 +1,12 @@
 # Install Nudge for Linux
 
+> **[Linux 1.3.10 experimental](https://github.com/nothing-complex/nudge/releases/tag/v1.3.10-linux.1)** · [Download the x86-64 RPM](https://github.com/nothing-complex/nudge/releases/download/v1.3.10-linux.1/nudge-element-1.3.10-1.x86_64.rpm) · [Setup](https://github.com/nothing-complex/nudge/blob/v1.3.10-linux.1/linux/INSTALL.md) · [Controls and test results](https://github.com/nothing-complex/nudge/blob/v1.3.10-linux.1/linux/PARITY.md)
+>
+> The instructions below are for the previous Linux 1.2.13 build. For the new tray and live Settings, follow the [experimental guide](https://github.com/nothing-complex/nudge/blob/v1.3.10-linux.1/linux/INSTALL.md#tray-and-settings).
+
 Nudge lets Tangent Element panels and the Ripple control the **Color** and **Edit** pages in DaVinci Resolve Studio. The installer targets 64-bit Intel and AMD PCs. Start on a computer where Resolve Studio already opens a project. Use an **X11 desktop** or a **KDE Plasma 6 Wayland desktop**.
 
-**Which version?** Linux stays on **1.2.13** while Windows has 1.3.4. The 1.3 features are coming to Linux. [Changelog](../CHANGELOG.md)
+## Linux 1.2.13
 
 **What has been tested?** Rocky 8.10 tests covered both routes, saved assignments, X11 focus and remote disconnects. A tester used a physical Ripple for Edit navigation and Color grading on Fedora 44 KDE Wayland. [Detailed test results](RIPPLE-PREVIEW.md)
 

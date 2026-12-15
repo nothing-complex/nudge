@@ -1,5 +1,9 @@
 # Nudge for Linux
 
+> **[Linux 1.3.10 experimental](https://github.com/nothing-complex/nudge/releases/tag/v1.3.10-linux.1)** · [Download the x86-64 RPM](https://github.com/nothing-complex/nudge/releases/download/v1.3.10-linux.1/nudge-element-1.3.10-1.x86_64.rpm) · [Setup](https://github.com/nothing-complex/nudge/blob/v1.3.10-linux.1/linux/INSTALL.md) · [Controls and test results](https://github.com/nothing-complex/nudge/blob/v1.3.10-linux.1/linux/PARITY.md)
+>
+> The instructions below are for the previous Linux 1.2.13 build. For the new tray and live Settings, follow the [experimental guide](https://github.com/nothing-complex/nudge/blob/v1.3.10-linux.1/linux/INSTALL.md#tray-and-settings).
+
 Nudge uses the [Color and Edit layouts](../docs/CONTROLS.md) in DaVinci Resolve Studio on x86-64 Linux. Start with **doctor**, which checks your setup without opening a panel or changing a project.
 
 **Installing on your desktop?** Follow the [RPM installation guide](INSTALL.md). It covers first use, Settings and removal. The source instructions below are for contributors and testers who want to run a checkout.
@@ -8,7 +12,7 @@ Open **Assignments** to change Bt, Mf, Tk, Kb and Ripple controls. Ripple has a 
 
 **Nudge 1.2.13 for Linux** uses Local scripting for Edit and localhost Remote Panel for selected-node Color. The app-menu launcher selects both automatically. Mf playback, the HDR Wheels button and HDR Black Offset are experimental. [Linux setup](INSTALL.md) · [Supported controls and evidence](RIPPLE-PREVIEW.md)
 
-**Nudge 1.3 is Windows-only for now.** Its nearby-panel readouts, OFX Knobs pages, faster OLED writes, redesigned Settings window and new screensavers are coming to Linux. Until then the Linux RPM stays on 1.2.13 with the earlier Settings window, and the [Settings guide](../docs/SETTINGS.md) notes where Linux differs.
+To build the Linux experiment from source, use [the tagged checkout](https://github.com/nothing-complex/nudge/tree/v1.3.10-linux.1) and follow its [build instructions](https://github.com/nothing-complex/nudge/blob/v1.3.10-linux.1/linux/README.md).
 
 **Upgrading from 1.2.6?** Follow the new Resolve setup. The earlier RPM waited for a native Tangent connection that some Linux Resolve builds never open.
 

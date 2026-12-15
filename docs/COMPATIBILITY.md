@@ -99,6 +99,8 @@ On Windows, the updated launcher found the official Python **3.15.2** x64 runtim
 
 ## Linux
 
+**[Linux 1.3.10 experimental](https://github.com/nothing-complex/nudge/blob/v1.3.10-linux.1/linux/PARITY.md)** targets x86-64 RPM desktops. Replayed inputs drove Studio 21.2.1 on Rocky 8.10 under WSLg. Native desktop, physical panel and sustained playback checks are still open.
+
 The 1.2.3 RPM passed package and extracted Settings checks on Rocky 8.10. The 1.2.0 RPM passed an upgrade check and an isolated X11 focus test. Earlier checks covered a physical Mf over USB-forwarded WSL and a separate Fedora KDE Wayland focus test. A Fedora 44 KDE Wayland tester verified Ripple timeline seeking and grading on a native Linux Resolve desktop. A comparable physical run with the full Element set remains open. [Linux evidence and setup](../linux/README.md)
 
 <a id="capture-one-development"></a>

@@ -1,5 +1,9 @@
 # Changelog
 
+## [Linux 1.3.10 experimental](https://github.com/nothing-complex/nudge/releases/tag/v1.3.10-linux.1) · 15 December 2026
+
+This experimental build adds a tray menu, live Settings, held shortcuts, RGB Lift/Gamma/Gain, Soft Clip and visible OFX controls. Try it on a test project in Resolve Studio on X11 or KDE Plasma 6 Wayland. [Report a result](https://github.com/nothing-complex/nudge/issues) with your distro, desktop, Resolve version and panel model. [Previous Linux build](https://github.com/nothing-complex/nudge/releases/tag/v1.2.13) [Linux setup and testing notes](https://github.com/nothing-complex/nudge/blob/v1.3.10-linux.1/linux/INSTALL.md)
+
 ## v1.3.10 · Windows
 
 - **Theatre mode** under **Displays → Look** switches the Element labels and values to light text on black.

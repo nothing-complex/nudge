@@ -1,6 +1,6 @@
 # Set up Nudge on Windows
 
-These steps are for Windows x64. Nudge works with the Tangent Element Bt, Mf, Tk and Kb over USB, individually or as a set. [Linux setup](../linux/INSTALL.md) · [Compatibility](COMPATIBILITY.md)
+These steps are for Windows x64. Nudge works with the Tangent Element Bt, Mf, Tk and Kb over USB, individually or as a set. [Linux experimental setup](https://github.com/nothing-complex/nudge/blob/v1.3.10-linux.1/linux/INSTALL.md) · [Compatibility](COMPATIBILITY.md)
 
 ## Install or use a portable copy
 

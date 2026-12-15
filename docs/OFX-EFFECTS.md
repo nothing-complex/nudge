@@ -2,6 +2,8 @@
 
 See [compatibility and verification](COMPATIBILITY.md) for what has been tested. The development changes still need a live panel check.
 
+**Linux testers** · See [Linux 1.3.10 experimental OFX controls and requirements](https://github.com/nothing-complex/nudge/blob/v1.3.10-linux.1/linux/PARITY.md#resolve-ofx).
+
 ## Customise with Resolve closed
 
 Go to **Assignments → Color → Kb → OFX** or **Plug-ins → Resolve OFX**. Choose an effect at the top. Click the destination knob, choose a control and click **Apply**. [See the Blur example](SETTINGS.md#resolve-ofx). Windows 1.3.10 includes ten offline layouts, including Color Compressor.
