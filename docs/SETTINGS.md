@@ -334,7 +334,7 @@ On Resolve Color, numeric readback from Primaries uses the Windows feedback help
 
 ## Resolve OFX
 
-On the [Linux 1.3.10 preview](../linux/PARITY.md#resolve-ofx), keep the effect and the selected node visible. The same editor can assign recognized sliders, switches and lists. Some controls that Windows can reveal automatically need to be expanded by hand.
+On the [Linux 1.3.10 preview](../linux/PARITY.md#resolve-ofx), keep the effect and the selected node visible. The same editor can assign recognized sliders, switches and lists. Press **OFX Knobs** on Bt to reveal recognized groups on a single-page effect or to cycle through multiple pages. Expand any remaining groups by hand.
 
 In Windows 1.3.10, **Assignments → Color → Kb → OFX** and **Plug-ins → Resolve OFX** open the same editor. You can set up knobs with Resolve closed.
 

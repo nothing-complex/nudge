@@ -69,7 +69,7 @@ def matches(column, pattern, offset):
         start = column.find(raw, start + len(raw))
 
 
-def scan(view):
+def scan(view, *, collapsed=None):
     left = view.width - 420
     def crop(x, y, w, h):
         return view.rect(left+x, y, w, h)
@@ -101,6 +101,9 @@ def scan(view):
             break
         if y in headers and signature(16,-7,14,15) in {"f62828160c7e3185", "ab53c745b9e03346"}:
             group = label(crop(32,y-8,300,16), 300)
+            if (collapsed is not None and group and y + 10 <= view.height
+                    and signature(16,-7,14,15) == "ab53c745b9e03346"):
+                collapsed.append(y)
             identity.append((y,signature(32,-8,300,16)))
             continue
         if y not in resets or group is None:
@@ -163,6 +166,43 @@ class Effects:
     def snapshot(self, project, valid):
         frame = self.visual.capture(project, valid, inspector=True)
         return frame, inspect(frame[2]) if frame else None
+
+    def expand(self, request, valid):
+        """Reveal verified groups only after an explicit OFX Knobs press."""
+        current = lambda: time.monotonic() < request.deadline and valid()
+        frame = self.visual.capture(request.project, current, inspector=True)
+        if not frame:
+            return "Open FX Settings"
+        closed = []
+        first = frame[2]
+        binding, _ = scan(first, collapsed=closed)
+        if not binding or request.action != f"linux-expand:{binding.token}":
+            return "Re-arm FX"
+        if not closed:
+            return "FX ready"
+        # Start at the bottom. Expanding a section must leave everything
+        # through the next candidate identical, including the header and label.
+        node = selected_node(first)
+        left = first.width - 420
+        count = 0
+        for y in reversed(closed[-8:]):
+            if not current():
+                break
+            again = self.visual.capture(request.project, current, inspector=True)
+            if not again or frame[:2] != again[:2]:
+                break
+            view = again[2]
+            if (view.width != first.width or view.height != first.height or selected_node(view) != node
+                    or view.rect(left, 58, 420, y-48) != first.rect(left, 58, 420, y-48)
+                    or fingerprint(view.rect(left+16, y-7, 14, 15)) != "ab53c745b9e03346"):
+                break
+            if not self.visual.gesture(request.project, current, again, left+23, y):
+                break
+            count += 1
+            # Resolve animates each disclosure. Overlapping animations can
+            # leave a down arrow with the group's rows still hidden.
+            time.sleep(.225)
+        return "Read FX groups" if count else "Re-arm FX"
 
     def step(self, project, valid, frame, y, direction):
         t = self.visual.transport

@@ -723,6 +723,9 @@ class LinuxRemoteColor:
                             self.fx_seen = None
                             self.observe_fx(self.fx.binding, now)
                             return
+                        if (self.fx_bank and self.fx.binding and captured >= self.fx_since
+                                and self.layout.resolve_color_action):
+                            self.layout.resolve_color_action(f"linux-expand:{self.fx.binding.token}", captured)
                         self.fx.clear()
                         self.fx_seen = None
                         self.fx_bank = "Open FX Settings"

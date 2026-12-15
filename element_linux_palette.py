@@ -332,6 +332,8 @@ class LinuxColor(LinuxBlackOffset):
     def open_palette(self, request, valid):
         from Xlib import error
         try:
+            if request.action.startswith("linux-expand:"):
+                return self.effects.expand(request, valid)
             status = self.visual.open(request, valid)
         except (error.XError, error.DisplayError, error.ConnectionClosedError, OSError, UnicodeError):
             return "Unavailable"

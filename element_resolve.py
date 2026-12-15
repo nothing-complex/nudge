@@ -182,7 +182,7 @@ class HdrOpen:
 
     @property
     def deadline(self):
-        return self.started + HDR_OPEN_LIFETIME
+        return self.started + (1.85 if self.action.startswith('linux-expand:') else HDR_OPEN_LIFETIME)
 
 
 class RgbWorker:

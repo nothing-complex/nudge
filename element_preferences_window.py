@@ -3465,7 +3465,7 @@ class PreferencesWindow:
         band.pack(fill="x", pady=px((0, 12)))
         self.fx_picker(band, effect, saved)
         if sys.platform.startswith("linux"):
-            self.text(self.body, "Linux · Keep Effects → Settings visible and expand the groups you want on the panel.", 10, MOD, GROUND, wrap=660).pack(anchor="w")
+            self.text(self.body, "Linux · Keep Effects → Settings visible. Press OFX Knobs to reveal groups or change pages.", 10, MOD, GROUND, wrap=660).pack(anchor="w")
         self.button(band, "Hide guide" if self.fx_help else "Missing effect?", self.toggle_fx_guide,
                     kind="ghost", bg=GROUND, tip="Show how Nudge picks up new effects").pack(side="left")
         shortcut = self.fx_page_button(band)

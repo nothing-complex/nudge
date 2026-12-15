@@ -99,6 +99,42 @@ class ParityTests(unittest.TestCase):
         self.assertIsNone(self.color.fx_bank)
         self.assertFalse(self.color.ready)
 
+    def test_expansion_needs_an_explicit_single_page_press(self):
+        from dataclasses import replace
+        p = replace(self.layout.preferences, ofx_auto=True, assignments={"Color/bt/Tools/0": "ofx-knobs"})
+        self.layout.apply_preferences(p)
+        self.color.update("Lab", self.view, 1.02)
+        self.color.observe_fx(FxBinding("QA", True, 44, 0,
+                                       (FxParam("Mode", "", "Mode", Decimal(1)),)), 1.05)
+        self.layout.resolve_color_action.assert_not_called()
+        self.color.input("bt", 1, 1, (), 1.16, True, 1.16)
+        self.layout.resolve_color_action.assert_called_once_with("linux-expand:44", 1.16)
+        self.assertIsNone(self.color.fx.binding)
+
+    def test_expansion_refuses_target_changes(self):
+        from element_linux_effects import Effects
+        from types import SimpleNamespace
+        def found(view, *, collapsed):
+            collapsed.append(142)
+            return SimpleNamespace(token=44), {}
+        visual = Mock()
+        frame = (3, 0, View(bytes(840*300), 840))
+        visual.capture.return_value = frame
+        request = SimpleNamespace(action="linux-expand:33", project=object(), deadline=float("inf"))
+        with patch("element_linux_effects.scan", side_effect=found), \
+                patch("element_linux_effects.selected_node", side_effect=[11, 12]), \
+                patch("element_linux_effects.fingerprint", return_value="ab53c745b9e03346"):
+            self.assertEqual(Effects(visual).expand(request, lambda: True), "Re-arm FX")
+            request.action = "linux-expand:44"
+            self.assertEqual(Effects(visual).expand(request, lambda: True), "Re-arm FX")
+        visual.gesture.assert_not_called()
+        with patch("element_linux_effects.scan", side_effect=found), \
+                patch("element_linux_effects.selected_node", return_value=11), \
+                patch("element_linux_effects.fingerprint", return_value="ab53c745b9e03346"), \
+                patch("element_linux_effects.time.sleep"):
+            Effects(visual).expand(request, lambda: True)
+        self.assertEqual(visual.gesture.call_args.args[3:], (443, 142))
+
     def test_inspector_control_types_and_bank_navigation(self):
         from dataclasses import replace
         p = replace(self.layout.preferences, ofx_auto=True, assignments={
