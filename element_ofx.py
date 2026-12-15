@@ -467,7 +467,7 @@ class EffectLayout:
 
 @lru_cache(maxsize=1)
 def built_in_layouts():
-    # Windows Settings only. Linux routing does not import the Windows inspector catalogue.
+    # Shared offline layouts. Live control still requires a verified inspector binding.
     from fixture_ofx_rows import LIVE_ROWS
     layouts = {name: EffectLayout.from_rows(name, (row[:3] for row in rows if row[2] in KINDS))
                for name, rows in LIVE_ROWS.items()}

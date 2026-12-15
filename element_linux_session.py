@@ -45,7 +45,18 @@ class LinuxSession:
         self.preferences = lambda: load_preferences(settings_path())
         self.exiting = Event()
         self.open_settings = Event()
-        self.fx_history = LayoutHistory()
+        self.catalogue = settings_path().with_name("ofx-layouts.json")
+        self.fx_history = LayoutHistory.load(self.catalogue)
+        self.saved_layouts = self.fx_history.learned
+
+    def save_layouts(self):
+        history = self.fx_history
+        if self.saved_layouts != history.learned:
+            try:
+                history.save(self.catalogue)
+                self.saved_layouts = history.learned
+            except OSError as error:
+                print(f"Could not cache effect controls: {error}", flush=True)
 
     def requested(self):
         if self.open_settings.is_set():
@@ -108,6 +119,7 @@ class LinuxSession:
                     tray.start()
                 fallback_at = time.monotonic() + 1.2
                 while not self.exiting.wait(.08):
+                    self.save_layouts()
                     present = tray.present()
                     if self.requested():
                         self.show(tray)
@@ -123,4 +135,5 @@ class LinuxSession:
             finally:
                 self.exiting.set()
                 tray.close()
+                self.save_layouts()
             return future.result()

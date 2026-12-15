@@ -154,7 +154,7 @@ class LinuxPalette:
         g = w.get_geometry()
         if g.depth not in (24, 32) or not 640 <= g.width <= 10000 or g.height < 500:
             return None
-        height = min(g.height, 720)
+        height = min(g.height, 1200 if inspector else 720)
         top = 0 if inspector else g.height-height
         data = w.get_image(0, top, g.width, height, t.X.ZPixmap, 0xffffffff).data
         if len(data) != 4*g.width*height:
@@ -296,6 +296,11 @@ class LinuxPalette:
             if not item:
                 break
             if item[-1] != before:
+                if palette != "curves" or index < 4:
+                    from element_linux_ocr import decimal
+                    value = decimal(item[-1], ROWS[palette][0])
+                    if value is not None:
+                        return value, ""
                 return None, "Changed"
         return None, "No change"
 
@@ -333,24 +338,6 @@ class LinuxColor(LinuxBlackOffset):
         if status == "Unavailable" and request.action == "hdr-wheels" and valid():
             return super().open_palette(request, valid)
         return status
-
-    def select_channel(self, project, valid, frame, channel):
-        state = frame[2].soft_channel()
-        if not state:
-            return None
-        x, y, selected = state
-        if selected == channel:
-            return frame
-        if not self.gesture(project, valid, frame, x + CHANNEL_BUTTONS[channel], y + 13):
-            return None
-        for _ in range(5):
-            time.sleep(.018)
-            updated = self.capture(project, valid)
-            if not updated or updated[:2] != frame[:2]:
-                return None
-            if updated[2].soft_channel() == (x, y, channel):
-                return updated
-        return None
 
     def adjust(self, request, valid):
         from Xlib import error

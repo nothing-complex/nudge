@@ -99,6 +99,45 @@ class ParityTests(unittest.TestCase):
         self.assertIsNone(self.color.fx_bank)
         self.assertFalse(self.color.ready)
 
+    def test_inspector_control_types_and_bank_navigation(self):
+        from dataclasses import replace
+        p = replace(self.layout.preferences, ofx_auto=True, assignments={
+            "Color/bt/Tools/0": "ofx-knobs", "OFX/bt/QA/2": "toggle|Switch"})
+        self.layout.apply_preferences(p)
+        self.color.update("Lab", self.view, 1.02)
+        entries = [FxParam("Switch", "", "Switch", Decimal(0), kind="toggle"),
+                   FxParam("Mode", "", "Mode", Decimal(0), kind="option", text="First")]
+        entries.extend(FxParam(str(i), "", str(i), Decimal(1)) for i in range(15))
+        self.color.observe_fx(FxBinding("QA", True, 44, 0, tuple(entries)), 1.05)
+        self.assertIn("1/2", self.color.knob_title())
+        self.turn(0, 20)
+        self.layout.set_rgb_channel.assert_not_called()
+        self.turn(0, 0, 1)
+        self.layout.set_rgb_channel.assert_called_with("linuxfx:44:Switch", 0, None, 1.1)
+        self.turn(1, 15)
+        self.layout.set_rgb_channel.assert_called_with("linuxfx:44:Mode", 1, 1, 1.1)
+        self.assertIn("Switch", self.color.tool(2))
+        self.color.input("bt",4,4,(),1.14,True,1.14)
+        self.layout.set_rgb_channel.assert_called_with("linuxfx:44:Switch", 14, None, 1.14)
+        self.color.input("bt",1,1,(),1.16,True,1.16)
+        self.assertIn("2/2",self.color.knob_title())
+        self.assertNotEqual(self.color.knob(0).visual, "linuxfx:44:Switch")
+        self.turn(0, now=1.15)
+        self.layout.set_rgb_channel.assert_called_with("linuxfx:44:Switch", 14, None, 1.14)
+
+    def test_inspector_requires_legible_numbers_and_stable_labels(self):
+        from element_linux_ocr import label, decimal
+        with patch("element_linux_ocr.text", side_effect=[("Hue",92),("Hue",90)]):
+            self.assertEqual(label(b"", 30),"Hue")
+        with patch("element_linux_ocr.text", side_effect=[("Gain",91),("Grain",92)]):
+            self.assertIsNone(label(b"", 30))
+        with patch("element_linux_ocr.text",return_value=("1.23",40)):
+            self.assertIsNone(decimal(b"",30))
+        with patch("element_linux_ocr.text",return_value=("NaN",95)):
+            self.assertIsNone(decimal(b"",30))
+        with patch("element_linux_ocr.text",return_value=("-2.350",90)):
+            self.assertEqual(decimal(b"",30),Decimal("-2.350"))
+
     def test_small_motion_accumulates_and_clears(self):
         self.assertEqual([self.color.steps("sample", .1, 1+i/100) for i in range(10)].count(1), 1)
         self.color.enqueue("b", None, 1.1)
@@ -162,3 +201,45 @@ class ParityTests(unittest.TestCase):
             self.assertTrue(same_user(a))
             with patch("element_linux_session.os.getuid", return_value=-1):
                 self.assertFalse(same_user(a))
+
+@unittest.skipUnless(sys.platform == "linux", "SO_PEERCRED is a Linux interface")
+class ProtectedResolveTests(unittest.TestCase):
+    def test_only_accept_fresh_matching_process_and_socket_from_privileged_peer(self):
+        import json
+        import os
+        import struct
+        from pathlib import Path
+        import element_linux_focus as focus
+        pid, uid = os.getpid(), os.getuid()
+        exe = Path("/opt/resolve/bin/resolve")
+        start = Path("/proc/self/stat").read_text().rsplit(")", 1)[1].split()[19]
+        with patch.object(focus.socket, "socket") as sock:
+            channel = sock.return_value.__enter__.return_value
+            channel.recv.return_value = json.dumps([pid, uid, str(exe), start, True, ["42"]]).encode()
+            channel.getsockopt.return_value = struct.pack("3i", 1, 1000, 1000)
+            self.assertIsNone(focus._protected_owner(exe))
+            channel.recv.assert_not_called()
+            channel.getsockopt.return_value = struct.pack("3i", 1, 0, 0)
+            self.assertEqual(focus._protected_owner(exe, pid, inode="42", single=True), pid)
+            self.assertIsNone(focus._protected_owner(exe, pid, inode="43"))
+            self.assertIsNone(focus._protected_owner(exe, pid + 1))
+            self.assertIsNone(focus._protected_owner(Path("/wrong/resolve")))
+            for changed in ([pid, uid, str(exe), "old", True, []], [pid, uid, str(exe), start, False, []],
+                            [pid, uid+1, str(exe), start, True, []], []):
+                channel.recv.return_value = json.dumps(changed).encode()
+                self.assertIsNone(focus._protected_owner(exe, pid, single=True))
+
+    def test_only_include_approved_loopback_and_owned_panel_socket(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        import nudge_verify
+        with TemporaryDirectory() as tmp:
+            target = Path(tmp)
+            (target / "net").mkdir()
+            (target / "fd").mkdir()
+            (target / "fd" / "1").symlink_to("socket:[123]")
+            row = "1: 0100007F:0001 0100007F:4F63 01 0 0 0 1000 0 123\n"
+            (target / "net" / "tcp").write_text("header\n" + row + row.replace("123", "124")
+                + row.replace("0100007F", "0200007F") + row.replace("4F63", "4F62")
+                + row.replace("1000 ", "1001 "))
+            self.assertEqual(nudge_verify.panel_inodes(target, 1000), ["123"])

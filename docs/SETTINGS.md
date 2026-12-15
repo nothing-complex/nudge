@@ -334,6 +334,8 @@ On Resolve Color, numeric readback from Primaries uses the Windows feedback help
 
 ## Resolve OFX
 
+On the [Linux 1.3.10 preview](../linux/PARITY.md#resolve-ofx), keep the effect and the selected node visible. The same editor can assign recognized sliders, switches and lists. Some controls that Windows can reveal automatically need to be expanded by hand.
+
 In Windows 1.3.10, **Assignments → Color → Kb → OFX** and **Plug-ins → Resolve OFX** open the same editor. You can set up knobs with Resolve closed.
 
 **To move Blur Strength to knob 2**, choose **Gaussian Blur** at the top, click **knob 2**, choose **Strength** and click **Apply**. **Default** restores the old position.

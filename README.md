@@ -90,7 +90,7 @@ Use the tray or an assigned panel button to hand the panels to Tangent Hub for W
 
 ### Linux
 
-For the local Linux 1.3.10 preview, see [controls, test evidence and remaining differences](linux/PARITY.md). Published Linux downloads still point to 1.2.13.
+The local Linux 1.3.10 preview includes a tray menu, live Settings, additional grading tools and visible OFX controls. See [controls, test evidence and remaining differences](linux/PARITY.md). Published Linux downloads still point to 1.2.13.
 
 Install the x86-64 RPM, reconnect the panels, and run `nudge-element doctor` as your regular user to check USB access. Open **Nudge for Resolve** from your applications menu. The guide covers X11, KDE Plasma 6 Wayland and the Resolve preferences required for Color and Edit. [Linux installation guide](linux/INSTALL.md)
 

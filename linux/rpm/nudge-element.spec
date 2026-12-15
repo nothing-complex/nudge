@@ -12,7 +12,8 @@ Source4:        six-1.17.0-py2.py3-none-any.whl
 ExclusiveArch:  x86_64
 BuildRequires:  unzip, python3.12, desktop-file-utils
 Requires:       (python3.12-tkinter or python3-tkinter >= 3.12)
-Requires:       systemd-udev
+Requires:       systemd-udev, tesseract
+Recommends:     (tesseract-langpack-eng if fedora-release)
 
 # The same Python sources run on each desktop's own interpreter. EL8's
 # default byte compiler uses the older system Python.
@@ -35,7 +36,7 @@ Nobara KDE Plasma 6 Wayland on x86-64. Start with nudge-element doctor.
 %install
 app=%{buildroot}%{appdir}
 install -d "$app"
-install -m 0644 nudge_linux.py eclipse_probe.py mf_offset.py tangent_native.py \
+install -m 0644 nudge_linux.py nudge_verify.py eclipse_probe.py mf_offset.py tangent_native.py \
     element_assignments.py element_capture_one.py element_capture_one_stock.py \
     element_calibration.py element_pointer.py fixture_ofx_rows.py element_display.py element_edit*.py element_focus.py element_glyphs.py element_hid.py element_idle.py \
     element_brand.py element_palettes.py element_keys.py element_layout.py element_linux_*.py element_motion.py element_patterns.py element_preferences_window.py element_settings_assets.py element_settings_assets_hidpi.py \
@@ -58,7 +59,7 @@ install -Dm0644 linux/RIPPLE-PREVIEW.md %{buildroot}%{_docdir}/%{name}/linux/RIP
 %check
 desktop-file-validate %{buildroot}%{_datadir}/applications/*.desktop
 cd %{buildroot}%{appdir}
-python3.12 -B -c 'import element_linux_tray, element_linux_xtray, element_linux_notifier, element_linux_effects, element_linux_input, element_linux_session, element_resolve, element_preferences_window, element_pointer, fixture_ofx_rows, element_linux_hdr, element_linux_hid, element_linux_kwin, element_linux_remote, element_linux_transport, Xlib.display, jeepney, dbus_next.aio, six'
+python3.12 -B -c 'import element_linux_ocr, element_linux_tray, element_linux_xtray, element_linux_notifier, element_linux_effects, element_linux_input, element_linux_session, element_resolve, element_preferences_window, element_pointer, fixture_ofx_rows, element_linux_hdr, element_linux_hid, element_linux_kwin, element_linux_remote, element_linux_transport, Xlib.display, jeepney, dbus_next.aio, six'
 python3.12 -B -c 'from element_settings import APP_VERSION; assert APP_VERSION == "%{version}"'
 python3.12 -B nudge_linux.py run --help | grep -q -e '--script-edit'
 python3.12 -B nudge_linux.py run --help | grep -q -e '--native-tangent'

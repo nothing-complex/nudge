@@ -25,6 +25,30 @@ def resolve_executable():
     return path.resolve()
 
 
+def _protected_owner(executable, pid=None, *, inode=None, single=False):
+    """Optional read-only proof for non-dumpable Studio processes on Linux."""
+    import json
+    import struct
+    try:
+        uid = os.getuid()
+        with socket.socket(socket.AF_UNIX, socket.SOCK_SEQPACKET) as client:
+            client.settimeout(.12)
+            client.connect("\0nudge-verify-" + str(uid))
+            if struct.unpack("3i", client.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, 12))[1] != 0:
+                return None
+            owner, user, path, start, alone, sockets = json.loads(client.recv(8192))
+        if (type(owner) is not int or owner < 2 or user != uid or path != str(executable)
+                or (pid is not None and owner != pid) or (single and alone is not True)
+                or (inode is not None and (not isinstance(sockets, list) or inode not in sockets))):
+            return None
+        stat = (Path("/proc") / str(owner) / "stat").read_text()
+        if stat.rsplit(")", 1)[1].split()[19] == start:
+            return owner
+    except (OSError, ValueError, TypeError, IndexError, AttributeError, struct.error):
+        pass
+    return None
+
+
 def resolve_peer(connection, proc=Path("/proc")):
     """Match the client's end of this IPv4 loopback connection to the Resolve process."""
     client_addr, client_port = connection.getpeername()
@@ -67,6 +91,8 @@ def resolve_peer(connection, proc=Path("/proc")):
                                 continue
                 except OSError:
                     continue
+        if proc == Path("/proc") and server_port == 20323:
+            return _protected_owner(expected, inode=inodes[0])
     except OSError:
         pass
     return None
@@ -77,6 +103,9 @@ def verified_project(handle, pid, title, executable, proc=Path("/proc")):
         return None
     try:
         if (proc / str(pid) / "exe").readlink() != executable:
+            return None
+    except PermissionError:
+        if proc != Path("/proc") or _protected_owner(executable, pid) != pid:
             return None
     except OSError:
         return None
@@ -101,8 +130,12 @@ def only_resolve_process(project, proc=Path("/proc")):
     expected = str(resolve_executable())
     target = str(project.process_id)
     try:
-        if os.readlink(proc / target / "exe") != expected:
-            return False
+        try:
+            if os.readlink(proc / target / "exe") != expected:
+                return False
+        except PermissionError:
+            return (proc == Path("/proc") and
+                    _protected_owner(expected, project.process_id, single=True) == project.process_id)
         with os.scandir(proc) as entries:
             for process in entries:
                 if process.name == target or not process.name.isdecimal():

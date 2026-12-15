@@ -1180,6 +1180,9 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
                                 log(f"COLOR TOOL {request.action}: {status}")
                         else:
                             value, status = result.result()
+                            if request.field.startswith("linuxfx:") and request.index >= 12:
+                                layout.show_hdr_tool_notice(status, now)
+                                continue
                             if request.field.startswith("linuxfx:") and value is not None and layout.ofx_listener:
                                 info = color.fx.changed(request.index, format(value, "f"), now, layout.readouts.hold)
                                 if info:

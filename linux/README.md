@@ -8,11 +8,11 @@ Open **Assignments** to change Bt, Mf, Tk, Kb and Ripple controls. Ripple has a 
 
 **Nudge 1.2.13 for Linux** uses Local scripting for Edit and localhost Remote Panel for selected-node Color. The app-menu launcher selects both automatically. Mf playback, the HDR Wheels button and HDR Black Offset are experimental. [Linux setup](INSTALL.md) · [Supported controls and evidence](RIPPLE-PREVIEW.md)
 
-**Local 1.3.10 preview.** Tray icon, live Settings, calibration, nearby displays, held shortcuts, RGB LGG, extra palettes and selected OFX controls are in this tree. [What works and how to test it](PARITY.md)
+**Local 1.3.10 preview.** Tray icon, live Settings, calibration, nearby displays, held shortcuts, RGB LGG, extra palettes and visible OFX sliders, switches and lists are in this tree. [What works and how to test it](PARITY.md)
 
 **Upgrading from 1.2.6?** Follow the new Resolve setup. The earlier RPM waited for a native Tangent connection that some Linux Resolve builds never open.
 
-On Element, the startup and idle animations now show the installed Nudge version. The label steps right and drops off the screen. Move a control to restore the usual labels immediately. [Display settings](../docs/SETTINGS.md#displays)
+The 1.3.10 preview moves directly into the selected idle animation. You can configure startup branding in Displays. Move a control to restore the usual labels immediately. [Display settings](../docs/SETTINGS.md#displays)
 
 **Earlier installer checks.** On Rocky 8.10 we installed, reinstalled and removed the RPM through DNF, opened Settings and verified that removal preserved the test user’s preferences. On Nobara 44 the earlier RPM installed with Python 3.14.10 and found the KDE library. The Nobara test environment had no attached hardware or running KDE desktop.
 
@@ -81,7 +81,7 @@ Open **Nudge Settings** while the preview is running or run `python3 nudge_linux
 ## What to expect
 
 - Nudge uses the four-panel layouts, OLED labels, reconnect handling, Edit jog, marker banks, navigation and reframing. A Studio scripting connection and an identifiable foreground project are required. The Remote Panel preview adds confirmed numeric feedback for its supported Color controls. The [tray and Settings menu](INSTALL.md#tray-and-settings) support Linux. Warp handoff and Capture One integration remain Windows features.
-- Remote Panel uses **127.0.0.1:20323** by default. It checks which process owns the socket, the foreground project and the active page. Color stays paused if Linux hides the necessary process information. Legacy mode, `run --native-tangent`, listens on **127.0.0.1:64246**. On KDE, Nudge loads a temporary read-only KWin script for the session and removes it on normal exit.
+- Remote Panel uses **127.0.0.1:20323** by default. It checks which process owns the socket, the foreground project and the active page. Color stays paused if Linux hides the necessary process information. See [the optional verifier](INSTALL.md#protected-resolve-process). Legacy mode, `run --native-tangent`, listens on **127.0.0.1:64246**. On KDE, Nudge loads a temporary read-only KWin script for the session and removes it on normal exit.
 - For a custom Resolve installation set `NUDGE_RESOLVE_BIN` to its absolute `bin/resolve` path. If needed, also set `RESOLVE_SCRIPT_API` to its `Developer/Scripting` folder and `RESOLVE_SCRIPT_LIB` to its `libs/Fusion/fusionscript.so`. Run **doctor** to check all three paths.
 - Use **Exit Nudge** in the tray menu or **Ctrl+C** in the terminal to release the panels. To reverse a manual USB access setup, remove only the rule installed at `/etc/udev/rules.d/70-nudge-element.rules`, reload the rules and reconnect the set.
 

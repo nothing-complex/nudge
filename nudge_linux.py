@@ -24,6 +24,13 @@ def doctor(*, resolve_script=False):
     packages = {"x11": ("Xlib", "jeepney"), "kwin": ("dbus_next",)}
     for package in packages.get(backend, ()):
         print(f"  {package}: {'found' if find_spec(package) else 'missing (see Linux setup)'}")
+    from shutil import which
+    from subprocess import run, TimeoutExpired
+    try:
+        languages = run(["tesseract", "--list-langs"], capture_output=True, timeout=3).stdout.splitlines() if which("tesseract") else []
+    except (OSError, TimeoutExpired):
+        languages = []
+    print("Inspector labels: " + ("English OCR found" if b"eng" in languages else "install Tesseract English data"))
     executable = resolve_executable()
     api = Path(os.environ.get("RESOLVE_SCRIPT_API", "/opt/resolve/Developer/Scripting"))
     library = Path(os.environ.get("RESOLVE_SCRIPT_LIB", "/opt/resolve/libs/Fusion/fusionscript.so"))
@@ -110,6 +117,7 @@ def settings_owner():
 
 def settings():
     from element_linux_session import PAGES, open_running
+    from element_ofx import LayoutHistory
     if open_running():
         return 0
     from element_hid import trackball_device
@@ -140,9 +148,10 @@ def settings():
 
     try:
         with settings_owner():
+            history = LayoutHistory.load(path.with_name("ofx-layouts.json"))
             window = PreferencesWindow(load_preferences(path), save, "Nudge",
                                        Path(__file__).parent / "docs/nudge-logo.png", Event(),
-                                       pages=PAGES, devices=devices)
+                                       pages=PAGES, devices=devices, fx_history=lambda: history)
             window.root.mainloop()
     except TclError as error:
         raise OSError(f"Cannot open the Settings window: {error}") from error

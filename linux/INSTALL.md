@@ -16,7 +16,7 @@ Open **Terminal** from your applications menu. If you saved the installer in Dow
 sudo dnf install ~/Downloads/nudge-element-1.3.10-1.x86_64.rpm
 ```
 
-Enter your usual administrator password if asked. Review the package list and confirm the installation. Your computer may download Python and its windowing tools. The RPM includes Nudge, its desktop libraries, two menu entries and a USB permission rule for Ripple and the four Element models. Resolve Studio is a separate installation.
+Enter your usual administrator password if asked. Review the package list and confirm the installation. Your computer may download Python and its windowing tools. The RPM includes Nudge, its desktop libraries, two menu entries and a USB permission rule for Ripple and the four Element models. Resolve Studio is a separate installation. The local inspector reader uses Tesseract. Check that `tesseract --list-langs` includes `eng`. Rocky 8 AppStream includes it in the main package. On Fedora, install `tesseract-langpack-eng` if missing. [Using OFX on Kb](PARITY.md#resolve-ofx)
 
 The RPM is unsigned. Its accompanying SHA-256 checksum lets you verify the download.
 
@@ -87,12 +87,24 @@ For the optional Baselight-style preset, choose **Assignments → Element Tk lay
 | The terminal reports **check USB permissions** | Run `sudo udevadm control --reload-rules`, reconnect the panel and repeat `nudge-element doctor` as your usual user. |
 | The OLED shows **Waiting for Remote Panel** | Edit can still work. Check **DaVinci Resolve Advanced Panel** and the exact loopback address in step 3, then start Nudge before reopening Resolve. |
 | The OLED shows **Waiting for panel values** | Color has connected. Open **Primaries Color Wheels** in the foreground project so Resolve sends the current wheel state. |
-| The terminal reports that the socket owner could not be verified | Run both apps as your usual user. The Color route pauses if it cannot verify that Resolve owns the local connection. |
+| The terminal reports that the socket owner could not be verified | Run both apps as your usual user. The Color route pauses if it cannot verify that Resolve owns the local connection. See [Protected Resolve process](#protected-resolve-process). |
 | A ring works in diagnostics but the project stays paused | Stop Nudge and run `nudge-element focus`. Bring the open Resolve project to the front. Its title should appear. Switch away and look for **Paused**. Run this from an X11 desktop or Plasma 6 Wayland session. |
 | Nudge Settings closes immediately | Stop the running Nudge session, then type `nudge-element settings` in Terminal to see the reason. |
 | Resolve itself cannot open a project | Check Resolve and the graphics driver first. Confirm Resolve can open a project before testing Nudge. |
 
 [Report a test result](https://github.com/nothing-complex/nudge/issues) with your Linux version, desktop, Resolve version, panel model and which step worked or failed. Remove project names from any output you share.
+
+## Protected Resolve process
+
+Skip this on a normal desktop. If you have confirmed that Linux blocks access to your running Studio process, the RPM includes an optional read-only check. Only use it with a trusted, root-owned installation. Keep Nudge and Resolve running as your usual user.
+
+Find the main Studio PID in your system monitor. In a separate terminal replace `12345` with that number. Use the installed Python 3.12 or newer interpreter.
+
+```sh
+sudo /usr/bin/python3.12 -ISB /usr/share/nudge-element/nudge_verify.py 12345
+```
+
+On systems with a newer default Python, use `/usr/bin/python3` if it is at least 3.12. This one command needs permission to read protected process information. It does not launch Resolve or install a service. It sends a fresh identity and local panel socket check only to the same desktop account. It accepts no commands. Start Nudge again if the connection was refused. Press **Ctrl+C** in the verifier terminal to end the check. It also stops when that process exits. An unsupported desktop or missing screen locker can still keep control paused.
 
 ## Remove Nudge
 

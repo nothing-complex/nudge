@@ -9,7 +9,7 @@ import struct
 
 from element_assignments import CIRCLE_WINDOW, DIALS, HDR_WHEELS, OFF, RESET_BUTTONS, HDR_BLACK_OFFSET, RGB_GROUP, RGB_LABELS, RGB_LGG, TRACKER, TRACKER_ACTIONS
 from element_assignments import NATIVE_MF_RING, OFX_KNOBS, OFX_GROUP
-from element_ofx import FxSession
+from element_ofx import FxSession, TOGGLE, OPTION
 from element_keys import resolve_key, make_custom
 from element_edit import API_ERRORS, JOG_GESTURE_GAP, JOG_RING_LIFETIME, JogGesture, frame_timecode, timeline_clock
 from element_layout import (
@@ -468,6 +468,11 @@ class LinuxRemoteColor:
         # Manual bank selection wins until the visible effect or selected node changes.
         token = binding.token if binding else None
         if token == self.fx_seen and (not self.fx_bank or self.fx.binding is not None or not binding):
+            if binding and self.fx_bank and binding != self.fx.binding:
+                self.fx.bind(binding, lambda i: self.layout.configured("Color", "kb", OFX_GROUP, i),
+                             curated=self.preferences.ofx_curated, pin_blend=self.preferences.ofx_blend_last,
+                             assignments=self.preferences.assignments)
+                self.refresh()
             return
         self.fx_seen = token
         if binding is None:
@@ -527,7 +532,14 @@ class LinuxRemoteColor:
             return tuple(TRACKER_ACTIONS)[index] if index < len(TRACKER_ACTIONS) else ""
         return self.layout.configured("Color", "bt", "Keys" if self.layout.tool_keys else "Tools", index)
 
+    def fx_switch(self, index):
+        if self.fx_bank and not (self.submenu or self.layout.tool_keys or self.layout.tracker_keys):
+            return self.fx.switches.get(index)
+        return None
+
     def tool(self, index):
+        if switch := self.fx_switch(index):
+            return switch.display(self.preferences.labels_only)
         action = self.tool_action(index)
         if self.submenu and (action in KEY_ACTIONS or action in TIMELINE_ACTIONS):
             return action
@@ -688,6 +700,13 @@ class LinuxRemoteColor:
                     self.tool_modifier(modifier, captured)
             for index in range(len(TOOLS)):
                 if pressed & (1 << index) and (tool := self.tool(index)):
+                    if switch := self.fx_switch(index):
+                        if (switch.key and captured >= self.fx_since and self.layout.set_rgb_channel
+                                and self.fx.binding):
+                            self.layout.set_rgb_channel(f"linuxfx:{self.fx.binding.token}:{switch.key}",
+                                                        12+index, None, captured)
+                            self.fx_due = 0
+                        return
                     action = self.tool_action(index)
                     if tool in SUBMENUS and not resolve_key(action):
                         self.submenu = tool
@@ -699,6 +718,11 @@ class LinuxRemoteColor:
                         return
                     if action == OFX_KNOBS:
                         self.clear_motion()
+                        if self.fx_bank and self.fx.binding and self.fx.count > 1:
+                            self.fx.request(advance=True)
+                            self.fx_seen = None
+                            self.observe_fx(self.fx.binding, now)
+                            return
                         self.fx.clear()
                         self.fx_seen = None
                         self.fx_bank = "Open FX Settings"
@@ -759,6 +783,17 @@ class LinuxRemoteColor:
                 if knob and knob.visual:
                     if self.layout.set_rgb_channel:
                         key = (panel, index)
+                        if self.fx_bank and self.fx.slots[index][0].kind in (TOGGLE, OPTION):
+                            press = pressed & (1 << index)
+                            if press or delta:
+                                amount = None if press else self.counts(panel, index, delta, now, scale)
+                                change, _ = self.fx.change(index, amount, captured)
+                                if change:
+                                    step = {"toggle": None, "next": 1, "prev": -1}[change]
+                                    self.layout.set_rgb_channel(knob.visual, index, step, captured)
+                                    self.fx_due = 0
+                                    return
+                            continue
                         if pressed & (1 << index):
                             self.fractions.pop(key, None)
                             self.layout.set_rgb_channel(knob.visual, index, None, captured)
@@ -976,6 +1011,8 @@ class LinuxRemoteColor:
 
     def knob_title(self):
         if self.fx_bank:
+            if self.fx.count > 1:
+                return f"{self.fx_bank[:22]}  {self.fx.page+1}/{self.fx.count}"
             return self.fx_bank
         if self.bank == "Sizing":
             return self.bank
