@@ -130,7 +130,8 @@ def scan(view, *, collapsed=None):
             if box in {"1486fd587be4c3eb", "16796f19c74f91e2"}:
                 kind, value = TOGGLE, Decimal(int(box == "16796f19c74f91e2"))
                 rect = (159,y-9,186,16)
-            elif signature(310,-8,20,16) == "58b25a811407ccb6":
+            # Studio uses a second arrow tint when the combo has keyboard focus.
+            elif signature(310,-8,20,16) in {"58b25a811407ccb6", "bf012baeb72e818e"}:
                 displayed = label(crop(144,y-8,162,16),162)
                 if not displayed:
                     continue
