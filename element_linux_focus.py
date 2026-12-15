@@ -200,6 +200,14 @@ class ScreenLock:
         self.bus.close()
 
 
+def project_type(atoms, kind, transient):
+    # Qt can prefix the normal type with the KDE decoration override on
+    # Studio's main window. Never admit dialogs that also advertise NORMAL.
+    normal = atoms["_NET_WM_WINDOW_TYPE_NORMAL"]
+    override = atoms["_KDE_NET_WM_WINDOW_TYPE_OVERRIDE"]
+    return not transient and tuple(kind) in ((normal,), (override, normal))
+
+
 class X11Project:
     def __init__(self):
         try:
@@ -218,7 +226,7 @@ class X11Project:
         self.atoms = {key: self.display.intern_atom(key) for key in
                       ("_NET_ACTIVE_WINDOW", "_NET_WM_PID", "_NET_WM_NAME", "UTF8_STRING",
                        "_NET_WM_WINDOW_TYPE", "_NET_WM_WINDOW_TYPE_NORMAL", "_NET_SHOWING_DESKTOP",
-                       "WM_TRANSIENT_FOR")}
+                       "_KDE_NET_WM_WINDOW_TYPE_OVERRIDE", "WM_TRANSIENT_FOR")}
         self.executable = resolve_executable()
         try:
             self.locker = ScreenLock()
@@ -261,7 +269,7 @@ class X11Project:
             kind, transient, pid, title = (self.property_value(window, name, kind, query)
                                           for (name, kind), query in zip(fields, pending))
             focus_query.reply()
-            if list(kind) != [self.atoms["_NET_WM_WINDOW_TYPE_NORMAL"]] or transient:
+            if not project_type(self.atoms, kind, transient):
                 return None
             focus = focus_query.focus
             # A dialog or locker can have input while the WM still names the project active.

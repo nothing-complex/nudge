@@ -53,7 +53,7 @@ The desktop launcher runs without a terminal. The Nudge icon supports the Status
 
 ## Evidence from 15 December 2026
 
-Rocky Linux 8.10 under WSLg, Studio 21.2.1 build 7, one disposable timeline, two existing serial nodes and a third test node for Mosaic Blur. These checks used replayed reports or direct adapter calls. Studio stayed open. Early checks used a separate lab process monitor. Later bridge tests used the optional verifier with production PID, executable and loopback socket checks. The lab supplied a foreground probe because WSLg lacks a desktop screen locker.
+Rocky Linux 8.10 under WSLg, Studio 21.2.1 build 7, one disposable timeline, two existing serial nodes and a third test node for Mosaic Blur. These checks used replayed reports or direct adapter calls. Studio stayed open. Early checks used a separate lab process monitor. Later bridge tests used the optional verifier with production PID, executable and loopback socket checks. WSLg lacks a desktop screen locker. Early replays used a lab foreground probe. The packaged X11 detector also recognized Studio’s KDE override plus normal window type on an isolated bus and paused on a simulated lock. Transient windows and dialog types are rejected.
 
 - Native RGB Lift, Gamma and Gain changed and reset on all nine channels. The selection highlight moved with Previous and Next Node.
 - On both Edit and Color, K+L moved the timeline from frame 00 to 01 and K+J returned it to 00.

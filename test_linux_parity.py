@@ -99,6 +99,15 @@ class ParityTests(unittest.TestCase):
         self.assertIsNone(self.color.fx_bank)
         self.assertFalse(self.color.ready)
 
+    def test_studio_x11_window_type_rejects_dialogs_and_transients(self):
+        from element_linux_focus import project_type
+        atoms = {"_NET_WM_WINDOW_TYPE_NORMAL": 266, "_KDE_NET_WM_WINDOW_TYPE_OVERRIDE": 267}
+        for kind in ([266], [267, 266]):
+            self.assertTrue(project_type(atoms, kind, ()))
+            self.assertFalse(project_type(atoms, kind, [33]))
+        for kind in ([], [267], [268, 266], [267, 268, 266], [266, 268]):
+            self.assertFalse(project_type(atoms, kind, ()))
+
     def test_expansion_needs_an_explicit_single_page_press(self):
         from dataclasses import replace
         p = replace(self.layout.preferences, ofx_auto=True, assignments={"Color/bt/Tools/0": "ofx-knobs"})
