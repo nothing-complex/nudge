@@ -2,7 +2,7 @@
 
 On **Windows**, open Nudge, then right-click its dot-tile icon near the clock and choose **Settings…**. The arrow beside the clock opens the hidden icons. Double-clicking the Nudge icon also opens Settings.
 
-On the **Linux 1.3.10 preview**, open **Nudge Settings** or run `nudge-element settings` with Nudge running. Save and return to the project. On the published Linux 1.2.13 release, stop Nudge before Settings and restart it afterwards. [Linux preview details](../linux/PARITY.md)
+On the **Linux 1.3.10 preview**, open **Nudge Settings** or run `nudge-element settings` with Nudge running. Save and return to the project. On the earlier Linux 1.2.13 release, stop Nudge before Settings and restart it afterwards. [Linux preview details](../linux/PARITY.md)
 
 Windows screenshots use simulated panels in 1.3.8 and earlier builds. Jump to [OFX pins](#resolve-ofx), [calibration](#calibrate-your-controls) and [custom keyboard shortcuts](#custom-keyboard-shortcuts). Linux 1.2.13 uses the earlier Settings window with **Apply changes**, **Reset page**, **Export profile…** and **Import profile…** along the bottom. [Linux with Ripple](#linux-with-ripple)
 

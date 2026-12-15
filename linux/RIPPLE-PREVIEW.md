@@ -2,7 +2,7 @@
 
 If `nudge-element monitor ripple` shows motion but Resolve stays at **Waiting for Resolve**, the USB side is working. Nudge 1.2.6 waits for Resolve’s Tangent registration. In the inspected Linux Resolve 21.0.4 and 21.2.1 builds, the panel preference can appear even though Resolve does not open that connection. A Fedora 44 KDE report from Resolve Studio 21.0 build 47 showed the same missing registration.
 
-The local 1.3.10 preview uses Local scripting for Edit and Remote Panel for Color. For Fedora, Nobara, AlmaLinux or Rocky Linux on x86-64, save the RPM to Downloads and install it.
+The [experimental Linux 1.3.10 build](https://github.com/nothing-complex/nudge/releases/tag/v1.3.10-linux.1) uses Local scripting for Edit and Remote Panel for Color. For Fedora, Nobara, AlmaLinux or Rocky Linux on x86-64, save [the RPM](https://github.com/nothing-complex/nudge/releases/download/v1.3.10-linux.1/nudge-element-1.3.10-1.x86_64.rpm) to Downloads and install it.
 
 ```bash
 sudo dnf install ~/Downloads/nudge-element-1.3.10-1.x86_64.rpm
@@ -36,7 +36,7 @@ Remote Panel listens only on localhost. Nudge verifies the Resolve executable, s
 
 See [the Linux 1.3.10 controls and checks](PARITY.md) for the additional routes in this build.
 
-| Panel | Controls in published Linux 1.2.13 |
+| Panel | Controls in the previous Linux 1.2.13 build |
 | --- | --- |
 | Tk or Ripple | Lift, Gamma and Gain on the balls and rings, with their reset pairs. Hold **Tk A** or **Ripple B** for finer movement in the standard layout. The optional Element Tk preset gives the rings Contrast, Pivot and Master Offset and puts RGB Offset on the right ball. Tap **Tk A** on Primary A to switch back. The wheels follow Resolve into Log. |
 | Kb | **Primary A** has Contrast, Pivot, Y levels and Offset. **Primary B** has Highlights, Shadows, Color Boost, Temperature, Tint and Midtone Detail. Press a supported knob to reset it. |

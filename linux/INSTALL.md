@@ -2,13 +2,13 @@
 
 Nudge lets Tangent Element panels and the Ripple control the **Color** and **Edit** pages in DaVinci Resolve Studio. The installer targets 64-bit Intel and AMD PCs. Start on a computer where Resolve Studio already opens a project. Use an **X11 desktop** or a **KDE Plasma 6 Wayland desktop**.
 
-**Local 1.3.10 preview.** Use the RPM supplied with this build. The published Linux RPM remains 1.2.13. [New controls and remaining differences](PARITY.md)
+**[Linux 1.3.10 experimental](https://github.com/nothing-complex/nudge/releases/tag/v1.3.10-linux.1).** Try it on a disposable project. Before upgrading, exit Nudge and back up your settings folder (normally `~/.config/nudge`). [Previous 1.2.13 release](https://github.com/nothing-complex/nudge/releases/tag/v1.2.13). [New controls and remaining differences](PARITY.md)
 
-**What has been tested?** Rocky 8.10 tests covered both routes, saved assignments, X11 focus and remote disconnects. A tester used a physical Ripple for Edit navigation and Color grading on Fedora 44 KDE Wayland. [Detailed test results](RIPPLE-PREVIEW.md)
+**What has been tested?** Replayed panel input drove Resolve Studio 21.2.1 on Rocky 8.10 under WSLg. A physical Ripple worked on Fedora 44 KDE Wayland with an earlier release. We need native Linux feedback on this build. [Detailed test results](PARITY.md)
 
 ## 1. Install the RPM
 
-Save **nudge-element-1.3.10-1.x86_64.rpm** in **Downloads**. The file ending in `.src.rpm` is for people rebuilding the installer. [Published downloads](https://github.com/nothing-complex/nudge/releases)
+Save [**nudge-element-1.3.10-1.x86_64.rpm**](https://github.com/nothing-complex/nudge/releases/download/v1.3.10-linux.1/nudge-element-1.3.10-1.x86_64.rpm) in **Downloads**. The file ending in `.src.rpm` is for people rebuilding the installer. [All assets for this release](https://github.com/nothing-complex/nudge/releases/tag/v1.3.10-linux.1)
 
 Open **Terminal** from your applications menu. If you saved the installer in Downloads, paste this line and press Enter.
 
@@ -18,7 +18,7 @@ sudo dnf install ~/Downloads/nudge-element-1.3.10-1.x86_64.rpm
 
 Enter your usual administrator password if asked. Review the package list and confirm the installation. Your computer may download Python and its windowing tools. The RPM includes Nudge, its desktop libraries, two menu entries and a USB permission rule for Ripple and the four Element models. Resolve Studio is a separate installation. The local inspector reader uses Tesseract. Check that `tesseract --list-langs` includes `eng`. Rocky 8 AppStream includes it in the main package. On Fedora, install `tesseract-langpack-eng` if missing. [Using OFX on Kb](PARITY.md#resolve-ofx)
 
-The RPM is unsigned. Its accompanying SHA-256 checksum lets you verify the download.
+The RPM is unsigned. Compare `sha256sum ~/Downloads/nudge-element-1.3.10-1.x86_64.rpm` with [the published checksum](https://github.com/nothing-complex/nudge/releases/download/v1.3.10-linux.1/SHA256SUMS.txt) before installing.
 
 ## 2. Check your panels
 

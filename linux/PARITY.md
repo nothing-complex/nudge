@@ -1,6 +1,8 @@
-# Linux 1.3.10 local preview
+# Linux 1.3.10 experimental
 
-This is a local build from the Windows 1.3.10 source. The existing public Linux release is 1.2.13. Use [the installation guide](INSTALL.md) with the RPM that you actually have.
+[Download the experimental RPM](https://github.com/nothing-complex/nudge/releases/tag/v1.3.10-linux.1) · [Installation guide](INSTALL.md) · [Previous Linux release](https://github.com/nothing-complex/nudge/releases/tag/v1.2.13)
+
+Please try this on a test timeline. Check one jog on Edit, one adjustment on each of two selected nodes on Color and a saved change in Settings. If you have an Element Kb, try the [OFX workflow](#resolve-ofx). [Report what worked or failed](https://github.com/nothing-complex/nudge/issues) with your distro, desktop session, Resolve version, display scale and panel model. Remove project names and personal information from logs.
 
 ## Start here
 

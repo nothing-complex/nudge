@@ -4,7 +4,7 @@
 
 *Your tangent panels, but better.*
 
-[**Windows 1.3.10**](https://github.com/nothing-complex/nudge/releases/tag/v1.3.10) · [Linux 1.2.13](https://github.com/nothing-complex/nudge/releases/tag/v1.2.13) · [What’s new](CHANGELOG.md)
+[**Windows 1.3.10**](https://github.com/nothing-complex/nudge/releases/tag/v1.3.10) · [**Linux 1.3.10 experimental**](https://github.com/nothing-complex/nudge/releases/tag/v1.3.10-linux.1) · [What’s new](CHANGELOG.md)
 
 **New in Windows 1.3.10** · For a darker grading room, turn on **Displays → Look → Theatre mode**. Element labels and values appear as light text on black.
 
@@ -22,7 +22,7 @@ Hold Mf Stop and tap Reverse or Forward to step a frame on Edit or Color. For mo
 
 **From 1.3.1.** Fixed readout panels, a tie side for nearby readouts, an Mf cursor that works on its own, screensavers that space themselves to your desk order and a decoding NUDGE logo at startup.
 
-**From 1.3.0.** Turn a control and the Element panels beside it show its value with the panels' own meters, numbers and a text tone curve, for grading, Edit reframes and OFX. Drag the panels on the Settings Home page into your desk order, and shape the readouts under **Displays → Nearby readouts**. OFX Knobs maps supported sliders, checkboxes and dropdowns and can load an effect’s pages by itself when you select its node. The screens update about 4.7 times faster, Settings is redesigned with Ctrl+K search, Tk A can switch to Offset or drive the mouse, Nudge has a new dot-tile icon and there are six new screensavers. Linux remains on 1.2.13. [Settings](docs/SETTINGS.md) · [Nearby readouts](docs/SETTINGS.md#nearby-readouts) · [OFX effects](docs/OFX-EFFECTS.md) · [Changelog](CHANGELOG.md)
+**From 1.3.0.** Turn a control and the Element panels beside it show its value with the panels' own meters, numbers and a text tone curve, for grading, Edit reframes and OFX. Drag the panels on the Settings Home page into your desk order, and shape the readouts under **Displays → Nearby readouts**. OFX Knobs maps supported sliders, checkboxes and dropdowns and can load an effect’s pages by itself when you select its node. The screens update about 4.7 times faster, Settings is redesigned with Ctrl+K search, Tk A can switch to Offset or drive the mouse, Nudge has a new dot-tile icon and there are six new screensavers. [Settings](docs/SETTINGS.md) · [Nearby readouts](docs/SETTINGS.md#nearby-readouts) · [OFX effects](docs/OFX-EFFECTS.md) · [Changelog](CHANGELOG.md)
 
 Nudge gives the Tangent Element Bt, Mf, Tk and Kb custom Resolve Color and Edit layouts on Windows and Linux. The panels connect over USB, and their displays show control names and confirmed values where the host provides them. Windows also supports stock Capture One.
 
@@ -48,7 +48,7 @@ Nudge gives the Tangent Element Bt, Mf, Tk and Kb custom Resolve Color and Edit 
 
 [Edit SVG](docs/nudge-resolve-edit-controls.svg) · [Edit control guide](docs/CONTROLS.md#resolve-edit)
 
-The diagrams show the Windows Resolve layouts. Use Assignments to add HDR Wheels to Bt and HDR Black Offset to Kb. The Linux Remote Panel guide lists the tools and assignments available there. [HDR controls](docs/CONTROLS.md#hdr-wheels-and-black-offset) · [Linux control coverage](linux/RIPPLE-PREVIEW.md#color-via-remote-panel) · [Baselight-style Tk mapping](docs/CONTROLS.md#baselight-style-tk-preset)
+The diagrams show the Windows Resolve layouts. Use Assignments to add HDR Wheels to Bt and HDR Black Offset to Kb. The Linux Remote Panel guide lists the tools and assignments available there. [HDR controls](docs/CONTROLS.md#hdr-wheels-and-black-offset) · [Linux control coverage](linux/PARITY.md) · [Baselight-style Tk mapping](docs/CONTROLS.md#baselight-style-tk-preset)
 
 ### Tangent Ripple
 
@@ -90,7 +90,9 @@ Use the tray or an assigned panel button to hand the panels to Tangent Hub for W
 
 ### Linux
 
-The local Linux 1.3.10 preview includes a tray menu, live Settings, additional grading tools and visible OFX controls. See [controls, test evidence and remaining differences](linux/PARITY.md). Published Linux downloads still point to 1.2.13.
+**[Linux 1.3.10 experimental](https://github.com/nothing-complex/nudge/releases/tag/v1.3.10-linux.1)** · [Download the x86-64 RPM](https://github.com/nothing-complex/nudge/releases/download/v1.3.10-linux.1/nudge-element-1.3.10-1.x86_64.rpm) · [Setup](https://github.com/nothing-complex/nudge/blob/v1.3.10-linux.1/linux/INSTALL.md) · [Controls and test results](https://github.com/nothing-complex/nudge/blob/v1.3.10-linux.1/linux/PARITY.md)
+
+This experimental build adds a tray menu, live Settings, held shortcuts, RGB Lift/Gamma/Gain, Soft Clip and visible OFX controls. Try it on a test project in Resolve Studio on X11 or KDE Plasma 6 Wayland. [Report a result](https://github.com/nothing-complex/nudge/issues) with your distro, desktop, Resolve version and panel model. [Previous Linux build](https://github.com/nothing-complex/nudge/releases/tag/v1.2.13)
 
 Install the x86-64 RPM, reconnect the panels, and run `nudge-element doctor` as your regular user to check USB access. Open **Nudge for Resolve** from your applications menu. The guide covers X11, KDE Plasma 6 Wayland and the Resolve preferences required for Color and Edit. [Linux installation guide](linux/INSTALL.md)
 
@@ -98,7 +100,7 @@ Install the x86-64 RPM, reconnect the panels, and run `nudge-element doctor` as 
 
 ### Color
 
-The full layout below uses the native Tangent route on Windows. The Linux Remote Panel route has a smaller set of available controls. [Linux controls](linux/RIPPLE-PREVIEW.md#color-via-remote-panel)
+The full layout below uses the native Tangent route on Windows. The Linux Remote Panel route has a smaller set of available controls. [Linux controls](linux/PARITY.md)
 
 - **Kb** gives you Primary A and B. Tap A or B to choose a bank, hold A for fine adjustment, and push a knob to reset its value.
 - **Tk** defaults to Lift, Gamma and Gain with their resets. On Windows, **Tk A** can instead switch the Tk to Offset or turn the balls into a mouse. The **Mf** ring defaults to Master Offset in Primary A, Primary B and Log. Choose **Resolve jog/shuttle** in Assignments to pass the ring through to Resolve. Enable RGB Offset on the Mf ball in Settings or from the tray on Windows and the [Linux 1.3.10 preview](linux/INSTALL.md#tray-and-settings). [Tk A options](docs/SETTINGS.md#assignments)
@@ -136,7 +138,7 @@ Halide’s Windows panels were tested on **16.9.1.3943** (.NET 10) and **16.4.6.
 
 On Windows, right-click Nudge’s icon near the clock and choose **Settings…**. Settings opens on **Home**: drag the panels into your desk order, pick a feel for knobs, trackballs and rings, and see everything you’ve changed. Press **Ctrl+K** to search every setting. Try **Grading → Knobs → Precision**, click **Apply** in the bar at the bottom, then test a small turn in Resolve. [Settings walkthrough](docs/SETTINGS.md)
 
-On Linux, stop Nudge and open **Nudge Settings** from your applications menu. Linux 1.2.13 keeps the earlier Settings window with **Apply changes** at the bottom. Reopen **Nudge for Resolve** after saving.
+On Linux 1.3.10, click the tray icon or open **Nudge Settings**, then choose **Apply**. Closing Settings leaves Nudge running.
 
 [<img src="docs/settings-home.png" width="760" alt="Nudge Settings Home with the Element panels in desk order, feel presets, the Changed list and Quick settings">](docs/SETTINGS.md#home)
 

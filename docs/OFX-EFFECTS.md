@@ -1,6 +1,6 @@
 # Resolve OFX effects on the Element panels (experimental, Windows)
 
-For the **Linux 1.3.10 local preview**, see [visible effect controls and limits](../linux/PARITY.md#resolve-ofx).
+For the **experimental Linux 1.3.10 build**, see [visible effect controls and limits](../linux/PARITY.md#resolve-ofx).
 
 See [compatibility and verification](COMPATIBILITY.md) for what has been tested. The development changes still need a live panel check.
 
