@@ -11,6 +11,12 @@ from unittest.mock import patch
 
 @unittest.skipUnless(sys.platform == "linux", "Linux adapters")
 class LinuxTests(unittest.TestCase):
+    def tearDown(self):
+        # Tk releases Tcl variables on their owning thread. Don't leave cyclic
+        # widget references for a later routing worker's first GC pass.
+        import gc
+        gc.collect()
+
     def test_release_launcher_uses_the_workaround_by_default(self):
         from nudge_linux import main
 

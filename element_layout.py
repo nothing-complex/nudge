@@ -2017,12 +2017,30 @@ class ElementLayout:
         if not self.active:
             return
         if (not self.stock and self.host is None and panel == "mf" and self.page in ("color", "edit")
-                and fresh and changes & current & MF_PLAYBACK_MASK):
+                and changes & MF_PLAYBACK_MASK):
             captured = now if captured_at is None else captured_at
+            if self.playback:
+                order = (MF_STOP, MF_PLAY_REVERSE, MF_PLAY_FORWARD)
+                for index in reversed(order):
+                    if not current & (1 << index):
+                        self.playback.release(MF_PLAYBACK_KEYS[index])
+            if not (fresh and changes & current & MF_PLAYBACK_MASK and 0 <= now - captured < 0.15):
+                return
             if self.cancel_jog:
                 self.cancel_jog()
             if self.remote_color is not None:
                 self.remote_color.cancel_timeline()
+            if self.playback and self.preferences.mf_playback_shortcuts:
+                for index in order:
+                    if not changes & current & (1 << index):
+                        continue
+                    key = MF_PLAYBACK_KEYS[index]
+                    conflict = self.assigned_keys and any(key in keys for keys in self.assigned_keys.held.values())
+                    missing_stop = (index != MF_STOP and current & (1 << MF_STOP)
+                                    and MF_PLAYBACK_KEYS[MF_STOP] not in self.playback.held)
+                    if conflict or missing_stop or not self.playback.press(key):
+                        self.show_marker_status("Transport unavailable", now)
+                return
             for index in MF_PLAYBACK:
                 if changes & current & (1 << index):
                     key = MF_PLAYBACK_KEYS[index]

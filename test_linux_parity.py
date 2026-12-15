@@ -1,0 +1,102 @@
+"""Cross-platform route checks. No Resolve desktop or panel is touched."""
+from decimal import Decimal
+import sys
+import unittest
+from unittest.mock import Mock, patch
+
+from element_edit import ResolveView
+from element_layout import ElementLayout, plain
+from element_linux_effects import inspect, number
+from element_linux_input import recorded_shortcut
+from element_linux_palette import View
+from element_linux_remote import LinuxRemoteColor, RGB_GROUP, WHEEL_COLORS, state_values
+from element_ofx import FxBinding, FxParam
+
+
+class ParityTests(unittest.TestCase):
+    def setUp(self):
+        self.layout = ElementLayout(None, Mock())
+        self.layout.active = True
+        self.layout.resolve_color_action = Mock()
+        self.layout.set_rgb_channel = Mock()
+        self.panel = Mock()
+        self.panel.take_values.return_value = {4: 0., 8: 0., 12: 1.}
+        self.color = LinuxRemoteColor(self.layout, self.panel, None)
+        self.view = ResolveView("color", "lab", "timeline", clip_id="clip")
+        self.color.update("Lab", self.view, 1.)
+
+    def turn(self, i, amount=20, button=0, now=1.1):
+        self.color.input("kb", button, button, (0,)*i + (amount,) + (0,)*(11-i), now, True, now)
+
+    def test_saturated_primary_and_extra_sizing_fields_never_send_address_zero(self):
+        for i, field in ((2, "saturation"), (3, "hue"), (4, "luma_mix")):
+            self.turn(i)
+            self.assertEqual(self.layout.set_rgb_channel.call_args.args[:2], (field, i))
+        self.color.enqueue("Sizing", None, 1.12)
+        self.turn(7, now=1.14)
+        self.assertEqual(self.layout.set_rgb_channel.call_args.args[:2], ("sizing:7", 7))
+        self.panel.turn.assert_not_called()
+
+    def test_rgb_all_nine_and_reset(self):
+        self.color.enqueue(RGB_GROUP, None, 1.04)
+        for i, field in enumerate(sum(WHEEL_COLORS, ())):
+            self.turn(i)
+            self.assertEqual(self.panel.turn.call_args.args[0], 0x01DB+field)
+            self.turn(i, 0, 1 << i)
+            self.panel.press.assert_called_with(0x02DB+field)
+
+    def test_known_fx_pins_and_reject_preselection_reports(self):
+        from dataclasses import replace
+        p = replace(self.layout.preferences, ofx_auto=True, assignments={"Color/kb/OFX/4":"strength",
+                                                                       "Color/kb/OFX/0":"off"})
+        self.layout.apply_preferences(p)
+        self.color.update("Lab", self.view, 1.02)
+        b = FxBinding("Gaussian Blur", True, 350, 0, (FxParam("Strength", "", "Strength", Decimal(".4")),))
+        self.color.observe_fx(b, 1.08)
+        self.assertIn("Strength", plain(self.color.feedback("kb", 0, 2)))
+        self.turn(4, now=1.06)
+        self.layout.set_rgb_channel.assert_not_called()
+        self.turn(4)
+        self.assertEqual(self.layout.set_rgb_channel.call_args.args[:2], ("linuxfx:350:Strength", 4))
+        self.color.enqueue("b", None, 1.15)
+        self.color.observe_fx(b, 1.2)
+        self.assertEqual(self.color.knob_title(), "Primary B")
+        self.color.observe_fx(replace(b,token=351), 1.6)
+        self.assertIn("351:", self.color.knob(4).visual)
+        self.color.update(None, None, 1.7)
+        self.assertIsNone(self.color.fx_bank)
+        self.assertFalse(self.color.ready)
+
+    def test_small_motion_accumulates_and_clears(self):
+        self.assertEqual([self.color.steps("sample", .1, 1+i/100) for i in range(10)].count(1), 1)
+        self.color.enqueue("b", None, 1.1)
+        self.assertFalse(self.color.fractions)
+
+    def test_invalid_visual_target_and_unreadable_value(self):
+        v = View(bytes(800*720), 800)
+        self.assertIsNone(v.control("primaries", 3))
+        self.assertIsNone(number(v, 350, 190))
+        self.assertIsNone(inspect(v))
+
+    def test_custom_key_capture(self):
+        self.assertEqual(recorded_shortcut("c", 0), (0, 67))
+        self.assertEqual(recorded_shortcut("F2", 5), (5, 113))
+        self.assertIsNone(recorded_shortcut("c", 64))
+        self.assertIsNone(recorded_shortcut("Alt_L", 0))
+
+    def test_modes_and_truncated_packets(self):
+        import struct
+        for mode in (0x22, 0x24):
+            data = struct.pack("<IBIIBfI", 1, mode, 9, 25, 3, 0.125, 0)
+            self.assertEqual(state_values(data), {25: .125})
+            self.assertFalse(state_values(data[:15]))
+
+    @unittest.skipUnless(sys.platform == "linux", "Linux-only session socket")
+    def test_only_same_user_can_request_settings(self):
+        import socket
+        from element_linux_session import same_user
+        a, b = socket.socketpair()
+        with a, b:
+            self.assertTrue(same_user(a))
+            with patch("element_linux_session.os.getuid", return_value=-1):
+                self.assertFalse(same_user(a))

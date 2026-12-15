@@ -30,7 +30,9 @@ class X11Transport:
         return () if data is None else data.value
 
     def target(self, project):
-        focus = self.display.get_input_focus().focus
+        return self.belongs(self.display.get_input_focus().focus, project)
+
+    def belongs(self, focus, project):
         window = focus
         for _ in range(32):
             if not hasattr(window, "id") or window == self.root or window.get_wm_transient_for():

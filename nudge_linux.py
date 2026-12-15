@@ -109,6 +109,9 @@ def settings_owner():
 
 
 def settings():
+    from element_linux_session import PAGES, open_running
+    if open_running():
+        return 0
     from element_hid import trackball_device
     from element_linux_hid import interfaces
     from threading import Event
@@ -139,7 +142,7 @@ def settings():
         with settings_owner():
             window = PreferencesWindow(load_preferences(path), save, "Nudge",
                                        Path(__file__).parent / "docs/nudge-logo.png", Event(),
-                                       pages=("Grading", "Edit", "Assignments", "Displays"), devices=devices)
+                                       pages=PAGES, devices=devices)
             window.root.mainloop()
     except TclError as error:
         raise OSError(f"Cannot open the Settings window: {error}") from error
@@ -153,7 +156,7 @@ def main(argv=None):
     sub = parser.add_subparsers(dest="command", required=True)
     diagnostic = sub.add_parser("doctor", help="Report the desktop, Resolve paths and visible panels")
     diagnostic.add_argument("--resolve-script", action="store_true", help="Also test the Local scripting connection")
-    sub.add_parser("settings", help="Adjust and save the Linux layout settings before running Nudge")
+    sub.add_parser("settings", help="Open live Settings or configure the next session")
     capture = sub.add_parser("monitor", help="Read one panel without sending anything to Resolve or the OLEDs")
     capture.add_argument("panel", choices=("bt", "mf", "tk", "kb", "ripple"))
     capture.add_argument("--seconds", type=int, choices=range(1, 61), metavar="1-60", default=10)
@@ -225,7 +228,8 @@ def main(argv=None):
                 print("Legacy mode. Waiting for Resolve to register a Tangent connection.", flush=True)
             panel_factory = partial(LinuxPanel, ripple=args.ripple)
             from element_linux_remote import PORT
-            return run_bridge(args, None, workers_factory=partial(PanelWorkers, open_panel=panel_factory),
+            from element_linux_session import LinuxSession
+            return LinuxSession().run(args, run_bridge, workers_factory=partial(PanelWorkers, open_panel=panel_factory),
                               linux_windows=(project, edit_window), script_edit=args.script_edit,
                               remote_port=None if args.script_edit or args.native_tangent else args.remote_port or PORT)
     except (OSError, ValueError) as error:

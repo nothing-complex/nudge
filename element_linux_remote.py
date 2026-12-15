@@ -1,17 +1,21 @@
 """Native Resolve Remote Panel controls for Linux."""
 
 from dataclasses import dataclass
+from decimal import Decimal
 import math
 import select
 import socket
 import struct
 
-from element_assignments import DIALS, HDR_WHEELS, OFF, RESET_BUTTONS
+from element_assignments import CIRCLE_WINDOW, DIALS, HDR_WHEELS, OFF, RESET_BUTTONS, HDR_BLACK_OFFSET, RGB_GROUP, RGB_LABELS, RGB_LGG, TRACKER, TRACKER_ACTIONS
+from element_assignments import OFX_KNOBS, OFX_GROUP
+from element_ofx import FxSession
+from element_keys import resolve_key, make_custom
 from element_edit import API_ERRORS, frame_timecode, timeline_clock
 from element_layout import (
-    BLANK, BT_A, BT_B, BT_LAST_TOOL, KB_A, KB_A_TAP_SECONDS, KB_B, ROW_BYTES, TK_A, TOOLS, grid, line,
+    BLANK, BT_A, BT_B, BT_LAST_TOOL, KB_A, KB_A_TAP_SECONDS, KB_B, ROW_BYTES, TK_A, TK_B, TOOLS, grid, line,
 )
-from element_workflow import MENU_A, MENU_B, MF_BANK_NAMES, MF_NATIVE_KEYS, MF_SOFTKEYS
+from element_workflow import BT_NODE_NAVIGATION, MENU_A, MENU_B, MF_BANK_NAMES, MF_NATIVE_KEYS, MF_SOFTKEYS
 from element_settings import value_hold
 
 
@@ -29,7 +33,7 @@ PRESS = 3
 TURN = 4
 BALL = 5
 RESET = 6
-MODE_RESPONSE_TIMEOUT = 0.6
+MODE_RESPONSE_TIMEOUT = 1.5
 
 
 @dataclass(frozen=True)
@@ -38,6 +42,15 @@ class Knob:
     address: int
     fields: tuple[int, ...]
     reset_command: int = PRESS
+    visual: str = ""
+
+
+def visible(label, field):
+    return Knob(label, 0, (), visual=field)
+
+
+def fields(palette, names):
+    return tuple(visible(name, f"{palette}:{i}") for i, name in enumerate(names))
 
 
 WHEELS = (
@@ -51,9 +64,39 @@ LOG_WHEELS = tuple(Knob(label, wheel.address, fields) for label, wheel, fields i
     ("Shadow", "Midtone", "Highlight"), WHEELS, LOG_COLORS))
 OFFSET = Knob("Offset", 0x5155, (13, 14, 15), RESET)
 RGB_OFFSET = (Knob("R Offset", 0x01E8, (13,)), Knob("G Offset", 0x01E9, (14,)), Knob("B Offset", 0x01EA, (15,)))
+RGB_CHANNELS = {name: Knob(label, 0x01DB + field, (field,))
+                for (name, label), field in zip(RGB_LABELS.items(), sum(WHEEL_COLORS, ()), strict=True)}
+FIELD_NAMES = {knob.fields[0]: name for name, knob in RGB_CHANNELS.items()}
+FIELD_NAMES.update({4: "lift_y", 8: "gamma_y", 12: "gain_y", 13: "offset_r", 14: "offset_g", 15: "offset_b",
+                    17: "temperature", 18: "tint", 19: "contrast", 20: "pivot", 21: "mid_detail",
+                    22: "color_boost", 23: "shadows", 24: "highlights"})
+
+# Use Resolve's standard keyboard shortcuts on the foreground project only.
+KEY_ACTIONS = {
+    "Undo": (1, "Z"), "Redo": (5, "Z"), "Save": (1, "S"), "Add Serial": (2, "S"),
+    "Add Par.": (2, "P"), "Add Layer": (2, "L"), "En/Dis All": (2, "D"),
+    "Prev Node": (6, 186), "Next Node": (6, 222), "Base Mem": (4, 36), "Play Still": (3, "F"),
+    "Track Back": (2, "T"), "Track Stop": (3, "T"), "Track Fwd": (1, "T"),
+    "Node OnOff": (1, "D"), "Loop": (1, 191), "First Frm": (0, 36), "Last Frame": (0, 35),
+}
+
+
+SUBMENUS = {
+    "Nodes": ("Prev Node", "Next Node", "Node OnOff", "Add Serial", "Add Par.", "Add Layer",
+              "key:outside-node", "En/Dis All", "Base Mem", "Undo", "Redo", "Save"),
+    "Gallery": ("Grab Still", "Play Still", "key:split-screen", "key:highlight", "key:cinema-viewer", "key:bypass"),
+    "Version": ("key:previous-version", "key:next-version", "Save", "Undo", "Redo", "key:bypass"),
+}
+
+
+def shortcut_action(label):
+    mask, key = KEY_ACTIONS[label]
+    return make_custom(mask, ord(key) if isinstance(key, str) else key, label)
+
+
 PRIMARY_A = (
-    Knob("Contrast", 0x1151, (19,), RESET), Knob("Pivot", 0x1161, (20,), RESET), None,
-    None, None, OFFSET,
+    Knob("Contrast", 0x1151, (19,), RESET), Knob("Pivot", 0x1161, (20,), RESET),
+    visible("Saturation", "saturation"), visible("Hue", "hue"), visible("Luma Mix", "luma_mix"), OFFSET,
     Knob("Lift Y", 0x01DF, (4,)), Knob("Gamma Y", 0x01E3, (8,)), Knob("Gain Y", 0x01E7, (12,)),
     *RGB_OFFSET,
 )
@@ -64,7 +107,8 @@ PRIMARY_B = (
 INPUT_SIZING = (
     Knob("Pan", 0x710B, (140,), RESET), Knob("Tilt", 0x710C, (141,), RESET),
     Knob("Zoom", 0x710D, (142,), RESET), Knob("Rotate", 0x710E, (143,), RESET),
-    None, None, Knob("Pitch", 0x813A, (146,), RESET),
+    visible("Width", "sizing:1"), visible("Height", "sizing:3"), Knob("Pitch", 0x813A, (146,), RESET),
+    visible("Yaw", "sizing:7"),
 )
 LOG_BANK = (
     Knob("Shadow", 0x5152, LOG_COLORS[0], RESET), Knob("Midtone", 0x5153, LOG_COLORS[1], RESET),
@@ -72,7 +116,23 @@ LOG_BANK = (
     Knob("Low Range", 0x614E, (34,), RESET), Knob("High Range", 0x614D, (35,), RESET), OFFSET,
 )
 BANKS = {"Primary A": PRIMARY_A, "Primary B": PRIMARY_B, "Sizing": INPUT_SIZING, "Log": LOG_BANK}
-TOOL_BANKS = ("Sizing", "Log")
+BANKS.update({
+    "Windows": fields("windows", ("Size", "Aspect", "Pan", "Tilt", "Rotate", "Opacity",
+                                  "Soft 1", "Soft 2", "Soft 3", "Soft 4", "Inside", "Outside")),
+    "Qualifier": fields("qualifier", ("H Center", "H Width", "H Soft", "H Sym", "Sat Low", "Sat High",
+                                      "S L.Soft", "S H.Soft", "Lum Low", "Lum High", "L L.Soft", "L H.Soft")),
+    "Blur": fields("blur", tuple(c + " " + name for name in ("Radius", "H/V", "Scale") for c in "RGB")),
+    "Key": fields("key", ("In Gain", "In Offset", "Blur R", "Blur H/V", "Out Gain", "Out Offset", "Qual Gain", "Qual Ofs")),
+    "Curves": fields("curves", ("Y", "Red", "Green", "Blue", "Low", "Low Soft", "High", "High Soft")),
+    "HDR Wheels": tuple(visible(name, "hdr:slider" + field) for name, field in (
+        ("Temp", "Temperature"), ("Tint", "Tint"), ("Hue", "Hue"), ("Contrast", "Contrast"),
+        ("Pivot", "Pivot"), ("Mid Detail", "MidDetail"), ("Black Ofs", "BlackOffset"))),
+})
+BANKS["HSL Fine"] = BANKS["Qualifier"]
+for side, base in (("High", 6), ("Low", 4)):
+    BANKS[side + " Clip"] = (None, None, None, visible(side + " Clip", f"curves:{base}"),
+                             None, None, None, None, visible(side + " Soft", f"curves:{base+1}"))
+TOOL_BANKS = tuple(name for name in BANKS if not name.startswith("Primary"))
 GRADING_FIELDS = frozenset(field for bank in BANKS.values() for knob in bank if knob for field in knob.fields)
 WHEEL_MODES = {"Primary": (WHEELS, WHEEL_COLORS), "Log": (LOG_WHEELS, LOG_COLORS)}
 FILM_WHEELS = (PRIMARY_A[0], PRIMARY_A[1], OFFSET)
@@ -117,7 +177,7 @@ def open_listener(port):
 def state_values(body):
     # Resolve sends both incremental values and a full state block. The latter
     # can include other data after the fixed-width value table.
-    if len(body) < 9 or body[:4] != b"\x01\0\0\0" or body[4] not in (0x00, 0x22):
+    if len(body) < 9 or body[:4] != b"\x01\0\0\0" or body[4] not in (0x00, 0x22, 0x24):
         return {}
     size = int.from_bytes(body[5:9], "little")
     if size > len(body) - 9 or size % STATE_FIELD.size:
@@ -210,6 +270,12 @@ class LinuxRemoteColor:
         self.context = self.view = self.timeline_job = None
         self.timeline_generation = 0
         self.since = 0.0
+        self.submenu = None
+        self.fx = FxSession()
+        self.fx_due = 0.0
+        self.fx_seen = None
+        self.fx_bank = None
+        self.fx_since = 0.0
         self.bank = "Primary A"
         self.project_id = self.last_tool = None
         self.mode = self.requested_mode = None
@@ -220,8 +286,28 @@ class LinuxRemoteColor:
         self.visible = set()
         self.readouts = {}
         self.until = 0.0
+        self.fractions = {}
+        self.offset_directions = {}
+        self.spreads = {}
+        self.source = "kb"
+        self.values = {}
+        self.preferences = layout.preferences
+
+    def clear_motion(self):
+        self.layout.clear_readouts()
+        self.offset_directions.clear()
+        self.fractions.clear()
+        self.spreads.clear()
+        self.visible.clear()
+        self.readouts.clear()
+        self.layout.motion_controls.clear()
 
     def clear(self):
+        self.clear_motion()
+        self.values.clear()
+        self.submenu = None
+        self.fx.clear()
+        self.fx_bank = self.fx_seen = None
         self.context = None
         self.view = None
         self.cancel_timeline()
@@ -253,6 +339,14 @@ class LinuxRemoteColor:
                 self.layout.paint(panel, display, row)
 
     def update(self, title, view, now):
+        if self.preferences != self.layout.preferences:
+            self.clear_motion()
+            self.preferences = self.layout.preferences
+            self.fx_seen = None
+            self.fx_bank = None
+            self.fx.clear()
+            self.fx_due = now
+            self.refresh()
         values = self.panel.take_values()
         mode = ("Log" if all(channels[0] in values for channels in LOG_COLORS) else
                 "Primary" if all(wheel.fields[0] in values for wheel in WHEELS) else None)
@@ -283,6 +377,8 @@ class LinuxRemoteColor:
             return
         self.view = view
         if mode and mode != self.mode:
+            self.clear_motion()
+            self.values.clear()
             self.mode = mode
             redraw = True
         if self.requested_mode and (mode == self.requested_mode or now >= self.mode_deadline):
@@ -292,6 +388,14 @@ class LinuxRemoteColor:
             self.ready = redraw = True
             if self.log:
                 self.log("Remote Panel Color ready. Use the wheels on the selected node.")
+        self.values.update(values)
+        listener = self.layout.readouts.listener
+        if listener and self.spreads:
+            named = {FIELD_NAMES[i]: Decimal(str(round(value, 6))) for i, value in self.values.items() if i in FIELD_NAMES}
+            for panel, fields in tuple(self.spreads.items()):
+                if values.keys() & set(fields) and all(f in FIELD_NAMES and f in self.values for f in fields):
+                    listener(panel, tuple(FIELD_NAMES[f] for f in fields), named)
+                    del self.spreads[panel]
         confirmed = {field: values[field] for field in self.visible.intersection(values)}
         if confirmed:
             self.readouts.update(confirmed)
@@ -301,20 +405,57 @@ class LinuxRemoteColor:
                 details = ", ".join(f"{field}={value:.4f}" for field, value in confirmed.items())
                 self.log(f"Remote Panel values {details}")
         if self.visible and now >= self.until:
+            self.spreads.clear()
             self.visible.clear()
             self.readouts.clear()
             redraw = True
         if redraw:
             self.refresh()
 
+    def scan_due(self, now):
+        if (not self.ready or self.context is None or now < self.fx_due or
+                not (self.layout.preferences.ofx_auto or self.fx_bank is not None)):
+            return False
+        self.fx_due = now + .45
+        return True
+
+    def observe_fx(self, binding, now):
+        # Manual bank selection wins until the visible effect or selected node changes.
+        token = binding.token if binding else None
+        if token == self.fx_seen and (not self.fx_bank or self.fx.binding is not None or not binding):
+            return
+        self.fx_seen = token
+        if binding is None:
+            if self.fx_bank:
+                self.clear_motion()
+                self.fx_bank = None
+                self.fx.clear()
+                self.refresh()
+            return
+        if not (self.preferences.ofx_auto or self.fx_bank):
+            return
+        self.clear_motion()
+        self.fx.bind(binding, lambda i: self.layout.configured("Color", "kb", OFX_GROUP, i),
+                     curated=self.preferences.ofx_curated, pin_blend=self.preferences.ofx_blend_last,
+                     assignments=self.preferences.assignments)
+        self.fx_bank = binding.effect
+        self.fx_since = now
+        self.refresh()
+
     def enqueue(self, action, amount, captured):
         bank = {"a": "Primary A", "b": "Primary B", "Primary A": "Primary A", "Primary B": "Primary B",
-                "Sizing": "Sizing", "Log": "Log"}.get(action)
+                RGB_GROUP: RGB_GROUP, "Sizing": "Sizing", "Log": "Log"}.get(action)
+        if action in TOOL_BANKS:
+            bank = action
         if not self.ready or bank is None:
             return
-        if bank in TOOL_BANKS:
+        if self.fx_bank:
+            self.fx_bank = None
+            self.clear_motion()
+            self.refresh()
+        if bank in TOOL_BANKS or bank == RGB_GROUP:
             self.last_tool = bank
-        mode = bank if bank == "Log" else "Primary" if bank.startswith("Primary") else None
+        mode = bank if bank == "Log" else "Primary" if bank.startswith("Primary") or bank == RGB_GROUP else None
         if mode is not None and (mode != self.mode or self.requested_mode is not None):
             self.panel.take_values()
             self.confirmed_mode = None
@@ -324,11 +465,41 @@ class LinuxRemoteColor:
             self.mode_deadline = captured + MODE_RESPONSE_TIMEOUT
             self.panel.select_mode(mode)
         if bank != self.bank or self.requested_mode is not None:
+            self.clear_motion()
             self.bank = bank
             self.refresh()
+        opener = self.layout.resolve_color_action
+        if opener and bank != "Log":
+            opener("Primary A" if mode == "Primary" else bank, captured)
+
+    def tool_action(self, index):
+        if self.submenu:
+            items = SUBMENUS[self.submenu]
+            return items[index] if index < len(items) else ""
+        if self.layout.tracker_keys:
+            return tuple(TRACKER_ACTIONS)[index] if index < len(TRACKER_ACTIONS) else ""
+        return self.layout.configured("Color", "bt", "Keys" if self.layout.tool_keys else "Tools", index)
 
     def tool(self, index):
-        action = self.layout.configured("Color", "bt", "Keys" if self.layout.tool_keys else "Tools", index)
+        action = self.tool_action(index)
+        if self.submenu and (action in KEY_ACTIONS or action in TIMELINE_ACTIONS):
+            return action
+        if action in BT_NODE_NAVIGATION:
+            return BT_NODE_NAVIGATION[action].label
+        if action in TRACKER_ACTIONS:
+            return TRACKER_ACTIONS[action]
+        if action == OFX_KNOBS:
+            return "OFX Knobs"
+        if action == CIRCLE_WINDOW:
+            return "Circle"
+        if action in ("high-clip", "low-clip"):
+            return "High Clip" if action == "high-clip" else "Low Clip"
+        if action == TRACKER:
+            return "Tracker"
+        if key := resolve_key(action):
+            return key[0]
+        if action == RGB_LGG:
+            return RGB_GROUP
         if action == HDR_WHEELS:
             return "HDR Wheels"
         if action in ("primary-a", "primary-b"):
@@ -339,11 +510,17 @@ class LinuxRemoteColor:
         tool = TOOLS[slot].label
         if slot == BT_LAST_TOOL and self.last_tool:
             return "Last Tool"
-        return tool if tool in TOOL_BANKS else ""
+        return tool if tool in TOOL_BANKS or tool in SUBMENUS else ""
 
     def tool_modifier(self, index, now):
         if not self.ready:
             return
+        if self.layout.tracker_keys or self.submenu:
+            self.submenu = None
+            self.layout.tracker_keys = False
+            self.refresh()
+            if index != BT_A:
+                return
         if index == BT_A:
             self.enqueue("a", None, now)
         else:
@@ -351,13 +528,13 @@ class LinuxRemoteColor:
             self.refresh()
 
     def shortcut(self, index):
-        if self.editor is None or self.executor is None:
-            return ""
         bank = MF_BANK_NAMES.get(self.layout.mf_bank, "Shortcuts")
         action = self.layout.configured("Color", "mf", bank, index)
+        if key := resolve_key(action):
+            return key[0]
         shortcut = MF_SOFTKEYS[int(action)] if action.isdecimal() else MF_NATIVE_KEYS.get(action)
         label = shortcut.label if shortcut else ""
-        return label if label in TIMELINE_ACTIONS else ""
+        return label if label in KEY_ACTIONS or (self.editor and self.executor and label in TIMELINE_ACTIONS) else ""
 
     def run_shortcut(self, label, captured):
         if self.timeline_job is not None and not self.timeline_job.done():
@@ -373,10 +550,25 @@ class LinuxRemoteColor:
         self.timeline_job = self.executor.submit(color_timeline_command, self.editor, context[0], view,
                                                  TIMELINE_ACTIONS[label], allowed)
 
+    def hdr_knob(self, index):
+        if self.fx_bank:
+            return False
+        if self.bank == RGB_GROUP:
+            return (self.layout.set_hdr_black_offset is not None
+                    and self.layout.configured("Color", "kb", RGB_GROUP, index) == HDR_BLACK_OFFSET)
+        return self.layout.hdr_knob(index)
+
     def knob(self, index):
+        if self.fx_bank:
+            if index not in self.fx.slots or self.fx.binding is None:
+                return None
+            param, label = self.fx.slots[index]
+            return visible(label, f"linuxfx:{self.fx.binding.token}:{param.key}")
         action = (self.layout.configured("Color", "kb", self.bank, index)
-                  if self.bank.startswith("Primary") else str(index))
-        if action == OFF:
+                  if self.bank.startswith("Primary") or self.bank == RGB_GROUP else str(index))
+        if self.bank == RGB_GROUP and not action.startswith(("a:", "b:")):
+            return RGB_CHANNELS.get(action)
+        if not action or action == OFF:
             return None
         prefix, separator, hardware = action.partition(":")
         knobs = BANKS["Primary A" if prefix == "a" else "Primary B"] if separator else BANKS[self.bank]
@@ -384,22 +576,38 @@ class LinuxRemoteColor:
         return knobs[hardware] if hardware < len(knobs) else None
 
     def watch(self, fields, now):
+        self.spreads[self.source] = fields
         self.visible.update(fields)
         self.until = now + value_hold(self.layout.preferences)
 
     def counts(self, panel, index, delta, now, scale):
-        movement = self.layout.motion_controls.move(panel, index, delta, now) * scale
-        # Send only this report's motion. Resolve may select a new node between
-        # reports, so a rounded-off fraction is not carried into the next one.
-        return round(max(-127, min(127, movement)))
+        group = "rgb" if panel == "kb" and self.bank == RGB_GROUP and not self.fx_bank else None
+        movement = self.layout.motion_controls.move(panel, index, delta, now, group) * scale
+        if panel == "kb" and self.fx_bank:
+            movement *= self.fx.slider_gains.get(index, 1.0)
+        return self.steps((panel, index), movement, now)
+
+    def steps(self, key, movement, now):
+        if not movement:
+            return 0
+        rest, last, previous = self.fractions.get(key, (0.0, now, 0.0))
+        if not 0 <= now - last < .25 or movement * previous < 0:
+            rest = 0.0
+        total = min(127, max(-127, rest + movement))
+        # Keep the original nearest-step response and carry the rounding error
+        # only within this direction of this gesture.
+        steps = round(round(total, 10))
+        self.fractions[key] = (total - steps, now, movement)
+        return steps
 
     def input(self, panel, buttons, changes, deltas, now, fresh, captured):
         if not fresh or captured < self.since or now - captured >= MAX_INPUT_AGE:
             return
+        self.source = panel
         pressed = changes & buttons
         if panel == "kb" and self.context is not None:
             for index in range(12):
-                if self.layout.hdr_knob(index):
+                if self.hdr_knob(index):
                     if pressed & (1 << index):
                         self.layout.hdr_input(index, None, now, captured)
                     elif index < len(deltas) and deltas[index]:
@@ -412,8 +620,47 @@ class LinuxRemoteColor:
                     self.tool_modifier(modifier, captured)
             for index in range(len(TOOLS)):
                 if pressed & (1 << index) and (tool := self.tool(index)):
-                    if tool == "HDR Wheels":
-                        self.layout.open_bt_tool(HDR_WHEELS, now, captured_at=captured)
+                    action = self.tool_action(index)
+                    if tool in SUBMENUS and not resolve_key(action):
+                        self.submenu = tool
+                        self.refresh()
+                        return
+                    if self.submenu and action in TIMELINE_ACTIONS:
+                        if self.editor and self.executor:
+                            self.run_shortcut(action, captured)
+                        return
+                    if action == OFX_KNOBS:
+                        self.clear_motion()
+                        self.fx.clear()
+                        self.fx_seen = None
+                        self.fx_bank = "Open FX Settings"
+                        self.fx_due = 0
+                        self.refresh()
+                        return
+                    if action == CIRCLE_WINDOW or (not self.fx_bank and tool == self.bank == "Windows" and not resolve_key(action)):
+                        if self.layout.resolve_color_action:
+                            self.layout.resolve_color_action(CIRCLE_WINDOW, captured)
+                        return
+                    if action == TRACKER:
+                        if self.layout.resolve_color_action:
+                            self.layout.resolve_color_action("Tracker", captured)
+                        self.layout.tracker_keys = True
+                        self.refresh()
+                        return
+                    if tool in ("Prev Node", "Next Node") and not resolve_key(action):
+                        self.clear_motion()
+                        self.fx_seen = self.fx_bank = None
+                        self.fx.clear()
+                        self.refresh()
+                    if tool in KEY_ACTIONS and not resolve_key(action):
+                        action = shortcut_action(tool)
+                    if resolve_key(action):
+                        self.layout.press_resolve_key(action, now, captured, source=(panel, index))
+                    elif tool == "HDR Wheels":
+                        if self.layout.resolve_color_action:
+                            self.enqueue(tool, None, captured)
+                        else:
+                            self.layout.open_bt_tool(HDR_WHEELS, now, captured_at=captured)
                     else:
                         self.enqueue(self.last_tool if tool == "Last Tool" else tool, None, captured)
         if panel == "kb":
@@ -432,13 +679,24 @@ class LinuxRemoteColor:
         if fine and any(deltas):
             self.a_pressed = None
         if panel == "kb":
-            needed_mode = "Log" if self.bank == "Log" else "Primary" if self.bank.startswith("Primary") else None
-            if self.bank != "Sizing" and (self.requested_mode is not None or self.mode != needed_mode):
+            needed_mode = "Log" if self.bank == "Log" else "Primary" if self.bank.startswith("Primary") or self.bank == RGB_GROUP else None
+            if self.fx_bank and captured < self.fx_since:
+                return
+            if not self.fx_bank and needed_mode and (self.requested_mode is not None or self.mode != needed_mode):
                 return
             for index, delta in enumerate(deltas):
-                if self.layout.hdr_knob(index):
+                if self.hdr_knob(index):
                     continue
                 knob = self.knob(index)
+                if knob and knob.visual:
+                    if self.layout.set_rgb_channel:
+                        key = (panel, index)
+                        if pressed & (1 << index):
+                            self.fractions.pop(key, None)
+                            self.layout.set_rgb_channel(knob.visual, index, None, captured)
+                        elif delta and (amount := self.counts(panel, index, delta, now, scale)):
+                            self.layout.set_rgb_channel(knob.visual, index, amount, captured)
+                    continue
                 if knob and delta:
                     self.move_knob(knob, self.counts(panel, index, delta, now, scale), now)
                 if knob and pressed & (1 << index):
@@ -450,12 +708,23 @@ class LinuxRemoteColor:
                     self.refresh()
             for index in range(len(MF_SOFTKEYS)):
                 if pressed & (1 << index) and (label := self.shortcut(index)):
-                    self.run_shortcut(label, captured)
+                    bank = MF_BANK_NAMES.get(self.layout.mf_bank, "Shortcuts")
+                    action = self.layout.configured("Color", "mf", bank, index)
+                    if label in ("Prev Node", "Next Node"):
+                        self.clear_motion()
+                        self.fx_seen = self.fx_bank = None
+                        self.fx.clear()
+                        self.refresh()
+                    if resolve_key(action) or label in KEY_ACTIONS:
+                        self.layout.press_resolve_key(action if resolve_key(action) else shortcut_action(label),
+                                                      now, captured, source=(panel, index))
+                    else:
+                        self.run_shortcut(label, captured)
             if preferences.mf_color_offset:
                 self.offset_ball(deltas, now, scale)
             if self.layout.configured("Color", "mf", "Offset", 2) == "2":
                 amount = self.layout.motion_controls.move("mf", 2, deltas[2], now, "offset")
-                self.move_knob(OFFSET, round(max(-127, min(127, amount * scale * preferences.offset_speed))), now)
+                self.move_knob(OFFSET, self.steps(("mf", 2), amount * scale * preferences.offset_speed, now), now)
                 if pressed & (1 << 20):
                     self.reset_knob(OFFSET, now)
         elif panel == "tk":
@@ -475,6 +744,8 @@ class LinuxRemoteColor:
         wheels, colors = WHEEL_MODES[self.mode]
         hardware = self.layout.wheel_name()
         ripple = hardware == "ripple"
+        if not ripple and pressed & (1 << TK_B):
+            self.layout.press_resolve_key("key:bypass", now, now, source=("tk", TK_B))
         preset_available = self.film_grade_available
         if preset_available and pressed & (1 << TK_A):
             self.layout.tk_use_standard_wheels = not self.layout.tk_use_standard_wheels
@@ -483,6 +754,18 @@ class LinuxRemoteColor:
             self.readouts.clear()
             self.refresh()
         film = self.film_grade
+        if self.layout.tk_a_offset_available and pressed & (1 << TK_A):
+            self.layout.set_tk_a_modes(offset=not self.layout.tk_offset_mode, cursor=False)
+            self.clear_motion()
+        if self.layout.tk_offset_active:
+            data = tuple(deltas) + (0,) * 9
+            def offset(axis):
+                return self.layout.motion_controls.move("tk", 6 + axis, sum(data[axis:9:3]), now, "offset")
+            self.send_rgb_offset(offset(0), -offset(1), scale, now)
+            self.move_knob(OFFSET, self.steps(("tk", 8), offset(2) * preferences.offset_speed * scale, now), now)
+            if any(pressed & (1 << i) for i in RESET_BUTTONS):
+                self.reset_knob(OFFSET, now)
+            return
         if not preset_available and scale == 1.0 and buttons & (1 << (7 if ripple else TK_A)):
             scale = preferences.ripple_fine if ripple else preferences.resolve_fine
         group = "Dials" if ripple else "Rings"
@@ -532,8 +815,16 @@ class LinuxRemoteColor:
         self.send_rgb_offset(x, y, scale, now)
 
     def send_rgb_offset(self, x, y, scale, now):
+        if not (x or y):
+            return
+        prev_x, prev_y = self.offset_directions.get(self.source, (0, 0))
+        if x * prev_x + y * prev_y <= 0:
+            # At a corner, the old vector must not tint the first step of the new one.
+            for knob in RGB_OFFSET:
+                self.fractions.pop((self.source, knob.address), None)
+        self.offset_directions[self.source] = (x, y)
         rgb = self.layout.rgb_offset_delta(x, y, scale * self.layout.preferences.offset_ball_speed)
-        steps = [(knob.address, round(max(-127, min(127, value))))
+        steps = [(knob.address, self.steps((self.source, knob.address), value, now))
                  for knob, value in zip(RGB_OFFSET, (rgb.red, rgb.green, rgb.blue))]
         if any(value for _, value in steps):
             self.watch(OFFSET.fields, now)
@@ -542,7 +833,7 @@ class LinuxRemoteColor:
     def label(self, knob):
         if knob is None:
             return ""
-        if all(field in self.readouts for field in knob.fields):
+        if knob.fields and all(field in self.readouts for field in knob.fields):
             return f"{sum(self.readouts[field] for field in knob.fields) / len(knob.fields):.3f}"
         return knob.label
 
@@ -550,6 +841,12 @@ class LinuxRemoteColor:
         if not self.layout.active:
             return line("Paused: focus Resolve".center(ROW_BYTES)) if row == 0 else BLANK
         film = self.film_grade
+        if panel == "tk" and self.layout.tk_offset_active:
+            if row == 0:
+                return line("RGB / Master Offset".center(ROW_BYTES))
+            if row == 1:
+                return next(grid(tuple(self.label(knob) for knob in RGB_OFFSET)))
+            return BLANK
         if row == 0:
             if panel == "mf" and display == 0 and self.layout.marker_status:
                 return line(self.layout.marker_status.center(ROW_BYTES))
@@ -559,7 +856,7 @@ class LinuxRemoteColor:
                       "Log Wheels" if self.mode == "Log" else
                       "Baselight-style" if film else "Native Wheels") if panel == "tk" else
                      "Master Offset" if panel == "mf" and display == 1 else
-                     ("Keys" if self.layout.tool_keys else "Tools") if panel == "bt" else
+                     (self.submenu or ("Tracker" if self.layout.tracker_keys else "Keys" if self.layout.tool_keys else "Tools")) if panel == "bt" else
                      MF_BANK_NAMES.get(self.layout.mf_bank, "Shortcuts"))
             return line((self.layout.screensaver_message if panel == "bt" and self.layout.screensaver_message
                          else self.layout.hdr_tool_notice[0] if panel == "bt" and self.layout.hdr_tool_notice
@@ -567,8 +864,8 @@ class LinuxRemoteColor:
         if panel == "kb":
             indices = range((row - 1) * 3, row * 3)
             return next(grid(tuple(
-                self.layout.hdr_label(i) if self.layout.hdr_knob(i)
-                else self.label(self.knob(i)) if self.ready else "" for i in indices)))
+                self.layout.hdr_label(i) if self.hdr_knob(i)
+                else self.layout.hdr_feedback.get(i, (self.label(self.knob(i)), 0))[0] if self.ready else "" for i in indices)))
         if not self.ready:
             return BLANK
         if panel == "bt":
@@ -604,12 +901,14 @@ class LinuxRemoteColor:
         return BLANK
 
     def knob_title(self):
+        if self.fx_bank:
+            return self.fx_bank
         if self.bank == "Sizing":
             return self.bank
         if self.requested_mode:
             return "Switching to " + self.bank
         if self.bank == "Log" and self.mode != "Log":
             return "Open Log in Resolve"
-        if self.bank.startswith("Primary") and self.mode != "Primary":
+        if (self.bank.startswith("Primary") or self.bank == RGB_GROUP) and self.mode != "Primary":
             return "Open Primaries in Resolve"
         return self.bank

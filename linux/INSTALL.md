@@ -2,18 +2,18 @@
 
 Nudge lets Tangent Element panels and the Ripple control the **Color** and **Edit** pages in DaVinci Resolve Studio. The installer targets 64-bit Intel and AMD PCs. Start on a computer where Resolve Studio already opens a project. Use an **X11 desktop** or a **KDE Plasma 6 Wayland desktop**.
 
-**Which version?** Linux stays on **1.2.13** while Windows has 1.3.4. The 1.3 features are coming to Linux. [Changelog](../CHANGELOG.md)
+**Local 1.3.10 preview.** Use the RPM supplied with this build. The published Linux RPM remains 1.2.13. [New controls and remaining differences](PARITY.md)
 
 **What has been tested?** Rocky 8.10 tests covered both routes, saved assignments, X11 focus and remote disconnects. A tester used a physical Ripple for Edit navigation and Color grading on Fedora 44 KDE Wayland. [Detailed test results](RIPPLE-PREVIEW.md)
 
 ## 1. Install the RPM
 
-Save **nudge-element-1.2.13-1.x86_64.rpm** in **Downloads**. The file ending in `.src.rpm` is for people rebuilding the installer. [Published downloads](https://github.com/nothing-complex/nudge/releases)
+Save **nudge-element-1.3.10-1.x86_64.rpm** in **Downloads**. The file ending in `.src.rpm` is for people rebuilding the installer. [Published downloads](https://github.com/nothing-complex/nudge/releases)
 
 Open **Terminal** from your applications menu. If you saved the installer in Downloads, paste this line and press Enter.
 
 ```sh
-sudo dnf install ~/Downloads/nudge-element-1.2.13-1.x86_64.rpm
+sudo dnf install ~/Downloads/nudge-element-1.3.10-1.x86_64.rpm
 ```
 
 Enter your usual administrator password if asked. Review the package list and confirm the installation. Your computer may download Python and its windowing tools. The RPM includes Nudge, its desktop libraries, two menu entries and a USB permission rule for Ripple and the four Element models. Resolve Studio is a separate installation.
@@ -58,15 +58,15 @@ Ripple has no hardware display. Nudge reports the connection in the terminal. If
 
 ### Experimental Mf transport and HDR Black Offset
 
-Nudge 1.2.8 for Linux sends stock **J**, **K** and **L** from the Mf’s dedicated Reverse, Stop and Forward buttons on Edit and Color. Resolve must have focus in X11 or XWayland. The buttons clear pending jogs and jumps first. [Mf transport and jog](../docs/CONTROLS.md#mf-transport-and-offset)
+Nudge 1.3.10 for Linux sends stock **J**, **K** and **L** from the Mf’s dedicated Reverse, Stop and Forward buttons on Edit and Color. Resolve must have focus in X11 or XWayland. The buttons clear pending jogs and jumps first. [Mf transport and jog](../docs/CONTROLS.md#mf-transport-and-offset) Hold Stop and tap Forward or Reverse to step one frame.
 
-For HDR Wheels and Black Offset, use the normal Remote Panel mode. In **Nudge Settings → Assignments → Color**, choose **Element Bt → Tools** or **Keys** and assign **HDR Wheels** to a button. To adjust Black Offset, choose **Element Kb → HDR shortcut** and assign **HDR Black Offset** to a knob. Save, reopen Nudge and press the Bt button on the Resolve Color page. Turn the Kb knob to adjust the selected node, or press it to reset.
+For HDR Wheels and Black Offset, use the normal Remote Panel mode. In **Nudge Settings → Assignments → Color**, choose **Element Bt → Tools** or **Keys** and assign **HDR Wheels** to a button. To adjust Black Offset, choose **Element Kb → HDR shortcut** and assign **HDR Black Offset** to a knob. Save and press the Bt button on the Resolve Color page. Turn the Kb knob to adjust the selected node, or press it to reset.
 
-Nudge uses the desktop’s AT-SPI accessibility service to find the HDR button and field. It can click the verified toolbar button and restore the cursor when the tool only exposes a generic toggle action. If Resolve does not appear on the bus, enable desktop accessibility before launching Resolve. Qt builds that support `QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1` can also enable accessibility for the Resolve process. If Bt displays **HDR unavailable**, open HDR Wheels in Resolve manually. [Qt accessibility documentation](https://doc.qt.io/qt-6/qaccessible.html)
+The preview first checks for a matching visible palette. For an unrecognized HDR field it can also use the desktop’s AT-SPI accessibility service to find the HDR button and field. It can click the verified toolbar button and restore the cursor when the tool only exposes a generic toggle action. If Resolve does not appear on the bus, enable desktop accessibility before launching Resolve. Qt builds that support `QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1` can also enable accessibility for the Resolve process. If Bt displays **HDR unavailable**, open HDR Wheels in Resolve manually. [Qt accessibility documentation](https://doc.qt.io/qt-6/qaccessible.html)
 
-Stop Nudge with **Ctrl+C** in its terminal. Open **Nudge Settings** from your applications menu, or run `nudge-element settings`. Use **Grading** or **Edit** to tune movement, **Assignments** to choose button and dial functions by page and bank, or **Displays** to pick an Element screensaver and adjust its timing. **Split Pulse** is the default.
+Leave the preview running. Open **Nudge Settings** from your applications menu, or run `nudge-element settings`. Use **Grading** or **Edit** to tune movement, **Assignments** to choose button and dial functions by page and bank, or **Displays** to pick an Element screensaver and adjust its timing. **Split Pulse** is the default.
 
-Click **Apply changes**, close Settings and open **Nudge for Resolve** again. In Assignments, **Default** restores one control, **Reset to defaults** restores the current bank, and **Reset all assignments…** restores every bank and the default Tk layout. [Illustrated walkthrough](https://github.com/nothing-complex/nudge/blob/main/docs/SETTINGS.md)
+Save the changes and return to Resolve. In Assignments, **Default** restores one control and **Bank** restores the bank. [Illustrated walkthrough](../docs/SETTINGS.md)
 
 For the optional Baselight-style preset, choose **Assignments → Element Tk layout → Baselight-style**. It adds clip transforms to the Tk on Edit and Contrast, Pivot and Offset on Color Primary A. Tap **Tk A** on Primary A to switch between the preset and the regular wheels. Remote Panel requires no Kb for the preset itself. [Tk preset control map](../docs/CONTROLS.md#baselight-style-tk-preset)
 

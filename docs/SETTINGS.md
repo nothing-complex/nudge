@@ -2,7 +2,7 @@
 
 On **Windows**, open Nudge, then right-click its dot-tile icon near the clock and choose **Settings…**. The arrow beside the clock opens the hidden icons. Double-clicking the Nudge icon also opens Settings.
 
-On **Linux**, stop Nudge with **Ctrl+C** in its terminal, then open **Nudge Settings** from your applications menu or run `nudge-element settings`. Save your changes, close Settings and open **Nudge for Resolve** again. [Linux setup](../linux/INSTALL.md#adjust-the-controls)
+On the **Linux 1.3.10 preview**, open **Nudge Settings** or run `nudge-element settings` with Nudge running. Save and return to the project. On the published Linux 1.2.13 release, stop Nudge before Settings and restart it afterwards. [Linux preview details](../linux/PARITY.md)
 
 Windows screenshots use simulated panels in 1.3.8 and earlier builds. Jump to [OFX pins](#resolve-ofx), [calibration](#calibrate-your-controls) and [custom keyboard shortcuts](#custom-keyboard-shortcuts). Linux 1.2.13 uses the earlier Settings window with **Apply changes**, **Reset page**, **Export profile…** and **Import profile…** along the bottom. [Linux with Ripple](#linux-with-ripple)
 
@@ -379,7 +379,7 @@ Linux 1.2.13 uses the earlier Settings window shown here. Choose **Grading → D
 | Reset arrow (top right) | Restores defaults for the current page’s controls, including tuning groups hidden behind tabs. On Assignments it resets the selected bank. With a selected effect on Resolve OFX it clears that effect’s pins and keeps its tuning. Click **Apply** to use those defaults. To reset the Capture One connection mode, choose **Resolve only**. |
 | **Home → Export** | Saves the entire current draft as a JSON file, including edits you have yet to apply. Use this to back up your setup before experimenting. |
 | **Home → Import** | Loads the file into the draft. Review it and click **Apply**. From 1.3.5, older files without **Auto-load OFX** or **Follow palettes** keep those features off, just as at startup. Explicit choices are preserved. |
-| Close (× or Esc) | Closes Settings and discards unapplied edits. On Windows, Nudge keeps running in the tray. Choose **Exit Nudge** there to stop it. On Linux, reopen **Nudge for Resolve** after closing Settings. |
+| Close (× or Esc) | Closes Settings and discards unapplied edits. On Windows, Nudge keeps running in the tray. Choose **Exit Nudge** there to stop it. The Linux 1.3.10 bridge stays running when you close Settings. |
 
 The panel order you drag on Home is saved in your profile as **Desk order**.
 

@@ -17,7 +17,7 @@ from element_assignments import (FX_BT, FX_SPACING, FX_SPEEDS, fx_button, fx_res
                                  fx_tune_key, fx_tuning)
 from element_keys import SHORTCUT_LABEL_LIMIT, chord, custom_key, make_custom
 from element_assignments import (DEFAULT, HDR_BLACK_OFFSET, HDR_GROUP, OFF, OFX_GROUP, OFX_KNOBS, PANELS, RGB_GROUP,
-                                 MF_DOTS, RGB_LGG, WARP_GROUP, WARP_SHORTCUT, WINDOWS_COLOR_ACTIONS, groups)
+                                 MF_DOTS, RGB_LGG, WARP_GROUP, WARP_SHORTCUT, groups)
 from element_glyphs import CUSTOM_GLYPHS_WORK
 from element_patterns import SCREENSAVER_PATTERNS, desk_route
 from element_spread import spread
@@ -234,7 +234,10 @@ def assignment_slots():
 
 
 def recorded_key(event):
-    """Translate a Windows Tk key event, ignoring lock keys and mouse buttons."""
+    """Store portable shortcut IDs, never a keyboard-dependent X11 keycode."""
+    if sys.platform.startswith("linux") and getattr(event, "keysym", None):
+        from element_linux_input import recorded_shortcut
+        return recorded_shortcut(event.keysym, event.state)
     mask = (1 if event.state & 4 else 0) | (2 if event.state & 0x20000 else 0) | (4 if event.state & 1 else 0)
     return (mask, event.keycode) if chord(mask, event.keycode) else None
 
@@ -1076,7 +1079,7 @@ class PreferencesWindow:
         for name in self.pages:
             if name not in self.nav:
                 self.nav[name] = entry(name)
-        if sys.platform == "win32" and "Assignments" in self.pages:
+        if "Assignments" in self.pages:
             header("Plug-ins")
             self.extra_nav[OFX_PAGE] = entry(OFX_PAGE)
         rail.rowconfigure(row, weight=1)
@@ -1588,7 +1591,7 @@ class PreferencesWindow:
         groups = {}
         if self.has_element("kb"):
             groups["Knobs"] = app + "_knobs"
-            if app == "resolve" and sys.platform == "win32":
+            if app == "resolve":
                 groups["RGB LGG"] = "resolve_rgb"
         wheel = app + ("_ripple_" if self.ripple else "_")
         groups.update({"Trackballs": wheel + "balls", "Dials" if self.ripple else "Rings": wheel + "rings"})
@@ -1697,7 +1700,7 @@ class PreferencesWindow:
 
         on_width(feel, 840, arrange)
         left, right = self.columns(ratio=(5, 4))
-        if "Assignments" in self.nav and sys.platform == "win32":
+        if "Assignments" in self.nav:
             self.extras_card(left)
         changes = self.changed_settings()
         card = self.card("Changed", left, icon="reset")
@@ -1739,7 +1742,7 @@ class PreferencesWindow:
         if sys.platform == "win32" and self.has_element("kb") and "Grading" in self.nav:
             self.choice(quick, "palette_follow", small=True, short={"HDR page": "HDR", "All palettes": "All"})
             self.check(quick, "palette_open")
-        if sys.platform == "win32" and self.has_element("mf") and "Edit" in self.nav:
+        if self.has_element("mf") and "Edit" in self.nav:
             self.check(quick, "mf_playback_shortcuts")
         if "Displays" in self.nav and self.devices != {"ripple"}:
             self.check(quick, "screensaver")
@@ -2150,7 +2153,7 @@ class PreferencesWindow:
         self.number(navigation, group + "_spacing")
         playback = self.card("Playback and clips", right if (self.ripple or self.has_element("mf")) else left,
                              icon="play")
-        if sys.platform == "win32" and self.has_element("mf"):
+        if self.has_element("mf"):
             self.check(playback, "mf_playback_shortcuts")
         if self.has_element("kb") or self.has_element("tk"):
             self.number(playback, "reframe_speed", title="Reframe · Element")
@@ -2528,8 +2531,6 @@ class PreferencesWindow:
 
     def assignment_page(self):
         choices = groups()
-        if sys.platform != "win32":
-            choices = {k: g for k, g in choices.items() if k[1:] != ("mf", MF_DOTS)}
         if OFX_PAGE not in self.all_nav():
             choices = {bank: group for bank, group in choices.items() if bank != OFX_BANK}
         pages = self.assignment_pages()
@@ -2615,7 +2616,7 @@ class PreferencesWindow:
             notes.append("All Color banks · Keep HDR Wheels visible" +
                          (" · Needs Remote Panel and desktop accessibility" if sys.platform.startswith("linux") else ""))
         if group.page == "Color" and group.title == RGB_GROUP:
-            notes.append("Windows · Knobs 10–12 start empty · RGB, Primaries or Black Offset")
+            notes.append("Knobs 10–12 start empty · RGB, Primaries or Black Offset")
         if group.panel == "mf" and group.title == MF_DOTS:
             notes.append("Hold to drag or hold a key · Default follows Mf cursor")
         if group.panel == "tk" and self.parse("tk_layout") == "baselight":
@@ -2656,8 +2657,8 @@ class PreferencesWindow:
                        pick, small=True).pack(side="left")
 
     def mf_cursor_offered(self):
-        """The pointer is Windows-only; elsewhere the row only shows to switch a copied profile's choice off."""
-        return self.has_element("mf") and (sys.platform == "win32" or self.parse("mf_cursor") != "off")
+        """The cursor requires a Windows or X11 pointer backend."""
+        return self.has_element("mf")
 
     def labels_only(self):
         """Labels only hides the value settings: with it on they do nothing."""
@@ -2694,9 +2695,6 @@ class PreferencesWindow:
             return [("Default · Automatic placement", DEFAULT)] + [
                 (f"Page {int(label.partition(' · ')[0])} · {label.partition(' · ')[2]}", action)
                 for action, label in actions]
-        if sys.platform.startswith("linux") and (group.page, group.panel) == ("Color", "bt"):
-            actions = [(action, label if action not in WINDOWS_COLOR_ACTIONS else label + " · Windows")
-                       for action, label in actions]
         default = ("Default · Normal button action" if group.page == "Global" or (group.panel, group.title) == ("mf", MF_DOTS)
                    else f"Default · {group.name(group.defaults.get(index, DEFAULT) or DEFAULT)}")
         if (group.page, group.panel, group.title) == ("Color", "bt", "Keys"):
@@ -2956,7 +2954,7 @@ class PreferencesWindow:
         self.button(foot, "Clear pins" if group.page == "OFX" else "Bank", self.reset_page, kind="ghost", icon="reset",
                     tip="Remove pins for this effect" if group.page == "OFX" else "Reset every control in this bank"
                     ).pack(side="left", padx=px(6))
-        if group.allows_shortcut and sys.platform == "win32":
+        if group.allows_shortcut:
             self.button(foot, "Shortcut…", lambda: self.shortcut_dialog(group, index),
                         tip=chord(*binding[:2]) if binding else "Assign your own Resolve shortcut").pack(side="right")
 
@@ -3140,7 +3138,7 @@ class PreferencesWindow:
             if event.keysym == "Escape":
                 self.dismiss_dialog()
                 return "break"
-            if event.keycode in (16, 17, 18, 160, 161, 162, 163, 164, 165):
+            if event.keysym in ("Shift_L", "Shift_R", "Control_L", "Control_R", "Alt_L", "Alt_R"):
                 return "break"
             selected = recorded_key(event)
             capture.configure(text=chord(*selected) if selected else "Choose another shortcut")
@@ -3466,6 +3464,9 @@ class PreferencesWindow:
         band = tk.Frame(self.body, bg=GROUND)
         band.pack(fill="x", pady=px((0, 12)))
         self.fx_picker(band, effect, saved)
+        if sys.platform.startswith("linux"):
+            self.text(self.body, "Linux live preview · Gaussian Blur Strength and the three Color Compressor sliders. "
+                      "Other mappings can be edited and saved for Windows.", 10, MOD, GROUND, wrap=660).pack(anchor="w")
         self.button(band, "Hide guide" if self.fx_help else "Missing effect?", self.toggle_fx_guide,
                     kind="ghost", bg=GROUND, tip="Show how Nudge picks up new effects").pack(side="left")
         shortcut = self.fx_page_button(band)
@@ -3538,7 +3539,7 @@ class PreferencesWindow:
             "Edit": ([f"jog.{field}" for field in JOG_FIELDS] if self.ripple or mf else [])
                     + [f"{nav}.{field}" for field in ("nudge_counts", "sweep_counts", "acceleration", "rolloff",
                                                       "inverted")]
-                    + [nav + "_spacing"] + (["mf_playback_shortcuts"] if sys.platform == "win32" and mf else [])
+                    + [nav + "_spacing"] + (["mf_playback_shortcuts"] if mf else [])
                     + (["reframe_speed"] if kb or tk_panel else []) + (["ripple_reframe_speed"] if self.ripple else [])
                     + ["legacy_clip_at_playhead"],
             "Displays": ["screensaver", "idle_minutes", "standby_minutes", "startup_animation", "labels_only",
@@ -3566,8 +3567,7 @@ class PreferencesWindow:
                     where = "Edit · Navigation"
                 entries.append((label, where, icon, (page, control, key), description))
         if "Assignments" in self.nav:
-            if sys.platform == "win32":
-                entries.append(("Custom keyboard shortcut", "Assignments", "assign", ("Assignments", None, None)))
+            entries.append(("Custom keyboard shortcut", "Assignments", "assign", ("Assignments", None, None)))
             for (page, panel, title) in groups():
                 if (page, panel, title) == OFX_BANK and OFX_PAGE not in self.all_nav():
                     continue
@@ -3855,7 +3855,7 @@ class PreferencesWindow:
             fields.update((navigation + "_spacing", "legacy_clip_at_playhead"))
             if self.ripple or self.has_element("mf"):
                 motion_groups.add("jog")
-            if sys.platform == "win32" and self.has_element("mf"):
+            if self.has_element("mf"):
                 fields.add("mf_playback_shortcuts")
             if self.ripple:
                 fields.add("ripple_reframe_speed")

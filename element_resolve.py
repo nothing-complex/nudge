@@ -551,7 +551,7 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
     if waiting_for_color:
         layout.offline_color_status = "Waiting for Remote Panel"
     layout.ripple = "ripple" in workers.devices()
-    layout.show_warp_buttons = input_filter is not None
+    layout.show_warp_buttons = input_filter is not None and not linux_windows
     layout.buttons.update({name: mask for name, mask in screens.buttons.items() if name in module_sessions})
     for name in workers.panel_names:
         if name not in module_sessions:
@@ -904,6 +904,15 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
             layout.set_ofx_switch = set_ofx_switch
             layout.set_ofx_strength = set_ofx
     elif linux_transport is not None and host is None:
+        if hasattr(linux_transport, "belongs") and not stock:
+            from element_linux_input import X11Keys, X11Playback, X11Pointer
+            def verified_current():
+                return active_project if ready and layout.active and resolve_project() == active_project else None
+            keyboard = X11Keys(linux_transport, verified_current)
+            assigned_keys = layout.assigned_keys = AssignedKeys(keyboard, verified_current)
+            playback = layout.playback = X11Playback(keyboard, verified_current)
+            layout.pointer = X11Pointer(linux_transport)
+
         def script_playback_key(key, captured):
             delivered = time.monotonic() - captured < 0.15 and linux_transport.playback_key(
                 active_project, key, resolve_project)
@@ -915,6 +924,8 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
     if linux_hdr is not None:
         layout.set_hdr_black_offset = queue_hdr
         layout.open_hdr_wheels = queue_hdr_open
+        layout.resolve_color_action = lambda action, captured: queue_hdr_open(captured, action)
+        layout.set_rgb_channel = queue_rgb
 
     def poll():
         if host is not None:
@@ -1096,7 +1107,12 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
                     request, result = hdr_job
                     hdr_job = None
                     if active and hdr_current(request):
-                        if isinstance(request, HdrOpen) and request.action in (FX_ARM, FX_REFRESH):
+                        if isinstance(request, HdrOpen) and request.action == "linux-fx":
+                            binding = result.result()
+                            color.observe_fx(binding, now)
+                            if binding and tray is not None and hasattr(tray, "fx_history"):
+                                tray.fx_history = tray.fx_history.observed(binding, None)
+                        elif isinstance(request, HdrOpen) and request.action in (FX_ARM, FX_REFRESH):
                             binding, reason = result.result()
                             if tray is not None and hasattr(tray, "fx_history"):
                                 tray.fx_history = tray.fx_history.observed(binding, reason)
@@ -1145,6 +1161,10 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
                                 log(f"COLOR TOOL {request.action}: {status}")
                         else:
                             value, status = result.result()
+                            if request.field.startswith("linuxfx:") and value is not None and layout.ofx_listener:
+                                info = color.fx.changed(request.index, format(value, "f"), now, layout.readouts.hold)
+                                if info:
+                                    layout.ofx_listener(request.index, info)
                             value = previews.confirmed(request.field, request.movement, value, layout.feedback_epoch)
                             layout.show_hdr_feedback(request.index, value, status, now)
                             if trace:
@@ -1261,6 +1281,11 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
                                 held = None  # a reset press lets go inside the write
                             rest = pending_values.get(field)
                             previews.sent(field, request.movement, rest.movement if rest else 0)
+                if (active and color is not None and hasattr(linux_hdr, "probe") and hdr_job is None
+                        and pending_hdr_open is None and not pending_values and "kb" in layout.connected
+                        and layout.page == "color" and color.scan_due(now)):
+                    scan = HdrOpen(active_project, layout.feedback_epoch, now, "linux-fx")
+                    hdr_job = scan, hdr_writer.submit(linux_hdr.probe, scan, lambda s=scan: hdr_current(s))
                 if (auto_ofx and active and layout.preferences.ofx_auto and hdr_job is None
                         and pending_hdr_open is None and not pending_values and layout.page == "color"
                         and not layout.mf_pending and held is None
@@ -1411,8 +1436,8 @@ def run_bridge(args, reader, *, tray=None, should_stop=None, listener_factory=No
             else:
                 resources.callback(linux_transport.close)
             if remote_port is not None:
-                from element_linux_hdr import LinuxBlackOffset
-                linux_hdr = LinuxBlackOffset()
+                from element_linux_palette import LinuxColor
+                linux_hdr = LinuxColor()
                 resources.callback(linux_hdr.close)
         listener = None if script_edit else (listener_factory or open_listener)()
         if listener is not None:
@@ -1508,7 +1533,7 @@ def run_bridge(args, reader, *, tray=None, should_stop=None, listener_factory=No
                 routed_preferences = trackball_preferences(preferences, devices)
                 if tray:
                     tray.devices = devices
-                    if not args.stock_layout:
+                    if not args.stock_layout and not linux_windows:
                         warp_masks = warp_button_masks(preferences.assignments)
                 if capture_one is not None:
                     capture_one.apply_preferences(routed_preferences, now, ripple="ripple" in devices)
@@ -1553,7 +1578,8 @@ def run_bridge(args, reader, *, tray=None, should_stop=None, listener_factory=No
             serve(None, workers, screens, None, None, preferences.offset_speed, False, args.trace, stop,
                   toggle_screensaver, follow_project=True, edit_markers=True,
                   update_preferences=update_preferences, linux_windows=linux_windows, script_edit=True,
-                  waiting_for_color=waiting_for_color, linux_transport=linux_transport)
+                  waiting_for_color=waiting_for_color, linux_transport=linux_transport,
+                  tray=tray, input_filter=input_filter)
 
         if script_edit:
             log("Edit via Local scripting. Open an Edit timeline in Resolve Studio.")
@@ -1600,7 +1626,8 @@ def run_bridge(args, reader, *, tray=None, should_stop=None, listener_factory=No
                             serve(connection, workers, screens, None, None, preferences.offset_speed, False,
                                   args.trace, stopping, toggle_screensaver, follow_project=True,
                                   edit_markers=True, update_preferences=update_preferences, linux_windows=windows,
-                                  remote_panel=True, linux_transport=linux_transport, linux_hdr=linux_hdr)
+                                  remote_panel=True, linux_transport=linux_transport, linux_hdr=linux_hdr,
+                                  tray=tray, input_filter=input_filter)
                         except (OSError, ValueError) as error:
                             log(f"Remote Panel session ended: {error}")
                     if not stopping():

@@ -8,7 +8,7 @@ Open **Assignments** to change Bt, Mf, Tk, Kb and Ripple controls. Ripple has a 
 
 **Nudge 1.2.13 for Linux** uses Local scripting for Edit and localhost Remote Panel for selected-node Color. The app-menu launcher selects both automatically. Mf playback, the HDR Wheels button and HDR Black Offset are experimental. [Linux setup](INSTALL.md) · [Supported controls and evidence](RIPPLE-PREVIEW.md)
 
-**Nudge 1.3 is Windows-only for now.** Its nearby-panel readouts, OFX Knobs pages, faster OLED writes, redesigned Settings window and new screensavers are coming to Linux. Until then the Linux RPM stays on 1.2.13 with the earlier Settings window, and the [Settings guide](../docs/SETTINGS.md) notes where Linux differs.
+**Local 1.3.10 preview.** Live Settings, calibration, nearby displays, held shortcuts, RGB LGG, extra palettes and selected OFX controls are in this tree. [What works and how to test it](PARITY.md)
 
 **Upgrading from 1.2.6?** Follow the new Resolve setup. The earlier RPM waited for a native Tangent connection that some Linux Resolve builds never open.
 
@@ -76,7 +76,7 @@ Run the following commands as your desktop user. The Rocky virtual environment a
 2. Run **`python3.12 nudge_linux.py run`** and leave the terminal open. Start Resolve Studio and open a disposable project.
 3. On **Edit**, try the Mf jog ring or Ripple’s left ball, then a timeline marker. On **Color**, show **Primaries Color Wheels** and try a small Tk or Ripple ring movement. Switch to another application to check that the panels pause. **Ctrl+C** releases the panels.
 
-To adjust sensitivity, acceleration, fine control or the idle display, stop the running bridge and use **`python3 nudge_linux.py settings`**. Choose a screensaver under **Displays → Pattern**. **Split Pulse** is the default. Choose **Apply changes**, close Settings and run Nudge again. The Linux preferences live at `~/.config/nudge/settings.json` or under your `XDG_CONFIG_HOME`.
+Open **Nudge Settings** while the preview is running or run `python3 nudge_linux.py settings`. Save, then bring the project forward. Linux preferences live at `~/.config/nudge/settings.json` or under your `XDG_CONFIG_HOME`.
 
 ## What to expect
 

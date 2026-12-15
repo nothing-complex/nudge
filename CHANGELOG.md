@@ -1,5 +1,9 @@
 # Changelog
 
+## Linux 1.3.10 preview · local only
+
+Live Settings and calibration, key release events, Mf cursor and transport, nearby readouts, RGB LGG, additional Color palettes and initial selected-node OFX controls. [Setup and test boundaries](linux/PARITY.md)
+
 ## v1.3.10 · Windows
 
 - **Theatre mode** under **Displays → Look** switches the Element labels and values to light text on black.
