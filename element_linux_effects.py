@@ -180,8 +180,9 @@ class Effects:
             return "Re-arm FX"
         if not closed:
             return "FX ready"
-        # Start at the bottom. Expanding a section must leave everything
-        # through the next candidate identical, including the header and label.
+        # Work upwards. Opening a group repaints unrelated dropdowns (e.g.
+        # Mosaic Blur's Cell Shape). Require an unchanged effect header,
+        # selected node and exact disclosure row at its original position.
         node = selected_node(first)
         left = first.width - 420
         count = 0
@@ -193,7 +194,8 @@ class Effects:
                 break
             view = again[2]
             if (view.width != first.width or view.height != first.height or selected_node(view) != node
-                    or view.rect(left, 58, 420, y-48) != first.rect(left, 58, 420, y-48)
+                    or view.rect(left, 58, 420, 55) != first.rect(left, 58, 420, 55)
+                    or view.rect(left, y-10, 420, 20) != first.rect(left, y-10, 420, 20)
                     or fingerprint(view.rect(left+16, y-7, 14, 15)) != "ab53c745b9e03346"):
                 break
             if not self.visual.gesture(request.project, current, again, left+23, y):

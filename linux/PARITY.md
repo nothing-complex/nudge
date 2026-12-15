@@ -20,7 +20,7 @@ This is a local build from the Windows 1.3.10 source. The existing public Linux 
 
 ### Resolve OFX
 
-1. On Color, select a single node. Keep the node graph visible at normal zoom and the **Effects → Settings** inspector docked at the right. Show the top of the effect and expand the groups you want.
+1. On Color, select a single node. Keep the node graph visible at normal zoom and the **Effects → Settings** inspector docked at the right. Show the top of the effect and expand any additional groups you need.
 2. Wait for the effect name on Kb. On a single page, press **OFX Knobs** on Bt to reveal recognized collapsed groups. If auto-load is off, press once to load the effect first. Once the header shows multiple pages, use the same button to cycle through them. Turn a slider to change it, push to reset. Push a checkbox to toggle it or turn a list to step through choices.
 3. In **Settings → Resolve OFX**, choose a saved effect or the latest one. Pick a knob and a control, then **Apply**. The Linux reader stores control names and types locally for future editing. It does not save images. Existing offline templates only work with matching rows that Resolve actually shows.
 4. If a row is missing, check that it is enabled, visible and unkeyed. Use the mouse for unrecognized rows and compound controls. If the layout changes, wait for the labels to update before turning again.

@@ -141,6 +141,15 @@ class ParityTests(unittest.TestCase):
                 patch("element_linux_effects.selected_node", return_value=11), \
                 patch("element_linux_effects.fingerprint", return_value="ab53c745b9e03346"), \
                 patch("element_linux_effects.time.sleep"):
+            def repaint(y):
+                pixels = bytearray(frame[2].data)
+                pixels[840*y+640] = 220
+                return (3, 0, View(bytes(pixels), 840))
+            for y in (95, 142):
+                visual.capture.side_effect = [frame, repaint(y)]
+                Effects(visual).expand(request, lambda: True)
+                visual.gesture.assert_not_called()
+            visual.capture.side_effect = [frame, repaint(120)]
             Effects(visual).expand(request, lambda: True)
         self.assertEqual(visual.gesture.call_args.args[3:], (443, 142))
 
