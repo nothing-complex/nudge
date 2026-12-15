@@ -97,7 +97,7 @@ In **Assignments → Color → Kb → RGB LGG**, select any of the twelve knobs.
 
 ### Mf Offset
 
-On Windows, right-click the Nudge tray icon and choose **Mf cursor → Outside Resolve** to use the ball as a mouse in other apps and for Offset in Resolve. Enable **Mf RGB Offset** too. Both **Always** and **Always + scroll** keep the ball in mouse mode even when RGB Offset is enabled. Both settings are independent.
+On Windows or the Linux 1.3.10 preview, right-click the Nudge tray icon and choose **Mf cursor → Outside Resolve** to use the ball as a mouse in other apps and for Offset in Resolve. Enable **Mf RGB Offset** too. Both **Always** and **Always + scroll** keep the ball in mouse mode even when RGB Offset is enabled. Both settings are independent.
 
 ![The Mf Offset group on the Grading page, with separate ring and ball speeds and the RGB ball switch turned on.](settings-mf-offset.png)
 
@@ -175,7 +175,7 @@ On Windows with the Nudge default Tk layout, **Tk A** (on Home, and on the Tk Co
 
 ### Mf cursor
 
-On Windows, use **Home → Quick → Mf cursor** and click **Apply**, or right-click the Nudge tray icon and choose **Mf cursor** for an immediate switch.
+On Windows or the Linux 1.3.10 preview, use **Home → Quick → Mf cursor** and click **Apply**, or right-click the Nudge tray icon and choose **Mf cursor** for an immediate switch.
 
 | Mode | In Resolve | Outside Resolve |
 | --- | --- | --- |
@@ -383,7 +383,7 @@ Linux 1.2.13 uses the earlier Settings window shown here. Choose **Grading → D
 | Reset arrow (top right) | Restores defaults for the current page’s controls, including tuning groups hidden behind tabs. On Assignments it resets the selected bank. With a selected effect on Resolve OFX it clears that effect’s pins and keeps its tuning. Click **Apply** to use those defaults. To reset the Capture One connection mode, choose **Resolve only**. |
 | **Home → Export** | Saves the entire current draft as a JSON file, including edits you have yet to apply. Use this to back up your setup before experimenting. |
 | **Home → Import** | Loads the file into the draft. Review it and click **Apply**. From 1.3.5, older files without **Auto-load OFX** or **Follow palettes** keep those features off, just as at startup. Explicit choices are preserved. |
-| Close (× or Esc) | Closes Settings and discards unapplied edits. On Windows, Nudge keeps running in the tray. Choose **Exit Nudge** there to stop it. The Linux 1.3.10 bridge stays running when you close Settings. |
+| Close (× or Esc) | Closes Settings and discards unapplied edits. On Windows and Linux 1.3.10, Nudge keeps running. Choose **Exit Nudge** from the tray or [Linux fallback menu](../linux/INSTALL.md#tray-and-settings) to stop it. |
 
 The panel order you drag on Home is saved in your profile as **Desk order**.
 

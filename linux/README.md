@@ -8,7 +8,7 @@ Open **Assignments** to change Bt, Mf, Tk, Kb and Ripple controls. Ripple has a 
 
 **Nudge 1.2.13 for Linux** uses Local scripting for Edit and localhost Remote Panel for selected-node Color. The app-menu launcher selects both automatically. Mf playback, the HDR Wheels button and HDR Black Offset are experimental. [Linux setup](INSTALL.md) · [Supported controls and evidence](RIPPLE-PREVIEW.md)
 
-**Local 1.3.10 preview.** Live Settings, calibration, nearby displays, held shortcuts, RGB LGG, extra palettes and selected OFX controls are in this tree. [What works and how to test it](PARITY.md)
+**Local 1.3.10 preview.** Tray icon, live Settings, calibration, nearby displays, held shortcuts, RGB LGG, extra palettes and selected OFX controls are in this tree. [What works and how to test it](PARITY.md)
 
 **Upgrading from 1.2.6?** Follow the new Resolve setup. The earlier RPM waited for a native Tangent connection that some Linux Resolve builds never open.
 
@@ -47,10 +47,10 @@ cd nudge
 sudo dnf install python3.12 python3.12-tkinter
 python3.12 -m venv .venv
 source .venv/bin/activate
-python -m pip install python-xlib==0.33 jeepney==0.9.0
+python -m pip install python-xlib==0.33 jeepney==0.9.0 dbus-next==0.2.3
 ```
 
-**Nobara KDE, Plasma 6 on Wayland.** Use the system Python 3.12 or newer so it can find the distribution's D-Bus library. Tk is used only for the optional Settings window. Launch Resolve with Nobara's usual shortcut so its runtime is loaded. [Nobara’s Resolve setup](https://wiki.nobaraproject.org/en/general-usage/additional-software/davinci-resolve)
+**Nobara KDE, Plasma 6 on Wayland.** Use the system Python 3.12 or newer so it can find the distribution's D-Bus library. Tk provides Settings and the fallback menu. Launch Resolve with Nobara's usual shortcut so its runtime is loaded. [Nobara’s Resolve setup](https://wiki.nobaraproject.org/en/general-usage/additional-software/davinci-resolve)
 
 ```sh
 sudo dnf install python3-dbus-next python3-tkinter
@@ -80,10 +80,10 @@ Open **Nudge Settings** while the preview is running or run `python3 nudge_linux
 
 ## What to expect
 
-- Nudge uses the four-panel layouts, OLED labels, reconnect handling, Edit jog, marker banks, navigation and reframing. A Studio scripting connection and an identifiable foreground project are required. The Remote Panel preview adds confirmed numeric feedback for its supported Color controls. The tray, Warp handoff and Capture One integration are Windows features.
+- Nudge uses the four-panel layouts, OLED labels, reconnect handling, Edit jog, marker banks, navigation and reframing. A Studio scripting connection and an identifiable foreground project are required. The Remote Panel preview adds confirmed numeric feedback for its supported Color controls. The [tray and Settings menu](INSTALL.md#tray-and-settings) support Linux. Warp handoff and Capture One integration remain Windows features.
 - Remote Panel uses **127.0.0.1:20323** by default. It checks which process owns the socket, the foreground project and the active page. Color stays paused if Linux hides the necessary process information. Legacy mode, `run --native-tangent`, listens on **127.0.0.1:64246**. On KDE, Nudge loads a temporary read-only KWin script for the session and removes it on normal exit.
 - For a custom Resolve installation set `NUDGE_RESOLVE_BIN` to its absolute `bin/resolve` path. If needed, also set `RESOLVE_SCRIPT_API` to its `Developer/Scripting` folder and `RESOLVE_SCRIPT_LIB` to its `libs/Fusion/fusionscript.so`. Run **doctor** to check all three paths.
-- To release the panels, stop Nudge with **Ctrl+C** in its terminal. To reverse a manual USB access setup, remove only the rule installed at `/etc/udev/rules.d/70-nudge-element.rules`, reload the rules and reconnect the set.
+- Use **Exit Nudge** in the tray menu or **Ctrl+C** in the terminal to release the panels. To reverse a manual USB access setup, remove only the rule installed at `/etc/udev/rules.d/70-nudge-element.rules`, reload the rules and reconnect the set.
 
 **For the first tester report**, include your distro version, desktop/session type, Resolve Studio version, the output of **doctor**, and which of **monitor**, **identify**, **focus**, **Color** and **Edit** worked. A useful report can be as short as “Nobara KDE, Mf input works in both directions, both screens label correctly, focus stays paused.” Project names may appear in focus or trace output. [Report results](https://github.com/nothing-complex/nudge/issues)
 

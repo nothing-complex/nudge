@@ -38,14 +38,19 @@ def open_running():
 class LinuxSession:
     hub_handoff = settings_window = None
     devices = frozenset()
+    status = "Starting Nudge"
 
     def __init__(self):
         self.commands = SimpleQueue()
         self.preferences = lambda: load_preferences(settings_path())
         self.exiting = Event()
+        self.open_settings = Event()
         self.fx_history = LayoutHistory()
 
     def requested(self):
+        if self.open_settings.is_set():
+            self.open_settings.clear()
+            return True
         try:
             client, _ = self.server.accept()
         except BlockingIOError:
@@ -59,7 +64,7 @@ class LinuxSession:
                 return False
         return True
 
-    def show(self):
+    def show(self, tray):
         from element_preferences_window import PreferencesWindow
         window = PreferencesWindow(
             self.preferences(), lambda changes, done: self.commands.put(("preferences", (changes, done))),
@@ -70,6 +75,9 @@ class LinuxSession:
         self.settings_window = window
 
         def check():
+            tray.present(window.root)
+            if tray.context.is_set():
+                tray.popup(window.root)
             if self.requested():
                 window.root.deiconify()
                 window.root.lift()
@@ -91,13 +99,28 @@ class LinuxSession:
             future = pool.submit(bridge, args, None, tray=self,
                                  should_stop=lambda: self.exiting.is_set() or deadline(), **options)
             future.add_done_callback(lambda _: self.exiting.set())
+            from element_linux_tray import LinuxTray
+            import gc
+            import time
+            tray = LinuxTray(self)
             try:
+                if not future.done() and not getattr(args, "no_tray", False):
+                    tray.start()
+                fallback_at = time.monotonic() + 1.2
                 while not self.exiting.wait(.08):
+                    present = tray.present()
                     if self.requested():
-                        self.show()
-                        # Release cyclic widget references here on the Tk thread.
-                        import gc
-                        gc.collect()
+                        self.show(tray)
+                    elif tray.context.is_set():
+                        tray.popup()
+                    elif (getattr(args, "desktop", False) and not present
+                          and time.monotonic() >= fallback_at):
+                        tray.fallback(self.requested)
+                    else:
+                        continue
+                    # Release cyclic widget references here on the Tk thread.
+                    gc.collect()
             finally:
                 self.exiting.set()
+                tray.close()
             return future.result()

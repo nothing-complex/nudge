@@ -165,6 +165,8 @@ def main(argv=None):
     focus = sub.add_parser("focus", help="Watch foreground verification without opening the panels")
     focus.add_argument("--seconds", type=int, choices=range(1, 61), metavar="1-60", default=15)
     run = sub.add_parser("run", help="Connect the panels to foreground Resolve Studio")
+    run.add_argument("--desktop", action="store_true", help="Show a small menu window if the desktop has no tray")
+    run.add_argument("--no-tray", action="store_true", help="Use the terminal without a tray icon")
     run.add_argument("--trace", action="store_true", help="Print panel activity to this terminal")
     run.add_argument("--ripple", action=argparse.BooleanOptionalAction, default=None,
                      help="Choose Ripple or Tk explicitly. The default detects both and gives Tk priority.")
@@ -198,6 +200,10 @@ def main(argv=None):
         from element_linux_focus import desktop_backend, project_window
         with ExitStack() as stack:
             if args.command == "run":
+                if args.desktop:
+                    from element_linux_session import open_running
+                    if open_running():
+                        return 0
                 stack.enter_context(settings_owner())
             project = project_window()
             stack.callback(project.close)
@@ -221,7 +227,7 @@ def main(argv=None):
                 # The Edit worker gets its own X connection.
                 edit_window = project_window()
                 stack.callback(edit_window.close)
-            print("Nudge for Linux. Ctrl+C releases the panels.", flush=True)
+            print("Nudge for Linux. Exit Nudge or Ctrl+C releases the panels.", flush=True)
             if args.ripple:
                 print("Tangent Ripple is selected for the Tk controls.", flush=True)
             if args.native_tangent:
@@ -233,6 +239,13 @@ def main(argv=None):
                               linux_windows=(project, edit_window), script_edit=args.script_edit,
                               remote_port=None if args.script_edit or args.native_tangent else args.remote_port or PORT)
     except (OSError, ValueError) as error:
+        if getattr(args, "desktop", False):
+            try:
+                from tkinter import messagebox
+                messagebox.showerror("Nudge", str(error))
+            except Exception:
+                # The desktop itself may be unavailable.
+                pass
         parser.exit(1, f"{error}\n")
     except KeyboardInterrupt:
         return 130

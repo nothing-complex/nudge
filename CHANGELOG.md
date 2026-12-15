@@ -2,7 +2,7 @@
 
 ## Linux 1.3.10 preview · local only
 
-Live Settings and calibration, key release events, Mf cursor and transport, nearby readouts, RGB LGG, separate master and RGB Soft Clip banks, additional Color palettes and initial selected-node OFX controls. [Setup and test boundaries](linux/PARITY.md)
+Desktop tray icon and quick controls, live Settings and calibration, key release events, Mf cursor and transport, nearby readouts, RGB LGG, separate master and RGB Soft Clip banks, additional Color palettes and initial selected-node OFX controls. [Setup and test boundaries](linux/PARITY.md)
 
 ## v1.3.10 · Windows
 

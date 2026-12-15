@@ -35,9 +35,19 @@ The RPM is unsigned. Its accompanying SHA-256 checksum lets you verify the downl
    Local.Panel.Remote.Address = 127.0.0.1:20323
    ~~~
 
-3. From your applications menu, open **Nudge for Resolve**, or run `nudge-element run` in a terminal. Leave it open and start Resolve Studio. If you only set up Edit, you can start Nudge with Resolve already open.
+3. Open **Nudge for Resolve** from your applications menu. Look for the blue grid icon by the clock, then start Resolve Studio. If you only set up Edit, you can start Nudge with Resolve already open.
 4. Bring a test project to the front. On **Edit**, try the Mf jog ring or Ripple’s left ball. On **Color**, show **Primaries Color Wheels** and try a small turn on a Tk or Ripple ring. Switch to another application to check that the panels pause.
-5. To stop and release the panels, click the Nudge terminal and press **Ctrl+C**.
+5. To release the panels, right-click the Nudge icon and choose **Exit Nudge**.
+
+## Tray and Settings
+
+Click the icon for **Settings**. You can also launch **Nudge Settings** or open **Nudge for Resolve** again to bring Settings forward. **Apply** saves changes. Closing Settings leaves the panels connected.
+
+Right-click for the connection status, **Settings**, **Screensaver**, **Mf cursor**, **Mf RGB Offset**, **Offset speed** and **Exit Nudge**. Close Settings to use the quick switches. A standalone Ripple hides the Element controls.
+
+On KDE, check the tray overflow if the icon is hidden. Nudge supports StatusNotifierItem and classic X11 trays. Without a tray host, a small Nudge window provides **Settings** and **Menu**. Closing that small window exits Nudge.
+
+For diagnostic output, run `nudge-element run` in a terminal and keep it open. Use `--no-tray` for terminal-only operation. Press **Ctrl+C** to exit.
 
 Color follows the selected node and shows confirmed values for the supported controls. Edit stays available through Local scripting while Color waits for its connection. [Linux control coverage and legacy mode](RIPPLE-PREVIEW.md)
 
@@ -52,7 +62,7 @@ Nudge automatically uses Ripple in the Tk slot. A connected Element Tk takes pri
 3. Open a disposable project. On **Color**, check Lift, Gamma and Gain and try both resets for each wheel. Hold **B** for fine adjustment. On **Edit**, use the left ball to jog or the dials to navigate. The six dot buttons add timeline markers. Hold **A** for clip markers and **B** for clip adjustments. Switch away from Resolve to confirm that control pauses.
 4. Open **Nudge Settings** while Nudge is stopped. **Grading** shows **Trackballs**, **Dials** and the fine multiplier. **Edit** shows the jog, navigation and reframe settings. See **If something doesn’t respond** below if run or device access fails.
 
-Ripple has no hardware display. Nudge reports the connection in the terminal. If you’re upgrading from 1.2.10, exit and reopen Nudge after installing the RPM, then roll each ball left and right on **Color** to try the direction correction. To adjust how fast the balls move, open **Settings → Grading → Trackballs**. [Ripple map and control descriptions](../docs/CONTROLS.md#tangent-ripple)
+Ripple has no hardware display. Check **Connected** in the menu or the terminal output. If you’re upgrading from 1.2.10, exit and reopen Nudge after installing the RPM, then roll each ball left and right on **Color** to try the direction correction. To adjust how fast the balls move, open **Settings → Grading → Trackballs**. [Ripple map and control descriptions](../docs/CONTROLS.md#tangent-ripple)
 
 ## Adjust the controls
 

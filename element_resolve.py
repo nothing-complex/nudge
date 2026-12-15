@@ -1044,6 +1044,15 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
             focus_since = time.monotonic()
             screens.focused(now)
         layout.set_active(active, now)
+        if tray is not None and linux_windows:
+            if active and layout.page == "edit":
+                tray.status = "Resolve · Edit"
+            elif active and layout.page == "color":
+                tray.status = ("Resolve · Color" if color is not None and color.ready
+                               else "Waiting for Remote Panel" if remote_panel or waiting_for_color
+                               else "Edit only" if script_edit else "Resolve · Color")
+            else:
+                tray.status = "Paused" if active_project else "Waiting for Resolve"
         if playback:
             playback.poll(active_project if active else None)
             assigned_keys.poll(active_project if active else None)

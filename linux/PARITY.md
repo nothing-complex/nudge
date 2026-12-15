@@ -5,7 +5,7 @@ This is a local build from the Windows 1.3.10 source. The existing public Linux 
 ## Start here
 
 1. Keep **Local scripting** enabled in Studio. Use **Advanced Remote Panel** with the loopback address in [the Color setup](RIPPLE-PREVIEW.md#color-via-remote-panel). Start Nudge before Studio.
-2. Run **Nudge Settings** while Nudge is running. It opens the live session for your user account. Save changes and bring your Resolve project forward. You can also configure a profile with Nudge closed.
+2. Click the Nudge tray icon or launch **Nudge Settings**. Right-click for [quick controls and Exit](INSTALL.md#tray-and-settings). It opens the live session for your user account. Save changes and bring your Resolve project forward. You can also configure a profile with Nudge closed.
 3. In **Assignments**, choose the page, module and bank. Select a physical button, record a shortcut and enter a label of up to ten characters. A held key releases when you lift your finger. Profile changes apply to the live session. Disabled slots are empty.
 4. In **Displays**, arrange your panels and choose the readouts and idle pattern. Try the dark labels option in a dark room. Use the calibration view in the running session to check raw movement before adjusting sensitivity.
 
@@ -36,7 +36,11 @@ Press a knob to return its handle to neutral. If the panel cannot identify the a
 - Remote Panel reads values from Resolve. The supplemental on-screen route matches the visible controls in English Studio 21.2.1 at 100% scaling. The inspected lab desktop was 3840 × 2160. It will refuse other appearances it cannot identify. Leave the Color inspector docked, the node graph at normal scale and a single node selected for OFX. A keyframed or unrecognized row can make the whole effect unavailable. A failed match does not fall back to another knob.
 - The on-screen palette route generally reports a changed field, not a numerical measurement. Unverified reset targets remain unavailable. The complete Windows tool palettes, general OFX discovery, effect switches and lists still require work.
 - Resolve must own the verified foreground window and the localhost connection. If Linux hides the process information, Nudge pauses control. Keep the application unprivileged. The WSL laboratory owner check was separate from the product.
-- Capture One, the Windows notification-area menu and the Hub/Warp handoff are Windows integrations.
+- Capture One and the Hub/Warp handoff are Windows integrations.
+
+## Desktop menu
+
+The desktop launcher runs without a terminal. The Nudge icon supports the StatusNotifierItem protocol and classic X11 docking. If neither host is available, a small window exposes the same menu. Automated tests use a private bus and a test X11 tray manager. An installed Plasma or Rocky desktop shell still needs a visual check.
 
 ## Evidence from 15 December 2026
 
