@@ -102,12 +102,17 @@ class Effects:
             x += self.visual.side * 8
         if dx == 0 or not self.visual.gesture(request.project, current, frame, x, y, dx):
             return None, "Turn again"
-        for _ in range(4):
+        # A reset button can remain highlighted during Qt's repaint. Retry only
+        # the read, never the action, and reject a different selected node.
+        after = None
+        for _ in range(5):
             time.sleep(.018)
             _, after = self.snapshot(request.project, current)
-            if not after or after.token != binding.token:
+            if after is None:
+                continue
+            if after.token != binding.token:
                 return None, "Re-arm FX"
             value = after.params[index].value
             if value != binding.params[index].value:
                 return value, ""
-        return None, "No change"
+        return None, "No change" if after else "Re-arm FX"

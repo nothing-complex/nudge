@@ -11,17 +11,17 @@ This is a local build from the Windows 1.3.10 source. The existing public Linux 
 
 | Area | How to use it |
 | --- | --- |
-| Edit | Use the same jog, navigation, reframing, marker and custom button settings as Windows. Hold Mf Stop and tap Forward or Reverse to step with K+L or K+J. Use the standard Resolve shortcuts. |
+| Edit | Use the same jog, navigation, reframing, marker and custom button settings as Windows. Hold Mf Stop and tap Forward or Reverse to step with K+L or K+J. Use the standard Resolve shortcuts. The saved Resolve jog/shuttle assignment uses timeline jog via Local scripting on Linux. |
 | Pointer | Try the Mf cursor, ring scroll override and reset buttons on X11. The XTEST extension is required. Native Wayland windows are outside the X11 pointer backend. |
 | Color | Use Tk or Ripple on the selected node. The optional Baselight-style layout, Mf Offset, fine control and individual RGB LGG adjustments use Remote Panel. The RGB bank accepts saved Primary or Black Offset assignments in its remaining positions. |
 | Bt | Open Nodes, Gallery, Version or Tracker for shortcuts. Use B to return. A returns to Primary A. Select Windows twice for a circle. Select Log manually in Resolve if the wheels do not change. |
-| Kb | Keep the matching palette visible for the additional on-screen controls. This includes Saturation, Hue, Luma Mix, HDR, linked Soft Clip, Curves, Qualifier, Blur, Window, Key and the extra sizing fields. Some controls are only visible for a compatible selection. |
+| Kb | Keep the matching palette visible for the additional on-screen controls. Home → Follow palettes can follow HDR alone or switch with recognized palettes. This includes Saturation, Hue, Luma Mix, HDR, linked Soft Clip, Curves, Qualifier, Blur, Window, Key and the extra sizing fields. Some controls are only visible for a compatible selection. |
 | OFX | Show **Effects → Settings** and the selected node in the node graph. Auto-load or assign **OFX Knobs** on Bt. In **Settings → Resolve OFX**, pin Strength for Gaussian Blur or Hue, Saturation and Luminance for Color Compressor. These four sliders support value feedback and press to reset. Other effect layouts can be edited for Windows. |
 
 ## Where the builds differ
 
 - Remote Panel reads values from Resolve. The supplemental on-screen route matches the visible controls in English Studio 21.2.1 at 100% scaling. The inspected lab desktop was 3840 × 2160. It will refuse other appearances it cannot identify. Leave the Color inspector docked, the node graph at normal scale and a single node selected for OFX. A keyframed or unrecognized row can make the whole effect unavailable. A failed match does not fall back to another knob.
-- The on-screen palette route generally reports a changed field, not a numerical measurement. A press on a linked Soft Clip knob moves its handle to the neutral track position. Unverified reset targets remain unavailable. Per-channel Soft Clip, the complete Windows tool palettes, automatic palette following, general OFX discovery, effect switches and lists still require work.
+- The on-screen palette route generally reports a changed field, not a numerical measurement. A press on a linked Soft Clip knob moves its handle to the neutral track position. Unverified reset targets remain unavailable. Per-channel Soft Clip, the complete Windows tool palettes, general OFX discovery, effect switches and lists still require work.
 - Resolve must own the verified foreground window and the localhost connection. If Linux hides the process information, Nudge pauses control. Keep the application unprivileged. The WSL laboratory owner check was separate from the product.
 - Capture One, the Windows notification-area menu and the Hub/Warp handoff are Windows integrations.
 
@@ -32,5 +32,5 @@ Rocky Linux 8.10 under WSLg, Studio 21.2.1 build 7, one disposable timeline and 
 - Native RGB Lift, Gamma and Gain changed and reset on all nine channels. The selection highlight moved with Previous and Next Node.
 - On both Edit and Color, K+L moved the timeline from frame 00 to 01 and K+J returned it to 00.
 - Saturation, Hue, Luma Mix and Black Offset changed and reset. The linked High Clip handle moved. Opening an individual palette does not confirm every control in it.
-- Each Color Compressor control moved from 0.000 to 0.013 to 0.014 and reset to 0.000. Gaussian Blur Strength moved from 0.400 to 0.413 to 0.414 and reset to 0.400. An outdated Compressor command was rejected on the Blur node.
+- Each Color Compressor control moved from 0.000 to 0.013 to 0.014 and reset to 0.000. Gaussian Blur Strength moved from 0.400 to 0.413 to 0.414 and reset to 0.400. An additional replay through the Linux bridge changed Strength to 0.412 and the simulated Kb display matched both 0.412 and the 0.400 reset. An outdated Compressor command was rejected on the Blur node. Replayed Mf navigation switched the simulated Kb between both effects. The displayed Hue value changed to 0.007 and reset to 0.000.
 - The WSL GPU reported memory errors. These checks establish field and timeline behavior only. They do not establish Viewer rendering, playback performance or a physical end-to-end pass. A native Rocky X11 and Fedora/Nobara KDE session with the actual Element and Ripple hardware remain acceptance checks.

@@ -267,12 +267,18 @@ class LinuxColor(LinuxBlackOffset):
         self.visual.close()
         super().close()
 
-    def probe(self, request, valid):
+    def probe(self, request, valid, scan_fx, follow):
         from Xlib import error
         try:
-            return self.effects.snapshot(request.project, lambda: time.monotonic() < request.deadline and valid())[1]
+            current = lambda: time.monotonic() < request.deadline and valid()
+            binding = self.effects.snapshot(request.project, current)[1] if scan_fx else None
+            names = ("Primary A", "HDR Wheels", "Curves", "Qualifier", "Windows", "Sizing", "Blur", "Key")
+            frame = self.visual.capture(request.project, current) if follow != "off" and not binding else None
+            palettes = frozenset(name for name in (names if follow == "all" else names[:2]) if frame
+                                 and frame[2].locate(BT[name]+"-on") and frame[2].locate(BT[name]))
+            return binding, palettes
         except (error.XError, error.DisplayError, error.ConnectionClosedError, OSError, UnicodeError):
-            return None
+            return None, frozenset()
 
     def open_palette(self, request, valid):
         from Xlib import error

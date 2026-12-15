@@ -844,7 +844,16 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
                 return {}, "Re-arm FX"
             return fx_values(reader, request.project, request.deadline, binding=binding[2:], movement=request.movement)
         if linux_hdr is not None:
-            return linux_hdr.adjust(request, lambda: hdr_current(request))
+            result = linux_hdr.adjust(request, lambda: hdr_current(request))
+            if (request.field == "hdr_black_offset" and result[1] in ("Open hdr", "Open HDR", "Unavailable")
+                    and layout.preferences.palette_open and hdr_current(request)
+                    and request.movement is not None and time.monotonic() < request.deadline):
+                # Only open on a missing field. Never retry a gesture that may have been sent.
+                opened = linux_hdr.open_palette(HdrOpen(request.project, request.epoch, request.started),
+                                                lambda: hdr_current(request))
+                if opened == "HDR Wheels open":
+                    return None, "Turn again"
+            return result
         if not hdr_current(request):
             return None, "Turn again"
         value, status = write_value(request)
@@ -1108,8 +1117,9 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
                     hdr_job = None
                     if active and hdr_current(request):
                         if isinstance(request, HdrOpen) and request.action == "linux-fx":
-                            binding = result.result()
+                            binding, palettes = result.result()
                             color.observe_fx(binding, now)
+                            color.follow(palettes)
                             if binding and tray is not None and hasattr(tray, "fx_history"):
                                 tray.fx_history = tray.fx_history.observed(binding, None)
                         elif isinstance(request, HdrOpen) and request.action in (FX_ARM, FX_REFRESH):
@@ -1285,7 +1295,9 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
                         and pending_hdr_open is None and not pending_values and "kb" in layout.connected
                         and layout.page == "color" and color.scan_due(now)):
                     scan = HdrOpen(active_project, layout.feedback_epoch, now, "linux-fx")
-                    hdr_job = scan, hdr_writer.submit(linux_hdr.probe, scan, lambda s=scan: hdr_current(s))
+                    hdr_job = scan, hdr_writer.submit(linux_hdr.probe, scan, lambda s=scan: hdr_current(s),
+                                                      layout.preferences.ofx_auto or color.fx_bank is not None,
+                                                      layout.preferences.palette_follow)
                 if (auto_ofx and active and layout.preferences.ofx_auto and hdr_job is None
                         and pending_hdr_open is None and not pending_values and layout.page == "color"
                         and not layout.mf_pending and held is None

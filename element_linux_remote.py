@@ -8,10 +8,10 @@ import socket
 import struct
 
 from element_assignments import CIRCLE_WINDOW, DIALS, HDR_WHEELS, OFF, RESET_BUTTONS, HDR_BLACK_OFFSET, RGB_GROUP, RGB_LABELS, RGB_LGG, TRACKER, TRACKER_ACTIONS
-from element_assignments import OFX_KNOBS, OFX_GROUP
+from element_assignments import NATIVE_MF_RING, OFX_KNOBS, OFX_GROUP
 from element_ofx import FxSession
 from element_keys import resolve_key, make_custom
-from element_edit import API_ERRORS, frame_timecode, timeline_clock
+from element_edit import API_ERRORS, JOG_GESTURE_GAP, JOG_RING_LIFETIME, JogGesture, frame_timecode, timeline_clock
 from element_layout import (
     BLANK, BT_A, BT_B, BT_LAST_TOOL, KB_A, KB_A_TAP_SECONDS, KB_B, ROW_BYTES, TK_A, TK_B, TOOLS, grid, line,
 )
@@ -151,7 +151,8 @@ def color_timeline_command(editor, title, view, action, allowed):
         length = timeline.GetEndFrame() - timeline.GetStartFrame() - 1
         if length < 0 or not allowed() or not editor.can_write(title) or editor.resolve.GetCurrentPage() != "color":
             return False
-        offset = max(0, min(clock.offset + (-1 if action == "prev" else 1), length))
+        steps = action if type(action) is int else (-1 if action == "prev" else 1)
+        offset = max(0, min(clock.offset + steps, length))
         return timeline.SetCurrentTimecode(frame_timecode(clock.start + offset, clock.rate, clock.drop)) is True
     except API_ERRORS:
         return False
@@ -268,10 +269,13 @@ class LinuxRemoteColor:
         self.editor, self.executor = editor, executor
         self.trace = trace
         self.context = self.view = self.timeline_job = None
+        self.jog = self.pending_jog = None
         self.timeline_generation = 0
         self.since = 0.0
         self.submenu = None
         self.fx = FxSession()
+        self.palettes = None
+        self.return_bank = "Primary A"
         self.fx_due = 0.0
         self.fx_seen = None
         self.fx_bank = None
@@ -306,6 +310,7 @@ class LinuxRemoteColor:
         self.clear_motion()
         self.values.clear()
         self.submenu = None
+        self.palettes = None
         self.fx.clear()
         self.fx_bank = self.fx_seen = None
         self.context = None
@@ -320,6 +325,7 @@ class LinuxRemoteColor:
         self.layout.clear_readouts()
 
     def cancel_timeline(self):
+        self.jog = self.pending_jog = None
         self.timeline_generation += 1
         if self.timeline_job is not None:
             self.timeline_job.cancel()
@@ -340,6 +346,7 @@ class LinuxRemoteColor:
 
     def update(self, title, view, now):
         if self.preferences != self.layout.preferences:
+            self.cancel_timeline()
             self.clear_motion()
             self.preferences = self.layout.preferences
             self.fx_seen = None
@@ -376,6 +383,11 @@ class LinuxRemoteColor:
                 self.refresh()
             return
         self.view = view
+        if self.pending_jog and (self.timeline_job is None or self.timeline_job.done()):
+            steps, captured = self.pending_jog
+            self.pending_jog = None
+            if now - captured < JOG_RING_LIFETIME:
+                self.run_shortcut(steps, captured)
         if mode and mode != self.mode:
             self.clear_motion()
             self.values.clear()
@@ -414,10 +426,39 @@ class LinuxRemoteColor:
 
     def scan_due(self, now):
         if (not self.ready or self.context is None or now < self.fx_due or
-                not (self.layout.preferences.ofx_auto or self.fx_bank is not None)):
+                not (self.layout.preferences.ofx_auto or self.fx_bank is not None
+                     or self.layout.preferences.palette_follow != "off")):
             return False
         self.fx_due = now + .45
         return True
+
+    def follow(self, palettes):
+        previous, self.palettes = self.palettes, palettes
+        if not palettes or self.fx_bank or self.preferences.palette_follow == "off":
+            return
+        added = palettes - (previous or frozenset())
+        bank = self.bank
+        if "HDR Wheels" in added:
+            if bank == RGB_GROUP and any(self.hdr_knob(i) for i in range(12)):
+                return
+            bank = "HDR Wheels"
+        elif "Primary A" in added and bank == "HDR Wheels":
+            bank = self.return_bank
+        elif previous and self.preferences.palette_follow == "all":
+            for tool in ("Windows", "Qualifier", "Curves", "Sizing", "Blur", "Key", "Primary A"):
+                if tool in added:
+                    if tool == "Curves" and self.bank in ("High Clip", "Low Clip"):
+                        return
+                    if tool == "Primary A" and self.bank in (RGB_GROUP, "Primary B"):
+                        return
+                    bank = tool
+                    break
+        if bank != self.bank:
+            self.clear_motion()
+            if bank == "HDR Wheels":
+                self.return_bank = self.bank
+            self.bank = bank
+            self.refresh()
 
     def observe_fx(self, binding, now):
         # Manual bank selection wins until the visible effect or selected node changes.
@@ -466,6 +507,8 @@ class LinuxRemoteColor:
             self.panel.select_mode(mode)
         if bank != self.bank or self.requested_mode is not None:
             self.clear_motion()
+            if bank == "HDR Wheels" and self.bank != bank:
+                self.return_bank = self.bank
             self.bank = bank
             self.refresh()
         opener = self.layout.resolve_color_action
@@ -536,22 +579,38 @@ class LinuxRemoteColor:
         label = shortcut.label if shortcut else ""
         return label if label in KEY_ACTIONS or (self.editor and self.executor and label in TIMELINE_ACTIONS) else ""
 
+    def scrub(self, ticks, captured):
+        if not ticks or not self.editor or not self.executor:
+            return
+        response = self.preferences.jog
+        direction = -1 if (ticks < 0) != response.inverted else 1
+        if not self.jog or self.jog.direction != direction or captured - self.jog.last_at >= JOG_GESTURE_GAP:
+            self.cancel_timeline()
+            self.jog = JogGesture(direction, captured, response=response)
+        steps = self.jog.turn(abs(ticks), captured)
+        if steps:
+            if self.pending_jog and captured - self.pending_jog[1] < JOG_RING_LIFETIME:
+                steps += abs(self.pending_jog[0])
+            self.pending_jog = direction * min(steps, response.max_frames), captured
+
     def run_shortcut(self, label, captured):
         if self.timeline_job is not None and not self.timeline_job.done():
             return
+        command = label if type(label) is int else TIMELINE_ACTIONS[label]
+        lifetime = JOG_RING_LIFETIME if type(label) is int else MAX_INPUT_AGE
         context, view, generation = self.context, self.view, self.timeline_generation
         if context is None or view is None:
             return
 
         def allowed():
             return (self.context is context and self.timeline_generation == generation and self.layout.active
-                    and self.editor.clock() - captured < MAX_INPUT_AGE)
+                    and self.editor.clock() - captured < lifetime)
 
         self.timeline_job = self.executor.submit(color_timeline_command, self.editor, context[0], view,
-                                                 TIMELINE_ACTIONS[label], allowed)
+                                                 command, allowed)
 
     def hdr_knob(self, index):
-        if self.fx_bank:
+        if self.fx_bank or self.bank == "HDR Wheels":
             return False
         if self.bank == RGB_GROUP:
             return (self.layout.set_hdr_black_offset is not None
@@ -564,6 +623,11 @@ class LinuxRemoteColor:
                 return None
             param, label = self.fx.slots[index]
             return visible(label, f"linuxfx:{self.fx.binding.token}:{param.key}")
+        if self.bank == "HDR Wheels":
+            from element_palettes import hdr_slots, hdr_label
+            from element_linux_palette import HDR
+            key = hdr_slots(HDR, self.layout.hdr_page_knob()).get(index)
+            return visible(hdr_label(key), key) if key else None
         action = (self.layout.configured("Color", "kb", self.bank, index)
                   if self.bank.startswith("Primary") or self.bank == RGB_GROUP else str(index))
         if self.bank == RGB_GROUP and not action.startswith(("a:", "b:")):
@@ -722,7 +786,10 @@ class LinuxRemoteColor:
                         self.run_shortcut(label, captured)
             if preferences.mf_color_offset:
                 self.offset_ball(deltas, now, scale)
-            if self.layout.configured("Color", "mf", "Offset", 2) == "2":
+            ring = self.layout.configured("Color", "mf", "Offset", 2)
+            if ring == NATIVE_MF_RING:
+                self.scrub(deltas[2], captured)
+            elif ring == "2":
                 amount = self.layout.motion_controls.move("mf", 2, deltas[2], now, "offset")
                 self.move_knob(OFFSET, self.steps(("mf", 2), amount * scale * preferences.offset_speed, now), now)
                 if pressed & (1 << 20):
@@ -893,8 +960,11 @@ class LinuxRemoteColor:
             if row == 1 and self.layout.preferences.mf_color_offset:
                 return line("Ball: RGB Offset")
             if row == 2:
-                if self.layout.configured("Color", "mf", "Offset", 2) != "2":
-                    return line("Ring unavailable")
+                ring = self.layout.configured("Color", "mf", "Offset", 2)
+                if ring == NATIVE_MF_RING:
+                    return line("Ring: Timeline Jog")
+                if ring != "2":
+                    return BLANK
                 return line(f"Ring: {self.label(OFFSET)}")
             if row == 3 and self.readouts.keys() & set(OFFSET.fields):
                 return next(grid(tuple(self.label(knob) for knob in RGB_OFFSET)))

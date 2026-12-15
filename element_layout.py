@@ -2100,6 +2100,8 @@ class ElementLayout:
                 if action == NATIVE_MF_RING:
                     if self.host is not None:
                         self.send_motion(panel, 2, deltas[2])
+                    elif self.jog_edit is not None:
+                        self.navigate_edit("jog", deltas[2], input_time, fast=self.edit_fast)
                 else:
                     self.navigate_edit(action, deltas[2], input_time, fast=self.edit_fast)
             elif panel == "tk":

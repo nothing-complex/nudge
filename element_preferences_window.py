@@ -1739,7 +1739,7 @@ class PreferencesWindow:
                           9, MOD, SURFACE, wrap=310).pack(fill="x", padx=px(14), pady=px((0, 8)))
         if OFX_PAGE in self.all_nav():
             self.check(quick, "ofx_auto")
-        if sys.platform == "win32" and self.has_element("kb") and "Grading" in self.nav:
+        if self.has_element("kb") and "Grading" in self.nav:
             self.choice(quick, "palette_follow", small=True, short={"HDR page": "HDR", "All palettes": "All"})
             self.check(quick, "palette_open")
         if self.has_element("mf") and "Edit" in self.nav:
@@ -2614,7 +2614,7 @@ class PreferencesWindow:
                 notes.append("Saved settings only. Read this effect in Resolve to see the layout.")
         if group.title == HDR_GROUP:
             notes.append("All Color banks · Keep HDR Wheels visible" +
-                         (" · Needs Remote Panel and desktop accessibility" if sys.platform.startswith("linux") else ""))
+                         (" · Needs Remote Panel and a recognized layout" if sys.platform.startswith("linux") else ""))
         if group.page == "Color" and group.title == RGB_GROUP:
             notes.append("Knobs 10–12 start empty · RGB, Primaries or Black Offset")
         if group.panel == "mf" and group.title == MF_DOTS:
@@ -3551,7 +3551,7 @@ class PreferencesWindow:
                         if "Displays" in self.nav and self.devices != {"ripple"} else [],
             HOME: (["tk_layout", "tk_a_action"] if "Assignments" in self.nav else [])
                   + (["mf_cursor", "mf_cursor_feel"] if self.mf_cursor_offered() else [])
-                  + (["palette_follow", "palette_open"] if sys.platform == "win32" and self.has_element("kb") else []),
+                  + (["palette_follow", "palette_open"] if self.has_element("kb") else []),
             OFX_PAGE: list(OFX_FIELDS) if OFX_PAGE in self.all_nav() else [],
         }
         for page, keys in extra.items():

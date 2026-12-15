@@ -78,6 +78,36 @@ class ParityTests(unittest.TestCase):
         self.assertIsNone(number(v, 350, 190))
         self.assertIsNone(inspect(v))
 
+    def test_hdr_follows_then_returns_to_previous_bank(self):
+        self.color.enqueue("b", None, 1.01)
+        self.color.follow({"Primary A"})
+        self.color.follow({"HDR Wheels"})
+        self.assertEqual(self.color.knob(0).visual, "hdr_black_offset")
+        self.assertEqual(self.color.knob(1).visual, "hdr:sliderTemperature")
+        self.color.follow({"Primary A"})
+        self.assertEqual(self.color.knob_title(), "Primary B")
+
+    def test_submenu_and_key_release_path(self):
+        self.color.input("bt", 1 << 6, 1 << 6, (), 1.01, True, 1.01)
+        self.assertEqual(self.color.tool(0), "Prev Node")
+        from element_layout import BT_B
+        self.color.tool_modifier(BT_B, 1.05)
+        self.assertEqual(self.color.tool(6), "Nodes")
+
+    def test_native_mf_mapping_has_bounded_jog_and_stop_drops_queued_turn(self):
+        self.color.editor = Mock()
+        self.color.executor = Mock()
+        self.color.scrub(80, 1.02)
+        self.assertGreater(self.color.pending_jog[0], 0)
+        self.color.scrub(-80, 1.04)
+        self.assertLess(self.color.pending_jog[0], 0)
+        self.color.cancel_timeline()
+        self.color.update("Lab", self.view, 1.05)
+        self.color.executor.submit.assert_not_called()
+        self.color.scrub(-80, 1.06)
+        self.color.update("Lab", self.view, 1.07)
+        self.assertLess(self.color.executor.submit.call_args.args[-2], 0)
+
     def test_custom_key_capture(self):
         self.assertEqual(recorded_shortcut("c", 0), (0, 67))
         self.assertEqual(recorded_shortcut("F2", 5), (5, 113))
