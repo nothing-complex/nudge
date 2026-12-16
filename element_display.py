@@ -194,7 +194,7 @@ class ElementPanel:
     The caller manages one reader and one writer per panel and stops both before closing.
     """
 
-    def __init__(self, name, hid=None, path=None, *, auto_ripple=False,
+    def __init__(self, name, hid=None, path=None, *, auto_ripple=False, display_claimed=False,
                  write_interval_ms=DISPLAY_INTERVALS_MS[0], partial_rows=False):
         if write_interval_ms not in DISPLAY_INTERVALS_MS:
             raise ValueError("Choose a display pause of 0, 75, 50 or 25 ms")
@@ -202,6 +202,7 @@ class ElementPanel:
         self.geometry = ELEMENT_GEOMETRY[name]
         self.hid = hid
         self.path = path
+        self.shared_kb_claim = display_claimed and name == "kb" and path is not None
         self.handle = None
         self.release_display = None
         self.last_rows = {}
@@ -222,7 +223,8 @@ class ElementPanel:
             raise OSError(f"The {name} OLED adapter requires Windows HID")
         if tangent_hub_running():
             raise OSError(f"Close Tangent Hub before opening the {name} OLED writer")
-        release_display = claim_mf_display() if self.name == "mf" else claim_panel_display(self.name)
+        release_display = ((lambda: None) if self.shared_kb_claim else
+                           claim_mf_display() if self.name == "mf" else claim_panel_display(self.name))
         handle = None
         try:
             if self.hid is None:

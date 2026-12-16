@@ -1,0 +1,30 @@
+{
+  "A": [
+    "Lift Y",
+    "Gamma Y",
+    "Gain Y",
+    "Temperature",
+    "Tint",
+    "Color Boost",
+    "Shadows",
+    "Midtone Detail",
+    "Highlights",
+    "Contrast",
+    "Pivot",
+    "Saturation"
+  ],
+  "B": [
+    "Contrast",
+    "Pivot",
+    "Saturation",
+    "Hue",
+    "Luma Mix",
+    "Offset",
+    "Lift Y",
+    "Gamma Y",
+    "Gain Y",
+    "R Offset",
+    "G Offset",
+    "B Offset"
+  ]
+}

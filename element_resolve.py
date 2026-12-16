@@ -518,6 +518,7 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
     layout = ElementLayout(host, screens.display, offset_speed, stock, log,
                            toggle_screensaver=toggle_screensaver, mf_color_offset=mf_color_offset,
                            urgent_emit=screens.urgent if getattr(screens, "prioritize_live", False) else None)
+    spare = layout.spare = getattr(workers, "spare", None)
     if not stock and hasattr(screens, "show_spread"):
         def readout_options():
             return element_spread_grid.ReadoutOptions.from_preferences(layout.preferences)
@@ -1029,6 +1030,10 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
             assigned_keys.poll(active_project if active else None)
         if color is not None:
             color.update(readback_title if active and layout.page == "color" else None, edit.view, now)
+        if spare is not None:
+            window = getattr(tray, "settings_window", None)
+            blocked = window is not None and (window.wants_presses() or getattr(window, "calibration", None) is not None)
+            spare.tick(layout, screens, now, blocked)
         layout.advance(now)
         if capture_one is not None:
             screens.override(capture_one.rows(now) if captures else None, now)
@@ -1280,6 +1285,8 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
                     if active and sample_epoch == layout.feedback_epoch:
                         values = sample.result()
                         layout.readouts.update(values, sample_time)
+                        if spare is not None and sample_time >= spare.since:
+                            spare.readouts.update(values, sample_time)
                         if trace and values:
                             log("VALUES " + " ".join(f"{field}={value:f}" for field, value in values.items()))
                     sample = None
@@ -1293,6 +1300,8 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
                         and not (palette_watch.lit and HDR_BUTTON in palette_watch.lit)):
                     # (Primaries readouts can't be read while HDR has the palette slot.)
                     fields = layout.readouts.pending(now)
+                    if spare is not None:
+                        fields = sorted(set(fields).union(spare.readouts.pending(now)))
                     if fields:
                         sample_epoch, sample_time = layout.feedback_epoch, now
                         sample = sampler.submit(read_control_values, reader, readback_title, fields, read_worker)
@@ -1362,6 +1371,8 @@ def serve(connection, workers, screens, reader, title, offset_speed, stock, trac
                 except OSError:
                     pass
             workers.drain()
+            if spare is not None:
+                spare.waiting()
 
 
 def stop_condition(args):
@@ -1441,7 +1452,12 @@ def run_bridge(args, reader, *, tray=None, should_stop=None, listener_factory=No
         if getattr(args, "display_preview", False):
             options["open_panel"] = partial(ElementPanel, auto_ripple=True,
                                             write_interval_ms=args.display_pause, partial_rows=args.display_partial)
-        workers = resources.enter_context(workers_factory(log=log, **options))
+        if getattr(args, "dual_kb", False):
+            from element_dual_kb import open_pair
+            workers = open_pair(resources, log)
+            log("Dual Kb preview 1.3.11-preview.1 active")
+        else:
+            workers = resources.enter_context(workers_factory(log=log, **options))
         screens = PanelScreens(workers.display, workers.panel_names,
                                enabled=not args.stock_layout and preferences.screensaver,
                                trace=log if args.trace else None,
@@ -1618,6 +1634,8 @@ def run_bridge(args, reader, *, tray=None, should_stop=None, listener_factory=No
             now = time.monotonic()
             update_preferences(now)
             sessions = workers.sessions()
+            if getattr(workers, "spare", None) is not None:
+                workers.spare.waiting()
             if capture_one is not None and capture_one.update(now, sessions):
                 for _ in range(workers.input.maxsize):
                     try:
@@ -1747,6 +1765,7 @@ def main(argv=None):
     parser.add_argument("--display-pause", type=int, choices=DISPLAY_INTERVALS_MS, default=DISPLAY_INTERVALS_MS[0],
                         help="Pause after each OLED row in the display preview. 0 lets the panel set the pace")
     parser.add_argument("--display-partial", action="store_true", help="Test changed-character writes in the display preview")
+    parser.add_argument("--dual-kb", action="store_true", help="Enable the second Element Kb on Color")
     parser.add_argument("--settings-file", type=Path, help="Use a separate Nudge preferences file")
     parser.add_argument("--stop-file", type=Path)
     parser.add_argument("--seconds", type=float, help="Exit after this many seconds")
@@ -1771,6 +1790,9 @@ def main(argv=None):
         try:
             if reader_path and not reader_path.is_file():
                 raise OSError(f"{APP_NAME} could not find its Resolve feedback helper.")
+            if args.dual_kb:
+                from element_dual_kb import preview_settings
+                args.settings_file = preview_settings(settings_path())
             path = (args.settings_file or settings_path()).with_name("panel-beater.log")
             path.parent.mkdir(parents=True, exist_ok=True)
             with path.open("a", encoding="utf-8") as status, redirect_stdout(status), redirect_stderr(status):

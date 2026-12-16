@@ -8,6 +8,7 @@ set "nudge_found_python="
 set "nudge_needs_tk="
 if "%~1"=="" set "nudge_needs_tk=1"
 if /i "%~1"=="--app-launch" set "nudge_needs_tk=1"
+if /i "%~1"=="--configure-kb2" set "nudge_needs_tk=1"
 if /i "%~1"=="--check-startup" set "nudge_needs_tk=1"
 if /i "%~1"=="--check-edit" set "nudge_needs_tk=1"
 
@@ -90,6 +91,7 @@ echo Nudge could not find the Resolve feedback helper.
 exit /b 22
 
 :start_app
+if /i "%~1"=="--configure-kb2" goto configure_kb2
 if /i "%~1"=="--check-edit" goto check_edit
 if /i "%~1"=="--check-startup" goto check_startup
 if /i "%~1"=="--display-playthrough" goto display_playthrough
@@ -132,5 +134,9 @@ if /i "%~2"=="--code" set "nudge_screensaver_mode=--code"
 exit /b %errorlevel%
 
 :tray
-%nudge_python% -B "%nudge_root%element_tray.py" --reader "%nudge_reader%" --follow-project
+%nudge_python% -B "%nudge_root%element_tray.py" --dual-kb --reader "%nudge_reader%" --follow-project
+exit /b %errorlevel%
+
+:configure_kb2
+%nudge_python% -B "%nudge_root%configure_kb2.py"
 exit /b %errorlevel%

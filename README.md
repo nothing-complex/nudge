@@ -4,6 +4,18 @@
 
 *Your tangent panels, but better.*
 
+## Two Element Kbs · Windows hardware preview
+
+[**Download the portable Windows x64 ZIP**](https://github.com/nothing-complex/nudge/releases/download/v1.3.11-preview.1/Nudge-1.3.11-preview.1-Dual-Kb-win-x64.zip) · [Five-minute test and setup](START%20HERE.txt)
+
+This branch tests two Element Kbs on Resolve Color. Bt still controls Kb 1. Kb 2 keeps its own two Primary banks, so you can leave RGB LGG on the first and adjust Lift Y, Gamma Y, Gain Y, temperature and tint on the second. Kb 2 pauses when the required Primary controls are unavailable.
+
+Quit regular Nudge and Tangent Hub. Unzip into a fresh writable folder, launch **Nudge.exe** with the original Kb and Bt connected, then plug in Kb 2. Use a disposable project. To edit Kb 2 or swap roles, quit the preview and run **Configure Kb 2.cmd**. The preview copies your layout once and keeps its changes in that folder.
+
+The launcher and Settings still show 1.3.10. Automated tests used simulated panels. Two physical Kbs driving Resolve together still need verification. The regular release instructions below are for the base version.
+
+---
+
 [**Windows 1.3.10**](https://github.com/nothing-complex/nudge/releases/tag/v1.3.10) · [Linux 1.2.13](https://github.com/nothing-complex/nudge/releases/tag/v1.2.13) · [What’s new](CHANGELOG.md)
 
 **New in Windows 1.3.10** · For a darker grading room, turn on **Displays → Look → Theatre mode**. Element labels and values appear as light text on black.

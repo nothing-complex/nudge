@@ -103,7 +103,7 @@ $sourceFiles = @(
     'README.md', 'LICENSE', 'CHANGELOG.md', 'THIRD_PARTY_NOTICES.md', 'Run-Nudge.cmd', 'Nudge.ico',
     'Run-Nudge-Display-Preview.cmd', 'display_playthrough.py', 'screensaver_playthrough.py',
     'linux/INSTALL.md', 'linux/README.md', 'linux/RIPPLE-PREVIEW.md',
-    'eclipse_probe.py', 'element_calibration.py', 'element_capture_one.py', 'element_capture_one_stock.py', 'element_display.py',
+    'element_dual_kb.py', 'configure_kb2.py', 'Configure Kb 2.cmd', 'Kb2.json', 'START HERE.txt', 'eclipse_probe.py', 'element_calibration.py', 'element_capture_one.py', 'element_capture_one_stock.py', 'element_display.py',
     'element_edit.py', 'element_edit_controls.py', 'element_focus.py', 'element_hid.py', 'element_windows_edit.py',
     'element_brand.py', 'element_palettes.py', 'element_keys.py', 'element_glyphs.py', 'element_idle.py', 'element_layout.py', 'element_logo.py', 'element_motion.py', 'element_patterns.py', 'element_ofx.py', 'element_pointer.py', 'element_spread.py', 'element_spread_grid.py', 'element_preferences_window.py', 'element_settings_assets.py', 'element_settings_assets_hidpi.py',
     'element_assignments.py', 'element_readout.py', 'element_resolve.py', 'element_ripple.py', 'element_settings.py', 'element_tray.py',

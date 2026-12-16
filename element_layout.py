@@ -71,6 +71,8 @@ class PrimaryKnob:
     physical: int
     native: int
     delta: float | None
+    spare: int | None = None
+    captured: float = 0.0
 
 
 CIRCLE_GUARD = 0.4  # seconds between Windows presses before the second one adds a Circle Window
@@ -324,6 +326,7 @@ class ElementLayout:
         self.kb_a_tap_at = None
         self.feedback_epoch = 0
         self.readouts = Readouts(self.paint)
+        self.spare = None
         self.fine = False
         self.clear_wipe()
 
@@ -937,6 +940,8 @@ class ElementLayout:
                 self.log("Resolve did not confirm the temporary Primary bank switch")
 
     def primary_knob_input(self, now, change):
+        if change.spare is not None and (not self.spare or not self.spare.valid(change, now)):
+            return
         if self.offset_hop is None:
             source = self.native_text("kb", 0)
             if source not in ("Primary", "Primary Adj") or not self.primary_menu_ready(source):
@@ -948,10 +953,17 @@ class ElementLayout:
         self.offset_hop.pending.append((now, change))
 
     def send_primary_knob(self, change, now):
+        readouts = self.readouts
+        if change.spare is not None:
+            if not self.spare or not self.spare.valid(change, now):
+                return
+            readouts = self.spare.readouts
         if change.delta is None:
-            self.pulse("kb", change.native)
-        elif self.send_motion("kb", change.native, change.delta):
-            self.readouts.move("kb", value_target("kb", change.bank, change.physical, change.native), now)
+            if not self.pulse("kb", change.native) or change.spare is None:
+                return
+        elif not self.send_motion("kb", change.native, change.delta):
+            return
+        readouts.move("kb", value_target("kb", change.bank, change.physical, change.native), now)
 
     def mixed_primary_knob(self, index, movement, now):
         bank = self.color_knob_bank()
@@ -1800,7 +1812,7 @@ class ElementLayout:
                 self.offset_input(now, ring)
 
     def mf_cursor_active(self):
-        """Settings → Mf cursor: the Mf ball, ring and reset dots drive the mouse on their own, always or
+        """Settings â†’ Mf cursor: the Mf ball, ring and reset dots drive the mouse on their own, always or
         only while Resolve isn't the window in front."""
         if self.stock:
             return False

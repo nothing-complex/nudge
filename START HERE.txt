@@ -1,0 +1,54 @@
+Nudge for Windows x64  |  Dual Kb preview 1.3.11-preview.1
+Based on the 1.3.10 Windows release. The launcher and the standard Settings
+screen still show the base version. This is a portable hardware test.
+
+A five-minute test
+1. Use a disposable Resolve project. Quit the normal Nudge from its tray
+   icon and quit Tangent Hub. Leave your original Kb and Bt plugged in.
+2. Extract this entire ZIP into a new writable folder, e.g. on your Desktop.
+   Run Nudge.exe in that folder. Wait for the original Kb to come up.
+   This uses the same Python 3.12+ with Tk and Resolve setup as 1.3.10.
+3. Plug in the borrowed Kb. Its screen should say "Kb 2". You can also
+   start with both attached. If the roles are backwards, exit the preview,
+   run Configure Kb 2.cmd, choose Swap panel roles, then start it again.
+4. On Color, select Primary A on the original Kb. With the Primaries
+   controls visible, open your RGB LGG bank from Bt as usual. On Kb 2
+   turn the top-left knob, then push to reset. Only Lift Y should change.
+   Turn Temperature on row two. Check that the first Kb still says RGB LGG.
+   Try RGB on the original again. When a value can be read from Resolve
+   it replaces the second Kb label briefly. No guessed values.
+5. If you have time, unplug Kb 2, try the first Kb, then reconnect the
+   spare to the same USB port. Please report the two screen titles and
+   any control that moves the wrong parameter. Stop if that happens.
+
+Kb 2 starts on bank A
+  Lift Y          Gamma Y          Gain Y
+  Temperature     Tint             Color Boost
+  Shadows         Midtone Detail   Highlights
+  Contrast        Pivot            Saturation
+
+Hold A for finer movement. Tap B to switch between two independent banks.
+Bank B starts with the normal Primary A controls. Push a knob to reset.
+To change either bank, quit this preview and run Configure Kb 2.cmd.
+Choose the controls and click Save banks, then run Nudge.exe again.
+The standard Assignments page and Bt still control Kb 1. The second Kb
+uses the same general knob sensitivity and Theatre setting as the first.
+
+Limits
+- Kb 2 is a dedicated Color surface. It pauses outside Resolve Color or
+  when a compatible Primary bank is unavailable. It never follows Bt
+  into other tools. Select Primary A on Kb 1 to return. Bt is required.
+- Resolve sees one native Kb. Moving across banks uses the existing
+  temporary Primary switch. A quick turn may be skipped if Resolve is
+  slow to confirm the new bank. Try one knob at a time for this preview.
+- Both Kbs use USB path pairing. Stay on the same ports. To pair again
+  exit the preview, rename kb-pair.json and repeat from step 1.
+- Tested with simulated reports and fake devices. Two physical Kbs and
+  live Resolve response with this setup still need confirmation.
+
+Back to normal
+Exit this preview from the tray, unplug the borrowed Kb and start your
+usual Nudge shortcut. This copy uses its own preview-settings folder,
+seeded once from your regular Nudge profile. Changes stay in this copy.
+Please don't share your extracted folder or settings. The original ZIP
+has no pairing data or personal profiles.

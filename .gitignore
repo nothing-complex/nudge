@@ -8,3 +8,5 @@ dist/
 .vs/
 .venv/
 element-resolve.stop
+/kb-pair.json
+/preview-settings/
