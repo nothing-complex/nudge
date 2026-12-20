@@ -61,8 +61,9 @@ def identity(path):
 
 class KbPair:
     """Bind each USB path once. A missing primary must never promote the spare."""
-    def __init__(self, path):
+    def __init__(self, path, log=None):
         self.path = path
+        self.log = log
         self.lock = Lock()
         self.slots = []
         if path.exists():
@@ -82,17 +83,37 @@ class KbPair:
             raise OSError("Preview supports at most two Kbs")
         with self.lock:
             slots = self.slots.copy()
+            known = [key for key in slots if key in paths]
+            unknown = sorted(key for key in paths if key not in slots)
             # With one remembered unit, do not claim a new path until both are present.
             if not slots or slots[0] in paths:
-                for key in sorted(paths):
-                    if key not in slots and len(slots) < 2:
+                for key in unknown:
+                    if len(slots) < 2:
                         slots.append(key)
+            elif not known and len(unknown) == 2:
+                # Neither remembered path is here, e.g. both Kbs moved to new ports. Pair again.
+                slots = unknown
+                self.note("Neither paired Kb was found on its old USB port, so both were paired again. "
+                          "If the roles are backwards, run Configure Kb 2.cmd and choose Swap panel roles")
+            if len(self.slots) == 2 and len(known) == 1 and len(unknown) == 1:
+                # Windows gives a Kb a new path on another USB port. Only two Kbs can be present,
+                # so the unknown one takes the missing slot. A present Kb never changes role.
+                missing = next(i for i, key in enumerate(slots) if key not in paths)
+                slots[missing] = unknown[0]
+                self.note(f"Kb {missing+1} was found on a new USB port and paired again")
             if slots != self.slots:
                 save_json(self.path, slots)
                 self.slots = slots
             if slot >= len(slots) or slots[slot] not in paths:
+                if len(paths) < 2:
+                    raise OSError(f"Waiting for Kb {slot+1}. Windows lists {len(paths)} Element-Kb. "
+                                  "Check the cable, USB port or hub power of the Kb with a blank screen")
                 raise OSError(f"Waiting for paired Kb {slot+1}")
             return paths[slots[slot]]
+
+    def note(self, text):
+        if self.log:
+            self.log(text)
 
     def open(self, slot, panel_name):
         if panel_name != "kb":
@@ -105,7 +126,7 @@ class KbPair:
 
 def open_pair(resources, log):
     banks = load_banks(ROOT / "Kb2.json")
-    pair = KbPair(ROOT / "kb-pair.json")
+    pair = KbPair(ROOT / "kb-pair.json", log)
     # Own the normal Kb mutex for the lifetime of BOTH workers, even during replug.
     resources.callback(claim_panel_display("kb"))
     workers = resources.enter_context(PanelWorkers(open_panel=lambda name: pair.open(0, name), log=log))
@@ -130,6 +151,10 @@ class Companion:
         self.motion = MotionControls("resolve")
         self.readouts = Readouts(lambda *_: None)
         self.waiting()
+
+    def marker(self):
+        """What Settings shows for Kb 2 beside the normal panel chips."""
+        return frozenset({"kb2" if self.second.sessions().get("kb") is not None else "kb2-off"})
 
     def draw(self, title, labels=None, theatre=False):
         rows = [line(title), *(grid(labels) if labels else [line("")]*4)]

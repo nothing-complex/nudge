@@ -1,6 +1,7 @@
-Nudge for Windows x64  |  Dual Kb preview 1.3.11-preview.1
+Nudge for Windows x64  |  Dual Kb preview 1.3.11-preview.2
 Based on the 1.3.10 Windows release. The launcher and the standard Settings
 screen still show the base version. This is a portable hardware test.
+While the preview runs, Settings shows a Kb 2 light beside Kb at the top.
 
 A five-minute test
 1. Use a disposable Resolve project. Quit the normal Nudge from its tray
@@ -20,6 +21,16 @@ A five-minute test
 5. If you have time, unplug Kb 2, try the first Kb, then reconnect the
    spare to the same USB port. Please report the two screen titles and
    any control that moves the wrong parameter. Stop if that happens.
+
+If Kb 2 stays blank
+- Look at the top of Settings. No Kb 2 light means the regular Nudge is
+  still running and Nudge.exe opened its Settings instead. Exit every Nudge
+  icon in the notification area, then start Nudge.exe in this folder again.
+- A dark Kb 2 light means the preview is running but cannot open Kb 2.
+  Hover it, then read preview-settings\panel-beater.log in this folder.
+  "Windows lists 1 Element-Kb" means Windows itself cannot see the second
+  Kb. Try another USB port or a powered hub, not the same hub as the others.
+- Preview 2 pairs a Kb again by itself when it moves to another USB port.
 
 Kb 2 starts on bank A
   Lift Y          Gamma Y          Gain Y

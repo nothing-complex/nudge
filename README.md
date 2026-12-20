@@ -6,7 +6,7 @@
 
 ## Two Element Kbs · Windows hardware preview
 
-[**Download the portable Windows x64 ZIP**](https://github.com/nothing-complex/nudge/releases/download/v1.3.11-preview.1/Nudge-1.3.11-preview.1-Dual-Kb-win-x64.zip) · [Five-minute test and setup](START%20HERE.txt)
+[**Download the portable Windows x64 ZIP**](https://github.com/nothing-complex/nudge/releases/download/v1.3.11-preview.2/Nudge-1.3.11-preview.2-Dual-Kb-win-x64.zip) · [Five-minute test and setup](START%20HERE.txt)
 
 This branch tests two Element Kbs on Resolve Color. Bt still controls Kb 1. Kb 2 keeps its own two Primary banks, so you can leave RGB LGG on the first and adjust Lift Y, Gamma Y, Gain Y, temperature and tint on the second. Kb 2 pauses when the required Primary controls are unavailable.
 

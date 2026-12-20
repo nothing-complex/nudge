@@ -50,7 +50,7 @@ SECTIONS = (("Controls", (HOME, "Grading", "Edit", "Assignments")), ("Apps & pan
 PAGE_CONTEXT = {"Grading": "Resolve · Color", "Edit": "Resolve"}
 GROUP_ICONS = {"Knobs": "knob", "RGB LGG": "rgb", "Trackballs": "ball", "Rings": "ring", "Dials": "ring",
                "Mf Offset": "offset"}
-PANEL_SHORT = {"bt": "Bt", "mf": "Mf", "tk": "Tk", "kb": "Kb", "ripple": "Ripple"}
+PANEL_SHORT = {"bt": "Bt", "mf": "Mf", "tk": "Tk", "kb": "Kb", "kb2": "Kb 2", "ripple": "Ripple"}
 PANEL_ORDER = ("mf", "tk", "kb", "bt", "ripple")
 ASSIGN_PAGES = {"Color": ("grade", "Color"), "Edit": ("edit", "Edit"), "Capture One": ("cam", "Capture One"),
                 "Global": ("warp", "Warp")}
@@ -971,13 +971,18 @@ class PreferencesWindow:
     def update_chips(self):
         for widget in self.chips.winfo_children():
             widget.destroy()
-        for panel in ("bt", "mf", "tk", "kb", "ripple"):
+        # The dual Kb preview adds a Kb 2 chip, lit or dark, so its state is visible here too.
+        dual = bool({"kb2", "kb2-off"} & self.devices)
+        for panel in ("bt", "mf", "tk", "kb", *(("kb2",) if dual else ()), "ripple"):
             on = panel in self.devices
             chip = tk.Label(self.chips, text=" " + PANEL_SHORT[panel], image=self.img("dot-ok" if on else "dot-off"),
                             compound="left", bg=SURFACE, fg=INK2 if on else FAINT, font=self.font(8, True),
                             padx=px(7), pady=px(2))
             chip.pack(side="left", padx=px(2), pady=px(12))
-            Tip(chip, f"{PANELS[panel]} {'connected' if on else 'not connected'}", self)
+            tip = f"{PANELS.get(panel, 'Element-Kb 2')} {'connected' if on else 'not connected'}"
+            if panel == "kb2" and not on:
+                tip += ". The reason is in preview-settings\\panel-beater.log"
+            Tip(chip, tip, self)
 
     def setup_frame(self):
         if sys.platform == "win32":
@@ -1650,7 +1655,7 @@ class PreferencesWindow:
         strip = tk.Frame(panels, bg=SURFACE)
         strip.pack(fill="x", padx=px(16), pady=px((14, 4)))
         self.desk_strip(strip)
-        count = sum(1 for name in PANEL_ORDER if name in self.devices)
+        count = sum(1 for name in (*PANEL_ORDER, "kb2") if name in self.devices)
         foot = tk.Frame(panels, bg=SURFACE)
         foot.pack(fill="x", padx=px(16), pady=px((0, 12)))
         self.text(foot, "↔  Drag to reorder    ·    Click to assign", 9, MUTED, SURFACE).pack(side="left")

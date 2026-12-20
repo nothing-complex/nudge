@@ -1455,7 +1455,7 @@ def run_bridge(args, reader, *, tray=None, should_stop=None, listener_factory=No
         if getattr(args, "dual_kb", False):
             from element_dual_kb import open_pair
             workers = open_pair(resources, log)
-            log("Dual Kb preview 1.3.11-preview.1 active")
+            log("Dual Kb preview 1.3.11-preview.2 active")
         else:
             workers = resources.enter_context(workers_factory(log=log, **options))
         screens = PanelScreens(workers.display, workers.panel_names,
@@ -1519,6 +1519,8 @@ def run_bridge(args, reader, *, tray=None, should_stop=None, listener_factory=No
                     else:
                         apply_preferences({name: value}, now)
             devices = workers.devices()
+            if getattr(workers, "spare", None) is not None:
+                devices = devices | workers.spare.marker()
             if devices != active_devices or preferences != applied_preferences:
                 active_devices, applied_preferences = devices, preferences
                 routed_preferences = trackball_preferences(preferences, devices)

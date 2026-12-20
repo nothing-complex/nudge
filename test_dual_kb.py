@@ -47,6 +47,49 @@ class PairTests(unittest.TestCase):
         self.assertRaises(OSError,again.choose,1,[self.k1])
         self.assertNotIn('fake-', self.path.read_text())
 
+    def test_kb_on_a_new_usb_port_takes_the_missing_slot(self):
+        self.assertEqual(self.pair.choose(1,[self.k1,self.k2]),'fake-two')
+        k3=(dual.PID,'fake-three',None)
+        notes=[]
+        again=dual.KbPair(self.path,notes.append)
+        # The spare moved port: the original keeps slot 1, the new path becomes Kb 2.
+        self.assertEqual(again.choose(1,[self.k1,k3]),'fake-three')
+        self.assertEqual(again.choose(0,[self.k1,k3]),'fake-one')
+        self.assertEqual(notes,['Kb 2 was found on a new USB port and paired again'])
+        # The original moved instead: the spare never becomes Kb 1.
+        k4=(dual.PID,'fake-four',None)
+        self.assertEqual(again.choose(1,[k4,k3]),'fake-three')
+        self.assertEqual(again.choose(0,[k4,k3]),'fake-four')
+        self.assertEqual(dual.KbPair(self.path).choose(0,[k3,k4]),'fake-four')
+
+    def test_both_on_new_ports_pair_again_and_one_unknown_waits(self):
+        self.pair.choose(0,[self.k1,self.k2])
+        k3,k4=(dual.PID,'fake-three',None),(dual.PID,'fake-four',None)
+        again=dual.KbPair(self.path)
+        # A lone unknown Kb is ambiguous: wait rather than guess its role.
+        with self.assertRaisesRegex(OSError,'Windows lists 1 Element-Kb'):
+            again.choose(0,[k3])
+        notes=[]
+        again.log=notes.append
+        chosen={again.choose(0,[k3,k4]),again.choose(1,[k3,k4])}
+        self.assertEqual(chosen,{'fake-three','fake-four'})
+        self.assertIn('Swap panel roles',notes[0])
+
+    def test_one_kb_seen_by_windows_says_so(self):
+        with self.assertRaisesRegex(OSError,'Windows lists 1 Element-Kb'):
+            self.pair.choose(1,[self.k1])
+        with self.assertRaisesRegex(OSError,'Windows lists 0 Element-Kb'):
+            self.pair.choose(1,[])
+
+    def test_settings_marker_follows_the_second_session(self):
+        second=Mock()
+        second.sessions.return_value={}
+        companion=dual.Companion.__new__(dual.Companion)
+        companion.second=second
+        self.assertEqual(companion.marker(),{'kb2-off'})
+        second.sessions.return_value={'kb':1.0}
+        self.assertEqual(companion.marker(),{'kb2'})
+
     def test_reject_duplicate_and_more_than_two(self):
         self.assertRaises(OSError,self.pair.choose,1,[self.k1,self.k1])
         self.assertRaises(OSError,self.pair.choose,0,[self.k1,self.k2,(dual.PID,'fake-three',None)])

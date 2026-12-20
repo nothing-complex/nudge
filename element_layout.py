@@ -1812,7 +1812,7 @@ class ElementLayout:
                 self.offset_input(now, ring)
 
     def mf_cursor_active(self):
-        """Settings â†’ Mf cursor: the Mf ball, ring and reset dots drive the mouse on their own, always or
+        """Settings → Mf cursor: the Mf ball, ring and reset dots drive the mouse on their own, always or
         only while Resolve isn't the window in front."""
         if self.stock:
             return False
